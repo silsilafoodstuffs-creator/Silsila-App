@@ -157,6 +157,24 @@ jobs:
           done
           node tools/web_view_test.mjs http://127.0.0.1:8765/Silsila-App/
 
+      - name: Test the official Silsila Web App URL
+        id: official_web_app
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://silsilafoodstuffs-creator.github.io/Silsila-App/"
+          for attempt in $(seq 1 12); do
+            if curl --silent --show-error --fail --location "$URL" -o /tmp/silsila-official-index.html; then
+              grep -qi "Silsila" /tmp/silsila-official-index.html
+              echo "Official Silsila Web App is reachable."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Official Silsila Web App did not return a valid page."
+          exit 1
+
       # Keep Android build and artifact collection running even when WebView
       # fails, so one failed browser assertion does not hide other build results.
       - name: Build Android Release APK
@@ -190,6 +208,23 @@ jobs:
           test "$VERSION_CODE" -ge 5
           sha256sum "$APK" | tee "${APK}.sha256"
 
+      - name: Package Android Release APK as a compressed ZIP
+        id: package_android
+        if: always() && !cancelled() && steps.verify_android.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          SHA="${APK}.sha256"
+          ZIP="build/app/outputs/flutter-apk/Silsila-Android-Release-${GITHUB_RUN_NUMBER}.zip"
+          test -s "$APK"
+          test -s "$SHA"
+          printf 'Silsila Android Release\nBuild: %s\nPackage: com.example.silsila_app\nVersion: verified by CI\n' "$GITHUB_SHA" > /tmp/SILSILA-RELEASE-INFO.txt
+          (cd "$(dirname "$APK")" && zip -q "$ZIP" "$(basename "$APK")" "$(basename "$SHA")")
+          zip -q "$ZIP" -j /tmp/SILSILA-RELEASE-INFO.txt
+          unzip -tq "$ZIP"
+          ls -lh "$ZIP"
+
       - name: Upload consolidated validation artifacts
         if: always() && !cancelled()
         uses: actions/upload-artifact@v4
@@ -199,6 +234,7 @@ jobs:
             build/web/
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/flutter-apk/app-release.apk.sha256
+            build/app/outputs/flutter-apk/Silsila-Android-Release-*.zip
           if-no-files-found: warn
           retention-days: 7
 
@@ -220,11 +256,11 @@ jobs:
             echo ""
             echo "| الاختبار الرئيسي | ما يشمله | الحالة |"
             echo "|---|---|---|"
-            echo "| 1. نسخة الويب — الكمبيوتر | تحليل Dart، اختبارات Flutter، بناء Web والتحقق من العرض | $(status_icon '${{ steps.build_web.outcome }} / ${{ steps.webview.outcome }}') |"
-            echo "| 2. نسخة الويب — الموبايل | اختبار المتصفح على مقاس 390×844 والتحقق من أخطاء العرض والتحميل | $(status_icon '${{ steps.webview.outcome }}') |"
-            echo "| 3. تطبيق Android | بناء Release APK والتحقق من سلامة الملف والتوقيع والإصدار | $(status_icon '${{ steps.android_release.outcome }} / ${{ steps.verify_android.outcome }}') |"
+            echo "| 1. Web Preview | بناء نسخة المعاينة واختبار العرض على الكمبيوتر والموبايل | $(status_icon '${{ steps.build_web.outcome }} / ${{ steps.webview.outcome }}') |"
+            echo "| 2. Web App | التحقق من وصول التطبيق على الرابط الرسمي الثابت | $(status_icon '${{ steps.official_web_app.outcome }}') |"
+            echo "| 3. Android App | بناء Release APK والتحقق من سلامته وتوقيعه وتجهيزه داخل ZIP مضغوط | $(status_icon '${{ steps.android_release.outcome }} / ${{ steps.verify_android.outcome }} / ${{ steps.package_android.outcome }}') |"
             echo ""
-            echo "الفحوصات المساندة (Python واختبار فروع الشركة) تظل داخل الاختبارات الرئيسية ولا تُعرض كاختبارات مستقلة."
+            echo "الفحوصات المساندة (تحليل Dart واختبارات Flutter واختبار فروع الشركة) تظل داخل الاختبارات الرئيسية ولا تُعرض كاختبارات مستقلة."
             echo ""
             echo "### معنى الألوان"
             echo "- 🟢 أخضر: الفحص نجح."
