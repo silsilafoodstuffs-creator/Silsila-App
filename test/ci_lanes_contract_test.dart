@@ -58,6 +58,7 @@ void main() {
   test('one automatic validation lane deploys the exact successful build to permanent GitHub Pages', () {
     final web = File('.github/workflows/web-validation.yml').readAsStringSync();
     final full = File('.github/workflows/full-validation.yml').readAsStringSync();
+    final android = File('.github/workflows/android-release.yml').readAsStringSync();
     final releaseSetup = File('tools/prepare_android_release.sh').readAsStringSync();
     final maintenance = File('lib/erp/screens/erp_maintenance_center_screen.dart').readAsStringSync();
 
@@ -78,8 +79,12 @@ void main() {
     expect(full, contains('workflow_dispatch:'));
     expect(full, contains('flutter analyze lib test'));
     expect(full, contains('flutter test'));
-    expect(full, contains('flutter build apk --release'));
-    expect(full, contains('app-release.apk'));
+    expect(full, isNot(contains('flutter build apk --release')));
+    expect(android, contains('name: Silsila Android App - Release APK'));
+    expect(android, contains('workflow_dispatch:'));
+    expect(android, contains('flutter build apk --release'));
+    expect(android, contains('app-release.apk'));
+    expect(android, isNot(contains('flutter build apk --debug')));
     expect(full, contains('cancel-in-progress: false'));
 
     expect(releaseSetup, contains('dart run flutter_launcher_icons'));
