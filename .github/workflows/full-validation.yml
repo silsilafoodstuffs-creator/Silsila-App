@@ -2,6 +2,20 @@ name: Silsila Full Validation - All Recent Changes
 
 # Optional full-suite run; automatic checks use one production Web validation lane.
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "integration_test/**"
+      - "android/**"
+      - "web/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "assets/**"
+      - "supabase/**"
+      - "tools/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -204,17 +218,13 @@ jobs:
           {
             echo "## 🧪 Silsila Full Validation — نتيجة الاختبارات"
             echo ""
-            echo "| الفحص | الحالة |"
-            echo "|---|---|"
-            echo "| اختبارات أدوات Python | $(status_icon '${{ steps.python_tests.outcome }}') |"
-            echo "| تحليل Dart وFlutter | $(status_icon '${{ steps.analyze.outcome }}') |"
-            echo "| اختبارات Flutter | $(status_icon '${{ steps.flutter_tests.outcome }}') |"
-            echo "| اختبار شاشة فروع الشركة | $(status_icon '${{ steps.branch_tests.outcome }}') |"
-            echo "| بناء نسخة Web | $(status_icon '${{ steps.build_web.outcome }}') |"
-            echo "| التحقق من ملفات Web | $(status_icon '${{ steps.verify_web.outcome }}') |"
-            echo "| اختبار WebView — كمبيوتر وموبايل | $(status_icon '${{ steps.webview.outcome }}') |"
-            echo "| بناء Android Release APK | $(status_icon '${{ steps.android_release.outcome }}') |"
-            echo "| التحقق من ملف APK وسلامته | $(status_icon '${{ steps.verify_android.outcome }}') |"
+            echo "| الاختبار الرئيسي | ما يشمله | الحالة |"
+            echo "|---|---|---|"
+            echo "| 1. نسخة الويب — الكمبيوتر | تحليل Dart، اختبارات Flutter، بناء Web والتحقق من العرض | $(status_icon '${{ steps.build_web.outcome }} / ${{ steps.webview.outcome }}') |"
+            echo "| 2. نسخة الويب — الموبايل | اختبار المتصفح على مقاس 390×844 والتحقق من أخطاء العرض والتحميل | $(status_icon '${{ steps.webview.outcome }}') |"
+            echo "| 3. تطبيق Android | بناء Release APK والتحقق من سلامة الملف والتوقيع والإصدار | $(status_icon '${{ steps.android_release.outcome }} / ${{ steps.verify_android.outcome }}') |"
+            echo ""
+            echo "الفحوصات المساندة (Python واختبار فروع الشركة) تظل داخل الاختبارات الرئيسية ولا تُعرض كاختبارات مستقلة."
             echo ""
             echo "### معنى الألوان"
             echo "- 🟢 أخضر: الفحص نجح."
