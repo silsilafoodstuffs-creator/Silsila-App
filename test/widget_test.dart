@@ -109,6 +109,7 @@ void main() {
   testWidgets('login flow requests email and password, not phone OTP',
       (tester) async {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
 
