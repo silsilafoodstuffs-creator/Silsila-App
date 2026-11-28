@@ -57,7 +57,7 @@ jobs:
           s = p.read_text()
           for permission in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"):
               if permission not in s:
-                  s = re.sub(r"(<manifest\\b[^>]*>)", r'\\1\\n    <uses-permission android:name="' + permission + r'" />', s, count=1)
+                  s = re.sub(r"(<manifest\b[^>]*>)", r'\1\n    <uses-permission android:name="' + permission + r'" />', s, count=1)
           for permission in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"):
               if permission not in s:
                   raise SystemExit(f"Missing permission: {permission}")
@@ -77,11 +77,11 @@ jobs:
               raise SystemExit("Android Gradle Kotlin file is missing")
           source = p.read_text()
           version = '    ndkVersion = "27.0.12077973"'
-          source, count = re.subn(r'(?m)^[ \\t]*ndkVersion[ \\t]*=[^\\r\\n]*', version, source)
+          source, count = re.subn(r'(?m)^[ \t]*ndkVersion[ \t]*=[^\r\n]*', version, source)
           if count == 0:
               if "android {" not in source:
                   raise SystemExit("Android configuration block not found")
-              source = source.replace("android {", "android {\\n" + version, 1)
+              source = source.replace("android {", "android {\n" + version, 1)
           p.write_text(source)
           PY
 
@@ -108,16 +108,16 @@ jobs:
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           AAPT="$(find "$SDK/build-tools" -name aapt -type f | sort -V | tail -n 1)"
           PERMISSIONS="$("$AAPT" dump permissions "$APK")"
-          printf '%s\\n' "$PERMISSIONS" | grep -q 'android.permission.INTERNET'
-          printf '%s\\n' "$PERMISSIONS" | grep -q 'android.permission.ACCESS_NETWORK_STATE'
+          printf '%s\n' "$PERMISSIONS" | grep -q 'android.permission.INTERNET'
+          printf '%s\n' "$PERMISSIONS" | grep -q 'android.permission.ACCESS_NETWORK_STATE'
           APKSIGNER="$(find "$SDK/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
-          ACTUAL="$(printf '%s\\n' "$OUTPUT" | sed -n 's/.*certificate SHA-256 digest: *//Ip' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL="$(printf '%s\n' "$OUTPUT" | sed -n 's/.*certificate SHA-256 digest: *//Ip' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           EXPECTED="a69301fe3009183301d1751aa99ef8d9025c696e2870e4dfb5fd9732be4d8e42"
           test "$ACTUAL" = "$EXPECTED"
           BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\\n' "$BADGING" | grep -q "name='com.example.silsila_app'"
-          VERSION_CODE="$(printf '%s\\n' "$BADGING" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p")"
+          printf '%s\n' "$BADGING" | grep -q "name='com.example.silsila_app'"
+          VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
           test "$VERSION_CODE" -ge 5
           sha256sum "$APK" | tee "${APK}.sha256"
 
@@ -128,7 +128,7 @@ jobs:
           APK="build/app/outputs/flutter-apk/app-release.apk"
           SHA="${APK}.sha256"
           ZIP="build/app/outputs/flutter-apk/Silsila-Android-Release-${GITHUB_RUN_NUMBER}.zip"
-          printf 'Silsila Android Release\\nBuild: %s\\nPackage: com.example.silsila_app\\n' "$GITHUB_SHA" > /tmp/SILSILA-RELEASE-INFO.txt
+          printf 'Silsila Android Release\nBuild: %s\nPackage: com.example.silsila_app\n' "$GITHUB_SHA" > /tmp/SILSILA-RELEASE-INFO.txt
           (cd "$(dirname "$APK")" && zip -q "$ZIP" "$(basename "$APK")" "$(basename "$SHA")")
           zip -q "$ZIP" -j /tmp/SILSILA-RELEASE-INFO.txt
           unzip -tq "$ZIP"
