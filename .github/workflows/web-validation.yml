@@ -123,19 +123,37 @@ jobs:
           done
           node tools/web_view_test.mjs http://127.0.0.1:8765/Silsila-App/
 
+      - name: Test the official Silsila Web App URL
+        id: official_web_app
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://silsilafoodstuffs-creator.github.io/Silsila-App/"
+          for attempt in $(seq 1 12); do
+            if curl --silent --show-error --fail --location "$URL" -o /tmp/silsila-official-index.html; then
+              grep -qi "Silsila" /tmp/silsila-official-index.html
+              echo "Official Silsila Web App is reachable."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Official Silsila Web App did not return a valid page."
+          exit 1
+
       - name: Write desktop + mobile browser test summary
         if: always()
         shell: bash
         run: |
           {
-            echo "## Silsila Web — Browser Viewport Validation"
+            echo "## Silsila — Web Preview and Web App"
             echo ""
-            echo "| Viewport | Result |"
+            echo "| الاختبار الرئيسي | Result |"
             echo "|---|---|"
-            echo "| Desktop Chromium | ${{ steps.mobile_webview.outcome }} |"
-            echo "| Mobile Chromium (390×844) | ${{ steps.mobile_webview.outcome }} |"
+            echo "| Web Preview (Desktop + Mobile Chromium) | ${{ steps.mobile_webview.outcome }} |"
+            echo "| Web App (الرابط الرسمي الثابت) | ${{ steps.official_web_app.outcome }} |"
             echo ""
-            echo "The browser test checks Flutter canvas rendering, page errors, failed requests, bootstrap versioning, and stale offline caches."
+            echo "Web Preview checks Flutter rendering, page errors, failed requests, bootstrap versioning, and stale offline caches."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Web build
