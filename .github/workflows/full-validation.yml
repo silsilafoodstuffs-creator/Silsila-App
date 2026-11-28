@@ -1,6 +1,6 @@
 name: Silsila Full Validation - All Recent Changes
 
-# Optional full-suite run; automatic checks use one production Web validation lane.
+# Full validation is reported as three primary release tests: desktop Web, mobile Web, and Android.
 on:
   pull_request:
     branches: [main]
@@ -208,10 +208,10 @@ jobs:
         run: |
           status_icon() {
             case "$1" in
-              success) echo "🟢 ناجح" ;;
-              failure) echo "🔴 فاشل" ;;
-              cancelled) echo "⚪ أُلغي" ;;
-              skipped) echo "⚪ تم تخطيه" ;;
+              success*) echo "🟢 ناجح" ;;
+              *failure*) echo "🔴 فاشل" ;;
+              cancelled*) echo "⚪ أُلغي" ;;
+              skipped*) echo "⚪ تم تخطيه" ;;
               *) echo "🟡 لم يُنفّذ / قيد الانتظار" ;;
             esac
           }
