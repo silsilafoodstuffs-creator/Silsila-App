@@ -1,4 +1,4 @@
-name: Silsila Android App - Release APK
+name: Silsila Android App
 
 on:
   workflow_dispatch:
@@ -16,9 +16,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: silsila-android-release-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   android-release:
