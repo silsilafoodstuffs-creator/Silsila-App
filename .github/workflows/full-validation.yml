@@ -73,6 +73,35 @@ jobs:
             echo "Existing Android project files detected; preserving them."
           fi
 
+      - name: Ensure Android Release has network permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          test -s "$MANIFEST"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          for permission in (
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+          ):
+              if permission not in s:
+                  s = re.sub(
+                      r"(<manifest\\b[^>]*>)",
+                      r'\\1\\n    <uses-permission android:name="' + permission + r'" />',
+                      s,
+                      count=1,
+                  )
+          if "android.permission.INTERNET" not in s:
+              raise SystemExit("Android INTERNET permission was not added")
+          p.write_text(s)
+          print("Verified INTERNET and ACCESS_NETWORK_STATE permissions in main manifest")
+          PY
+          grep -q 'android.permission.INTERNET' "$MANIFEST"
+
       - name: Configure Android NDK version required by plugins
         shell: bash
         run: |
@@ -194,6 +223,11 @@ jobs:
           unzip -tq "$APK"
           unzip -Z1 "$APK" | grep -qx 'AndroidManifest.xml'
           unzip -Z1 "$APK" | grep -q "classes"
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT_FOR_PERMISSIONS="$(find "$SDK/build-tools" -name aapt -type f | sort -V | tail -n 1)"
+          PERMISSIONS="$("$AAPT_FOR_PERMISSIONS" dump permissions "$APK")"
+          printf '%s\\n' "$PERMISSIONS" | grep -q 'android.permission.INTERNET'
+          printf '%s\\n' "$PERMISSIONS" | grep -q 'android.permission.ACCESS_NETWORK_STATE'
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           APKSIGNER="$(find "$SDK/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
