@@ -224,4 +224,19 @@ void main() {
     expect(activityMigrationSource, contains('a.activity_code IS NULL'));
     expect(activityMigrationSource, contains('GRANT EXECUTE ON FUNCTION public.get_silsila_public_ticker_ads(text) TO anon, authenticated'));
   });
+  test('category image bytes are saved atomically with the category row and verified', () {
+    final source = File('lib/erp/screens/erp_item_categories_screen.dart').readAsStringSync();
+    final start = source.indexOf('Future<void> _save() async');
+    final end = source.indexOf('Future<void> _delete()', start);
+    expect(start, greaterThanOrEqualTo(0));
+    expect(end, greaterThan(start));
+    final save = source.substring(start, end);
+    expect(save, contains("if (selectedBytes != null) 'image_data': _byteaHex(selectedBytes)"));
+    expect(save, contains("if (selectedBytes != null) 'image_mime_type': selectedMime"));
+    expect(save, contains(".select('id,image_data,image_mime_type')"));
+    expect(save, contains('_sameImageBytes(persistedBytes, selectedBytes)'));
+    expect(save, contains('selectedBytes.length > 5 * 1024 * 1024'));
+    expect(save, isNot(contains(".update({\n                'image_data':")));
+  });
+
 }
