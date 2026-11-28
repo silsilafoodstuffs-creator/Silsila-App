@@ -98,6 +98,7 @@ void main() {
   testWidgets('login screen uses the white-background Silsila logo variant',
       (tester) async {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
 
