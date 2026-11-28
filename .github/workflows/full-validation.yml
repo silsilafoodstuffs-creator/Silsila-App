@@ -1,6 +1,6 @@
-name: Silsila Full Validation - All Recent Changes
+name: Silsila Web Preview Validation
 
-# Full Validation covers Web Preview and the official Web App. Android Release is a separate workflow.
+# Web Preview runs Flutter quality checks and desktop/mobile browser validation. Web App and Android Release are separate workflows.
 on:
   pull_request:
     branches: [main]
@@ -109,24 +109,6 @@ jobs:
           done
           node tools/web_view_test.mjs http://127.0.0.1:8765/Silsila-App/
 
-      - name: Test the official Silsila Web App URL
-        id: official_web_app
-        if: always() && !cancelled()
-        shell: bash
-        run: |
-          set -euo pipefail
-          URL="https://silsilafoodstuffs-creator.github.io/Silsila-App/"
-          for attempt in $(seq 1 12); do
-            if curl --silent --show-error --fail --location "$URL" -o /tmp/silsila-official-index.html; then
-              grep -qi "Silsila" /tmp/silsila-official-index.html
-              echo "Official Silsila Web App is reachable."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "Official Silsila Web App did not return a valid page."
-          exit 1
-
       - name: Upload consolidated validation artifacts
         if: always() && !cancelled()
         uses: actions/upload-artifact@v4
@@ -151,14 +133,13 @@ jobs:
             esac
           }
           {
-            echo "## 🧪 Silsila Full Validation — Web checks"
+            echo "## 🧪 Silsila Web Preview Validation"
             echo ""
-            echo "| اختبار الويب | ما يشمله | الحالة |"
+            echo "| الاختبار | ما يشمله | الحالة |"
             echo "|---|---|---|"
             echo "| Web Preview | بناء نسخة المعاينة واختبار العرض على الكمبيوتر والموبايل | $(status_icon '${{ steps.build_web.outcome }} / ${{ steps.webview.outcome }}') |"
-            echo "| Web App | التحقق من وصول التطبيق على الرابط الرسمي الثابت | $(status_icon '${{ steps.official_web_app.outcome }}') |"
             echo ""
-            echo "Android App - Release APK له اختيار تشغيل مستقل في Actions، ولا يدخل ضمن هذا التشغيل." 
+            echo "Web App له اختبار مستقل للرابط الرسمي، وAndroid App له اختبار Release مستقل." 
             echo "الفحوصات المساندة (تحليل Dart واختبارات Flutter واختبار فروع الشركة) تظل داخل Web Preview ولا تُعرض كاختبارات مستقلة."
             echo ""
             echo "### معنى الألوان"
