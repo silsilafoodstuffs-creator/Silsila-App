@@ -712,14 +712,28 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
           'image_url':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_url'],
           'image_source_url':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_source_url'],
           'image_attribution':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_attribution'],
+          if (selectedBytes != null) 'image_data': _byteaHex(selectedBytes),
+          if (selectedBytes != null) 'image_mime_type': selectedMime,
           if (row['_remove_image'] == true) ...{'image_data':null, 'image_mime_type':null},
-          // Image bytes are persisted in a dedicated request after the category row.
-          // This keeps the binary payload out of the general category update.
         };
+        if (selectedBytes != null) {
+          if (selectedBytes.isEmpty) throw StateError('ملف الصورة المختارة فارغ.');
+          if (selectedBytes.length > 5 * 1024 * 1024) {
+            throw StateError('حجم صورة الفئة يجب ألا يتجاوز 5 ميجابايت.');
+          }
+          if (selectedMime == null) {
+            throw StateError('تعذر تحديد نوع الصورة؛ اختر صورة PNG أو JPEG أو WebP.');
+          }
+        }
+        Map<String, dynamic> savedRecord;
         if (row['_draft'] == true) {
           final oldDraftId = id;
-          final inserted = await _db!.from('erp_item_categories').insert(payload).select().single();
-          final newId = _s(inserted['id']);
+          final inserted = await _db!.from('erp_item_categories')
+              .insert(payload)
+              .select('id,image_data,image_mime_type')
+              .single();
+          savedRecord = Map<String, dynamic>.from(inserted);
+          final newId = _s(savedRecord['id']);
           row..['id']=newId..remove('_draft');
           for (final child in _all.where((candidate) => _s(candidate['parent_id']) == oldDraftId)) { child['parent_id'] = newId; }
         } else {
@@ -727,41 +741,29 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
               .update(payload)
               .eq('id', id)
               .eq('company_id', _company!)
-              .select('id')
-              .maybeSingle();
-          if (saved == null) {
-            throw StateError('لم تُحدّث الفئة ${row['category_code']}؛ لم تُرجع قاعدة البيانات سجلًا مطابقًا للشركة الحالية.');
-          }
-        }
-        if (selectedBytes != null && selectedBytes.isNotEmpty) {
-          final imageSaved = await _db!.from('erp_item_categories')
-              .update({
-                'image_data': _byteaHex(selectedBytes),
-                'image_mime_type': selectedMime,
-                'image_url': null,
-                'image_source_url': null,
-                'image_attribution': null,
-              })
-              .eq('id', _s(row['id']))
-              .eq('company_id', _company!)
               .select('id,image_data,image_mime_type')
               .maybeSingle();
-          if (imageSaved == null) {
-            throw StateError('فشل حفظ صورة الفئة ${row['category_code']} في الطلب المستقل؛ لم تُرجع قاعدة البيانات سجلًا.');
+          if (saved == null) {
+            throw StateError('لم تُحدّث الفئة ${row['category_code']}؛ تحقق من عضوية الشركة وصلاحية التعديل.');
           }
-          final persistedBytes = _decodeBytea(imageSaved['image_data']);
+          savedRecord = Map<String, dynamic>.from(saved);
+        }
+        if (selectedBytes != null) {
+          final persistedBytes = _decodeBytea(savedRecord['image_data']);
           if (persistedBytes == null || !_sameImageBytes(persistedBytes, selectedBytes)) {
-            throw StateError('الصورة المختارة للفئة ${row['category_code']} لم تُحفظ مطابقة؛ لن يتم اعتماد الحفظ.');
+            throw StateError('الصورة المختارة للفئة ${row['category_code']} لم تُحفظ مطابقة في قاعدة البيانات.');
           }
-          row['image_data'] = imageSaved['image_data'];
-          row['image_mime_type'] = imageSaved['image_mime_type'];
-          // The database response is authoritative. Drop the picker cache so
-          // the post-save reload fetches and renders the persisted bytes.
+          row['image_data'] = savedRecord['image_data'];
+          row['image_mime_type'] = savedRecord['image_mime_type'];
           _imageBytes.remove(_s(row['id']));
           _imageNames.remove(_s(row['id']));
           _categoryImageLoaded.remove(_s(row['id']));
-          row.remove('_remove_image');
         }
+        if (row['_remove_image'] == true) {
+          row['image_data'] = null;
+          row['image_mime_type'] = null;
+        }
+        row.remove('_remove_image');
       }
       final shouldRecode = _hierarchyChanged;
       await _load();
