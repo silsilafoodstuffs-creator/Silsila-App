@@ -1,6 +1,6 @@
 name: Silsila Full Validation - All Recent Changes
 
-# Full validation is reported as three primary release tests: desktop Web, mobile Web, and Android.
+# Full Validation covers Web Preview and the official Web App. Android Release is a separate workflow.
 on:
   pull_request:
     branches: [main]
@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   validate-all:
-    name: Analyze, test, and build Android Release + Web
+    name: Analyze, test, and build Web
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -48,90 +48,14 @@ jobs:
           python -m py_compile tools/catalog_import/import_real_product_images.py
           python -m unittest discover -s tools/catalog_import -p 'test_*.py' -v
 
-      - name: Set up Java 17 for Android Gradle
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Cache Gradle dependencies
-        uses: gradle/actions/setup-gradle@v4
-
       - name: Set up Flutter
         uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e
         with:
           flutter-version: "3.29.3"
           cache: true
 
-      - name: Generate supported Android platform project when missing
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f android/app/build.gradle.kts ] || [ ! -f android/gradlew ] || [ ! -f android/settings.gradle.kts ]; then
-            flutter create --project-name=silsila_app --platforms=android .
-          else
-            echo "Existing Android project files detected; preserving them."
-          fi
-
-      - name: Ensure Android Release has network permissions
-        shell: bash
-        run: |
-          set -euo pipefail
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          test -s "$MANIFEST"
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          s = p.read_text()
-          for permission in (
-              "android.permission.INTERNET",
-              "android.permission.ACCESS_NETWORK_STATE",
-          ):
-              if permission not in s:
-                  s = re.sub(
-                      r"(<manifest\b[^>]*>)",
-                      r'\1\n    <uses-permission android:name="' + permission + r'" />',
-                      s,
-                      count=1,
-                  )
-          if "android.permission.INTERNET" not in s:
-              raise SystemExit("Android INTERNET permission was not added")
-          p.write_text(s)
-          print("Verified INTERNET and ACCESS_NETWORK_STATE permissions in main manifest")
-          PY
-          grep -q 'android.permission.INTERNET' "$MANIFEST"
-
-      - name: Configure Android NDK version required by plugins
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/build.gradle.kts")
-          if not p.exists():
-              raise SystemExit("Android Gradle Kotlin file was not generated")
-          source = p.read_text()
-          import re
-          version = '    ndkVersion = "27.0.12077973"'
-          source, replacements = re.subn(r'(?m)^[ \t]*ndkVersion[ \t]*=[^\r\n]*', version, source)
-          if replacements == 0:
-              marker = "android {"
-              if marker not in source:
-                  raise SystemExit("Android configuration block not found")
-              source = source.replace(marker, marker + "\n" + version, 1)
-          p.write_text(source)
-          print("Configured Android NDK 27.0.12077973")
-          PY
-
       - name: Resolve Flutter dependencies
         run: flutter pub get
-
-      - name: Prepare signed Release APK and Silsila launcher icon
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: bash tools/prepare_android_release.sh
 
       - name: Analyze all application and test Dart code
         id: analyze
@@ -204,61 +128,6 @@ jobs:
           echo "Official Silsila Web App did not return a valid page."
           exit 1
 
-      # Keep Android build and artifact collection running even when WebView
-      # fails, so one failed browser assertion does not hide other build results.
-      - name: Build Android Release APK
-        id: android_release
-        if: always() && !cancelled()
-        timeout-minutes: 25
-        run: flutter build apk --release --verbose
-
-      - name: Verify Android APK output and integrity
-        id: verify_android
-        if: always() && !cancelled() && steps.android_release.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="build/app/outputs/flutter-apk/app-release.apk"
-          test -s "$APK"
-          unzip -tq "$APK"
-          unzip -Z1 "$APK" | grep -qx 'AndroidManifest.xml'
-          unzip -Z1 "$APK" | grep -q "classes"
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          AAPT_FOR_PERMISSIONS="$(find "$SDK/build-tools" -name aapt -type f | sort -V | tail -n 1)"
-          PERMISSIONS="$("$AAPT_FOR_PERMISSIONS" dump permissions "$APK")"
-          printf '%s\\n' "$PERMISSIONS" | grep -q 'android.permission.INTERNET'
-          printf '%s\\n' "$PERMISSIONS" | grep -q 'android.permission.ACCESS_NETWORK_STATE'
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          APKSIGNER="$(find "$SDK/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
-          OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
-          ACTUAL="$(printf '%s\n' "$OUTPUT" | sed -n 's/.*certificate SHA-256 digest: *//Ip' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          EXPECTED="a69301fe3009183301d1751aa99ef8d9025c696e2870e4dfb5fd9732be4d8e42"
-          test "$ACTUAL" = "$EXPECTED"
-          AAPT="$(find "$SDK/build-tools" -name aapt -type f | sort -V | tail -n 1)"
-          BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\n' "$BADGING" | grep -q "application-icon-"
-          printf '%s\n' "$BADGING" | grep -q "name='com.example.silsila_app'"
-          VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p")"
-          test "$VERSION_CODE" -ge 5
-          sha256sum "$APK" | tee "${APK}.sha256"
-
-      - name: Package Android Release APK as a compressed ZIP
-        id: package_android
-        if: always() && !cancelled() && steps.verify_android.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="build/app/outputs/flutter-apk/app-release.apk"
-          SHA="${APK}.sha256"
-          ZIP="build/app/outputs/flutter-apk/Silsila-Android-Release-${GITHUB_RUN_NUMBER}.zip"
-          test -s "$APK"
-          test -s "$SHA"
-          printf 'Silsila Android Release\nBuild: %s\nPackage: com.example.silsila_app\nVersion: verified by CI\n' "$GITHUB_SHA" > /tmp/SILSILA-RELEASE-INFO.txt
-          (cd "$(dirname "$APK")" && zip -q "$ZIP" "$(basename "$APK")" "$(basename "$SHA")")
-          zip -q "$ZIP" -j /tmp/SILSILA-RELEASE-INFO.txt
-          unzip -tq "$ZIP"
-          ls -lh "$ZIP"
-
       - name: Upload consolidated validation artifacts
         if: always() && !cancelled()
         uses: actions/upload-artifact@v4
@@ -266,9 +135,6 @@ jobs:
           name: silsila-full-validation-${{ github.run_number }}
           path: |
             build/web/
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/flutter-apk/app-release.apk.sha256
-            build/app/outputs/flutter-apk/Silsila-Android-Release-*.zip
           if-no-files-found: warn
           retention-days: 7
 
@@ -286,15 +152,15 @@ jobs:
             esac
           }
           {
-            echo "## 🧪 Silsila Full Validation — نتيجة الاختبارات"
+            echo "## 🧪 Silsila Full Validation — Web checks"
             echo ""
-            echo "| الاختبار الرئيسي | ما يشمله | الحالة |"
+            echo "| اختبار الويب | ما يشمله | الحالة |"
             echo "|---|---|---|"
-            echo "| 1. Web Preview | بناء نسخة المعاينة واختبار العرض على الكمبيوتر والموبايل | $(status_icon '${{ steps.build_web.outcome }} / ${{ steps.webview.outcome }}') |"
-            echo "| 2. Web App | التحقق من وصول التطبيق على الرابط الرسمي الثابت | $(status_icon '${{ steps.official_web_app.outcome }}') |"
-            echo "| 3. Android App | بناء Release APK والتحقق من سلامته وتوقيعه وتجهيزه داخل ZIP مضغوط | $(status_icon '${{ steps.android_release.outcome }} / ${{ steps.verify_android.outcome }} / ${{ steps.package_android.outcome }}') |"
+            echo "| Web Preview | بناء نسخة المعاينة واختبار العرض على الكمبيوتر والموبايل | $(status_icon '${{ steps.build_web.outcome }} / ${{ steps.webview.outcome }}') |"
+            echo "| Web App | التحقق من وصول التطبيق على الرابط الرسمي الثابت | $(status_icon '${{ steps.official_web_app.outcome }}') |"
             echo ""
-            echo "الفحوصات المساندة (تحليل Dart واختبارات Flutter واختبار فروع الشركة) تظل داخل الاختبارات الرئيسية ولا تُعرض كاختبارات مستقلة."
+            echo "Android App - Release APK له اختيار تشغيل مستقل في Actions، ولا يدخل ضمن هذا التشغيل." 
+            echo "الفحوصات المساندة (تحليل Dart واختبارات Flutter واختبار فروع الشركة) تظل داخل Web Preview ولا تُعرض كاختبارات مستقلة."
             echo ""
             echo "### معنى الألوان"
             echo "- 🟢 أخضر: الفحص نجح."
