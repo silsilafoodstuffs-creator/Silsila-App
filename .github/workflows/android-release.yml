@@ -134,9 +134,13 @@ jobs:
           set -euo pipefail
           APK="build/app/outputs/flutter-apk/app-release.apk"
           SHA="${APK}.sha256"
-          ZIP="build/app/outputs/flutter-apk/Silsila-Android-Release-${GITHUB_RUN_NUMBER}.zip"
+          OUT_DIR="$(dirname "$APK")"
+          ZIP="$OUT_DIR/Silsila-Android-Release-${GITHUB_RUN_NUMBER}.zip"
+          test -s "$APK"
+          test -s "$SHA"
+          mkdir -p "$OUT_DIR"
           printf 'Silsila Android Release\nBuild: %s\nPackage: com.example.silsila_app\n' "$GITHUB_SHA" > /tmp/SILSILA-RELEASE-INFO.txt
-          (cd "$(dirname "$APK")" && zip -q "$ZIP" "$(basename "$APK")" "$(basename "$SHA")")
+          (cd "$OUT_DIR" && zip -q "$(basename "$ZIP")" "$(basename "$APK")" "$(basename "$SHA")")
           zip -q "$ZIP" -j /tmp/SILSILA-RELEASE-INFO.txt
           unzip -tq "$ZIP"
           ls -lh "$ZIP"
