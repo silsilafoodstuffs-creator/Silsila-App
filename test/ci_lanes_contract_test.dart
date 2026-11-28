@@ -55,37 +55,49 @@ void main() {
     expect(app, contains('space: 5'));
   });
 
-  test('one automatic validation lane deploys the exact successful build to permanent GitHub Pages', () {
-    final web = File('.github/workflows/web-validation.yml').readAsStringSync();
-    final full = File('.github/workflows/full-validation.yml').readAsStringSync();
+  test('three independent CI lanes validate Android Release, Web Preview, and Web App', () {
+    final webApp = File('.github/workflows/web-validation.yml').readAsStringSync();
+    final webPreview = File('.github/workflows/full-validation.yml').readAsStringSync();
     final android = File('.github/workflows/android-release.yml').readAsStringSync();
     final releaseSetup = File('tools/prepare_android_release.sh').readAsStringSync();
     final maintenance = File('lib/erp/screens/erp_maintenance_center_screen.dart').readAsStringSync();
 
-    expect(web, contains('name: Silsila Web App Validation'));
-    expect(web, contains('flutter analyze lib test --no-fatal-infos --no-fatal-warnings'));
-    expect(web, contains('flutter test --reporter expanded'));
-    expect(web, contains('flutter build web --release'));
-    expect(web, contains('actions/upload-artifact@v4'));
-    expect(web, contains('silsila-web-build-'));
-    expect(web, contains('deploy-github-pages:'));
-    expect(web, contains('actions/deploy-pages@v4'));
-    expect(web, contains('actions/upload-pages-artifact@v3'));
-    expect(web, contains('silsilafoodstuffs-creator.github.io/Silsila-App/'));
-    expect(web, contains('cancel-in-progress: false'));
-    expect(web, contains('github.sha'));
-    expect(web, isNot(contains('workflow_run:')));
+    // Web App: production build, permanent URL check, and Pages publishing
+    // from the exact validated main-branch build only.
+    expect(webApp, contains('name: Silsila Web App'));
+    expect(webApp, contains('flutter build web --release'));
+    expect(webApp, contains('silsilafoodstuffs-creator.github.io/Silsila-App/'));
+    expect(webApp, contains('actions/upload-artifact@v4'));
+    expect(webApp, contains('actions/upload-pages-artifact@v3'));
+    expect(webApp, contains('actions/deploy-pages@v4'));
+    expect(webApp, contains("github.event_name == 'push'"));
+    expect(webApp, contains("github.ref == 'refs/heads/main'"));
+    expect(webApp, isNot(contains('flutter test --reporter expanded')));
 
-    expect(full, contains('workflow_dispatch:'));
-    expect(full, contains('flutter analyze lib test'));
-    expect(full, contains('flutter test'));
-    expect(full, isNot(contains('flutter build apk --release')));
-    expect(android, contains('name: Silsila Android App - Release APK'));
+    // Web Preview: supporting Flutter checks plus real desktop/mobile browser tests.
+    expect(webPreview, contains('name: Silsila Web Preview'));
+    expect(webPreview, contains('flutter analyze lib test'));
+    expect(webPreview, contains('flutter test'));
+    expect(webPreview, contains('flutter build web --release'));
+    expect(webPreview, contains('node tools/web_view_test.mjs'));
+    expect(webPreview, contains('Web Preview — Desktop + Mobile'));
+    expect(webPreview, isNot(contains('actions/deploy-pages@v4')));
+    expect(webPreview, isNot(contains('flutter build apk --release')));
+
+    // Android App is a separate signed Release-only lane with a verified ZIP.
+    expect(android, contains('name: Silsila Android App'));
     expect(android, contains('workflow_dispatch:'));
     expect(android, contains('flutter build apk --release'));
     expect(android, contains('app-release.apk'));
+    expect(android, contains('Silsila-Android-Release-'));
+    expect(android, contains('mkdir -p "$OUT_DIR"'));
+    expect(android, contains('apksigner verify'));
     expect(android, isNot(contains('flutter build apk --debug')));
-    expect(full, contains('cancel-in-progress: false'));
+
+    for (final workflow in [webApp, webPreview, android]) {
+      expect(workflow, contains('workflow_dispatch:'));
+      expect(workflow, isNot(contains('concurrency:')));
+    }
 
     expect(releaseSetup, contains('dart run flutter_launcher_icons'));
     expect(releaseSetup, contains('ANDROID_KEYSTORE_BASE64'));
