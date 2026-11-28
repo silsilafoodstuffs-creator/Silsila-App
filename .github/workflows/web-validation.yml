@@ -1,4 +1,4 @@
-name: Silsila Web App Validation
+name: Silsila Web App
 
 on:
   pull_request:
@@ -7,7 +7,6 @@ on:
       - "lib/**"
       - "test/**"
       - "integration_test/**"
-      - "android/**"
       - "web/**"
       - "pubspec.yaml"
       - "pubspec.lock"
@@ -34,9 +33,6 @@ permissions:
   id-token: write
 
 # Keep one current Web validation per branch.
-concurrency:
-  group: silsila-web-validation-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   web:
