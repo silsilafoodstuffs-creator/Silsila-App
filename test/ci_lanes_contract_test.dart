@@ -90,7 +90,7 @@ void main() {
     expect(android, contains('flutter build apk --release'));
     expect(android, contains('app-release.apk'));
     expect(android, contains('Silsila-Android-Release-'));
-    expect(android, contains('mkdir -p "$OUT_DIR"'));
+    expect(android, contains('mkdir -p "\$OUT_DIR"'));
     expect(android, contains('apksigner verify'));
     expect(android, isNot(contains('flutter build apk --debug')));
 
