@@ -259,4 +259,104 @@ after update of category_code,parent_id,activity_code
 on public.erp_item_categories
 for each row execute function public.erp_propagate_item_category_codes();
 
+-- Accept legacy ACT### references from older installed clients, normalize them
+-- to two digits, then persist only canonical activity codes.
+create or replace function public.erp_assign_activity_code()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_next integer; v_legacy text;
+begin
+  v_legacy := substring(coalesce(new.code,'') from '^ACT0*([0-9]{1,2})
+);
+  if v_legacy is not null then new.code := lpad(v_legacy,2,'0'); end if;
+
+  if tg_op = 'UPDATE' then
+    if new.code is distinct from old.code then
+      raise exception 'كود النشاط يتم توليده تلقائيًا ولا يقبل التعديل اليدوي';
+    end if;
+    return new;
+  end if;
+
+  if new.code ~ '^[0-9]{2}
+
+     and exists (select 1 from public.activity_types a where a.code=new.code) then
+    return new;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('silsila:activity:two-digit',0));
+  select coalesce(max(code::integer),0)+1 into v_next
+  from public.activity_types where code ~ '^[0-9]{2}
+;
+  if v_next > 99 then raise exception 'انتهت خانات أكواد الأنشطة؛ الحد الأقصى 99 نشاطًا'; end if;
+  new.code := lpad(v_next::text,2,'0');
+  return new;
+end;
+$function$;
+
+create or replace function public.erp_item_category_inherit_activity()
+returns trigger
+language plpgsql
+set search_path = 'public'
+as $function$
+declare v_parent_company uuid; v_parent_activity text; v_legacy text;
+begin
+  if new.parent_id is null then
+    v_legacy := substring(coalesce(new.activity_code,'') from '^ACT0*([0-9]{1,2})
+);
+    if v_legacy is not null then new.activity_code := lpad(v_legacy,2,'0'); end if;
+    if new.activity_code is null or new.activity_code !~ '^[0-9]{2}
+
+       or not exists (select 1 from public.activity_types a where a.code=new.activity_code) then
+      raise exception 'اختر نشاطًا صحيحًا؛ كود النشاط يتكون من رقمين ويُولد تلقائيًا';
+    end if;
+    return new;
+  end if;
+
+  select p.company_id,p.activity_code into v_parent_company,v_parent_activity
+  from public.erp_item_categories p where p.id=new.parent_id;
+  if not found then raise exception 'الفئة الأم المحددة غير موجودة'; end if;
+  if v_parent_company is distinct from new.company_id then
+    raise exception 'الفئة الأم يجب أن تتبع الشركة نفسها';
+  end if;
+  if v_parent_activity is null or v_parent_activity !~ '^[0-9]{2}
+ then
+    raise exception 'كود نشاط الفئة الأم غير صالح';
+  end if;
+  new.activity_code := v_parent_activity;
+  return new;
+end;
+$function$;
+
+create or replace function public.erp_normalize_activity_reference()
+returns trigger
+language plpgsql
+set search_path = 'public'
+as $function$
+declare v_legacy text;
+begin
+  v_legacy := substring(coalesce(new.activity_code,'') from '^ACT0*([0-9]{1,2})
+);
+  if v_legacy is not null then new.activity_code := lpad(v_legacy,2,'0'); end if;
+  if new.activity_code is null or new.activity_code !~ '^[0-9]{2}
+
+     or not exists (select 1 from public.activity_types a where a.code=new.activity_code) then
+    raise exception 'كود النشاط المرتبط يجب أن يكون رقمين من دليل الأنشطة';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists aaa_erp_brands_normalize_activity on public.erp_brands;
+create trigger aaa_erp_brands_normalize_activity
+before insert or update of activity_code on public.erp_brands
+for each row execute function public.erp_normalize_activity_reference();
+
+drop trigger if exists aaa_erp_brand_groups_normalize_activity on public.erp_brand_groups;
+create trigger aaa_erp_brand_groups_normalize_activity
+before insert or update of activity_code on public.erp_brand_groups
+for each row execute function public.erp_normalize_activity_reference();
+
 commit;
