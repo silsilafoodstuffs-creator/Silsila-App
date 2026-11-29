@@ -64,6 +64,11 @@ updated_at = now()
 where p.policy_key in ('category_code.main','category_code.sub','category_code.secondary','brand_code')
   and left(p.policy_value,1)='{';
 
+update public.erp_program_policies p
+set policy_value = jsonb_set(p.policy_value::jsonb,'{category_digits}','8'::jsonb,true)::text,
+updated_at = now()
+where p.policy_key = 'item_code' and left(p.policy_value,1)='{';
+
 alter table public.erp_brands alter column activity_code set default '01';
 alter table public.erp_item_categories alter column activity_code set default '01';
 
