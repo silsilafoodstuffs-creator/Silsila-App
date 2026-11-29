@@ -45,13 +45,24 @@ for each row execute function public.erp_assign_activity_code();
 
 update public.erp_program_policies p
 set policy_value = jsonb_set(
-  case when left(p.policy_value,1)='{' then p.policy_value::jsonb else '{}'::jsonb end,
-  '{types,activity}',
-  '{"prefix":"","digits":2,"automatic":true,"composite":false}'::jsonb,
+  jsonb_set(
+    case when left(p.policy_value,1)='{' then p.policy_value::jsonb else '{}'::jsonb end,
+    '{types,activity}',
+    '{"prefix":"","digits":2,"automatic":true,"composite":false}'::jsonb,
+    true
+  ),
+  '{types,category}',
+  '{"prefix":"","digits":2,"automatic":true,"composite":true,"hierarchy_levels":3,"inherits_activity":true}'::jsonb,
   true
 )::text,
 updated_at = now()
 where p.policy_key = 'code_generation_registry' and left(p.policy_value,1)='{';
+
+update public.erp_program_policies p
+set policy_value = jsonb_set(p.policy_value::jsonb,'{automatic}','true'::jsonb,true)::text,
+updated_at = now()
+where p.policy_key in ('category_code.main','category_code.sub','category_code.secondary','brand_code')
+  and left(p.policy_value,1)='{';
 
 alter table public.erp_brands alter column activity_code set default '01';
 alter table public.erp_item_categories alter column activity_code set default '01';
