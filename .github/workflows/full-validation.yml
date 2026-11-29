@@ -1,6 +1,6 @@
 name: Silsila Full Validation - All Recent Changes
 
-# Optional full-suite run; automatic checks use one production Web validation lane.
+# Optional full-suite run; signed Android Release is available separately on demand.
 on:
   workflow_dispatch:
 
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   validate-all:
-    name: Analyze, test, and build Android Release + Web
+    name: Analyze, test, and build production Web
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
