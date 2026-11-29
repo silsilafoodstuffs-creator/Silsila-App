@@ -30,6 +30,23 @@ void main() {
     expect(mainSource, contains('avatar_url'));
   });
 
+  test('Customer shell restores visible brand, accessible navigation and concise More menu', () {
+    expect(mainSource, contains('SilsilaWhiteLogo(width: 72, height: 42)'));
+    expect(mainSource, contains("tooltip: 'المزيد'"));
+    expect(mainSource, contains("title: IconButton.filled("));
+    expect(mainSource, contains("width: MediaQuery.sizeOf(context).width * .82"));
+    expect(mainSource, isNot(contains("'قصص الموردين'")));
+    expect(mainSource, isNot(contains("menuItem(\n            Icons.local_offer_outlined,\n            'العروض'")));
+    expect(mainSource, isNot(contains("menuItem(\n            Icons.favorite_border,\n            'المفضلة'")));
+  });
+
+  test('Trader Market categories and brands expose tri-state selection', () {
+    expect(mainSource, contains('final descendants = _marketDescendantProducts(id);'));
+    expect(mainSource, contains('selectedCount == 0 ? false : selectedCount == descendants.length ? true : null'));
+    expect(mainSource, contains('selectedCount==0 ? false : selectedCount==products.length ? true : null'));
+    expect(mainSource, contains("'بدون ماركة'"));
+  });
+
   test('Supplier offers select categories, brands and ERP items before publishing', () {
     expect(mainSource, contains('offerItemCategories'));
     expect(mainSource, contains('offerCategoryNode'));
