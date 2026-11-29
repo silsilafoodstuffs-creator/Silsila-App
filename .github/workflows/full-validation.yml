@@ -1,7 +1,21 @@
 name: Silsila Full Validation - All Recent Changes
 
-# Optional full-suite run; signed Android Release is available separately on demand.
+# Full validation runs automatically for every relevant main update; manual runs remain available.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'tools/**'
+      - 'android/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'assets/**'
+      - 'supabase/**'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
