@@ -1430,6 +1430,7 @@ class _MainShellState extends State<MainShell> {
   String selectedCategory = 'الكل';
   String? adSupplierTargetId;
   String search = '';
+  bool searchExpanded = false;
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
@@ -2193,7 +2194,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      OffersScreen(activityType: activity, canManage: isApprovedSupplier, availableProducts: allProducts),
+      OffersScreen(activityType: activity, canManage: isApprovedSupplier || isAdmin, availableProducts: allProducts),
       marketPage(),
       StoriesScreen(activityType: activity),
       homePage(),
@@ -2216,71 +2217,65 @@ class _MainShellState extends State<MainShell> {
           toolbarHeight: 58,
           titleSpacing: 4,
           leadingWidth: 128,
-          title: IconButton.filled(
-            tooltip: 'بحث',
-            style: IconButton.styleFrom(
-              backgroundColor: orange,
-              foregroundColor: purple,
-              minimumSize: const Size(44, 40),
-              maximumSize: const Size(44, 40),
-            ),
-            icon: const Icon(Icons.search_rounded, size: 23),
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: const Text('بحث في سلسلة'),
-                content: SizedBox(
-                  width: MediaQuery.sizeOf(context).width * .82,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (searchExpanded)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  width: (MediaQuery.sizeOf(context).width * .43).clamp(150.0, 230.0),
+                  height: 40,
                   child: TextField(
                     controller: searchController,
                     autofocus: true,
                     textInputAction: TextInputAction.search,
                     onChanged: (value) => setState(() => search = value),
-                    onSubmitted: (_) => Navigator.pop(dialogContext),
                     decoration: InputDecoration(
+                      isDense: true,
                       hintText: 'ابحث عن فئة أو صنف أو مورد أو عميل...',
-                      prefixIcon: const Icon(Icons.search_rounded),
+                      hintStyle: const TextStyle(fontSize: 11),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(9),
+                        borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(9),
+                        borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+                      ),
                       suffixIcon: search.isEmpty
                           ? null
                           : IconButton(
                               tooltip: 'مسح البحث',
+                              visualDensity: VisualDensity.compact,
                               onPressed: () {
                                 searchController.clear();
                                 setState(() => search = '');
                               },
-                              icon: const Icon(Icons.close),
+                              icon: const Icon(Icons.close, size: 17),
                             ),
                     ),
                   ),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      searchController.clear();
-                      setState(() => search = '');
-                    },
-                    child: const Text('مسح البحث'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    child: const Text('تم'),
-                  ),
-                ],
+              IconButton(
+                tooltip: 'بحث',
+                visualDensity: VisualDensity.compact,
+                color: Colors.white,
+                icon: const Icon(Icons.search_rounded, size: 24),
+                onPressed: () => setState(() => searchExpanded = !searchExpanded),
               ),
-            ),
+            ],
           ),
           leading: Builder(
             builder: (drawerContext) => Row(
               children: [
-                IconButton.filled(
+                IconButton(
                   tooltip: 'المزيد',
                   visualDensity: VisualDensity.compact,
-                  style: IconButton.styleFrom(
-                    backgroundColor: orange,
-                    foregroundColor: purple,
-                    minimumSize: const Size(40, 40),
-                    maximumSize: const Size(40, 40),
-                  ),
+                  color: Colors.white,
                   icon: const Icon(Icons.menu_rounded, size: 23),
                   onPressed: () => Scaffold.of(drawerContext).openDrawer(),
                 ),
@@ -6852,45 +6847,60 @@ class _OffersScreenState extends State<OffersScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            color: purple,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  const Icon(Icons.local_offer_rounded, color: orange, size: 28),
-                  const SizedBox(width: 9),
-                  Expanded(child: Text(
-                    silsilaText('عروض الموردين'),
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
-                  )),
-                  IconButton(
-                    tooltip: 'تحديث العروض',
-                    onPressed: loadOffers,
-                    color: Colors.white,
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                ]),
-                Text(
-                  'أنشئ مجلة عروضك، واختر الأصناف والفئات والماركات، وحدد الأسعار والكميات وفترة العرض.',
-                  style: const TextStyle(color: Colors.white, height: 1.5, fontSize: 12),
-                ),
-                if (widget.canManage) ...[
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: createOffer,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: orange,
-                      foregroundColor: purple,
-                      minimumSize: const Size.fromHeight(46),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.local_offer_rounded, color: purple, size: 25),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        silsilaText('عروض الموردين'),
+                        style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: purple),
+                      ),
                     ),
-                    icon: const Icon(Icons.add_circle_outline_rounded),
-                    label: const Text('إضافة عرض جديد', style: TextStyle(fontWeight: FontWeight.w900)),
+                    IconButton(
+                      tooltip: 'تحديث العروض',
+                      onPressed: loadOffers,
+                      color: purple,
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
+                    if (widget.canManage)
+                      FilledButton.icon(
+                        onPressed: createOffer,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: purple,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 19),
+                        label: const Text('إضافة عرض', style: TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'اختر الفئات والماركات والأصناف، ثم حدد أسعار العرض والكميات وفترة النشر.',
+                  style: TextStyle(color: Colors.black.withValues(alpha: .62), fontSize: 12, height: 1.45),
+                ),
+                Text(
+                  'النشاط: ${widget.activityType}',
+                  style: const TextStyle(color: Colors.black54, fontSize: 11),
+                ),
+                if (!widget.canManage)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(
+                      'إضافة العروض متاحة للمورد المعتمد وإدارة النظام.',
+                      style: TextStyle(color: Colors.black54, fontSize: 11),
+                    ),
                   ),
-                ],
-                const SizedBox(height: 6),
-                Text('النشاط: ${widget.activityType}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
-              ]),
+                const Divider(height: 18),
+              ],
             ),
           ),
           if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, textAlign: TextAlign.center)),
