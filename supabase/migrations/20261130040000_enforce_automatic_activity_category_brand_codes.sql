@@ -232,4 +232,31 @@ create trigger erp_brands_assign_code
 before insert or update of brand_code on public.erp_brands
 for each row execute function public.erp_assign_brand_code();
 
+-- Re-parenting or changing an activity/category code propagates new inherited
+-- codes down the complete tree, preserving stable UUID relationships.
+create or replace function public.erp_propagate_item_category_codes()
+returns trigger
+language plpgsql
+set search_path = 'public'
+as $function$
+begin
+  if new.category_code is distinct from old.category_code
+     or new.parent_id is distinct from old.parent_id
+     or new.activity_code is distinct from old.activity_code then
+    update public.erp_item_categories child
+    set activity_code = new.activity_code,
+        category_code = ''
+    where child.parent_id = new.id
+      and child.company_id = new.company_id;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists zzz_erp_item_categories_propagate_code on public.erp_item_categories;
+create trigger zzz_erp_item_categories_propagate_code
+after update of category_code,parent_id,activity_code
+on public.erp_item_categories
+for each row execute function public.erp_propagate_item_category_codes();
+
 commit;
