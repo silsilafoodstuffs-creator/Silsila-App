@@ -48,7 +48,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'category_code.secondary','category':'تكويدية','ar':'تكويد فئات ثانوية ( يرث ك ف فرعية )','en':'Secondary item category coding policy','value':'{"prefix":"","digits":2,"parent_digits":6}','mandatory':true,'all':true},
     {'key':'brand_code','category':'تكويدية','ar':'تكويد البراند','en':'Brand coding policy','value':'{"prefix":"Bra","digits":4,"parent_digits":0}','mandatory':true,'all':true},
     {'key':'code_type.brand_group','category':'تكويدية','ar':'مجموعات البراندات','en':'Brand groups','value':'Brg + 2 أرقام تسلسلية','mandatory':true,'all':true},
-    {'key':'item_code','category':'تكويدية','ar':'تكويد الأصناف ( يرث كود الفئة الثانوية )','en':'Item coding policy','value':'{"prefix":"Itm","category_digits":6,"brand_digits":4,"serial_digits":3}','mandatory':true,'all':true},
+    {'key':'item_code','category':'تكويدية','ar':'تكويد الأصناف ( يرث كود الفئة الثانوية )','en':'Item coding policy','value':'{"prefix":"Itm","category_digits":8,"brand_digits":4,"serial_digits":3}','mandatory':true,'all':true},
     {'key':'code_policy.company','category':'تكويدية','ar':'الشركة','en':'Company','value':'Com + 2 أرقام تسلسلية','mandatory':true,'all':true},
     {'key':'code_policy.program_policy','category':'تكويدية','ar':'البرنامج','en':'Program policies','value':'Pol + 3 أرقام تسلسلية','mandatory':true,'all':true},
     {'key':'code_policy.employee','category':'تكويدية','ar':'الموظفون','en':'Employees','value':'Emp + 5 أرقام تسلسلية','mandatory':true,'all':true},
@@ -455,8 +455,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final itemCode = _itemCodeConfig(values['item_code']!);
     final itemPrefix = (itemCode['prefix'] ?? '').toString().trim();
     final itemSerialDigits = int.tryParse((itemCode['serial_digits'] ?? '').toString());
-    if (!RegExp(r'^[A-Za-z]{3}$').hasMatch(itemPrefix) || itemCode['category_digits'] != 6 || itemCode['brand_digits'] != 4 || itemSerialDigits == null || itemSerialDigits < 1 || itemSerialDigits > 8) {
-      throw StateError('سياسة كود الصنف تتطلب بادئة من ثلاثة أحرف، وستة أرقام للفئات، أربعة أرقام للبراند، وتسلسلًا من 1 إلى 8 أرقام.');
+    if (!RegExp(r'^[A-Za-z]{3}$').hasMatch(itemPrefix) || itemCode['category_digits'] != 8 || itemCode['brand_digits'] != 4 || itemSerialDigits == null || itemSerialDigits < 1 || itemSerialDigits > 8) {
+      throw StateError('سياسة كود الصنف تتطلب بادئة من ثلاثة أحرف، وثمانية أرقام للنشاط ومستويات الفئات، أربعة أرقام للبراند، وتسلسلًا من 1 إلى 8 أرقام.');
     }
     itemCode['prefix'] = itemPrefix;
     itemCode['brand_digits'] = 4;
@@ -766,7 +766,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       final parsed = jsonDecode((policy['value'] ?? '{}').toString());
       if (parsed is Map) return Map<String, dynamic>.from(parsed);
     } catch (_) {}
-    return {'prefix':'Itm','category_digits':6,'brand_digits':4,'serial_digits':3};
+    return {'prefix':'Itm','category_digits':8,'brand_digits':4,'serial_digits':3};
   }
 
   Widget _itemCodeEditor(Map<String, dynamic> policy) {
@@ -776,13 +776,13 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final locked = _codePolicyIsLocked('item_code');
     void update(String field, dynamic value) {
       final next = _itemCodeConfig(policy)..[field] = value;
-      next['category_digits'] = 6;
+      next['category_digits'] = 8;
       policy['value'] = jsonEncode(next);
       setState(() {});
     }
-    // The six category digits are inherited from the secondary item category;
+    // The eight digits (activity + three category levels) are inherited from the secondary category;
     // only the serial length is displayed as an editable-policy value.
-    const inheritedCategoryCode = '010101';
+    const inheritedCategoryCode = '01010101';
     final preview = '$prefix$inheritedCategoryCode${'1'.padLeft(2, '0')}${'1'.padLeft(serialDigits.clamp(1, 8).toInt(), '0')}';
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(width:300,height:40,child:Row(children:[
@@ -916,7 +916,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       }
       if (key == 'item_code') {
         final config = _itemCodeConfig(policy);
-        final categories = int.tryParse((config['category_digits'] ?? 6).toString()) ?? 6;
+        final categories = int.tryParse((config['category_digits'] ?? 8).toString()) ?? 8;
         final brand = int.tryParse((config['brand_digits'] ?? 4).toString()) ?? 4;
         final serial = int.tryParse((config['serial_digits'] ?? 3).toString()) ?? 3;
         return '$categories أرقام فئات + $brand للبراند + $serial للتسلسل';
@@ -948,7 +948,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       }
       if (key == 'item_code') {
         final config = _itemCodeConfig(policy);
-        final categories = int.tryParse((config['category_digits'] ?? 6).toString()) ?? 6;
+        final categories = int.tryParse((config['category_digits'] ?? 8).toString()) ?? 8;
         final brand = int.tryParse((config['brand_digits'] ?? 4).toString()) ?? 4;
         final serial = int.tryParse((config['serial_digits'] ?? 3).toString()) ?? 3;
         return '$prefix${zeros(categories)}${zeros(brand)}${zeros(serial > 0 ? serial - 1 : 0)}1';
