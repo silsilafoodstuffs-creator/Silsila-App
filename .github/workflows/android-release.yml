@@ -1,11 +1,21 @@
 name: Build Silsila Android App
 
-# Manually selectable, independent signed Android Release APK.
+# Independent signed Android Release APK; automatically rebuilt for relevant main changes.
 concurrency:
   group: silsila-android-release-${{ github.ref }}
   cancel-in-progress: true
 
 'on':
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'android/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
     inputs:
       test_login:
@@ -277,6 +287,6 @@ jobs:
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
-          name: silsila-android-apk
+          name: silsila-android-apk-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
