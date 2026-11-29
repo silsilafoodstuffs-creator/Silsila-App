@@ -200,7 +200,7 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
           a['name_en']?.toString() == currentActivity,
         );
         final accountRole = account['role']?.toString().toLowerCase();
-        final primaryActivity = activityRows.where((a) => a['code']?.toString() == 'ACT001').toList();
+        final primaryActivity = activityRows.where((a) => a['code']?.toString() == '01').toList();
         _candidateActivities.putIfAbsent(profileId, () =>
           matching.isNotEmpty
             ? matching.first['code'].toString()
