@@ -2224,7 +2224,7 @@ class _MainShellState extends State<MainShell> {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
-                  width: (MediaQuery.sizeOf(context).width * .43).clamp(150.0, 230.0),
+                  width: (MediaQuery.sizeOf(context).width * .38).clamp(125.0, 180.0).toDouble(),
                   height: 40,
                   child: TextField(
                     controller: searchController,
