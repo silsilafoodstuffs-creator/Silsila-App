@@ -2215,58 +2215,77 @@ class _MainShellState extends State<MainShell> {
         appBar: AppBar(
           toolbarHeight: 58,
           titleSpacing: 4,
-          leadingWidth: 112,
-          title: SizedBox(
-            height: 38,
-            child: TextField(
-              controller: searchController,
-              onChanged: (value) => setState(() => search = value),
-              textAlignVertical: TextAlignVertical.center,
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'ابحث عن فئة أو صنف أو مورد أو عميل...',
-                prefixIcon: const Icon(Icons.search, color: purple, size: 19),
-                prefixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 36),
-                suffixIcon: search.isEmpty ? null : IconButton(
-                  tooltip: 'مسح البحث',
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                  onPressed: () {
-                    searchController.clear();
-                    setState(() => search = '');
-                  },
-                  icon: const Icon(Icons.close, size: 16),
+          leadingWidth: 128,
+          title: IconButton.filled(
+            tooltip: 'بحث',
+            style: IconButton.styleFrom(
+              backgroundColor: orange,
+              foregroundColor: purple,
+              minimumSize: const Size(44, 40),
+              maximumSize: const Size(44, 40),
+            ),
+            icon: const Icon(Icons.search_rounded, size: 23),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('بحث في سلسلة'),
+                content: SizedBox(
+                  width: MediaQuery.sizeOf(context).width * .82,
+                  child: TextField(
+                    controller: searchController,
+                    autofocus: true,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (value) => setState(() => search = value),
+                    onSubmitted: (_) => Navigator.pop(dialogContext),
+                    decoration: InputDecoration(
+                      hintText: 'ابحث عن فئة أو صنف أو مورد أو عميل...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: search.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'مسح البحث',
+                              onPressed: () {
+                                searchController.clear();
+                                setState(() => search = '');
+                              },
+                              icon: const Icon(Icons.close),
+                            ),
+                    ),
+                  ),
                 ),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: purple.withValues(alpha: .12)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: purple.withValues(alpha: .12)),
-                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      searchController.clear();
+                      setState(() => search = '');
+                    },
+                    child: const Text('مسح البحث'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('تم'),
+                  ),
+                ],
               ),
             ),
           ),
           leading: Builder(
             builder: (drawerContext) => Row(
               children: [
-                SizedBox(
-                  width: 42,
-                  child: IconButton(
-                    tooltip: 'المزيد',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.menu_rounded, color: purple, size: 23),
-                    onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+                IconButton.filled(
+                  tooltip: 'المزيد',
+                  visualDensity: VisualDensity.compact,
+                  style: IconButton.styleFrom(
+                    backgroundColor: orange,
+                    foregroundColor: purple,
+                    minimumSize: const Size(40, 40),
+                    maximumSize: const Size(40, 40),
                   ),
+                  icon: const Icon(Icons.menu_rounded, size: 23),
+                  onPressed: () => Scaffold.of(drawerContext).openDrawer(),
                 ),
-                Container(width: 1, height: 27, color: purple.withValues(alpha: .18)),
-                const SizedBox(width: 6),
-                const SilsilaWhiteLogo(width: 52, height: 36),
-                const SizedBox(width: 5),
+                const SizedBox(width: 7),
+                const SilsilaWhiteLogo(width: 72, height: 42),
               ],
             ),
           ),
@@ -3554,55 +3573,6 @@ class _MainShellState extends State<MainShell> {
             () => openPage('تسجيل نشاط جديد', const RegisterScreen()),
           ),
           menuItem(
-            Icons.badge_outlined,
-            'تصنيف العميل',
-            () => openPage(
-              'تصنيف العميل',
-              ClassificationScreen(
-                title: 'تصنيف العميل',
-                description: 'اختر التصنيف الذي يصف نشاط العميل.',
-                choices: customerTypes,
-                icon: Icons.storefront,
-              ),
-            ),
-          ),
-          menuItem(
-            Icons.inventory_2_outlined,
-            'تصنيف المورد',
-            () => openPage(
-              'تصنيف المورد',
-              ClassificationScreen(
-                title: 'تصنيف المورد',
-                description: 'اختر طبيعة عمل المورد.',
-                choices: supplierTypes,
-                icon: Icons.warehouse,
-              ),
-            ),
-          ),
-          menuItem(
-            Icons.support_agent,
-            'تصنيف المندوب',
-            () => openPage(
-              'تصنيف المندوب',
-              ClassificationScreen(
-                title: 'تصنيف المندوب',
-                description: 'اختر الوظيفة المناسبة للمندوب.',
-                choices: delegateTypes,
-                icon: Icons.badge,
-              ),
-            ),
-          ),
-          menuItem(
-            Icons.local_offer_outlined,
-            'العروض',
-            () => openPage('العروض', OffersScreen(activityType: activity, canManage: isApprovedSupplier, availableProducts: allProducts)),
-          ),
-          menuItem(
-            Icons.auto_awesome,
-            'قصص الموردين',
-            () => openPage('قصص الموردين', StoriesScreen(activityType: activity)),
-          ),
-          menuItem(
             Icons.forum_outlined,
             'رسائل القصص',
             () => openPage('رسائل القصص', const StoryRepliesScreen()),
@@ -3621,14 +3591,6 @@ class _MainShellState extends State<MainShell> {
             Icons.local_shipping_outlined,
             'الشحن والتوصيل',
             () => openPage('الشحن والتوصيل', const DeliveryScreen()),
-          ),
-          menuItem(
-            Icons.favorite_border,
-            'المفضلة',
-            () => openPage(
-              'المفضلة',
-              FavoritesScreen(names: favorites.map(favoriteLabel).toList()),
-            ),
           ),
           menuItem(
             Icons.account_balance_wallet_outlined,
@@ -5944,7 +5906,7 @@ class _OffersScreenState extends State<OffersScreen> {
     final discount = TextEditingController();
     final imagePicker = ImagePicker();
     XFile? selectedImage;
-    bool showProducts = false;
+    bool showProducts = true;
     final selectedGeoIds = <String>{};
     final selectedCustomerTypes = <String>{};
     final allowedCustomerTypes = <String>{};
@@ -6890,15 +6852,69 @@ class _OffersScreenState extends State<OffersScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Row(children: [
-            Expanded(child: Text(silsilaText(silsilaText('عروض الموردين')), style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: purple))),
-            if (widget.canManage) FilledButton.icon(onPressed: createOffer, icon: const Icon(Icons.add), label: Text(silsilaText(silsilaText('إضافة عرض')))),
-          ]),
-          const SizedBox(height: 8),
-          Text('النشاط: ${widget.activityType}'),
+          Card(
+            color: purple,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const Icon(Icons.local_offer_rounded, color: orange, size: 28),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(
+                    silsilaText('عروض الموردين'),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
+                  )),
+                  IconButton(
+                    tooltip: 'تحديث العروض',
+                    onPressed: loadOffers,
+                    color: Colors.white,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ]),
+                Text(
+                  'أنشئ مجلة عروضك، واختر الأصناف والفئات والماركات، وحدد الأسعار والكميات وفترة العرض.',
+                  style: const TextStyle(color: Colors.white, height: 1.5, fontSize: 12),
+                ),
+                if (widget.canManage) ...[
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: createOffer,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: orange,
+                      foregroundColor: purple,
+                      minimumSize: const Size.fromHeight(46),
+                    ),
+                    icon: const Icon(Icons.add_circle_outline_rounded),
+                    label: const Text('إضافة عرض جديد', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Text('النشاط: ${widget.activityType}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              ]),
+            ),
+          ),
           if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, textAlign: TextAlign.center)),
           if (offers.isEmpty && error == null)
-            Padding(padding: EdgeInsets.all(28), child: Text(silsilaText(silsilaText('لا توجد عروض منشورة حاليًا.')), textAlign: TextAlign.center)),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+                child: Column(children: [
+                  const Icon(Icons.menu_book_rounded, color: purple, size: 46),
+                  const SizedBox(height: 10),
+                  const Text('لا توجد عروض منشورة حاليًا.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: 5),
+                  const Text('ستظهر هنا المجلات والعروض التي تنشرها.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+                  if (widget.canManage) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: createOffer,
+                      icon: const Icon(Icons.add),
+                      label: const Text('ابدأ بإضافة أول عرض'),
+                    ),
+                  ],
+                ]),
+              ),
+            ),
           ...offers.map((offer) {
             final title = (offer['title'] ?? 'عرض من المورد').toString();
             final description = (offer['description'] ?? '').toString();
@@ -8456,15 +8472,53 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     final expanded = _expandedCategoryIds.contains(id);
     final children = _marketCategoryChildren(id);
     final products = _marketProducts.where((product) => (product['category_id'] ?? '').toString() == id).toList();
+    final descendants = _marketDescendantProducts(id);
+    final selectedCount = descendants.where((product) {
+      final productId = (product['id'] ?? '').toString();
+      final key = productId.isEmpty ? (product['name'] ?? '').toString() : productId;
+      return selectedProducts.contains(key);
+    }).length;
     final color = depth == 0 ? purple : depth == 1 ? orange : const Color(0xFFFF27C3);
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      InkWell(
-        onTap:()=>setState(()=>expanded?_expandedCategoryIds.remove(id):_expandedCategoryIds.add(id)),
-        child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
-          Icon(expanded?Icons.expand_less:Icons.chevron_left,color:color,size:18),
-          Expanded(child:Text((category['name']??'').toString(),textAlign:TextAlign.right,style:TextStyle(color:color,fontWeight:FontWeight.w800,fontSize:depth==0?15:depth==1?13:12))),
-          TextButton(onPressed:()=>setState(()=>_selectMarketProducts(_marketDescendantProducts(id),true)),child:const Text('تحديد الفئة')),
-        ])),
+      Padding(
+        padding: EdgeInsetsDirectional.only(start: depth * 10.0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: depth == 0 ? const Color(0xFFF5EFFB) : Colors.white,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: const Color(0xFFE8DDF2)),
+          ),
+          child: Row(children:[
+            Checkbox(
+              tristate: true,
+              value: selectedCount == 0 ? false : selectedCount == descendants.length ? true : null,
+              onChanged: (value) => setState(() => _selectMarketProducts(descendants, value == true)),
+            ),
+            IconButton(
+              tooltip: expanded ? 'طي الفئة' : 'فتح الفئة',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => setState(() => expanded ? _expandedCategoryIds.remove(id) : _expandedCategoryIds.add(id)),
+              icon: Icon(expanded ? Icons.expand_more : Icons.chevron_left, color: color, size: 20),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(() => expanded ? _expandedCategoryIds.remove(id) : _expandedCategoryIds.add(id)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    '${(category['name'] ?? '').toString()} (${descendants.length})',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: depth == 0 ? 15 : 13),
+                  ),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _selectMarketProducts(descendants, true)),
+              child: const Text('تحديد'),
+            ),
+          ]),
+        ),
       ),
       if(expanded)..._marketBrandGroups(products).entries.map((entry)=>_marketBrandNode(entry.key,entry.value)),
       if(expanded)...children.map((child)=>_marketCategoryNode(child,depth+1)),
@@ -8557,15 +8611,42 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   Widget _marketBrandNode(String brand, List<Map<String,dynamic>> products) {
     final key='brand:'+brand+':'+products.map((p)=>(p['id']??'').toString()).join(',');
     final expanded=_expandedBrandKeys.contains(key);
-    return Padding(padding:const EdgeInsetsDirectional.only(start:16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      InkWell(onTap:()=>setState(()=>expanded?_expandedBrandKeys.remove(key):_expandedBrandKeys.add(key)),child:Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
-        Icon(expanded?Icons.expand_less:Icons.chevron_left,color:const Color(0xFFFF27C3),size:17),
-        Expanded(child:Text(brand,style:const TextStyle(color:Color(0xFFFF27C3),fontWeight:FontWeight.w700))),
-        Text(products.length.toString()+' صنف',style:const TextStyle(fontSize:10,color:Colors.black54)),
-        TextButton(onPressed:()=>setState(()=>_selectMarketProducts(products,true)),child:const Text('تحديد')),
-      ]))),
-      if(expanded)...products.map(_marketProductNode),
-    ]));
+    final selectedCount=products.where((product) {
+      final id=(product['id']??'').toString();
+      final productKey=id.isEmpty?(product['name']??'').toString():id;
+      return selectedProducts.contains(productKey);
+    }).length;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 16),
+      child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFF27C3).withValues(alpha:.045),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(children:[
+            Checkbox(
+              tristate: true,
+              value: selectedCount==0 ? false : selectedCount==products.length ? true : null,
+              onChanged: (value) => setState(() => _selectMarketProducts(products,value==true)),
+            ),
+            IconButton(
+              tooltip: expanded ? 'طي الماركة' : 'فتح الماركة',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => setState(() => expanded ? _expandedBrandKeys.remove(key) : _expandedBrandKeys.add(key)),
+              icon: Icon(expanded?Icons.expand_more:Icons.chevron_left,color:const Color(0xFFFF27C3),size:18),
+            ),
+            Expanded(child: InkWell(
+              onTap:()=>setState(()=>expanded?_expandedBrandKeys.remove(key):_expandedBrandKeys.add(key)),
+              child: Text(brand,style:const TextStyle(color:Color(0xFFFF27C3),fontWeight:FontWeight.w800)),
+            )),
+            Text('$selectedCount/${products.length}',style:const TextStyle(fontSize:10,color:Colors.black54)),
+            TextButton(onPressed:()=>setState(()=>_selectMarketProducts(products,true)),child:const Text('تحديد')),
+          ]),
+        ),
+        if(expanded)...products.map(_marketProductNode),
+      ]),
+    );
   }
 
   Widget _marketProductNode(Map<String,dynamic> product) {
