@@ -91,7 +91,8 @@ void main() {
     expect(android, contains('app-release.apk'));
     expect(android, contains('Silsila-Android-Release-'));
     expect(android, contains('mkdir -p "\$OUT_DIR"'));
-    expect(android, contains('apksigner verify'));
+    expect(android, contains('APKSIGNER'));
+    expect(android, contains('verify --verbose --print-certs'));
     expect(android, isNot(contains('flutter build apk --debug')));
 
     for (final workflow in [webApp, webPreview, android]) {
