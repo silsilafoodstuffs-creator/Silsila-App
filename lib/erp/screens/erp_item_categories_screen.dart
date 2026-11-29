@@ -486,26 +486,9 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       setState(() => _error = 'كود النشاط غير صالح؛ يجب أن يتكون من رقمين.');
       return;
     }
-    final codeSource = parentId == null
-        ? _companyCategories.where((r) =>
-            _normalizeActivityCode(_s(r['activity_code'])) == draftActivityCode)
-        : _companyCategories;
-    final siblingsForNew = codeSource.where((r) =>
-      _s(r['parent_id']) == (parentId ?? '')).toList();
-    final parentDigits = parent == null
-        ? draftActivityCode
-        : _s(parent['category_code']).replaceAll(RegExp(r'[^0-9]'), '');
-    final lastUsedSegment = siblingsForNew.fold<int>(0, (maximum, sibling) {
-      final digits = _s(sibling['category_code']).replaceAll(RegExp(r'[^0-9]'), '');
-      if (digits.length != parentDigits.length + 2 ||
-          !digits.startsWith(parentDigits)) return maximum;
-      final value = int.tryParse(digits.substring(parentDigits.length)) ?? 0;
-      return value > maximum ? value : maximum;
-    });
-    final next = lastUsedSegment + 1;
     final draft = <String,dynamic>{
       'id':'draft-${DateTime.now().microsecondsSinceEpoch}', 'company_id':_company, 'activity_code':draftActivityCode,
-      'category_code':'$parentDigits${next.toString().padLeft(2, '0')}', 'category_name':'','category_name_en':'',
+      'category_code':'', 'category_name':'','category_name_en':'',
       'parent_id':parentId,'is_active':true,'show_in_app':true,'image_url':null,'image_data':null,'image_mime_type':null,'_draft':true,
     };
     setState(() { _editing = true; _all.add(draft); _rebuildCategoryIndexes(); _selectedId = _s(draft['id']); _expandedIds.add(_s(parentId)); _expandedIds.add(_s(draft['id'])); _syncControllers(); });
@@ -851,8 +834,8 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
               }),
               icon: Icon(children.isEmpty ? Icons.circle_outlined : expanded ? Icons.keyboard_arrow_down : Icons.chevron_left, color: _catPurple),
             )),
-            SizedBox(width: 105, child: Text(_s(row['category_code']), overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w900, color: _catPurple, fontSize: 12))),
+            SizedBox(width: 105, child: Text(_s(row['category_code']).isEmpty ? 'يُولّد عند الحفظ' : _s(row['category_code']), overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w900, color: _s(row['category_code']).isEmpty ? Colors.grey : _catPurple, fontSize: 11))),
             Expanded(child: TextField(controller: ar, enabled: _editing,
               decoration: const InputDecoration(isDense: true, border: InputBorder.none, hintText: 'اسم الفئة عربي'),
               onTap: () => setState(() => _selectedId = id))),
@@ -923,7 +906,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
             children: [
               _imagePreview(row, size: 112),
               const SizedBox(height: 12),
-              _previewLine('الكود', _s(row['category_code'])),
+              _previewLine('الكود', _s(row['category_code']).isEmpty ? 'يُولّد عند الحفظ' : _s(row['category_code'])),
               _previewLine('اسم الفئة', _s(row['category_name'])),
               _previewLine('نوع النشاط', activity?['name'] ?? _s(row['activity_code'])),
               _previewLine('الفئة الأب', parent == null ? '—' : _s(parent['category_name'])),
