@@ -184,23 +184,11 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
     }
   }
 
-  String _nextActivityCode() {
-    var maxCode = 0;
-    for (final row in _rows) {
-      final raw = (row['كود النشاط'] ?? '').trim().toUpperCase();
-      final numeric = raw.startsWith('ACT') ? raw.substring(3) : raw;
-      final number = int.tryParse(numeric) ?? 0;
-      if (number > maxCode) maxCode = number;
-    }
-    return (maxCode + 1).toString().padLeft(2, '0');
-  }
-
   void _new() {
     if (_editing) { setState(() => _message = 'احفظ التعديلات الحالية قبل إضافة نشاط جديد.'); return; }
-    final code = _nextActivityCode();
     final row = <String,String>{
       'ترتيب السطر': (_rows.length + 1).toString(),
-      'كود النشاط': code,
+      'كود النشاط': '',
       'اسم النشاط عربي': '',
       'اسم النشاط إنجليزي': '',
       'صورة النشاط': '',
@@ -212,8 +200,8 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
     setState(() {
       _editing = true;
       _rows.add(row);
-      _selected = code;
-      _message = 'تم توليد كود النشاط تلقائيًا. أدخل اسم النشاط ثم اضغط حفظ.';
+      _selected = null;
+      _message = 'سيتم توليد كود النشاط تلقائيًا من قاعدة البيانات عند الحفظ. أدخل اسم النشاط ثم اضغط حفظ.';
     });
   }
 
@@ -231,11 +219,11 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
     for (final row in rowsToSave) {
       final code = (row['كود النشاط'] ?? '').trim();
       final ar = (row['اسم النشاط عربي'] ?? '').trim();
-      if (code.isEmpty || ar.isEmpty) {
+      if (ar.isEmpty) {
         setState(() { _selected = row['كود النشاط']; _message = 'أدخل اسم النشاط العربي؛ كود النشاط يُولّد تلقائيًا ولا يمكن تعديله.'; });
         return;
       }
-      if (_rows.any((r) => r['كود النشاط'] == code && !identical(r, row) && r['_مرجع داخلي'] != row['_مرجع داخلي'])) {
+      if (code.isNotEmpty && _rows.any((r) => r['كود النشاط'] == code && !identical(r, row) && r['_مرجع داخلي'] != row['_مرجع داخلي'])) {
         setState(() { _selected = code; _message = 'كود النشاط $code مستخدم بالفعل.'; });
         return;
       }
@@ -415,7 +403,6 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       if (sheet.rows.isEmpty) throw StateError('ورقة Excel فارغة.');
       final headers = sheet.rows.first.map((cell) => cell?.value?.toString().trim() ?? '').toList();
       final imported = <Map<String, String>>[];
-      var nextNumber = int.tryParse(_nextActivityCode()) ?? 1;
       for (final row in sheet.rows.skip(1)) {
         final values = <String, String>{};
         for (var i = 0; i < headers.length && i < row.length; i++) {
@@ -425,7 +412,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         if (name.isEmpty) continue;
         imported.add({
           'ترتيب السطر': (_rows.length + imported.length + 1).toString(),
-          'كود النشاط': nextNumber.toString().padLeft(2, '0'),
+          'كود النشاط': '',
           'اسم النشاط عربي': name,
           'اسم النشاط إنجليزي': (values['اسم النشاط إنجليزي'] ?? '').trim(),
           'صورة النشاط': '',
@@ -433,7 +420,6 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           'نشط': (values['نشط'] ?? 'true').toLowerCase() == 'false' ? 'false' : 'true',
           'يظهر في التطبيق': (values['يظهر في التطبيق'] ?? 'true').toLowerCase() == 'false' ? 'false' : 'true',
         });
-        nextNumber++;
       }
       if (imported.isEmpty) throw StateError('لم يتم العثور على أسماء أنشطة في الملف.');
       final confirm = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
@@ -595,7 +581,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           child: Container(decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE4DDED)), borderRadius: BorderRadius.circular(8)), child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: ErpStandardDataTable(headingColor: const Color(0xFFF1EAF9), rowHeight: 40, columns: const [DataColumn(label: Text('م')), DataColumn(label: Text('كود النشاط')), DataColumn(label: Text('نوع النشاط')), DataColumn(label: Text('معاينة صورة النشاط')), DataColumn(label: Text('نشط')), DataColumn(label: Text('يظهر في التطبيق')), DataColumn(label: Text('إجراءات'))], rows: [
         for (var i = 0; i < _rows.length; i++) DataRow(cells: [
           DataCell(SizedBox(width: 38, child: Text('${i + 1}', textAlign: TextAlign.center))),
-          DataCell(SizedBox(width: 82, child: Align(alignment: AlignmentDirectional.centerStart, child: Text(_rows[i]['كود النشاط'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF6F42C1)))))),
+          DataCell(SizedBox(width: 112, child: Align(alignment: AlignmentDirectional.centerStart, child: Text((_rows[i]['كود النشاط'] ?? '').trim().isEmpty ? 'يُولّد عند الحفظ' : _rows[i]['كود النشاط']!, style: TextStyle(fontWeight: FontWeight.w700, color: (_rows[i]['كود النشاط'] ?? '').trim().isEmpty ? Colors.grey : const Color(0xFF6F42C1))))),
           DataCell(SizedBox(height: 36, width: 220, child: Center(child: TextFormField(initialValue: _rows[i]['اسم النشاط عربي'] ?? '', key: ValueKey('activity-ar-$i-${_rows[i]['كود النشاط']}'), enabled: _editing, decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 2, horizontal: 4)), onChanged: (v) => _rows[i]['اسم النشاط عربي'] = v)))),
           DataCell(SizedBox(width: 150, height: 36, child: Row(mainAxisSize: MainAxisSize.min, children: [
             FutureBuilder<String?>(
