@@ -127,11 +127,11 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         final master = Map<String, dynamic>.from(raw as Map);
         final rawCode = (master['code'] ?? '').toString().trim().toUpperCase();
         if (rawCode.isEmpty) continue;
-        final code = rawCode.startsWith('ACT')
-            ? 'ACT' + rawCode.substring(3).padLeft(3, '0')
-            : (int.tryParse(rawCode) != null
-                ? 'ACT' + rawCode.padLeft(3, '0')
-                : rawCode);
+        final legacyNumber = rawCode.startsWith('ACT') ? rawCode.substring(3) : rawCode;
+        final parsedNumber = int.tryParse(legacyNumber);
+        final code = parsedNumber != null && parsedNumber >= 1 && parsedNumber <= 99
+            ? parsedNumber.toString().padLeft(2, '0')
+            : rawCode;
         final workspace = workspaceByCode[code];
         mergedByCode[code] = <String, String>{
           'ترتيب السطر': workspace?['ترتيب السطر'] ?? (master['sort_order'] ?? '').toString(),
@@ -153,7 +153,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         mergedByCode.putIfAbsent(entry.key, () => entry.value);
       }
       data = mergedByCode.values.toList();
-      // Keep canonical ACT### identifiers intact for all linked category data.
+      // Keep canonical two-digit activity identifiers aligned with category data.
       // Render the authoritative master rows immediately. Do not make screen
       // visibility depend on optional workspace writes or reseeding defaults.
       if (!mounted) return;
@@ -173,16 +173,13 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
   }
 
   void _normalizeActivityCodes(List<Map<String, String>> rows) {
-    // Preserve canonical ACT### identifiers. Older workspace snapshots may
-    // contain only the numeric suffix; normalize those to the master key.
+    // Convert legacy ACT### workspace identifiers to the canonical two digits.
     for (final row in rows) {
       final raw = (row['كود النشاط'] ?? '').trim().toUpperCase();
-      if (raw.startsWith('ACT') && raw.length >= 4 &&
-          int.tryParse(raw.substring(3)) != null &&
-          raw.length <= 6) {
-        row['كود النشاط'] = 'ACT' + raw.substring(3).padLeft(3, '0');
-      } else if (int.tryParse(raw) != null && raw.length <= 3) {
-        row['كود النشاط'] = 'ACT' + raw.padLeft(3, '0');
+      final numeric = raw.startsWith('ACT') ? raw.substring(3) : raw;
+      final value = int.tryParse(numeric);
+      if (value != null && value >= 1 && value <= 99) {
+        row['كود النشاط'] = value.toString().padLeft(2, '0');
       }
     }
   }
@@ -190,13 +187,12 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
   String _nextActivityCode() {
     var maxCode = 0;
     for (final row in _rows) {
-      final code = (row['كود النشاط'] ?? '').trim().toUpperCase();
-      final number = code.startsWith('ACT')
-          ? int.tryParse(code.substring(3)) ?? 0
-          : int.tryParse(code) ?? 0;
+      final raw = (row['كود النشاط'] ?? '').trim().toUpperCase();
+      final numeric = raw.startsWith('ACT') ? raw.substring(3) : raw;
+      final number = int.tryParse(numeric) ?? 0;
       if (number > maxCode) maxCode = number;
     }
-    return 'ACT' + (maxCode + 1).toString().padLeft(3, '0');
+    return (maxCode + 1).toString().padLeft(2, '0');
   }
 
   void _new() {
@@ -250,16 +246,17 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         final payload = Map<String,String>.from(row)
           ..remove('_مسودة')
           ..remove('_مرجع داخلي');
-        await _service.saveRecord(companyId: _companyId!, pageKey: _pageKey, record: payload);
-        // Keep the app activity catalogue synchronized with the ERP master data.
-        await Supabase.instance.client.from('activity_types').upsert({
+        // The database is authoritative for activity identifiers.
+        final master = await Supabase.instance.client.from('activity_types').upsert({
           'code': payload['كود النشاط']!.trim(),
           'name': payload['اسم النشاط عربي']!.trim(),
           'sort_order': int.tryParse(payload['ترتيب السطر'] ?? '') ?? 0,
           'is_active': (payload['نشط'] ?? 'true').toLowerCase() != 'false',
           'name_en': (payload['اسم النشاط إنجليزي'] ?? '').trim(),
           'show_in_app': (payload['نشط'] ?? 'true').toLowerCase() != 'false' && (payload['يظهر في التطبيق'] ?? 'true').toLowerCase() != 'false',
-        }, onConflict: 'code');
+        }, onConflict: 'code').select('code').single();
+        payload['كود النشاط'] = (master['code'] ?? '').toString();
+        await _service.saveRecord(companyId: _companyId!, pageKey: _pageKey, record: payload);
       }
       await _load();
       if (mounted) setState(() { _editing = false; _message = 'تم حفظ جميع صفوف أنواع الأنشطة في قاعدة البيانات.'; });
@@ -418,7 +415,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       if (sheet.rows.isEmpty) throw StateError('ورقة Excel فارغة.');
       final headers = sheet.rows.first.map((cell) => cell?.value?.toString().trim() ?? '').toList();
       final imported = <Map<String, String>>[];
-      var nextNumber = int.tryParse(_nextActivityCode().substring(3)) ?? 1;
+      var nextNumber = int.tryParse(_nextActivityCode()) ?? 1;
       for (final row in sheet.rows.skip(1)) {
         final values = <String, String>{};
         for (var i = 0; i < headers.length && i < row.length; i++) {
@@ -428,7 +425,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         if (name.isEmpty) continue;
         imported.add({
           'ترتيب السطر': (_rows.length + imported.length + 1).toString(),
-          'كود النشاط': 'ACT' + nextNumber.toString().padLeft(3, '0'),
+          'كود النشاط': nextNumber.toString().padLeft(2, '0'),
           'اسم النشاط عربي': name,
           'اسم النشاط إنجليزي': (values['اسم النشاط إنجليزي'] ?? '').trim(),
           'صورة النشاط': '',
@@ -446,13 +443,14 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       ));
       if (confirm != true) return;
       for (final row in imported) {
-        await _service.saveRecord(companyId: _companyId!, pageKey: _pageKey, record: row);
-        await Supabase.instance.client.from('activity_types').upsert({
+        final master = await Supabase.instance.client.from('activity_types').upsert({
           'code': row['كود النشاط'], 'name': row['اسم النشاط عربي'],
           'sort_order': int.tryParse(row['ترتيب السطر'] ?? '') ?? 0, 'is_active': row['نشط'] == 'true',
           'name_en': row['اسم النشاط إنجليزي'] ?? '',
           'show_in_app': row['نشط'] == 'true' && row['يظهر في التطبيق'] == 'true',
-        }, onConflict: 'code');
+        }, onConflict: 'code').select('code').single();
+        row['كود النشاط'] = (master['code'] ?? '').toString();
+        await _service.saveRecord(companyId: _companyId!, pageKey: _pageKey, record: row);
       }
       await _load();
       if (mounted) setState(() => _message = 'تم استيراد ${imported.length} نشاطًا بنجاح.');
