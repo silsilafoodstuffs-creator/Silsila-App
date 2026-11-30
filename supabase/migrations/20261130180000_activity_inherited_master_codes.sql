@@ -537,7 +537,8 @@ BEGIN
   IF TG_OP='UPDATE' AND NEW.party_activity_code IS DISTINCT FROM OLD.party_activity_code THEN
     RAISE EXCEPTION 'كود ارتباط الطرف بالنشاط آلي وغير قابل للتعديل اليدوي';
   END IF;
-  IF TG_OP='INSERT' OR NEW.activity_code IS DISTINCT FROM OLD.activity_code
+  IF TG_OP='INSERT' OR NEW.party_kind IS DISTINCT FROM OLD.party_kind
+     OR NEW.activity_code IS DISTINCT FROM OLD.activity_code
      OR NEW.geographic_area_id IS DISTINCT FROM OLD.geographic_area_id
      OR nullif(NEW.party_activity_code,'') IS NULL THEN
     v_serial:=public.erp_next_code_serial(
@@ -551,7 +552,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS erp_party_activities_code ON public.erp_party_activities;
 CREATE TRIGGER erp_party_activities_code
-BEFORE INSERT OR UPDATE OF party_id,activity_code,geographic_area_id,classification_id,party_activity_code
+BEFORE INSERT OR UPDATE OF party_id,party_kind,activity_code,geographic_area_id,classification_id,party_activity_code
 ON public.erp_party_activities
 FOR EACH ROW EXECUTE FUNCTION public.erp_assign_party_activity_code();
 
