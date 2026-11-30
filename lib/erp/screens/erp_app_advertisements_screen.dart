@@ -491,6 +491,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
         ),
         const SizedBox(height: 7),
         TextFormField(
+      textAlignVertical: TextAlignVertical.center,
           key: ValueKey('target-code-$key'),
           initialValue: _targetCodes[key] ?? asset?.targetCode ?? '',
           decoration: InputDecoration(
@@ -505,6 +506,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
         if (slot == _popupSlot || slot == _introSlot) ...[
           const SizedBox(height: 7),
           TextFormField(
+      textAlignVertical: TextAlignVertical.center,
             key: ValueKey('duration-$key'),
             initialValue: (_durations[key] ?? asset?.durationSeconds ?? (slot == _introSlot ? 4 : 5)).toString(),
             keyboardType: TextInputType.number,
