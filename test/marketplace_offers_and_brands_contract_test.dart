@@ -35,7 +35,8 @@ void main() {
     expect(mainSource, contains("tooltip: 'المزيد'"));
     expect(mainSource, contains("tooltip: 'المزيد',\n                  visualDensity: VisualDensity.compact"));
     expect(mainSource, contains('icon: const Icon(Icons.menu_rounded, size: 23)'));
-    expect(mainSource, contains("width: MediaQuery.sizeOf(context).width * .82"));
+    expect(mainSource, contains('drawer: Drawer('));
+    expect(mainSource, contains('child: morePage(),'));
     expect(mainSource, isNot(contains("'قصص الموردين'")));
     expect(mainSource, isNot(contains("menuItem(\n            Icons.local_offer_outlined,\n            'العروض'")));
     expect(mainSource, isNot(contains("menuItem(\n            Icons.favorite_border,\n            'المفضلة'")));
