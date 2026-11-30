@@ -51,7 +51,7 @@ class _ErpScreenLayoutStudioScreenState extends State<ErpScreenLayoutStudioScree
   String _buttonStyle = 'glossy';
   String _tableStyle = 'glass';
   String _treeStyle = 'neon';
-  double _rowHeight = 40;
+  double _rowHeight = 36;
   double _spacing = 5;
   String _fontFamily = 'Tajawal';
   String _iconPreset = 'rounded';
@@ -154,7 +154,7 @@ class _ErpScreenLayoutStudioScreenState extends State<ErpScreenLayoutStudioScree
     _buttonStyle = value['buttonStyle'] as String? ?? 'glossy';
     _tableStyle = value['tableStyle'] as String? ?? 'glass';
     _treeStyle = value['treeStyle'] as String? ?? 'neon';
-    _rowHeight = (value['rowHeight'] as num?)?.toDouble() ?? 40;
+    _rowHeight = 36;
     _spacing = (value['spacing'] as num?)?.toDouble() ?? 5;
     _fontFamily = value['fontFamily'] as String? ?? 'Tajawal';
     _iconPreset = value['iconPreset'] as String? ?? 'rounded';
@@ -297,7 +297,7 @@ class _ErpScreenLayoutStudioScreenState extends State<ErpScreenLayoutStudioScree
           inputDecorationTheme:const InputDecorationTheme(
             isDense:true,
             contentPadding:EdgeInsets.symmetric(horizontal:8,vertical:7),
-            constraints:BoxConstraints(minHeight:40,maxHeight:40),
+            constraints:const BoxConstraints(minHeight:32,maxHeight:32),
             border:OutlineInputBorder(),
           ),
           dropdownMenuEntries:keys.map((key)=>DropdownMenuEntry<String>(value:key,label:key)).toList(),
