@@ -257,11 +257,12 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       reps=(result[3] as List).map((e)=>Map<String,dynamic>.from(e)).where((e){final job=s(e['job_title']).toLowerCase(); return job.contains('مندوب')||job.contains('مبيعات')||job.contains('sales representative')||job.contains('sales rep');}).toList();
       activityTypes=(result[4] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
       if (mounted) setState(() { loading = false; error = null; });
+      if(selectedPartyId!=null)await _loadPartyActivities(selectedPartyId!);
     } catch(e) { if (mounted) setState(() { loading = false; error = 'تعذر تحميل البيانات. تأكد من تطبيق ترحيل بيانات العملاء والموردين: $e'; }); }
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
-    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedMasterKind = kind; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; });
+    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedMasterKind = kind; partyActivityRows = []; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; });
     for(final e in fields.entries){e.value.text='';}
     fields['country']!.text='مصر'; fields['transaction_type']!.text='نقدي';
     // Leave the generated code empty: the database trigger assigns it atomically
@@ -562,11 +563,13 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                     ],
                   ),
                 );
-                if(name==null||name.trim().isEmpty)return;
+                final trimmedName=name?.trim()??'';
+                controller.dispose();
+                if(trimmedName.isEmpty)return;
                 try{
                   await db!.from('erp_party_classifications').insert({
                     'company_id':companyId,'party_kind':kind,'activity_code':selectedActivity,
-                    'name_ar':name.trim(),'is_active':true,
+                    'name_ar':trimmedName,'is_active':true,
                   });
                   await _loadAll();
                   if(ctx.mounted)ErpCenterToast.show(ctx,'تم إنشاء التصنيف بكود تلقائي.',duration:const Duration(seconds:3));
