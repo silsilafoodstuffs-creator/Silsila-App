@@ -33,7 +33,8 @@ void main() {
   test('Customer shell restores visible brand, accessible navigation and concise More menu', () {
     expect(mainSource, contains('SilsilaWhiteLogo(width: 72, height: 42)'));
     expect(mainSource, contains("tooltip: 'المزيد'"));
-    expect(mainSource, contains("title: IconButton.filled("));
+    expect(mainSource, contains("tooltip: 'المزيد',\n                  visualDensity: VisualDensity.compact"));
+    expect(mainSource, contains('icon: const Icon(Icons.menu_rounded, size: 23)'));
     expect(mainSource, contains("width: MediaQuery.sizeOf(context).width * .82"));
     expect(mainSource, isNot(contains("'قصص الموردين'")));
     expect(mainSource, isNot(contains("menuItem(\n            Icons.local_offer_outlined,\n            'العروض'")));
