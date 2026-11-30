@@ -836,7 +836,8 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
             )),
             SizedBox(width: 105, child: Text(_s(row['category_code']).isEmpty ? 'يُولّد عند الحفظ' : _s(row['category_code']), overflow: TextOverflow.ellipsis,
               style: TextStyle(fontWeight: FontWeight.w900, color: _s(row['category_code']).isEmpty ? Colors.grey : _catPurple, fontSize: 11))),
-            Expanded(child: TextField(controller: ar, enabled: _editing,
+            Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: ar, enabled: _editing,
               decoration: const InputDecoration(isDense: true, border: InputBorder.none, hintText: 'اسم الفئة عربي'),
               onTap: () => setState(() => _selectedId = id))),
             const SizedBox(width: 8),
@@ -1380,6 +1381,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                       ChoiceChip(label: Text('${page + 1}'), selected: currentPage == page, onSelected: (_) => setState(() { _categoryPageIndex = page; _categoryPageJumpController.text = '${page + 1}'; }), visualDensity: VisualDensity.compact),
                                     IconButton(tooltip: 'الصفحة التالية', onPressed: currentPage + 1 < pageCount ? () => setState(() => _categoryPageIndex = currentPage + 1) : null, icon: const Icon(Icons.chevron_left)),
                                     SizedBox(width: 76, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                                       controller: _categoryPageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center,
                                       decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 7)),
                                       onSubmitted: (value) { final requested = int.tryParse(value); if (requested == null || requested < 1 || requested > pageCount) { setState(() => _error = 'رقم الصفحة يجب أن يكون من 1 إلى $pageCount.'); return; } setState(() { _categoryPageIndex = requested - 1; _error = null; }); },
