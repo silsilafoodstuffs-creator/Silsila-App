@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:silsila_app/services/activity_service.dart';
 
 void main() {
-  test('fallback activity catalogue uses the current ACT01..ACT09 sequence', () {
+  test('fallback activity catalogue uses the current Act01..Act09 sequence', () {
     final activities = ActivityService.fallbackActivities;
     final codes = activities.map((activity) => activity['code']).toList();
 
@@ -12,7 +12,7 @@ void main() {
       codes,
       List<String>.generate(
         9,
-        (index) => 'ACT${(index + 1).toString().padLeft(2, '0')}',
+        (index) => 'Act${(index + 1).toString().padLeft(2, '0')}',
       ),
     );
     expect(activities.every((activity) => (activity['name'] ?? '').trim().isNotEmpty), isTrue);
