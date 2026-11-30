@@ -125,11 +125,14 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
         content: SizedBox(width: 390, child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(initialValue: code, readOnly: true, decoration: const InputDecoration(labelText: 'الكود (تلقائي)', border: OutlineInputBorder(), isDense: true)),
+            TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: code, readOnly: true, decoration: const InputDecoration(labelText: 'الكود (تلقائي)', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 10),
-            TextField(controller: ar, autofocus: true, decoration: const InputDecoration(labelText: 'الاسم بالعربية *', border: OutlineInputBorder(), isDense: true)),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: ar, autofocus: true, decoration: const InputDecoration(labelText: 'الاسم بالعربية *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 10),
-            TextField(controller: en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية', border: OutlineInputBorder(), isDense: true)),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية', border: OutlineInputBorder(), isDense: true)),
           ],
         )),
         actions: [
