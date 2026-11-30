@@ -160,9 +160,9 @@ class StudioComponentRegistry {
         content = SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
-            headingRowHeight: 40,
-            dataRowMinHeight: 38,
-            dataRowMaxHeight: 48,
+            headingRowHeight: 36,
+            dataRowMinHeight: 36,
+            dataRowMaxHeight: 36,
             columnSpacing: 2,
             columns: columns.map((key) => DataColumn(label: Text(key))).toList(),
             rows: tableRows.take(100).map((row) => DataRow(
