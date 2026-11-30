@@ -21,18 +21,9 @@ class ErpProgramPoliciesScreen extends StatefulWidget {
 
 class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   static const tabs = ['الكل','برمجية','تكويدية','محاسبية','مخزنية','بيعية','شرائية','إدارية','الخطوط والألوان'];
-  static const Set<String> _retiredDuplicateCodePolicyKeys = {
-    'code_type.cash_voucher',
-    'code_type.sales_representative',
-    'code_type.sales_campaign',
-    'code_type.customer_monthly_goal',
-    'code_type.employee_monthly_target',
-  };
-
-  bool _isHiddenInternalOrDuplicatePolicy(Map<String, dynamic> policy) {
-    final key = (policy['key'] ?? '').toString();
-    return _retiredDuplicateCodePolicyKeys.contains(key);
-  }
+  // لا نخفي أي سياسة محفوظة؛ حتى السياسات القديمة أو المتشابهة
+  // تظل ظاهرة للمراجعة في شاشة سياسات البرنامج.
+  bool _isHiddenInternalOrDuplicatePolicy(Map<String, dynamic> policy) => false;
   static const defaults = <Map<String,dynamic>>[
     {'key':'visual_identity.program_name','category':'برمجية','ar':'اسم المشروع','en':'Project name','value':'سلسلة','mandatory':true,'all':true},
     {'key':'visual_identity.logo','category':'برمجية','ar':'شعار المشروع','en':'Project logo','value':'','mandatory':true,'all':true},
