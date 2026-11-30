@@ -1108,3 +1108,6 @@ SET policy_value=(
 )::text,
 updated_at=now()
 WHERE p.policy_key='code_generation_registry';
+
+-- Geography belongs to each party/activity link, not to the shared master party row.
+DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;
