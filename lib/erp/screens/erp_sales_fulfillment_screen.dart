@@ -329,7 +329,8 @@ class _ErpSalesFulfillmentScreenState extends State<ErpSalesFulfillmentScreen> {
           items: _saved.map((r) => DropdownMenuItem(value: _s(r['id']), child: Text('${_s(r['manual_number'])} • ${_s(r['customer_name'])}'))).toList(),
           onChanged: (v) { if (v != null) { setDialog(() => selected = v); number.text = _s(_saved.firstWhere((r) => _s(r['id']) == v)['manual_number']); } },
         ),
-        TextField(controller: number, readOnly: true, decoration: const InputDecoration(labelText: 'رقم الإذن (تلقائي)', helperText: 'لا يمكن تعديل رقم الإذن بعد إنشائه')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: number, readOnly: true, decoration: const InputDecoration(labelText: 'رقم الإذن (تلقائي)', helperText: 'لا يمكن تعديل رقم الإذن بعد إنشائه')),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
@@ -459,9 +460,12 @@ class _ErpSalesFulfillmentScreenState extends State<ErpSalesFulfillmentScreen> {
                   DataCell(SizedBox(width: 180, child: Text(_customer(_s(invoice['customer_id'])), overflow: TextOverflow.ellipsis))),
                   DataCell(SizedBox(width: 150, child: Text(_area(_s(invoice['customer_id'])), overflow: TextOverflow.ellipsis))),
                   DataCell(Text('${_money(invoice['grand_total'])} ج.م')),
-                  DataCell(SizedBox(width: 95, child: TextField(controller: _controller(_weights, id, '0'), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                  DataCell(SizedBox(width: 95, child: TextField(controller: _controller(_loads, id, '0'), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                  DataCell(SizedBox(width: 145, child: TextField(controller: _controller(_manualNumbers, id), readOnly: true, decoration: const InputDecoration(isDense: true, hintText: 'يُنشأ تلقائيًا', border: OutlineInputBorder())))),
+                  DataCell(SizedBox(width: 95, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _controller(_weights, id, '0'), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                  DataCell(SizedBox(width: 95, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _controller(_loads, id, '0'), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                  DataCell(SizedBox(width: 145, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _controller(_manualNumbers, id), readOnly: true, decoration: const InputDecoration(isDense: true, hintText: 'يُنشأ تلقائيًا', border: OutlineInputBorder())))),
                 ]);
               }).toList(),
             )),
