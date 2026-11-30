@@ -502,7 +502,7 @@ BEGIN
     SELECT coalesce(max(right(a.party_activity_code,4)::bigint),0) INTO v_serial
     FROM public.erp_party_activities a
     JOIN public.erp_parties p ON p.id=a.party_id
-    WHERE a.company_id=NEW.company_id AND p.party_kind=v_kind
+    WHERE a.company_id=NEW.company_id
       AND a.activity_code=NEW.activity_code AND a.geographic_area_id=NEW.geographic_area_id AND a.party_kind=NEW.party_kind
       AND a.party_activity_code ~ ('^'||v_prefix||NEW.activity_code||'[A-Za-z0-9]*[0-9]{4}$')
       AND a.id IS DISTINCT FROM NEW.id;
