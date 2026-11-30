@@ -101,7 +101,8 @@ class _ErpCustomerShortagesScreenState extends State<ErpCustomerShortagesScreen>
               )),
               SizedBox(width: 160, child: OutlinedButton.icon(onPressed: () => _chooseDate(true), icon: const Icon(Icons.calendar_month), label: Text('من ${_date(_from)}'))),
               SizedBox(width: 160, child: OutlinedButton.icon(onPressed: () => _chooseDate(false), icon: const Icon(Icons.event), label: Text('إلى ${_date(_to)}'))),
-              SizedBox(width: 220, child: TextField(controller: _searchController, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'بحث بالصنف أو العميل أو رقم المستند', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true))),
+              SizedBox(width: 220, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _searchController, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'بحث بالصنف أو العميل أو رقم المستند', prefixIcon: Icon(Icons.search), border: OutlineInputBorder(), isDense: true))),
               OutlinedButton.icon(onPressed: () { setState(() { _customerId = null; _status = 'all'; _from = DateTime(DateTime.now().year, DateTime.now().month, 1); _to = DateTime.now(); _searchController.clear(); }); _load(); }, icon: const Icon(Icons.restart_alt), label: const Text('إعادة ضبط')),
             ]),
           )),
@@ -216,7 +217,8 @@ class _ErpCustomerShortagesScreenState extends State<ErpCustomerShortagesScreen>
     final controller = TextEditingController(text: _n(row['fulfilled_quantity']).toString());
     final value = await showDialog<double>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('تعديل الكمية المنفذة'),
-      content: TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))], decoration: const InputDecoration(labelText: 'الكمية المنفذة', border: OutlineInputBorder())),
+      content: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))], decoration: const InputDecoration(labelText: 'الكمية المنفذة', border: OutlineInputBorder())),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')), FilledButton(onPressed: () { final v = double.tryParse(controller.text.trim()); if (v != null) Navigator.pop(ctx, v); }, child: const Text('حفظ'))],
     ));
     controller.dispose();
