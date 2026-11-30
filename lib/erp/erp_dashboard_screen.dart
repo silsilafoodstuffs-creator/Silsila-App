@@ -4488,7 +4488,7 @@ class ErpScreenLayoutRuntime extends StatelessWidget {
         final headerStyle = profile['headerStyle'] as String? ?? 'glossy';
         final primary = Color((profile['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
         final accent = Color((profile['accent'] as int?) ?? const Color(0xFFFF27C3).toARGB32());
-        final rowHeight = ((profile['rowHeight'] as num?)?.toDouble() ?? 40).clamp(28, 80).toDouble();
+        const rowHeight = 36.0;
         final fontFamily = profile['fontFamily'] as String?;
         final spacing = ((profile['spacing'] as num?)?.toDouble() ?? 5).clamp(0, 30).toDouble();
         final radius = ((profile['cornerRadius'] as num?)?.toDouble() ?? 12).clamp(0, 30).toDouble();
@@ -4552,9 +4552,9 @@ class ErpScreenLayoutRuntime extends StatelessWidget {
             style: TextButton.styleFrom(foregroundColor: primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius))),
           ),
           dataTableTheme: base.dataTableTheme.copyWith(
-            dataRowMinHeight: rowHeight,
-            dataRowMaxHeight: rowHeight + 8,
-            headingRowHeight: rowHeight + 16,
+            dataRowMinHeight: 36,
+            dataRowMaxHeight: 36,
+            headingRowHeight: 36,
             columnSpacing: 2,
             headingTextStyle: TextStyle(color: primary, fontWeight: FontWeight.w900, fontSize: 12),
             dividerThickness: tableStyle == 'minimal' ? .4 : tableStyle == 'outlined' ? 1.6 : 1,
