@@ -46,6 +46,6 @@ void main() {
 
     expect(migration, contains('add column if not exists is_mandatory boolean not null default false'));
     expect(migration, contains('"prefix":"ACT"'));
-    expect(migration, contains("'Cat'"));
+    expect(migration, contains("'\"Cat\"'"));
   });
 }
