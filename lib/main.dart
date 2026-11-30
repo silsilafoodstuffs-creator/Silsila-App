@@ -531,7 +531,7 @@ class SilsilaApp extends StatelessWidget {
           filled: true,
           fillColor: Colors.white,
           isDense: true,
-          constraints: const BoxConstraints(minHeight: 40, maxHeight: 40),
+          constraints: const BoxConstraints(minHeight: 32, maxHeight: 32),
           contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           disabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
@@ -558,12 +558,12 @@ class SilsilaApp extends StatelessWidget {
             borderSide: const BorderSide(color: Color(0xFFB3261E), width: 1.8),
           ),
         ),
-        // Approved global grid standard: compact but readable spacing across ERP tables; only documented dense grids override it.
+        // Mandatory global ERP layout standard: 36px rows, 32px fields, and 2px spacing.
         dataTableTheme: const DataTableThemeData(
-          headingRowHeight: 40,
-          dataRowMinHeight: 40,
-          dataRowMaxHeight: 40,
-          horizontalMargin: 5,
+          headingRowHeight: 36,
+          dataRowMinHeight: 36,
+          dataRowMaxHeight: 36,
+          horizontalMargin: 2,
           columnSpacing: 2,
           dividerThickness: 0.7,
           headingRowColor: WidgetStatePropertyAll(Color(0xFFF3E9FB)),
@@ -640,7 +640,7 @@ class SilsilaApp extends StatelessWidget {
         dividerTheme: const DividerThemeData(
           color: Color(0xFFE8DDF2),
           thickness: 1,
-          space: 5,
+          space: 2,
         ),
         iconTheme: const IconThemeData(color: purple),
         textSelectionTheme: TextSelectionThemeData(
