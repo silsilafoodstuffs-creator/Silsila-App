@@ -150,17 +150,17 @@ class SilsilaTheme {
 
       // Text fields
       dataTableTheme: const DataTableThemeData(
-        dataRowMinHeight: 40,
-        dataRowMaxHeight: 40,
-        headingRowHeight: 40,
+        dataRowMinHeight: 36,
+        dataRowMaxHeight: 36,
+        headingRowHeight: 36,
         columnSpacing: 2,
-        horizontalMargin: 4,
+        horizontalMargin: 2,
       ),
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        constraints: const BoxConstraints(minHeight: 36, maxHeight: 36),
+        constraints: const BoxConstraints(minHeight: 32, maxHeight: 32),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 8,
           vertical: 3,
