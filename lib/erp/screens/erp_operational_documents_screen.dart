@@ -1114,6 +1114,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               height: 650,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 TextField(
+      textAlignVertical: TextAlignVertical.center,
                   controller: search,
                   focusNode: searchFocusNode,
                   autofocus: true,
@@ -1271,6 +1272,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                             return KeyEventResult.ignored;
                           },
                           child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                             controller: quantities[id],
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             textInputAction: TextInputAction.next,
@@ -1835,6 +1837,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             title: Text(title, style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900)),
             content: SizedBox(width: 760, height: 470, child: Column(children: [
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: search,
                 autofocus: true,
                 decoration: const InputDecoration(
@@ -2261,6 +2264,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           ]),
           if (editable)
             TextFormField(
+      textAlignVertical: TextAlignVertical.center,
               key: ValueKey('sales-view-qty-$index-${_s(line['item_id'])}'),
               initialValue: _money(line['quantity']),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -2431,6 +2435,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFFB56A00))),
                   ]);
                   final serialField = TextField(
+      textAlignVertical: TextAlignVertical.center,
                     controller: _documentNumber,
                     decoration: field('رقم المستند (تلقائي)', helperText: 'يُنشأ من سياسات التكويد عند الحفظ', suffix: const Icon(Icons.auto_awesome)),
                     readOnly: true,
@@ -2599,10 +2604,13 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     items: units.map((u) => DropdownMenuItem<String>(value: _s(u['id']), child: Text(_s(u['unit_name']).isEmpty ? _s(u['unit_code']) : _s(u['unit_name']), overflow: TextOverflow.ellipsis))).toList(),
                     onChanged: units.isEmpty ? null : (value) { if (value != null) _updatePendingLine(index, unitId: value); },
                   ))),
-                  DataCell(SizedBox(width: 78, child: TextFormField(key: ValueKey('sale-qty-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['quantity']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, quantity: double.tryParse(v) ?? 0)))),
+                  DataCell(SizedBox(width: 78, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-qty-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['quantity']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, quantity: double.tryParse(v) ?? 0)))),
                   DataCell(Text(_money(line['unit_price']))),
-                  DataCell(SizedBox(width: 82, child: TextFormField(key: ValueKey('sale-disc-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['discount']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, discountAmount: double.tryParse(v) ?? 0)))),
-                  DataCell(SizedBox(width: 75, child: TextFormField(key: ValueKey('sale-discpct-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['discount_percent']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, discountPercent: double.tryParse(v) ?? 0)))),
+                  DataCell(SizedBox(width: 82, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-disc-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['discount']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, discountAmount: double.tryParse(v) ?? 0)))),
+                  DataCell(SizedBox(width: 75, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-discpct-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['discount_percent']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, discountPercent: double.tryParse(v) ?? 0)))),
                   DataCell(Text(_isTaxInvoice ? _money(line['tax']) : '—')),
                   DataCell(Text(_money(total), style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900))),
                   DataCell(IconButton(tooltip: 'حذف من المعاينة', icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: _saving ? null : () => setState(() {
@@ -2635,13 +2643,16 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             final count = constraints.maxWidth > 1000 ? 3 : constraints.maxWidth > 650 ? 2 : 1;
             final width = (constraints.maxWidth - (count - 1) * 10) / count;
             return Wrap(spacing: 10, runSpacing: 10, children: [
-              SizedBox(width: width, child: TextField(controller: _invoiceDiscountAmount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: field('خصم الفاتورة بالقيمة'), onChanged: (v) {
+              SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _invoiceDiscountAmount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: field('خصم الفاتورة بالقيمة'), onChanged: (v) {
                 final amount = double.tryParse(v) ?? 0; _invoiceDiscountPercent.text = gross <= 0 ? '0' : (amount * 100 / gross).toStringAsFixed(2); setState(_recalculatePendingTax);
               })),
-              SizedBox(width: width, child: TextField(controller: _invoiceDiscountPercent, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: field('خصم الفاتورة %'), onChanged: (v) {
+              SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _invoiceDiscountPercent, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: field('خصم الفاتورة %'), onChanged: (v) {
                 final percent = (double.tryParse(v) ?? 0).clamp(0, 100); _invoiceDiscountAmount.text = (gross * percent / 100).toStringAsFixed(2); setState(_recalculatePendingTax);
               })),
-              SizedBox(width: width, child: TextField(controller: _notes, decoration: field('ملاحظات / بيان الفاتورة'))),
+              SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _notes, decoration: field('ملاحظات / بيان الفاتورة'))),
             ]);
           })),
           const SizedBox(height: 10),
@@ -2676,7 +2687,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           ]),
           const SizedBox(height: 10),
           _invoiceCard('إعدادات الاتصال والفواتير السابقة', Icons.settings_suggest_outlined, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextField(controller: _company, decoration: field('معرّف الشركة (UUID)')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: field('معرّف الشركة (UUID)')),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               _invoiceMetric('عدد الفواتير', _rows.length.toString()),
@@ -2762,7 +2774,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         const Text('عرض المستندات المسجلة وترحيل المستندات المؤهلة إلى دفتر المخزون من خلال معاملة خادمية واحدة.',
           style: TextStyle(color: Colors.black54, height: 1.5)),
         const SizedBox(height: 12),
-        TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: FilledButton.icon(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh), label: const Text('تحميل المستندات'))),
@@ -2840,6 +2853,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                           const SizedBox(height: 6),
                           Row(children: [
                             Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                               controller: _invoiceDiscountAmount,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: const InputDecoration(labelText: 'خصم الفاتورة بالقيمة', border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
@@ -2852,6 +2866,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                             )),
                             const SizedBox(width: 6),
                             Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                               controller: _invoiceDiscountPercent,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: const InputDecoration(labelText: 'خصم الفاتورة %', border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
@@ -2868,7 +2883,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 ),
               ),
             const SizedBox(height: 8),
-            TextField(controller: _documentNumber, decoration: const InputDecoration(labelText: 'رقم المستند / المسلسل اليدوي *', border: OutlineInputBorder(), isDense: true)),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _documentNumber, decoration: const InputDecoration(labelText: 'رقم المستند / المسلسل اليدوي *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 4),
             const Text('المسلسل الآلي يصدر من قاعدة البيانات، ورقم المستند اليدوي يمكن إدخاله هنا.', style: TextStyle(fontSize: 12, color: Colors.black54)),
             if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
@@ -2927,6 +2943,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             const SizedBox(height: 8),
             if (widget.kind == ErpOperationalKind.sales) ...[
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: _partyCode,
                 decoration: const InputDecoration(labelText: 'كود العميل', border: OutlineInputBorder(), isDense: true, suffixIcon: Icon(Icons.person_search_outlined)),
                 onChanged: (code) {
@@ -3028,7 +3045,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               Align(alignment: Alignment.centerRight, child: Text('المخزن المحدد: ${_warehouseLabel(_warehouseId)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF3E007D)))),
             ],
             const SizedBox(height: 8),
-            TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات', border: OutlineInputBorder())),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات', border: OutlineInputBorder())),
             const SizedBox(height: 8),
             FilledButton.icon(onPressed: _saving ? null : _createDraft, icon: const Icon(Icons.add), label: const Text('إنشاء المسودة')),
           ],
@@ -3062,15 +3080,19 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               ),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: TextField(controller: _quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الكمية', border: OutlineInputBorder()))),
+                Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الكمية', border: OutlineInputBorder()))),
                 const SizedBox(width: 6),
-                Expanded(child: TextField(controller: _unitPrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: widget.kind == ErpOperationalKind.purchase ? 'سعر الشراء' : 'سعر البيع', border: const OutlineInputBorder()))),
+                Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _unitPrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: widget.kind == ErpOperationalKind.purchase ? 'سعر الشراء' : 'سعر البيع', border: const OutlineInputBorder()))),
               ]),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: TextField(controller: _discount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الخصم', border: OutlineInputBorder()))),
+                Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _discount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الخصم', border: OutlineInputBorder()))),
                 const SizedBox(width: 6),
-                Expanded(child: TextField(controller: _tax, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الضريبة', border: OutlineInputBorder()))),
+                Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _tax, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الضريبة', border: OutlineInputBorder()))),
               ]),
               const SizedBox(height: 8),
               OutlinedButton.icon(onPressed: _saving ? null : _applyPriceList, icon: const Icon(Icons.price_check_outlined), label: const Text('جلب سعر القائمة للطرف والكمية')),
@@ -3120,6 +3142,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                         DataCell(SizedBox(
                           width: 84,
                           child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                             key: ValueKey('preview-qty-$index-${_s(line['item_id'])}'),
                             initialValue: _money(line['quantity']),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -3148,6 +3171,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                         DataCell(SizedBox(
                           width: 95,
                           child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                             key: ValueKey('preview-disc-$index-${_s(line['item_id'])}'),
                             initialValue: _money(line['discount']),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -3158,6 +3182,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                         DataCell(SizedBox(
                           width: 78,
                           child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                             key: ValueKey('preview-disc-pct-$index-${_s(line['item_id'])}'),
                             initialValue: _money(line['discount_percent']),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
