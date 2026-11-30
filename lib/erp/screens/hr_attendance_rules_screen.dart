@@ -155,6 +155,7 @@ class _HrShiftRulesScreenState extends State<HrShiftRulesScreen> {
         child: SizedBox(
           width: double.infinity,
           child: TextField(
+      textAlignVertical: TextAlignVertical.center,
             controller: s.name,
             readOnly: !canEdit,
             minLines: 1,
@@ -196,9 +197,12 @@ class _HrShiftRulesScreenState extends State<HrShiftRulesScreen> {
         columns:const [DataColumn(label:Text('التأخير')),DataColumn(label:Text('من')),DataColumn(label:Text('إلى')),DataColumn(label:Text('جزاء/دقيقة')),DataColumn(label:Text('نوع')),DataColumn(label:Text('حذف'))],
         rows:List.generate(s.from.length,(n)=>DataRow(cells:[
           DataCell(Text('${n+1}',style:const TextStyle(fontSize:11))),
-          DataCell(SizedBox(width:56,child:TextField(controller:s.from[n],readOnly:!canEdit,keyboardType:TextInputType.number,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:8)),style:const TextStyle(fontSize:11),onChanged:canEdit?(_)=>setState((){}):null))),
-          DataCell(SizedBox(width:56,child:TextField(controller:s.to[n],readOnly:!canEdit,keyboardType:TextInputType.number,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:8)),style:const TextStyle(fontSize:11),onChanged:canEdit?(_)=>setState((){}):null))),
-          DataCell(SizedBox(width:64,child:TextField(controller:s.value[n],readOnly:!canEdit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:8)),style:const TextStyle(fontSize:11)))),
+          DataCell(SizedBox(width:56,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:s.from[n],readOnly:!canEdit,keyboardType:TextInputType.number,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:8)),style:const TextStyle(fontSize:11),onChanged:canEdit?(_)=>setState((){}):null))),
+          DataCell(SizedBox(width:56,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:s.to[n],readOnly:!canEdit,keyboardType:TextInputType.number,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:8)),style:const TextStyle(fontSize:11),onChanged:canEdit?(_)=>setState((){}):null))),
+          DataCell(SizedBox(width:64,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:s.value[n],readOnly:!canEdit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:8)),style:const TextStyle(fontSize:11)))),
           DataCell(DropdownButton<String>(itemHeight: 48, isDense:true,style:const TextStyle(fontSize:11,color:_purple),value:s.action[n],items:const[DropdownMenuItem(value:'خصم',child:Text('خصم')),DropdownMenuItem(value:'إضافي',child:Text('إضافي'))],onChanged:canEdit?(v)=>setState(()=>s.action[n]=v??'خصم'):null)),
           DataCell(IconButton(visualDensity:VisualDensity.compact,constraints:const BoxConstraints(minWidth:28,minHeight:28),padding:EdgeInsets.zero,tooltip:'حذف قاعدة التأخير',onPressed:canEdit&&s.from.length>1?()=>_confirmDelete('قاعدة التأخير ${n+1}',()=>setState(()=>s.removeLateRule(n))):null,icon:const Icon(Icons.delete_outline,color:_red,size:18))),
         ])),
@@ -243,7 +247,8 @@ class _HrShiftRulesScreenState extends State<HrShiftRulesScreen> {
   Widget _heading(String t)=>Padding(padding:const EdgeInsets.only(top:8,bottom:4),child:Text(t,style:const TextStyle(color:_purple,fontWeight:FontWeight.w900,fontSize:13)));
   Widget _field(TextEditingController c,String label,double w,{bool readOnly=false})=>SizedBox(width:w,child:Row(children:[
     SizedBox(width:35,child:Text(label,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:12))),
-    Expanded(child:TextField(controller:c,readOnly:readOnly,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:6,vertical:8)),onChanged:readOnly?null:(_)=>setState((){}))),
+    Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:c,readOnly:readOnly,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:6,vertical:8)),onChanged:readOnly?null:(_)=>setState((){}))),
   ]));
   String _unitFor(String label){
     if(label.contains('ساعة')||label.contains('الحضور')||label.contains('الانصراف')||label.contains('تأخير')||label.contains('الدقيقة')||label.contains('دقيقة')||label.contains('البصمة')||label.contains('السماح الشهري')||label.contains('سماح بداية')||label.contains('سماح نهاية'))return 'دقيقة';
@@ -255,7 +260,8 @@ class _HrShiftRulesScreenState extends State<HrShiftRulesScreen> {
     Text(label,style:const TextStyle(fontSize:10.5,fontWeight:FontWeight.w700),maxLines:2,overflow:TextOverflow.ellipsis),
     const SizedBox(height:2),
     Row(children:[
-      Expanded(child:TextField(controller:c,readOnly:readOnly,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:6)),style:const TextStyle(fontSize:12))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:c,readOnly:readOnly,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:6)),style:const TextStyle(fontSize:12))),
       const SizedBox(width:3),
       Text(unit??_unitFor(label),style:const TextStyle(fontSize:10,color:Colors.black54)),
     ]),
@@ -301,7 +307,8 @@ class _HrShiftRulesScreenState extends State<HrShiftRulesScreen> {
                         Text('$title رقم ${index + 1}',style:const TextStyle(fontSize:10.5,fontWeight:FontWeight.w700),maxLines:1,overflow:TextOverflow.ellipsis),
                         const SizedBox(height:2),
                         Row(children:[
-                          Expanded(child:TextField(controller:rules[index],readOnly:!canEdit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:6)),style:const TextStyle(fontSize:12))),
+                          Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:rules[index],readOnly:!canEdit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:6)),style:const TextStyle(fontSize:12))),
                           const SizedBox(width:3),
                           const Text('قيمة الجزاء',style:TextStyle(fontSize:9,color:Colors.black54)),
                         ]),
@@ -342,7 +349,8 @@ class _HrShiftRulesScreenState extends State<HrShiftRulesScreen> {
   void _assign(_Shift s){showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:const Text('استحضار وتنسيب موظفين'),content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
     const Text('الإدارات'),...departments.map((d)=>CheckboxListTile(dense:true,value:s.depts.contains(d),title:Text(d),onChanged:(v)=>refresh(()=>v==true?s.depts.add(d):s.depts.remove(d)))),
     const Divider(),const Text('الفروع'),...branches.map((b)=>CheckboxListTile(dense:true,value:s.branches.contains(b),title:Text(b),onChanged:(v)=>refresh(()=>v==true?s.branches.add(b):s.branches.remove(b)))),
-    const SizedBox(height:8),TextField(controller:s.employeeText,decoration:const InputDecoration(labelText:'أرقام الموظفين مفصولة بفاصلة',border:OutlineInputBorder())),
+    const SizedBox(height:8),TextField(
+      textAlignVertical: TextAlignVertical.center,controller:s.employeeText,decoration:const InputDecoration(labelText:'أرقام الموظفين مفصولة بفاصلة',border:OutlineInputBorder())),
   ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),FilledButton(onPressed:(){s.employees..clear()..addAll(s.employeeText.text.split(',').map((x)=>x.trim()).where((x)=>x.isNotEmpty));Navigator.pop(ctx);setState((){});},child:const Text('تطبيق'))])));}
   Future<void> _confirmDelete(String item, VoidCallback onDelete) async {
     final confirmed = await showDialog<bool>(
@@ -585,14 +593,20 @@ class _HrFingerprintDevicesScreenState extends State<HrFingerprintDevicesScreen>
       if(d.note.isNotEmpty)Text(d.note,style:const TextStyle(fontSize:12,color:Colors.black54)),
     ])));}),
   ]);
-  Widget _df(TextEditingController c,String label,double w)=>SizedBox(width:w,child:TextField(controller:c,decoration:InputDecoration(labelText:label,isDense:true,border:const OutlineInputBorder()),onChanged:(_)=>setState((){})));
+  Widget _df(TextEditingController c,String label,double w)=>SizedBox(width:w,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:c,decoration:InputDecoration(labelText:label,isDense:true,border:const OutlineInputBorder()),onChanged:(_)=>setState((){})));
   void _edit([_Device? old,int? index]){final d=old??_Device();showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:Text(old==null?'إضافة جهاز بصمة':'تعديل جهاز'),content:SizedBox(width:430,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-    TextField(controller:d.name,decoration:const InputDecoration(labelText:'اسم الجهاز')),
-    TextField(controller:d.model,decoration:const InputDecoration(labelText:'الشركة / الموديل / البروتوكول')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:d.name,decoration:const InputDecoration(labelText:'اسم الجهاز')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:d.model,decoration:const InputDecoration(labelText:'الشركة / الموديل / البروتوكول')),
     DropdownButtonFormField<String>(itemHeight: 48, value:d.method,decoration:const InputDecoration(labelText:'طريقة الربط'),items:const[DropdownMenuItem(value:'IP',child:Text('شبكة IP')),DropdownMenuItem(value:'USB',child:Text('USB'))],onChanged:(v)=>refresh(()=>d.method=v??'IP')),
-    if(d.method=='IP')TextField(controller:d.ip,decoration:const InputDecoration(labelText:'عنوان IP')),
-    if(d.method=='IP')TextField(controller:d.port,decoration:const InputDecoration(labelText:'المنفذ')),
-    if(d.method=='USB')TextField(controller:d.usb,decoration:const InputDecoration(labelText:'معرّف USB / المنفذ')),
+    if(d.method=='IP')TextField(
+      textAlignVertical: TextAlignVertical.center,controller:d.ip,decoration:const InputDecoration(labelText:'عنوان IP')),
+    if(d.method=='IP')TextField(
+      textAlignVertical: TextAlignVertical.center,controller:d.port,decoration:const InputDecoration(labelText:'المنفذ')),
+    if(d.method=='USB')TextField(
+      textAlignVertical: TextAlignVertical.center,controller:d.usb,decoration:const InputDecoration(labelText:'معرّف USB / المنفذ')),
   ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),FilledButton(onPressed:(){setState(()=>old==null?devices.add(d):devices[index!]=d);Navigator.pop(ctx);},child:const Text('حفظ'))])));}
   Future<void> _confirmDeviceDelete(int index, _Device device) async {
     final confirmed = await showDialog<bool>(
