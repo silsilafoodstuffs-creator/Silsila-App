@@ -21,9 +21,6 @@ class ErpProgramPoliciesScreen extends StatefulWidget {
 
 class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   static const tabs = ['الكل','برمجية','تكويدية','محاسبية','مخزنية','بيعية','شرائية','إدارية','الخطوط والألوان'];
-  // لا نخفي أي سياسة محفوظة؛ حتى السياسات القديمة أو المتشابهة
-  // تظل ظاهرة للمراجعة في شاشة سياسات البرنامج.
-  bool _isHiddenInternalOrDuplicatePolicy(Map<String, dynamic> policy) => false;
   static const defaults = <Map<String,dynamic>>[
     {'key':'visual_identity.program_name','category':'برمجية','ar':'اسم المشروع','en':'Project name','value':'سلسلة','mandatory':true,'all':true},
     {'key':'visual_identity.logo','category':'برمجية','ar':'شعار المشروع','en':'Project logo','value':'','mandatory':true,'all':true},
@@ -534,6 +531,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   }
 
   static const Map<String, Map<String, dynamic>> _codePolicyDefaults = {
+    // Keep this legacy company policy aligned with its persisted Com + 2 format.
+    'code_policy.company': {'prefix':'Com','digits':2},
     'code_policy.program_policy': {'prefix':'Pol','digits':3},
     'code_policy.employee': {'prefix':'Emp','digits':5},
     'code_policy.user': {'prefix':'Usr','digits':5,'inheritance':'يرث الأرقام من كود نوع المستخدم بدون البادئة Typ، ثم يضاف تسلسل مستقل من 5 أرقام؛ ولا يرث كود الموظف'},
@@ -623,10 +622,21 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   Map<String, dynamic> _codePolicyConfig(Map<String, dynamic> policy) {
     final key = (policy['key'] ?? '').toString();
     final defaults = _codePolicyDefaults[key] ?? const {'prefix':'Cod','digits':3};
+    final rawValue = (policy['value'] ?? '').toString().trim();
     try {
-      final parsed = jsonDecode((policy['value'] ?? '').toString());
+      final parsed = jsonDecode(rawValue);
       if (parsed is Map) return {...defaults, ...Map<String, dynamic>.from(parsed)};
-    } catch (_) {}
+    } catch (_) {
+      // Older policy rows store readable values such as "Com + 2 أرقام".
+      final legacy = RegExp(r'^([A-Za-z]{3})\\s*\\+\\s*(\\d+)').firstMatch(rawValue);
+      if (legacy != null) {
+        return {
+          ...defaults,
+          'prefix': legacy.group(1)!,
+          'digits': int.parse(legacy.group(2)!),
+        };
+      }
+    }
     return Map<String, dynamic>.from(defaults);
   }
   TextEditingController _codePolicyController(Map<String, dynamic> policy, {required bool prefix}) {
@@ -862,7 +872,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     ]);
   }
   Future<void> _previewCurrentTab() async {
-    final current = values.values.where((p) => !_isHiddenInternalOrDuplicatePolicy(p) && (tabs[tab] == 'الكل' || p['category'] == tabs[tab])).toList();
+    final current = values.values.where((p) => tabs[tab] == 'الكل' || p['category'] == tabs[tab]).toList();
     await showDialog<void>(      context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('معاينة ${tabs[tab]}'),
@@ -888,8 +898,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
 
   Future<List<List<String>>> _currentExportRows() async {
     final current = values.values
-        .where((p) => !_isHiddenInternalOrDuplicatePolicy(p) &&
-            (tabs[tab] == 'الكل' || p['category'] == tabs[tab]))
+        .where((p) => tabs[tab] == 'الكل' || p['category'] == tabs[tab])
         .toList();
 
     current.sort((a, b) {
@@ -1459,7 +1468,6 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   Widget build(BuildContext context) {
     final query = policySearch.trim().toLowerCase();
     final list = values.values.where((p) {
-      if (_isHiddenInternalOrDuplicatePolicy(p)) return false;
       if (tabs[tab] != 'الكل' && p['category'] != tabs[tab]) return false;
       if (query.isEmpty) return true;
       final ar = (p['ar'] ?? '').toString().toLowerCase();
