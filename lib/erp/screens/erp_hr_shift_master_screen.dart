@@ -122,6 +122,7 @@ class _ErpHrShiftMasterScreenState extends State<ErpHrShiftMasterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: name,
                       decoration: const InputDecoration(labelText: 'اسم الوردية'),
                       validator: (value) => (value ?? '').trim().isEmpty ? 'اسم الوردية مطلوب' : null,
@@ -129,12 +130,14 @@ class _ErpHrShiftMasterScreenState extends State<ErpHrShiftMasterScreen> {
                     const SizedBox(height: 8),
                     Row(children: [
                       Expanded(child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                         controller: start,
                         decoration: const InputDecoration(labelText: 'من (HH:mm)'),
                         validator: _validateTime,
                       )),
                       const SizedBox(width: 10),
                       Expanded(child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                         controller: end,
                         decoration: const InputDecoration(labelText: 'إلى (HH:mm)'),
                         validator: _validateTime,
@@ -269,6 +272,7 @@ class _ErpHrShiftMasterScreenState extends State<ErpHrShiftMasterScreen> {
   }
 
   Widget _numberField(TextEditingController controller, String label, {bool whole = false}) => TextFormField(
+      textAlignVertical: TextAlignVertical.center,
     controller: controller,
     keyboardType: TextInputType.numberWithOptions(decimal: !whole),
     decoration: InputDecoration(labelText: label),
