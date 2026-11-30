@@ -10,6 +10,5 @@ SET policy_value = jsonb_build_object(
 )::text,
     is_enabled = true,
     apply_to_all = true,
-    user_ids = '{}'::uuid[],
     updated_at = now()
 WHERE policy_key = 'ui_layout_standard';
