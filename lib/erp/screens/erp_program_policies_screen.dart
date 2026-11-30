@@ -25,7 +25,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'visual_identity.program_name','category':'برمجية','ar':'اسم المشروع','en':'Project name','value':'سلسلة','mandatory':true,'all':true},
     {'key':'visual_identity.logo','category':'برمجية','ar':'شعار المشروع','en':'Project logo','value':'','mandatory':true,'all':true},
     {'key':'code_generation_registry','category':'تكويدية','ar':'التكويد المركزي','en':'Central code generation policies','value':'إعدادات التكويد المركزي','mandatory':true,'all':true},
-    {'key':'activity_code','category':'تكويدية','ar':'تكويد الأنشطة','en':'Activity coding policy','value':'Act + رقمان متتاليان؛ توليد تلقائي حسب الترتيب: Act01، Act02، Act03 ... حتى Act99. الكود للعرض فقط ولا يقبل التعديل اليدوي.','mandatory':true,'all':true},
+    {'key':'activity_code','category':'تكويدية','ar':'تكويد الأنشطة','en':'Activity coding policy','value':'{"prefix":"ACT","digits":2,"automatic":true,"composite":false}','mandatory':true,'all':true},
     {'key':'geo_code.country','category':'تكويدية','ar':'تكويد دول','en':'Country coding policy','value':'{"prefix":"Con","digits":2,"parent_digits":0}','mandatory':true,'all':true},
     {'key':'geo_code.governorate','category':'تكويدية','ar':'تكويد المحافظات ( يرث ك دولة )','en':'Governorate coding policy','value':'{"prefix":"Gov","digits":2,"parent_digits":2}','mandatory':true,'all':true},
     {'key':'geo_code.district','category':'تكويدية','ar':'تكويد حي/مركز ( يرث ك محافظة )','en':'District/center coding policy','value':'{"prefix":"Dis","digits":2,"parent_digits":4}','mandatory':true,'all':true},
@@ -195,13 +195,13 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     if(company.isEmpty){setState(() { loading=false; error='اختر الشركة وسجّل الدخول أولاً.'; }); if(propagateError) throw StateError(error!); return;}
     setState(() { loading=true; error=null; message=null; });
     try {
-      var rows=await db.from('erp_program_policies').select().eq('company_id',company);      if ((rows as List).isEmpty) {        final initial=defaults.map((p)=><String,dynamic>{'company_id':company,'policy_key':p['key'],'category':p['category'],'name_ar':p['ar'],'name_en':p['en'],'is_enabled':p['mandatory']==true || p['enabled_default']==true || p['key']=='skip_quotation' || p['key']=='national_id_required','apply_to_all':p['mandatory']==true || p['all']==true,'user_ids':<String>[],'policy_value':p['value']??''}).toList();        await db.from('erp_program_policies').upsert(initial,onConflict:'company_id,policy_key');        rows=await db.from('erp_program_policies').select().eq('company_id',company);
+      var rows=await db.from('erp_program_policies').select().eq('company_id',company);      if ((rows as List).isEmpty) {        final initial=defaults.map((p)=><String,dynamic>{'company_id':company,'policy_key':p['key'],'category':p['category'],'name_ar':p['ar'],'name_en':p['en'],'is_enabled':p['mandatory']==true || p['enabled_default']==true || p['key']=='skip_quotation' || p['key']=='national_id_required','is_mandatory':p['mandatory']==true,'apply_to_all':p['mandatory']==true || p['all']==true,'user_ids':<String>[],'policy_value':p['value']??''}).toList();        await db.from('erp_program_policies').upsert(initial,onConflict:'company_id,policy_key');        rows=await db.from('erp_program_policies').select().eq('company_id',company);
       }
       final existingKeys = (rows as List).whereType<Map<String,dynamic>>().map((row)=>(row['policy_key']??'').toString()).toSet();
       final missingPolicies = defaults.where((p)=>!existingKeys.contains(p['key'])).map((p)=><String,dynamic>{
         'company_id':company,'policy_key':p['key'],'category':p['category'],'name_ar':p['ar'],'name_en':p['en'],
         'is_enabled':p['mandatory']==true || p['enabled_default']==true || p['key']=='skip_quotation' || p['key']=='national_id_required',
-        'apply_to_all':p['mandatory']==true || p['all']==true,'user_ids':<String>[],'policy_value':p['value']??'',
+        'is_mandatory':p['mandatory']==true,'apply_to_all':p['mandatory']==true || p['all']==true,'user_ids':<String>[],'policy_value':p['value']??'',
       }).toList();
       if(missingPolicies.isNotEmpty){
         await db.from('erp_program_policies').upsert(missingPolicies,onConflict:'company_id,policy_key');
@@ -260,7 +260,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
           'mandatory': false,
         };
       }
-      for(final row in (rows as List).whereType<Map<String,dynamic>>()) { final key=(row['policy_key']??'').toString(); if(!values.containsKey(key))continue; final p=values[key]!; p['enabled']=row['is_enabled']==true; p['all']=row['apply_to_all']==true || p['mandatory']==true; p['value']=(row['policy_value']??p['value']??'').toString(); p['user_ids']=List<String>.from((row['user_ids'] as List?)??const []); }
+      for(final row in (rows as List).whereType<Map<String,dynamic>>()) { final key=(row['policy_key']??'').toString(); if(!values.containsKey(key))continue; final p=values[key]!; p['mandatory']=row['is_mandatory']==true; p['enabled']=row['is_enabled']==true || p['mandatory']==true; p['all']=row['apply_to_all']==true || p['mandatory']==true; p['value']=(row['policy_value']??p['value']??'').toString(); p['user_ids']=List<String>.from((row['user_ids'] as List?)??const []); }
       final referenceDeletePolicy = values['data_integrity.prevent_delete_with_references'];
       if (referenceDeletePolicy != null) {
         referenceDeletePolicy['mandatory'] = true;
@@ -401,7 +401,6 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         throw StateError(error!);
       }
     }
-    final usedCodePrefixes = <String>{};
     final codePoliciesToValidate = <Map<String, dynamic>>[
       ..._codePolicyDefaults.keys.map((key) => values[key]).whereType<Map<String, dynamic>>(),
       ..._codePolicyTypeDefinitions.map((definition) => values['code_type.${definition['key']}']).whereType<Map<String, dynamic>>(),
@@ -413,7 +412,6 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       if (!RegExp(r'^[A-Za-z]{3}$').hasMatch(prefix) || digits == null || digits < 1 || digits > 12) {
         throw StateError('راجع بادئة وعدد خانات سياسة ' + (policy['ar'] ?? policy['key'] ?? 'سياسة').toString() + '؛ البادئة ثلاثة أحرف إنجليزية وعدد الأرقام من 1 إلى 12.');
       }
-      if (!usedCodePrefixes.add(prefix.toLowerCase())) throw StateError('لا يجوز تكرار بادئة الكود $prefix في سياسات الأكواد.');
       policy['value'] = jsonEncode(config);
     }
     final customerCode = _customerCodeConfig(values['customer_code']!);
@@ -451,13 +449,6 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     itemCode['brand_digits'] = 4;
     itemCode['serial_digits'] = itemSerialDigits;
     values['item_code']!['value'] = jsonEncode(itemCode);
-    for (final key in ['geo_code.country','geo_code.governorate','geo_code.district','geo_code.area','category_code.main','brand_code']) {
-      final prefix = (_geoCodeConfig(values[key]!)['prefix'] ?? '').toString().toLowerCase();
-      if (prefix.isNotEmpty && !usedCodePrefixes.add(prefix)) throw StateError('بادئة الكود $prefix مستخدمة بالفعل في سياسة أخرى.');
-    }
-    if (!usedCodePrefixes.add(customerPrefix.toLowerCase()) || !usedCodePrefixes.add(itemPrefix.toLowerCase())) {
-      throw StateError('بادئة كود العميل أو الصنف مستخدمة بالفعل في سياسة أخرى.');
-    }
     setState(() { saving=true; error=null; message=null; });
     try {
       final registryRecord = await db.from('erp_program_policies').select('policy_value').eq('company_id', company).eq('policy_key', 'code_generation_registry').maybeSingle();
@@ -471,6 +462,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         'code_policy.work_location':'work_location', 'code_policy.job':'job',
         'code_policy.grade':'grade', 'code_policy.salary_element':'salary_element',
       };
+      final activityPolicy = values['activity_code'];
+      if (activityPolicy != null) { final c = _codePolicyConfig(activityPolicy); registryTypes['activity'] = {...Map<String, dynamic>.from(registryTypes['activity'] as Map? ?? {}), 'prefix': c['prefix'], 'digits': c['digits'], 'automatic': true, 'composite': false}; }
       for (final entry in legacyRegistryKeys.entries) {
         final policy = values[entry.key];
         if (policy == null) continue;
@@ -490,6 +483,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
           {'name': 'تسلسل العميل', 'digits': customerSerialDigits},
         ],
       };
+      registryTypes['category'] = {...Map<String, dynamic>.from(registryTypes['category'] as Map? ?? {}), 'prefix': 'Cat', 'digits': 2, 'automatic': true, 'composite': true, 'hierarchy_levels': 3, 'inherits_activity': true};
+      registryPayload['category_prefix'] = 'Cat';
       registryPayload['item_prefix'] = itemPrefix;
       registryPayload['item_segments'] = {'main':2,'sub':2,'secondary':2,'serial':itemSerialDigits};
       for (final definition in _codePolicyTypeDefinitions) {
@@ -509,7 +504,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
        referenceDeletePolicy['all'] = true;
        referenceDeletePolicy['user_ids'] = <String>[];
      }
-     final rows=values.values.map((p)=><String,dynamic>{'company_id':company,'policy_key':p['key'],'category':p['category'],'name_ar':p['ar'],'name_en':p['en'],'is_enabled':p['mandatory']==true?true:p['enabled']==true,'apply_to_all':p['mandatory']==true||p['all']==true,'user_ids':p['mandatory']==true||p['all']==true?[]:p['user_ids'],'policy_value':p['value']??'','policy_code':_policyCodes[p['key']] }).toList();
+     final rows=values.values.map((p)=><String,dynamic>{'company_id':company,'policy_key':p['key'],'category':p['category'],'name_ar':p['ar'],'name_en':p['en'],'is_enabled':p['mandatory']==true?true:p['enabled']==true,'is_mandatory':p['mandatory']==true,'apply_to_all':p['mandatory']==true||p['all']==true,'user_ids':p['mandatory']==true||p['all']==true?[]:p['user_ids'],'policy_value':p['value']??'','policy_code':_policyCodes[p['key']] }).toList();
       await db.from('erp_program_policies').upsert(rows,onConflict:'company_id,policy_key');
       await SilsilaThemeController.selectPreset((values['appearance.theme_preset']?['value'] ?? 'glossy').toString());
       await SilsilaThemeController.selectDark((values['appearance.dark_mode']?['value'] ?? 'false').toString() == 'true');
@@ -531,6 +526,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   }
 
   static const Map<String, Map<String, dynamic>> _codePolicyDefaults = {
+    'activity_code': {'prefix':'ACT','digits':2},
     // Keep this legacy company policy aligned with its persisted Com + 2 format.
     'code_policy.company': {'prefix':'Com','digits':2},
     'code_policy.program_policy': {'prefix':'Pol','digits':3},
@@ -1326,7 +1322,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     );    return Scrollbar(controller: _policyVerticalController, thumbVisibility: true, scrollbarOrientation: ScrollbarOrientation.left,
       child: Scrollbar(controller: _policyHorizontalController, thumbVisibility: true, scrollbarOrientation: ScrollbarOrientation.bottom,
         child: SingleChildScrollView(controller: _policyHorizontalController, scrollDirection: Axis.horizontal,
-          child: SizedBox(width: 1200, child: Column(children: [
+          child: SizedBox(width: 1254, child: Column(children: [
             header,
             Expanded(child: ListView(controller: _policyVerticalController, padding: const EdgeInsets.fromLTRB(5,1,5,3), children: [
             ...List.generate(rows.length, (index) {
@@ -1561,7 +1557,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                             elevation: 0, color: const Color(0xFFF5EFFB),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                              child: SizedBox(width: 1200, child: Row(children: const [
+                              child: SizedBox(width: 1254, child: Row(children: const [
                                 SizedBox(width: 34, child: Text('م', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
                                 SizedBox(width: 8),
                                 SizedBox(width: 82, child: Text('كود السياسة', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
@@ -1569,6 +1565,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                 SizedBox(width: 225, child: Text('بيانات السياسة', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
                                 SizedBox(width: 8),
                                 SizedBox(width: 300, child: Text('القيمة / الاختيار', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
+                                SizedBox(width: 4),
+                                SizedBox(width: 50, child: Text('إلزامي', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
                                 SizedBox(width: 4),
                                 SizedBox(width: 50, child: Text('تفعيل', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
                                 SizedBox(width: 4),
@@ -1602,16 +1600,15 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                               elevation: 0,
                               shape: RoundedRectangleBorder(side: BorderSide(color: Colors.deepPurple.withValues(alpha: 0.16)), borderRadius: BorderRadius.circular(6)),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                child: IgnorePointer(ignoring: !_isEditing, child: SizedBox(width: 1200, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+                                child: IgnorePointer(ignoring: !_isEditing, child: SizedBox(width: 1254, child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
                                   SizedBox(width: 34, child: Text((index + 1).toString(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10))),
                                   const SizedBox(width: 8),
                                   SizedBox(width: 82, child: Text(policyCode, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600))),
                                   const SizedBox(width: 8),
                                   SizedBox(width: 225, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text(p['ar'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                                    if (mandatory) const Text('إلزامي', style: TextStyle(color: Color(0xFF18865A), fontSize: 9, fontWeight: FontWeight.bold)),
-                                  ])),
+                                                                      ])),
                                   const SizedBox(width: 8),
                                   SizedBox(width: 300, child: ((p['key'] as String).startsWith('geo_code.') || (p['key'] as String).startsWith('category_code.') || p['key'] == 'brand_code')
                                     ? _geoCodeEditor(p)
@@ -1621,7 +1618,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                       ? _itemCodeEditor(p)
                                       : p['key'] == 'code_generation_registry'
                                       ? const Text('إعدادات التكويد المركزي', style: TextStyle(fontSize:10,fontWeight:FontWeight.w600))
-                                      : ((p['key'] as String).startsWith('code_policy.') || (p['key'] as String).startsWith('code_type.'))
+                                      : ((p['key'] as String) == 'activity_code' || (p['key'] as String).startsWith('code_policy.') || (p['key'] as String).startsWith('code_type.'))
                                       ? _codePolicyEditor(p)
                                       : p['key'] == 'visual_identity.program_name'
                                     ? TextField(
@@ -1687,6 +1684,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                             onChanged: (v) => setState(() => p['value'] = v),
                                           )
                                         : Text((p['value'] ?? '').toString().isEmpty ? '—' : (p['value'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10))),
+                                  const SizedBox(width: 4),
+                                  checkColumn('إلزامي', mandatory, (v) => setState(() { p['mandatory'] = v == true; if (v == true) { p['enabled'] = true; p['all'] = true; p['user_ids'] = <String>[]; } }), 50),
                                   const SizedBox(width: 4),
                                   checkColumn('تفعيل', mandatory || p['enabled'] == true, mandatory ? null : (v) => setState(() => p['enabled'] = v == true), 50),
                                   const SizedBox(width: 4),
