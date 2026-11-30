@@ -117,7 +117,8 @@ class _ErpEinvoiceScreenState extends State<ErpEinvoiceScreen> {
 
   void _msg(String value) { if (mounted) ErpCenterToast.show(context, value); }
   Widget _field(String title, TextEditingController c, {bool secret = false, String? Function(String?)? validator}) =>
-    TextFormField(controller: c, obscureText: secret, validator: validator, decoration: InputDecoration(labelText: title, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), filled: true, fillColor: Colors.white));
+    TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller: c, obscureText: secret, validator: validator, decoration: InputDecoration(labelText: title, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), filled: true, fillColor: Colors.white));
   Widget _btn(String label, IconData icon, VoidCallback action, {bool primary = false}) =>
     FilledButton.icon(onPressed: action, icon: Icon(icon, size: 17), label: Text(label), style: FilledButton.styleFrom(backgroundColor: primary ? _taxPurple : const Color(0xFFF0E8F8), foregroundColor: primary ? Colors.white : _taxPurple));
   Widget _panel(String title, String description, Widget body) => Card(elevation: 0, color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE8E0F0))), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(title, style: const TextStyle(color: _taxPurple, fontWeight: FontWeight.w900, fontSize: 16), textAlign: TextAlign.start), const SizedBox(height: 5), Text(description, style: const TextStyle(color: Colors.black54, fontSize: 12)), const SizedBox(height: 14), body])));
@@ -223,7 +224,8 @@ class _ErpEinvoiceScreenState extends State<ErpEinvoiceScreen> {
           ]))
         ] else ...[
           _panel(_view, 'أدوات إدارة المستندات وفق واجهات التكامل الموثقة', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextField(controller: _search, decoration: InputDecoration(labelText: 'رقم المستند أو UUID أو مرجع العملية', prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _search, decoration: InputDecoration(labelText: 'رقم المستند أو UUID أو مرجع العملية', prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [_btn('تسجيل طلب العملية', Icons.playlist_add_check, () => _request(_action()), primary: true), _btn('سجل التكامل', Icons.history, () => setState(() => _view = 'سجل عمليات التكامل')), if (_view.contains('فواتير') || _view.contains('إشعارات')) _btn('إعدادات الربط', Icons.settings, () => setState(() => _view = 'إعدادات الربط الضريبي'))]),
             const SizedBox(height: 12),
