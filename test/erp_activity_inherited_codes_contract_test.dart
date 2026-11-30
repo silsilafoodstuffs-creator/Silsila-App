@@ -22,7 +22,21 @@ void main() {
     expect(migration, contains('party_activity_code'));
     expect(migration, contains('Record the revised policy structure'));
     expect(migration.trimRight(), endsWith("WHERE p.policy_key='code_generation_registry';"));
-    expect(RegExp(r'\\$function\\$').allMatches(migration).length.isEven, isTrue);
+    expect(migration.split(r'$function
+  });
+
+  test('party screen manages activity-specific party and geography links', () {
+    final screen = File('lib/erp/screens/erp_parties_screen.dart').readAsStringSync();
+
+    expect(screen, contains("from('erp_party_activities')"));
+    expect(screen, contains("'activity_code':selectedLinkActivity"));
+    expect(screen, contains("'geographic_area_id':selectedLinkArea"));
+    expect(screen, contains("'classification_id':selectedLinkClassification"));
+    expect(screen, contains("select('id,name_ar,name_en,activity_code,classification_code')"));
+    expect(screen, contains("party_kind.eq.both"));
+  });
+}
+).length.isOdd, isTrue);
   });
 
   test('party screen manages activity-specific party and geography links', () {
