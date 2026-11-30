@@ -191,13 +191,20 @@ class _ErpBusinessWorkspaceCounterpartiesPanelState extends State<ErpBusinessWor
       ChoiceChip(label:const Text('موردو نشاطي'),selected:_type=='supplier',onSelected:(_)=>setState(()=>_type='supplier')),
     ]),
     if(_canManage)...[
-      TextField(controller:_code,readOnly:true,decoration:const InputDecoration(labelText:'رقم العميل / المورد (تلقائي)',hintText:'يُنشأ عند الحفظ')),
-      TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم العميل / المورد')),
-      TextField(controller:_phone,keyboardType:TextInputType.phone,onChanged:_previewPhone,decoration:const InputDecoration(labelText:'رقم الموبايل')),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_code,readOnly:true,decoration:const InputDecoration(labelText:'رقم العميل / المورد (تلقائي)',hintText:'يُنشأ عند الحفظ')),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_name,decoration:const InputDecoration(labelText:'اسم العميل / المورد')),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_phone,keyboardType:TextInputType.phone,onChanged:_previewPhone,decoration:const InputDecoration(labelText:'رقم الموبايل')),
       if(_preview!=null) Container(margin:const EdgeInsets.symmetric(vertical:6),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.blue.withValues(alpha:.08),borderRadius:BorderRadius.circular(10)),child:Text('معاينة فقط — الاسم المسجل في سلسلة: $_preview',style:const TextStyle(color:Colors.blue,fontWeight:FontWeight.w700))),
-      TextField(controller:_address,decoration:const InputDecoration(labelText:'العنوان')),
-      Row(children:[Expanded(child:TextField(controller:_governorate,decoration:const InputDecoration(labelText:'المحافظة'))),const SizedBox(width:8),Expanded(child:TextField(controller:_district,decoration:const InputDecoration(labelText:'المركز / الحي')))]),
-      TextField(controller:_area,decoration:const InputDecoration(labelText:'المنطقة / القرية')),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_address,decoration:const InputDecoration(labelText:'العنوان')),
+      Row(children:[Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_governorate,decoration:const InputDecoration(labelText:'المحافظة'))),const SizedBox(width:8),Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_district,decoration:const InputDecoration(labelText:'المركز / الحي')))]),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_area,decoration:const InputDecoration(labelText:'المنطقة / القرية')),
       Wrap(spacing:8,children:[
         FilledButton.icon(onPressed:_saving?null:_save,icon:Icon(_editingId==null?Icons.save:Icons.edit),label:Text(_editingId==null?'حفظ':'حفظ التعديلات')),
         if(_editingId!=null) OutlinedButton(onPressed:()=>setState(_clearForm),child:const Text('إلغاء التعديل')),
