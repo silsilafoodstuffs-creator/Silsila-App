@@ -200,9 +200,11 @@ class _ErpCompanyMembersScreenState extends State<ErpCompanyMembersScreen> {
       builder: (dialogContext) => StatefulBuilder(builder: (context, refresh) => AlertDialog(
         title: const Text('بيانات المستخدم'),
         content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم المستخدم *')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: name, decoration: const InputDecoration(labelText: 'اسم المستخدم *')),
           const SizedBox(height: 8),
-          TextField(controller: job, decoration: const InputDecoration(labelText: 'الوظيفة')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: job, decoration: const InputDecoration(labelText: 'الوظيفة')),
           const SizedBox(height: 8),
           DropdownButtonFormField<String?>(itemHeight: 48, 
             value: branchId,
@@ -440,9 +442,12 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
               const Text('أدخل UUID لمستخدم موجود بالفعل في Supabase Auth، ثم عرّف اسمه ووظيفته والفرع المرتبط به.', style: TextStyle(color: Colors.black54, fontSize: 12)),
               const SizedBox(height: 10),
               Wrap(spacing: 10, runSpacing: 10, children: [
-                SizedBox(width: 270, child: TextField(controller: _userId, decoration: const InputDecoration(labelText: 'معرّف المستخدم UUID', isDense: true))),
-                SizedBox(width: 240, child: TextField(controller: _memberName, decoration: const InputDecoration(labelText: 'اسم المستخدم', isDense: true))),
-                SizedBox(width: 220, child: TextField(controller: _jobTitle, decoration: const InputDecoration(labelText: 'الوظيفة', isDense: true))),
+                SizedBox(width: 270, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _userId, decoration: const InputDecoration(labelText: 'معرّف المستخدم UUID', isDense: true))),
+                SizedBox(width: 240, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _memberName, decoration: const InputDecoration(labelText: 'اسم المستخدم', isDense: true))),
+                SizedBox(width: 220, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _jobTitle, decoration: const InputDecoration(labelText: 'الوظيفة', isDense: true))),
                 SizedBox(width: 220, child: DropdownButtonFormField<String?>(itemHeight: 48, 
                   value: _newBranchId,
                   isExpanded: true,
@@ -481,6 +486,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
         const SizedBox(height: 8),
         Wrap(spacing: 10, runSpacing: 8, children: [
           SizedBox(width: 280, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
             controller: _nameFilter,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'بحث بالاسم أو UUID', prefixIcon: Icon(Icons.search), isDense: true),
