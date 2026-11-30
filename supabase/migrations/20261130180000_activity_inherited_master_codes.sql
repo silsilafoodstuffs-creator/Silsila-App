@@ -531,6 +531,470 @@ WITH CHECK (public.erp_user_can_access_company(company_id));
 
 -- Seed durable counters from all currently assigned codes. Later deletes do not lower these values.
 INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT u.company_id,'item-unit:'||u.item_id::text,
+       max(substring(u.unit_code from '^UNT[A-Za-z0-9]+([0-9]{4})INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'unit-catalog:'||activity_code,max(right(unit_code,4)::bigint)
+FROM public.erp_item_unit_catalog
+WHERE unit_code ~ '^UNTAct[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand-group:'||activity_code,max(right(group_code,2)::bigint)
+FROM public.erp_brand_groups
+WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{2}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand:'||brand_group_id::text,max(right(brand_code,4)::bigint)
+FROM public.erp_brands
+WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+  AND NOT (is_system=true AND brand_name='بدون علامة تجارية')
+GROUP BY company_id,brand_group_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-class:'||activity_code||':'||party_kind,max(right(classification_code,3)::bigint)
+FROM public.erp_party_classifications
+WHERE activity_code IS NOT NULL AND classification_code ~ '^(Ccl|Scl|Tcl)Act[0-9]{2}[0-9]{3}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code,party_kind
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-activity:'||party_kind||':'||activity_code||':'||geographic_area_id::text,
+       max(right(party_activity_code,4)::bigint)
+FROM public.erp_party_activities
+WHERE party_activity_code ~ '^(Cus|Ven|Shp)Act[0-9]{2}[A-Za-z0-9]+[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,party_kind,activity_code,geographic_area_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+-- Record the revised policy structure without discarding existing policy keys.
+UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+)::bigint)
+FROM public.erp_item_units u
+WHERE u.unit_code ~ '^UNT[A-Za-z0-9]+[0-9]{4}INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'unit-catalog:'||activity_code,max(right(unit_code,4)::bigint)
+FROM public.erp_item_unit_catalog
+WHERE unit_code ~ '^UNTAct[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand-group:'||activity_code,max(right(group_code,2)::bigint)
+FROM public.erp_brand_groups
+WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{2}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand:'||brand_group_id::text,max(right(brand_code,4)::bigint)
+FROM public.erp_brands
+WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+  AND NOT (is_system=true AND brand_name='بدون علامة تجارية')
+GROUP BY company_id,brand_group_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-class:'||activity_code||':'||party_kind,max(right(classification_code,3)::bigint)
+FROM public.erp_party_classifications
+WHERE activity_code IS NOT NULL AND classification_code ~ '^(Ccl|Scl|Tcl)Act[0-9]{2}[0-9]{3}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code,party_kind
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-activity:'||party_kind||':'||activity_code||':'||geographic_area_id::text,
+       max(right(party_activity_code,4)::bigint)
+FROM public.erp_party_activities
+WHERE party_activity_code ~ '^(Cus|Ven|Shp)Act[0-9]{2}[A-Za-z0-9]+[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,party_kind,activity_code,geographic_area_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+-- Record the revised policy structure without discarding existing policy keys.
+UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY u.company_id,u.item_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT i.company_id,'item:'||left(i.item_code,length(i.item_code)-cfg.serial_digits),
+       max(right(i.item_code,cfg.serial_digits)::bigint)
+FROM public.erp_items i
+CROSS JOIN LATERAL (
+  SELECT coalesce(nullif(
+    (CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END)
+      #>> '{item_segments,serial}','')::integer,3) AS serial_digits
+  FROM public.erp_program_policies p
+  WHERE p.company_id=i.company_id AND p.policy_key='code_generation_registry'
+  ORDER BY p.updated_at DESC
+  LIMIT 1
+) cfg
+WHERE cfg.serial_digits BETWEEN 1 AND 8
+  AND length(i.item_code)>cfg.serial_digits
+  AND right(i.item_code,cfg.serial_digits) ~ '^[0-9]+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'unit-catalog:'||activity_code,max(right(unit_code,4)::bigint)
+FROM public.erp_item_unit_catalog
+WHERE unit_code ~ '^UNTAct[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand-group:'||activity_code,max(right(group_code,2)::bigint)
+FROM public.erp_brand_groups
+WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{2}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand:'||brand_group_id::text,max(right(brand_code,4)::bigint)
+FROM public.erp_brands
+WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+  AND NOT (is_system=true AND brand_name='بدون علامة تجارية')
+GROUP BY company_id,brand_group_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-class:'||activity_code||':'||party_kind,max(right(classification_code,3)::bigint)
+FROM public.erp_party_classifications
+WHERE activity_code IS NOT NULL AND classification_code ~ '^(Ccl|Scl|Tcl)Act[0-9]{2}[0-9]{3}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code,party_kind
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-activity:'||party_kind||':'||activity_code||':'||geographic_area_id::text,
+       max(right(party_activity_code,4)::bigint)
+FROM public.erp_party_activities
+WHERE party_activity_code ~ '^(Cus|Ven|Shp)Act[0-9]{2}[A-Za-z0-9]+[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,party_kind,activity_code,geographic_area_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+-- Record the revised policy structure without discarding existing policy keys.
+UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY i.company_id,left(i.item_code,length(i.item_code)-cfg.serial_digits)
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
 SELECT company_id,'unit-catalog:'||activity_code,max(right(unit_code,4)::bigint)
 FROM public.erp_item_unit_catalog
 WHERE unit_code ~ '^UNTAct[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
