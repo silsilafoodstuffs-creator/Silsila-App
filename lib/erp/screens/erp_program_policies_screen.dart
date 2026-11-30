@@ -289,8 +289,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
           final decoded = jsonDecode((layoutPolicy['value'] ?? '').toString());
           if (decoded is Map) parsedLayout = Map<String, dynamic>.from(decoded);
         } catch (_) {}
-        const rowHeight = 40;
-        const fieldHeight = 36;
+        const rowHeight = 36;
+        const fieldHeight = 32;
         final previousSpacing = int.tryParse((parsedLayout?['column_spacing'] ?? '').toString());
         final previousRowHeight = int.tryParse((parsedLayout?['row_height'] ?? '').toString());
         final previousFieldHeight = int.tryParse((parsedLayout?['field_height'] ?? '').toString());
@@ -664,9 +664,9 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
-      SizedBox(width:78,height:40,child:TextField(controller:_codePolicyController(policy,prefix:true),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:3,inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]'))],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'ABC',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:40,maxHeight:40),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('prefix',v))),
+      SizedBox(width:78,height:32,child:TextField(controller:_codePolicyController(policy,prefix:true),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:3,inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]'))],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'ABC',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('prefix',v))),
       const SizedBox(width:5),
-      SizedBox(width:58,height:40,child:TextField(controller:_codePolicyController(policy,prefix:false),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:2,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'3',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:40,maxHeight:40),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('digits',v))),
+      SizedBox(width:58,height:32,child:TextField(controller:_codePolicyController(policy,prefix:false),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:2,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'3',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('digits',v))),
       const SizedBox(width:7),
       Expanded(child:Text(preview,textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ]),
@@ -727,8 +727,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final preview = prefix + List.filled(8, '0').join() +
         '1'.padLeft(safeSerialDigits, '0');
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(width:300,height:40,child:Row(children:[
-      SizedBox(width:66,height:40,child:TextFormField(
+      SizedBox(width:300,height:32,child:Row(children:[
+      SizedBox(width:66,height:32,child:TextFormField(
         key:ValueKey('customer-code-prefix-$prefix'),
         initialValue:prefix,readOnly:!_isEditing || locked,maxLength:10,
         textAlign:TextAlign.center,
@@ -736,14 +736,14 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
         decoration:const InputDecoration(
           counterText:'',isDense:true,
-          constraints:BoxConstraints(minHeight:40,maxHeight:40),
+          constraints:BoxConstraints(minHeight:32,maxHeight:32),
           contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),
           border:OutlineInputBorder(),
         ),
         onChanged:(v)=>update('prefix',v),
       )),
       const SizedBox(width:4),
-      SizedBox(width:48,height:40,child:TextFormField(
+      SizedBox(width:48,height:32,child:TextFormField(
         key:ValueKey('customer-code-serial-$serialDigits'),
         initialValue:serialDigits.toString(),readOnly:!_isEditing || locked,maxLength:2,
         textAlign:TextAlign.center,
@@ -752,7 +752,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         inputFormatters:[FilteringTextInputFormatter.digitsOnly],
         decoration:const InputDecoration(
           counterText:'',isDense:true,
-          constraints:BoxConstraints(minHeight:40,maxHeight:40),
+          constraints:BoxConstraints(minHeight:32,maxHeight:32),
           contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),
           border:OutlineInputBorder(),
         ),
@@ -795,20 +795,20 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     const inheritedCategoryCode = '01010101';
     final preview = '$prefix$inheritedCategoryCode${'1'.padLeft(2, '0')}${'1'.padLeft(serialDigits.clamp(1, 8).toInt(), '0')}';
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(width:300,height:40,child:Row(children:[
-      SizedBox(width:66,height:40,child:TextFormField(
+      SizedBox(width:300,height:32,child:Row(children:[
+      SizedBox(width:66,height:32,child:TextFormField(
         key:ValueKey('item-code-prefix-$prefix'),initialValue:prefix,readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
         onChanged:(v)=>update('prefix',v),
-        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:40,maxHeight:40),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
+        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
       )),
       const SizedBox(width:4),
-      SizedBox(width:48,height:40,child:TextFormField(
+      SizedBox(width:48,height:32,child:TextFormField(
         key:ValueKey('item-code-serial-$serialDigits'),initialValue:serialDigits.toString(),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:2,
         keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],
         onChanged:(v){final n=int.tryParse(v);if(n!=null&&n>=1&&n<=12)update('serial_digits',n);},
-        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:40,maxHeight:40),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
+        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
       )),
       const SizedBox(width:5),
@@ -844,23 +844,23 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       setState(() {});
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(width:300,height:40,child:Row(children:[
-      SizedBox(width:66,height:40,child:TextFormField(
+      SizedBox(width:300,height:32,child:Row(children:[
+      SizedBox(width:66,height:32,child:TextFormField(
         key:ValueKey('geo-prefix-${policy['key']}'),controller:_geoCodePrefixController(policy),
         readOnly:!_isEditing,
         textAlign:TextAlign.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
-        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:40,maxHeight:40),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
+        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
         onChanged:(v)=>update('prefix',v.toUpperCase()),
       )),
       const SizedBox(width:4),
-      SizedBox(width:48,height:40,child:TextFormField(
+      SizedBox(width:48,height:32,child:TextFormField(
         key:ValueKey('geo-digits-${policy['key']}-$digits'),initialValue:digits.toString(),
         readOnly:true,
         textAlign:TextAlign.center,maxLength:2,keyboardType:TextInputType.number,
         inputFormatters:[FilteringTextInputFormatter.digitsOnly],        style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
-        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:40,maxHeight:40),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
+        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
         onChanged:(v){final n=int.tryParse(v);if(n!=null&&n>=1&&n<=2)update('digits',n);},
       )),      const SizedBox(width:5),
       Expanded(child:Text('$prefix$previewDigits',textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
@@ -1258,7 +1258,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         controller: _appearanceColorController(policy, fontStyle: fontStyle),
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 9),
-        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 4), border: OutlineInputBorder()),
+        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 4), border: OutlineInputBorder()),
         onChanged: (v) => setState(() {
           if (fontStyle) {
             final next = _fontStyle(policy)..['color'] = v;
@@ -1289,7 +1289,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       SizedBox(width: 106, height: 40, child: DropdownButtonFormField<String>(
         value: _registeredFonts.contains(font) ? font : (_registeredFonts.isEmpty ? null : _registeredFonts.first),
         isExpanded: true, isDense: true, itemHeight: 48, menuMaxHeight: 240,
-        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 3, vertical: 4), border: OutlineInputBorder()),
+        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 3, vertical: 4), border: OutlineInputBorder()),
         items: _registeredFonts.map((family) => DropdownMenuItem(value: family, child: Text(family, style: const TextStyle(fontSize: 9), overflow: TextOverflow.ellipsis))).toList(),
         onChanged: (v) { if (v != null) setState(() { final next = _fontStyle(policy)..['font'] = v; policy['value'] = jsonEncode(next); }); },
       )),
@@ -1297,7 +1297,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       SizedBox(width: 53, height: 40, child: TextField(
         controller: _appearanceSizeController(policy), textAlign: TextAlign.center, keyboardType: const TextInputType.numberWithOptions(decimal: true),
         style: const TextStyle(fontSize: 9),
-        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 4), border: OutlineInputBorder()),
+        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 4), border: OutlineInputBorder()),
         onChanged: (v) => setState(() { final next = _fontStyle(policy)..['size'] = v; policy['value'] = jsonEncode(next); }),
       )),
       const SizedBox(width: 2),
@@ -1334,7 +1334,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                 editor = SizedBox(width: 150, height: 40, child: DropdownButtonFormField<String>(
                   value: current,
                   isExpanded: true, isDense: true, itemHeight: 40,
-                  decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight:40,maxHeight:40), contentPadding: EdgeInsets.symmetric(horizontal:6,vertical:4), border: OutlineInputBorder()),
+                  decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight:32,maxHeight:32), contentPadding: EdgeInsets.symmetric(horizontal:6,vertical:4), border: OutlineInputBorder()),
                   items: isTheme
                     ? const [DropdownMenuItem(value:'glossy',child:Text('Glossy فاخر')),DropdownMenuItem(value:'classic',child:Text('Classic كلاسيكي'))]
                     : const [DropdownMenuItem(value:'false',child:Text('إيقاف')),DropdownMenuItem(value:'true',child:Text('تشغيل'))],
@@ -1344,7 +1344,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                 editor = SizedBox(width: 150, height: 40, child: DropdownButtonFormField<String>(
                   value: (p['value'] ?? 'العربية').toString(),
                   isExpanded: true, isDense: true, itemHeight: 48,
-                  decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight:40,maxHeight:40), contentPadding: EdgeInsets.symmetric(horizontal:6,vertical:4), border: OutlineInputBorder()),
+                  decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight:32,maxHeight:32), contentPadding: EdgeInsets.symmetric(horizontal:6,vertical:4), border: OutlineInputBorder()),
                   items: const [
                     DropdownMenuItem(value:'العربية', child: Text('اللغة العربية')),
                     DropdownMenuItem(value:'الإنجليزية', child: Text('اللغة الإنجليزية')),
@@ -1421,7 +1421,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
           value: options.contains(dimensions[key]) ? dimensions[key] : options.first,          isExpanded: true, isDense: true, itemHeight: 48,
           decoration: const InputDecoration(
             isDense: true,
-            constraints: BoxConstraints(minHeight: 40, maxHeight: 40),
+            constraints: BoxConstraints(minHeight: 32, maxHeight: 32),
             contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4),
             border: OutlineInputBorder(),
           ),
@@ -1590,7 +1590,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                             final policyCode = _programPolicyCode((p['key'] ?? '').toString());
                             Widget checkColumn(String label, bool value, ValueChanged<bool?>? onChanged, double width) => SizedBox(
                               width: width,
-                              height: 38,
+                              height: 32,
                               child: Center(child: Tooltip(message: label, child: Checkbox(value: value, onChanged: onChanged, activeColor: onChanged == null && value ? Colors.green : null, fillColor: onChanged == null && value ? const WidgetStatePropertyAll<Color>(Colors.green) : null, visualDensity: const VisualDensity(horizontal: -4, vertical: -4), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap))),
                             );
                             return Card(
@@ -1598,7 +1598,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                               elevation: 0,
                               shape: RoundedRectangleBorder(side: BorderSide(color: Colors.deepPurple.withValues(alpha: 0.16)), borderRadius: BorderRadius.circular(6)),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                 child: IgnorePointer(ignoring: !_isEditing, child: SizedBox(width: 1254, child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
                                   SizedBox(width: 34, child: Text((index + 1).toString(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10))),
                                   const SizedBox(width: 8),
@@ -1623,7 +1623,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                         controller: _programNameController,
                                         maxLines: 1,
                                         style: const TextStyle(fontSize: 11),
-                                        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 7, vertical: 5), border: OutlineInputBorder(), hintText: 'سلسلة'),
+                                        decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 7, vertical: 5), border: OutlineInputBorder(), hintText: 'سلسلة'),
                                         onChanged: (v) => p['value'] = v,
                                       )                                    : p['key'] == 'visual_identity.logo'
                                     ? Row(children: [
@@ -1637,7 +1637,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                     ? Row(children: [
                                         Expanded(child: TextFormField(
                                           key: ValueKey('fiscal-from-' + (p['value'] ?? '').toString()),                                          initialValue: ((p['value'] ?? '01/01 - 12/31').toString().split(' - ').first),
-                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
+                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
                                           style: const TextStyle(fontSize: 10),
                                           onChanged: (v) {
                                             final parts = (p['value'] ?? '01/01 - 12/31').toString().split(' - ');
@@ -1647,7 +1647,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                         Expanded(child: TextFormField(
                                           key: ValueKey('fiscal-to-' + (p['value'] ?? '').toString()),
                                           initialValue: ((p['value'] ?? '01/01 - 12/31').toString().split(' - ').length > 1 ? (p['value'] ?? '01/01 - 12/31').toString().split(' - ')[1] : '12/31'),
-                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
+                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
                                           style: const TextStyle(fontSize: 10),
                                           onChanged: (v) {
                                             final parts = (p['value'] ?? '01/01 - 12/31').toString().split(' - ');
@@ -1658,7 +1658,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                       ? TextFormField(
                                           key: ValueKey('market-policy-' + (p['value'] ?? '').toString()),
                                           initialValue: p['value']?.toString() ?? '24',
-                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
+                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
                                           keyboardType: TextInputType.number,
                                           style: const TextStyle(fontSize: 10),
                                           onChanged: (v) => p['value'] = v,
@@ -1667,7 +1667,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                       ? TextFormField(
                                           key: ValueKey('variance-' + (p['value'] ?? '').toString()),
                                           initialValue: p['value']?.toString() ?? '',
-                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
+                                          decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
                                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                           style: const TextStyle(fontSize: 10),
                                           onChanged: (v) => p['value'] = v,
@@ -1676,7 +1676,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                         ? DropdownButtonFormField<String>(
                                             value: options.contains(p['value']) ? p['value'] as String : options.first,
                                             isExpanded: true, isDense: true, itemHeight: 48,
-                                            decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 40, maxHeight: 40), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
+                                            decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
                                             style: const TextStyle(fontSize: 10, color: Colors.black87),
                                             items: options.map((v) => DropdownMenuItem(value: v, child: Text(p['key']=='inventory.stocktake.valuation_basis' ? (v=='sale'?'سعر البيع':'سعر الشراء') : v, maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
                                             onChanged: (v) => setState(() => p['value'] = v),
@@ -1689,7 +1689,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                   const SizedBox(width: 4),
                                   checkColumn('الكل', mandatory || all, mandatory ? null : (v) => setState(() { p['all'] = v == true; if (v == true) p['user_ids'] = <String>[]; }), 62),
                                   const SizedBox(width: 4),
-                                  SizedBox(width: 44, height: 34, child: Focus(
+                                  SizedBox(width: 44, height: 32, child: Focus(
                                     onKeyEvent: (node, event) {
                                       if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.f1 && !mandatory && !all) { _pickUsers(p); return KeyEventResult.handled; }
                                       return KeyEventResult.ignored;
