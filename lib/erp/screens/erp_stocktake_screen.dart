@@ -277,7 +277,8 @@ class _ErpStocktakeScreenState extends State<ErpStocktakeScreen> {
     final selected=await showDialog<String>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,refresh)=>AlertDialog(
       title:Text(targetType=='employee'?'اختيار الموظف المسؤول عن العجز':'اختيار بند الصرف'),
       content:SizedBox(width:620,height:460,child:Column(children:[
-        TextField(controller:search,autofocus:true,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'بحث بالكود أو الاسم',border:OutlineInputBorder()),onChanged:(v)=>refresh(()=>filtered=options.where((r)=>targetName(r).toLowerCase().contains(v.trim().toLowerCase())).toList())),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller:search,autofocus:true,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'بحث بالكود أو الاسم',border:OutlineInputBorder()),onChanged:(v)=>refresh(()=>filtered=options.where((r)=>targetName(r).toLowerCase().contains(v.trim().toLowerCase())).toList())),
         const SizedBox(height:10),
         Expanded(child:filtered.isEmpty?const Center(child:Text('لا توجد نتائج مطابقة.')):ListView.separated(itemCount:filtered.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(ctx,i){final row=filtered[i];return ListTile(dense:true,leading:Icon(targetType=='employee'?Icons.badge_outlined:Icons.receipt_long_outlined),title:Text(targetName(row)),onTap:()=>Navigator.pop(dialogContext,s(row['id'])),);}))
       ])),
@@ -342,7 +343,8 @@ class _ErpStocktakeScreenState extends State<ErpStocktakeScreen> {
             ]),
           ],
         ),
-        TextField(controller:notes,decoration:InputDecoration(labelText:_manualSettlementScreen?'ملاحظات التسوية':'ملاحظات المحضر')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller:notes,decoration:InputDecoration(labelText:_manualSettlementScreen?'ملاحظات التسوية':'ملاحظات المحضر')),
         const SizedBox(height:8),const Text('المحاضر السابقة',style:TextStyle(fontWeight:FontWeight.w800)),
          DropdownButtonFormField<String>(itemHeight: 48, value:docId,isExpanded:true,decoration:const InputDecoration(labelText:'اختر محضراً'),items:docs.where((d)=>_manualSettlementScreen?['manual','stocktake'].contains(s(d['source'])):s(d['source'])=='stocktake').map((d)=>DropdownMenuItem(value:s(d['id']),child:Text(warehouseName(d['warehouse_id'])+' • '+(s(d['source'])=='manual'?'يدوي':'جرد فعلي')+' • '+s(d['status'])+' • '+s(d['created_at']).split('T').first,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)async{setState(() { docId=v; editing=false; targetId=null; targetType='employee'; final selected=docs.where((d)=>s(d['id'])==v);if(selected.isNotEmpty){countMode=s(selected.first['count_mode']).isEmpty?'detailed':s(selected.first['count_mode']);} });if(v!=null)await loadLines(v);}),
         Align(alignment:AlignmentDirectional.centerStart,child:TextButton.icon(onPressed:startNewDocument,icon:const Icon(Icons.add_circle_outline),label:const Text('مستند جديد'))),
@@ -374,9 +376,12 @@ class _ErpStocktakeScreenState extends State<ErpStocktakeScreen> {
               DataCell(Text(n(breakdown['majorQty']).toStringAsFixed(3))),DataCell(Text(s(breakdown['majorUnit']))),DataCell(Text(n(breakdown['middleQty']).toStringAsFixed(3))),DataCell(Text(s(breakdown['middleUnit']))),DataCell(Text(n(breakdown['minorQty']).toStringAsFixed(3))),DataCell(Text(s(breakdown['minorUnit']))),
             ],
             DataCell(Text(unit.isEmpty?'—':s(unit.first['unit_name']))),
-            DataCell(SizedBox(width:125,child:_manualCurrentDocument?Text((diff/f).toStringAsFixed(3)):TextField(controller:counts[s(l['id'])],enabled:canEditLines,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState(()=>error=null),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),hintText:'كمية فعلية')))),
-            DataCell(_manualCurrentDocument?SizedBox(width:105,child:TextField(controller:increaseCounts[s(l['id'])],enabled:canEditLines,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState(()=>error=null),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),hintText:'زيادة'))):Text((diff>0?diff/f:0).toStringAsFixed(3))),
-            DataCell(_manualCurrentDocument?SizedBox(width:105,child:TextField(controller:shortageCounts[s(l['id'])],enabled:canEditLines,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState(()=>error=null),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),hintText:'عجز'))):Text((diff<0?-diff/f:0).toStringAsFixed(3))),
+            DataCell(SizedBox(width:125,child:_manualCurrentDocument?Text((diff/f).toStringAsFixed(3)):TextField(
+      textAlignVertical: TextAlignVertical.center,controller:counts[s(l['id'])],enabled:canEditLines,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState(()=>error=null),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),hintText:'كمية فعلية')))),
+            DataCell(_manualCurrentDocument?SizedBox(width:105,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:increaseCounts[s(l['id'])],enabled:canEditLines,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState(()=>error=null),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),hintText:'زيادة'))):Text((diff>0?diff/f:0).toStringAsFixed(3))),
+            DataCell(_manualCurrentDocument?SizedBox(width:105,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:shortageCounts[s(l['id'])],enabled:canEditLines,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState(()=>error=null),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),hintText:'عجز'))):Text((diff<0?-diff/f:0).toStringAsFixed(3))),
             DataCell(Text((countedBase(l)/f).toStringAsFixed(3))),
             DataCell(Text((diff/f).toStringAsFixed(3))),
             DataCell(Text(diff<0?'عجز':diff>0?'زيادة':'مطابق',style:TextStyle(fontWeight:FontWeight.w800,color:diff<0?Colors.red:diff>0?Colors.green:Colors.black54))),
