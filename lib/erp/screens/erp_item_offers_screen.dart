@@ -199,7 +199,8 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
       final roots=_categories.where((row)=>parentId(row).isEmpty || parentId(row)=='null').toList();
       final allVisible=_items.where((item)=>search.text.trim().isEmpty || _s(item['item_name']).toLowerCase().contains(search.text.trim().toLowerCase()) || _s(item['item_code']).toLowerCase().contains(search.text.trim().toLowerCase()) || _s(item['barcode']).toLowerCase().contains(search.text.trim().toLowerCase())).toList();
       return AlertDialog(title:const Text('اختيار أصناف العرض'),content:SizedBox(width:780,height:590,child:Column(children:[
-        TextField(controller:search,onChanged:(_)=>refresh((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'ابحث باسم الصنف أو الكود أو الباركود',isDense:true,border:OutlineInputBorder())),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller:search,onChanged:(_)=>refresh((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'ابحث باسم الصنف أو الكود أو الباركود',isDense:true,border:OutlineInputBorder())),
         const SizedBox(height:7),
         Row(children:[Text('المحدد: '+chosen.length.toString()+' صنف',style:const TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF3E007D))),const Spacer(),TextButton(onPressed:()=>refresh(()=>addProducts(allVisible)),child:Text(search.text.trim().isEmpty?'تحديد كل الأصناف':'تحديد نتائج البحث')),TextButton(onPressed:()=>refresh(()=>chosen.clear()),child:const Text('إلغاء الكل'))]),
         Expanded(child:_categories.isEmpty||roots.isEmpty?ListView(children:allVisible.map((item)=>productNode(item,refresh)).toList()):ListView(children:roots.map((category)=>categoryNode(category,0,refresh)).toList())),
@@ -415,6 +416,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                               children: [
                                 Expanded(
                                   child: _field('اسم العرض', TextField(
+      textAlignVertical: TextAlignVertical.center,
                                     controller: _name,
                                     decoration: _dec('مثال: عرض نهاية الأسبوع'),
                                   )),
@@ -542,6 +544,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                       children: [
                         Expanded(
                           child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                             controller: _search,
                             onChanged: (_) => setState(() {}),
                             decoration: _dec('بحث الأصناف — اضغط F1 لجلب الأصناف'),
@@ -594,16 +597,19 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                             DataCell(SizedBox(
                               width: 90,
                               child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                 initialValue: _s(line['offer_price']),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 decoration: _dec('السعر'),
                                 onChanged: (v) => setState(() => line['offer_price'] = _n(v)),
                               ),
                             )),
-                            DataCell(SizedBox(width:85,child:TextFormField(initialValue:_s(line['min_quantity'] ?? 1),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:_dec('أقل كمية'),onChanged:(v)=>setState(()=>line['min_quantity']=_n(v))))),
+                            DataCell(SizedBox(width:85,child:TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue:_s(line['min_quantity'] ?? 1),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:_dec('أقل كمية'),onChanged:(v)=>setState(()=>line['min_quantity']=_n(v))))),
                             DataCell(SizedBox(
                               width: 85,
                               child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                 initialValue: _s(line['offer_qty']),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 decoration: _dec('الكمية'),
@@ -613,6 +619,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                             DataCell(SizedBox(
                               width: 85,
                               child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                 initialValue: _s(line['remaining_qty']),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 decoration: _dec('المتبقي'),
@@ -622,6 +629,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                             DataCell(SizedBox(
                               width: 75,
                               child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                 initialValue: _s(line['discount']),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 decoration: _dec('الخصم'),
