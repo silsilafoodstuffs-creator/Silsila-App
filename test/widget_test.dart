@@ -72,8 +72,8 @@ void main() {
     expect(theme.cardTheme.elevation, greaterThanOrEqualTo(5));
     expect(theme.cardTheme.shadowColor?.withValues(alpha: 1), const Color(0xFFFF27C3));
     expect(theme.appBarTheme.elevation, greaterThanOrEqualTo(5));
-    expect(theme.dataTableTheme.dataRowMinHeight, 40);
-    expect(theme.dataTableTheme.dataRowMaxHeight, 40);
+    expect(theme.dataTableTheme.dataRowMinHeight, 36);
+    expect(theme.dataTableTheme.dataRowMaxHeight, 36);
     expect(theme.dataTableTheme.columnSpacing, 2);
   });
 
