@@ -241,6 +241,7 @@ class _ErpDelegateAllocationScreenState extends State<ErpDelegateAllocationScree
                 ),
               const SizedBox(height: 12),
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: _search,
                 decoration: InputDecoration(
                   labelText: 'بحث في الأصناف',
