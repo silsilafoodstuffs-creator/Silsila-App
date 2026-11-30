@@ -678,14 +678,23 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
 
   Map<String, dynamic> _geoCodeConfig(Map<String, dynamic> policy) {
     try {      final parsed = jsonDecode((policy['value'] ?? '{}').toString());
-      if (parsed is Map) return Map<String, dynamic>.from(parsed);
-    } catch (_) {}    final key = (policy['key'] ?? '').toString();
+      if (parsed is Map) {
+        final config = {...defaults, ...Map<String, dynamic>.from(parsed)};
+        if (key.startsWith('category_code.') &&
+            (config['prefix'] ?? '').toString().trim().isEmpty) {
+          config['prefix'] = 'Cat';
+        }
+        return config;
+      }
+    } catch (_) {}
+    final key = (policy['key'] ?? '').toString();
     const defaults = <String, Map<String, dynamic>>{
       'geo_code.country': {'prefix':'Con','digits':2,'parent_digits':0},      'geo_code.governorate': {'prefix':'Gov','digits':2,'parent_digits':2},
       'geo_code.district': {'prefix':'Dis','digits':2,'parent_digits':4},
-      'geo_code.area': {'prefix':'Rig','digits':2,'parent_digits':6},      'category_code.main': {'prefix':'','digits':2,'parent_digits':2},
-      'category_code.sub': {'prefix':'','digits':2,'parent_digits':4},
-      'category_code.secondary': {'prefix':'','digits':2,'parent_digits':6},
+      'geo_code.area': {'prefix':'Rig','digits':2,'parent_digits':6},
+      'category_code.main': {'prefix':'Cat','digits':2,'parent_digits':2},
+      'category_code.sub': {'prefix':'Cat','digits':2,'parent_digits':4},
+      'category_code.secondary': {'prefix':'Cat','digits':2,'parent_digits':6},
       'brand_code': {'prefix':'Bra','digits':4,'parent_digits':0},
     };
     return Map<String, dynamic>.from(defaults[key] ?? defaults['geo_code.country']!);
@@ -827,7 +836,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(width:300,height:40,child:Row(children:[
       SizedBox(width:66,height:40,child:TextFormField(
-        key:ValueKey('geo-prefix-${policy['key']}-$prefix'),initialValue:prefix,
+        key:ValueKey('geo-prefix-${policy['key']}'),initialValue:prefix,
         readOnly:!_isEditing,
         textAlign:TextAlign.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
