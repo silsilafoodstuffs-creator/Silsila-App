@@ -643,6 +643,7 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
                           refresh(() => workLocationId = value),
                     ),
                     TextField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: headcount,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
@@ -650,12 +651,14 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
                       ),
                     ),
                     TextField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: effectiveFrom,
                       decoration: const InputDecoration(
                         labelText: 'تاريخ بداية السريان DD-MM-YYYY *',
                       ),
                     ),
                     TextField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: effectiveTo,
                       decoration: const InputDecoration(
                         labelText: 'تاريخ نهاية السريان DD-MM-YYYY (اختياري)',
@@ -682,6 +685,7 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
                           refresh(() => status = value ?? status),
                     ),
                     TextField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: notes,
                       maxLines: 2,
                       decoration: const InputDecoration(labelText: 'ملاحظات'),
@@ -810,11 +814,16 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
             DropdownMenuItem(value: 'expired', child: Text('منتهية')),
             DropdownMenuItem(value: 'not_required', child: Text('غير مطلوب')),
           ], onChanged: (v) => refresh(() => status = v ?? status)),
-          TextField(controller: provider, decoration: const InputDecoration(labelText: 'الجهة / شركة التأمين')),
-          TextField(controller: reference, decoration: const InputDecoration(labelText: 'رقم الوثيقة / الرخصة')),
-          TextField(controller: issued, decoration: const InputDecoration(labelText: 'تاريخ الإصدار DD-MM-YYYY')),
-          TextField(controller: expires, decoration: const InputDecoration(labelText: 'تاريخ الانتهاء DD-MM-YYYY')),
-          TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: provider, decoration: const InputDecoration(labelText: 'الجهة / شركة التأمين')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: reference, decoration: const InputDecoration(labelText: 'رقم الوثيقة / الرخصة')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: issued, decoration: const InputDecoration(labelText: 'تاريخ الإصدار DD-MM-YYYY')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: expires, decoration: const InputDecoration(labelText: 'تاريخ الانتهاء DD-MM-YYYY')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
@@ -844,8 +853,10 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
         title: const Text('تسجيل برنامج تدريبي'),
         content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           _employeePicker(employeeId, (v) => refresh(() => employeeId = v)),
-          TextField(controller: course, decoration: const InputDecoration(labelText: 'اسم البرنامج التدريبي *')),
-          TextField(controller: provider, decoration: const InputDecoration(labelText: 'جهة التدريب')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: course, decoration: const InputDecoration(labelText: 'اسم البرنامج التدريبي *')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: provider, decoration: const InputDecoration(labelText: 'جهة التدريب')),
           DropdownButtonFormField<String>(itemHeight: 48, value: status, decoration: const InputDecoration(labelText: 'الحالة'), items: const [
             DropdownMenuItem(value: 'planned', child: Text('مخطط')),
             DropdownMenuItem(value: 'in_progress', child: Text('جارٍ')),
@@ -853,10 +864,14 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
             DropdownMenuItem(value: 'expired', child: Text('منتهي')),
             DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
           ], onChanged: (v) => refresh(() => status = v ?? status)),
-          TextField(controller: starts, decoration: const InputDecoration(labelText: 'تاريخ البداية DD-MM-YYYY')),
-          TextField(controller: ends, decoration: const InputDecoration(labelText: 'تاريخ النهاية DD-MM-YYYY')),
-          TextField(controller: expiry, decoration: const InputDecoration(labelText: 'انتهاء الشهادة DD-MM-YYYY')),
-          TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: starts, decoration: const InputDecoration(labelText: 'تاريخ البداية DD-MM-YYYY')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: ends, decoration: const InputDecoration(labelText: 'تاريخ النهاية DD-MM-YYYY')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: expiry, decoration: const InputDecoration(labelText: 'انتهاء الشهادة DD-MM-YYYY')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
@@ -884,9 +899,12 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
       await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
         title: const Text('إضافة متقدم لوظيفة'),
         content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم المتقدم *')),
-          TextField(controller: phone, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
-          TextField(controller: email, decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: name, decoration: const InputDecoration(labelText: 'اسم المتقدم *')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: phone, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: email, decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
           DropdownButtonFormField<String>(itemHeight: 48, value: jobId, decoration: const InputDecoration(labelText: 'الوظيفة المطلوبة (اختياري)'), items: [
             const DropdownMenuItem<String>(value: null, child: Text('غير محددة')),
             ..._jobs.map((j) => DropdownMenuItem<String>(value: j['id'].toString(), child: Text(j['name_ar']?.toString() ?? 'وظيفة'))),
@@ -899,8 +917,10 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
             DropdownMenuItem(value: 'rejected', child: Text('مرفوض')),
             DropdownMenuItem(value: 'withdrawn', child: Text('منسحب')),
           ], onChanged: (v) => refresh(() => status = v ?? status)),
-          TextField(controller: source, decoration: const InputDecoration(labelText: 'مصدر المتقدم')),
-          TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: source, decoration: const InputDecoration(labelText: 'مصدر المتقدم')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
@@ -939,9 +959,12 @@ class _ErpHrExecutiveDashboardScreenState extends State<ErpHrExecutiveDashboardS
             DropdownMenuItem(value: 'return_to_work', child: Text('عودة للعمل')),
             DropdownMenuItem(value: 'hire', child: Text('تعيين')),
           ], onChanged: (v) => refresh(() => type = v ?? type)),
-          TextField(controller: effective, decoration: const InputDecoration(labelText: 'تاريخ سريان الحركة DD-MM-YYYY')),
-          TextField(controller: reason, decoration: const InputDecoration(labelText: 'سبب الحركة')),
-          TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: effective, decoration: const InputDecoration(labelText: 'تاريخ سريان الحركة DD-MM-YYYY')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: reason, decoration: const InputDecoration(labelText: 'سبب الحركة')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات')),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
