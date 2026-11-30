@@ -669,7 +669,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         textAlignVertical:TextAlignVertical.center,maxLength:2,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'3',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('digits',v))),
       const SizedBox(width:7),
       Expanded(child:Text(preview,textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+        maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ]),
       if (locked) const Text('لا يمكن التعديل بعد عمل أول كود', style: TextStyle(color: Colors.red, fontSize: 8, height: 1)),
     ]);
@@ -766,7 +766,6 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       )),
       const SizedBox(width:5),
       Expanded(child:Text(preview,textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,
         maxLines:1,overflow:TextOverflow.ellipsis,
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,
           color:Color(0xFF3E007D)))),
@@ -819,7 +818,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       )),
       const SizedBox(width:5),
       Expanded(child:Text(preview,textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+        maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ])),
       if (locked) const Text('لا يمكن التعديل بعد عمل أول كود', style: TextStyle(color: Colors.red, fontSize: 8, height: 1)),
     ]);
@@ -873,7 +872,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         onChanged:(v){final n=int.tryParse(v);if(n!=null&&n>=1&&n<=2)update('digits',n);},
       )),      const SizedBox(width:5),
       Expanded(child:Text('$prefix$previewDigits',textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+        maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ])),
     ]);
   }
@@ -1373,10 +1372,10 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                 child: SizedBox(height:50, child: Padding(padding: const EdgeInsets.symmetric(horizontal:5,vertical:4),
                   child: SizedBox(width:1200, child: Row(children: [
                     SizedBox(width:34, child: Text('${index+1}', textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center, style:const TextStyle(fontSize:10))),
+        style:const TextStyle(fontSize:10))),
                     const SizedBox(width:8),
                     SizedBox(width:82, child: Text(_programPolicyCode(key), textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center, style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700))),
+        style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700))),
                     const SizedBox(width:8),
                     SizedBox(width:225, child: Text((p['ar'] ?? '').toString(), maxLines:2, overflow:TextOverflow.ellipsis, style:const TextStyle(fontSize:10,fontWeight:FontWeight.w600))),
                     const SizedBox(width:8),
@@ -1389,7 +1388,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                     const SizedBox(width:44),
                     const SizedBox(width:4),
                     const SizedBox(width:58, child: Text('—',textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,style:TextStyle(fontSize:9))),
+        style:TextStyle(fontSize:9))),
                   ])),
                 )),
               );
