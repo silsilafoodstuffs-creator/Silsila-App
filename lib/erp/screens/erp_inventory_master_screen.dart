@@ -587,8 +587,10 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
         return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(_s(workspace['workspace_name']).isEmpty?'نشاط غير محدد':_s(workspace['workspace_name']),style:const TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF3E007D))),
           Text('النشاط: ${_s(workspace['activity_type'])} • تاريخ الطلب: ${_s(proposal['created_at']).split('T').first}',style:const TextStyle(color:Colors.black54,fontSize:12)),
-          TextFormField(key:ValueKey('proposal-name-$id'),initialValue:_proposalNameEdits[id]??_s(proposal['name_ar']),decoration:const InputDecoration(labelText:'اسم الصنف بعد المراجعة'),onChanged:(v)=>_proposalNameEdits[id]=v),
-          TextFormField(key:ValueKey('proposal-unit-$id'),initialValue:_proposalUnitEdits[id]??_s(proposal['unit_name']),decoration:const InputDecoration(labelText:'وحدة القياس'),onChanged:(v)=>_proposalUnitEdits[id]=v),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,key:ValueKey('proposal-name-$id'),initialValue:_proposalNameEdits[id]??_s(proposal['name_ar']),decoration:const InputDecoration(labelText:'اسم الصنف بعد المراجعة'),onChanged:(v)=>_proposalNameEdits[id]=v),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,key:ValueKey('proposal-unit-$id'),initialValue:_proposalUnitEdits[id]??_s(proposal['unit_name']),decoration:const InputDecoration(labelText:'وحدة القياس'),onChanged:(v)=>_proposalUnitEdits[id]=v),
           DropdownButtonFormField<String>(itemHeight: 48, 
             value:_categories.any((c)=>_s(c['id'])==categoryValue && c['is_active']==true && _isSecondaryCategory(c))?categoryValue:null,
             decoration:const InputDecoration(labelText:'الفئة الثانوية المطلوبة للكود التلقائي',helperText:'يجب اختيار فئة ثانوية مرتبطة بفئة فرعية ورئيسية'),
@@ -742,9 +744,12 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
       builder:(ctx)=>StatefulBuilder(builder:(ctx,dialogSetState)=>AlertDialog(
         title:Text(isWarehouse?'تعديل بيانات المخزن':'تعديل بيانات الصنف'),
         content:SizedBox(width:500,child:Column(mainAxisSize:MainAxisSize.min,children:[
-          TextField(controller:code,readOnly:true,decoration:const InputDecoration(labelText:'الكود',helperText:'كود تلقائي ثابت لا يمكن تغييره')),
-          TextField(controller:name,decoration:const InputDecoration(labelText:'الاسم بالعربية')),
-          if(!isWarehouse)TextField(controller:barcode,decoration:const InputDecoration(labelText:'الباركود')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller:code,readOnly:true,decoration:const InputDecoration(labelText:'الكود',helperText:'كود تلقائي ثابت لا يمكن تغييره')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller:name,decoration:const InputDecoration(labelText:'الاسم بالعربية')),
+          if(!isWarehouse)TextField(
+      textAlignVertical: TextAlignVertical.center,controller:barcode,decoration:const InputDecoration(labelText:'الباركود')),
           if(!isWarehouse)DropdownButtonFormField<String>(
             itemHeight: 48,
             value:_categories.any((x)=>_s(x['id'])==editCategoryId && x['is_active']==true && _isSecondaryCategory(x))?editCategoryId:null,
@@ -906,13 +911,20 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(_parentWarehouseId == null ? 'إضافة مخزن رئيسي' : 'إضافة موقع تخزين', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-            TextField(enabled: false, decoration: InputDecoration(labelText: _parentWarehouseId == null ? 'كود المخزن' : 'كود موقع التخزين', hintText: 'يُنشأ تلقائيًا عند الحفظ', prefixIcon: const Icon(Icons.auto_awesome))),
-            TextField(controller: _warehouseName, decoration: InputDecoration(labelText: _parentWarehouseId == null ? 'اسم المخزن عربي *' : 'اسم موقع التخزين عربي *')),
-            TextField(controller: _warehouseNameEn, decoration: const InputDecoration(labelText: 'اسم المخزن إنجليزي')),
-            TextField(controller: _warehouseLocation, decoration: const InputDecoration(labelText: 'الموقع / وصف المكان')),
-            TextField(controller: _warehousePhone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'الموبايل')),
-            TextField(controller: _warehouseLandline, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'التليفون الأرضي')),
-            TextField(controller: _address, decoration: const InputDecoration(labelText: 'العنوان')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,enabled: false, decoration: InputDecoration(labelText: _parentWarehouseId == null ? 'كود المخزن' : 'كود موقع التخزين', hintText: 'يُنشأ تلقائيًا عند الحفظ', prefixIcon: const Icon(Icons.auto_awesome))),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _warehouseName, decoration: InputDecoration(labelText: _parentWarehouseId == null ? 'اسم المخزن عربي *' : 'اسم موقع التخزين عربي *')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _warehouseNameEn, decoration: const InputDecoration(labelText: 'اسم المخزن إنجليزي')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _warehouseLocation, decoration: const InputDecoration(labelText: 'الموقع / وصف المكان')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _warehousePhone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'الموبايل')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _warehouseLandline, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'التليفون الأرضي')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _address, decoration: const InputDecoration(labelText: 'العنوان')),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(itemHeight: 48,
               value: _parentWarehouseId, isExpanded: true,
@@ -1005,7 +1017,8 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('إضافة صنف', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-            const TextField(enabled: false, decoration: InputDecoration(labelText: 'كود الصنف', hintText: 'يُنشأ تلقائيًا بعد الحفظ', prefixIcon: Icon(Icons.auto_awesome))),
+            const TextField(
+      textAlignVertical: TextAlignVertical.center,enabled: false, decoration: InputDecoration(labelText: 'كود الصنف', hintText: 'يُنشأ تلقائيًا بعد الحفظ', prefixIcon: Icon(Icons.auto_awesome))),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(itemHeight: 48, 
               value: _itemCategoryId, isExpanded: true,
@@ -1024,8 +1037,10 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
               )).toList(),
               onChanged:_saving?null:(value)=>setState(()=>_itemBrandId=value),
             ),
-            TextField(controller: _itemName, decoration: const InputDecoration(labelText: 'اسم الصنف *')),
-            TextField(controller: _barcode, decoration: const InputDecoration(labelText: 'الباركود')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _itemName, decoration: const InputDecoration(labelText: 'اسم الصنف *')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _barcode, decoration: const InputDecoration(labelText: 'الباركود')),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(10),
@@ -1093,32 +1108,42 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
                 LayoutBuilder(builder: (context, constraints) {
                   final width = (constraints.maxWidth - 32) / 5;
                   return Wrap(spacing: 8, runSpacing: 8, children: [
-                    SizedBox(width: width, child: TextField(controller: _unit, decoration: const InputDecoration(labelText: 'الوحدة الكبرى', border: OutlineInputBorder(), isDense: true))),
-                    SizedBox(width: width, child: TextField(controller: _majorInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'وحدة وسطى/صغرى', border: OutlineInputBorder(), isDense: true))),
-                    SizedBox(width: width, child: TextField(controller: _middleUnit, decoration: const InputDecoration(labelText: 'الوحدة الوسطى', border: OutlineInputBorder(), isDense: true))),
-                    SizedBox(width: width, child: TextField(controller: _middleInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'وحدة صغرى', border: OutlineInputBorder(), isDense: true))),
-                    SizedBox(width: width, child: TextField(controller: _minorUnit, decoration: const InputDecoration(labelText: 'الوحدة الصغرى', border: OutlineInputBorder(), isDense: true))),
+                    SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _unit, decoration: const InputDecoration(labelText: 'الوحدة الكبرى', border: OutlineInputBorder(), isDense: true))),
+                    SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _majorInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'وحدة وسطى/صغرى', border: OutlineInputBorder(), isDense: true))),
+                    SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _middleUnit, decoration: const InputDecoration(labelText: 'الوحدة الوسطى', border: OutlineInputBorder(), isDense: true))),
+                    SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _middleInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'وحدة صغرى', border: OutlineInputBorder(), isDense: true))),
+                    SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _minorUnit, decoration: const InputDecoration(labelText: 'الوحدة الصغرى', border: OutlineInputBorder(), isDense: true))),
                   ]);
                 }),
               ]),
             ),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: TextField(controller: _purchasePrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [TextInputFormatter.withFunction((oldValue, newValue) => RegExp(r'^\d*\.?\d{0,3}$').hasMatch(newValue.text) ? newValue : oldValue)], decoration: const InputDecoration(labelText: 'سعر الشراء'))),
+              Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _purchasePrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [TextInputFormatter.withFunction((oldValue, newValue) => RegExp(r'^\d*\.?\d{0,3}$').hasMatch(newValue.text) ? newValue : oldValue)], decoration: const InputDecoration(labelText: 'سعر الشراء'))),
               const SizedBox(width: 6),
-              Expanded(child: TextField(controller: _salePrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [TextInputFormatter.withFunction((oldValue, newValue) => RegExp(r'^\d*\.?\d{0,3}$').hasMatch(newValue.text) ? newValue : oldValue)], decoration: const InputDecoration(labelText: 'سعر البيع'))),
+              Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _salePrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [TextInputFormatter.withFunction((oldValue, newValue) => RegExp(r'^\d*\.?\d{0,3}$').hasMatch(newValue.text) ? newValue : oldValue)], decoration: const InputDecoration(labelText: 'سعر البيع'))),
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: TextField(controller: _taxRate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ضريبة الصنف % (0–100)'))),
+              Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _taxRate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ضريبة الصنف % (0–100)'))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _reorder, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'حد إعادة الطلب'))),
+              Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _reorder, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'حد إعادة الطلب'))),
             ]),
             CheckboxListTile(value: _expiry, onChanged: (v) => setState(() => _expiry = v ?? false), title: const Text('تتبع تاريخ الصلاحية'), contentPadding: EdgeInsets.zero),
             FilledButton.icon(onPressed: _saving ? null : _createItem, icon: const Icon(Icons.add), label: const Text('حفظ الصنف')),
           ],
         ))),
-        TextField(controller: _itemSearch, textInputAction: TextInputAction.search, onSubmitted: (_) => _searchItems(), decoration: InputDecoration(labelText: 'بحث باسم الصنف أو الكود أو الباركود', prefixIcon: const Icon(Icons.search), suffixIcon: IconButton(onPressed: _searchItems, icon: const Icon(Icons.search)), border: const OutlineInputBorder())),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _itemSearch, textInputAction: TextInputAction.search, onSubmitted: (_) => _searchItems(), decoration: InputDecoration(labelText: 'بحث باسم الصنف أو الكود أو الباركود', prefixIcon: const Icon(Icons.search), suffixIcon: IconButton(onPressed: _searchItems, icon: const Icon(Icons.search)), border: const OutlineInputBorder())),
         const SizedBox(height: 8),
         Text('الأصناف المحمّلة • ' + _items.length.toString() + (_itemsHasMore ? ' • توجد نتائج إضافية' : ''), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
         SizedBox(height: 600, child: ListView.builder(
