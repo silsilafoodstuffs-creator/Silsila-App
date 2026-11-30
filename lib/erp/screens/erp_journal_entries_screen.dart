@@ -151,6 +151,7 @@ class _ErpJournalEntriesScreenState extends State<ErpJournalEntriesScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
+      textAlignVertical: TextAlignVertical.center,
                     controller: description,
                     decoration: const InputDecoration(labelText: 'بيان القيد *'),
                   ),
@@ -226,12 +227,14 @@ class _ErpJournalEntriesScreenState extends State<ErpJournalEntriesScreen> {
                               onChanged: (v) => refresh(() => line.accountId = v),
                             ),
                             TextField(
+      textAlignVertical: TextAlignVertical.center,
                               controller: line.memo,
                               decoration: const InputDecoration(labelText: 'بيان السطر (اختياري)'),
                             ),
                             const SizedBox(height: 6),
                             Row(children: [
                               Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                                 controller: line.debit,
                                 onChanged: (_) => refresh(() {}),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -239,6 +242,7 @@ class _ErpJournalEntriesScreenState extends State<ErpJournalEntriesScreen> {
                               )),
                               const SizedBox(width: 10),
                               Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                                 controller: line.credit,
                                 onChanged: (_) => refresh(() {}),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -438,6 +442,7 @@ class _ErpJournalEntriesScreenState extends State<ErpJournalEntriesScreen> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
+      textAlignVertical: TextAlignVertical.center,
                   controller: reason,
                   maxLines: 3,
                   decoration: const InputDecoration(
@@ -595,6 +600,7 @@ class _ErpJournalEntriesScreenState extends State<ErpJournalEntriesScreen> {
           ),
           const SizedBox(height: 12),
           TextField(
+      textAlignVertical: TextAlignVertical.center,
             controller: _company,
             decoration: const InputDecoration(
               labelText: 'معرّف الشركة (UUID)',
