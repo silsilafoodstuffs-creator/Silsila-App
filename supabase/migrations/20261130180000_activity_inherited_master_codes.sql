@@ -291,8 +291,8 @@ AS $function$
 DECLARE v_serial bigint;
 BEGIN
   IF NEW.activity_code IS NULL OR NEW.activity_code !~ '^Act[0-9]{2}$'
-     OR NOT EXISTS (SELECT 1 FROM public.activity_types a WHERE a.code=NEW.activity_code) THEN
-    RAISE EXCEPTION 'مجموعة البراند يجب أن تتبع نشاطًا صحيحًا';
+     OR NOT EXISTS (SELECT 1 FROM public.activity_types a WHERE a.code=NEW.activity_code AND a.is_active=true) THEN
+    RAISE EXCEPTION 'مجموعة البراند يجب أن تتبع نشاطًا صحيحًا وفعالًا';
   END IF;
   IF TG_OP='UPDATE' AND NEW.activity_code IS DISTINCT FROM OLD.activity_code THEN
     RAISE EXCEPTION 'لا يمكن تغيير نشاط مجموعة براند بعد إنشائها؛ أنشئ مجموعة جديدة بالنشاط المطلوب';
