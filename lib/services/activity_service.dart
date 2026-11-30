@@ -28,26 +28,15 @@ class ActivityService {
   // Keep the offline fallback in the same order and with the same labels
   // as supabase/02_activity_classifications.sql and the app activity catalog.
   static const List<Map<String, String>> fallbackActivities = [
-    {'code':'01','name':'مواد غذائية'},
-    {'code':'02','name':'لوازم بناء'},
-    {'code':'03','name':'ملابس واكسسوارات'},
-    {'code':'04','name':'أجهزة وإلكترونيات'},
+    {'code':'01','name':'مواد غذائية ومنظفات'},
+    {'code':'02','name':'ملابس واكسسوارات'},
+    {'code':'03','name':'أجهزة وإلكترونيات'},
+    {'code':'04','name':'عقارات ولوازم بناء'},
     {'code':'05','name':'سيارات ومعدات'},
     {'code':'06','name':'خدمات شحن ونقل'},
     {'code':'07','name':'أثاث وديكورات'},
-    {'code':'08','name':'أدوات كهربائية'},
-    {'code':'09','name':'مكتبات وقرطاسية'},
-    {'code':'10','name':'مستلزمات طبية'},
-    {'code':'11','name':'مستحضرات تجميل وعناية'},
-    {'code':'12','name':'زراعة ومستلزمات زراعية'},
-    {'code':'13','name':'قطع غيار ومستلزمات صيانة'},
-    {'code':'14','name':'مستلزمات فندقية ومطاعم'},
-    {'code':'15','name':'تعبئة وتغليف'},
-    {'code':'16','name':'منظفات ومستلزمات نظافة'},
-    {'code':'17','name':'مستلزمات حيوانات وأعلاف'},
-    {'code':'18','name':'خدمات نقل وتوصيل'},
-    {'code':'19','name':'أنشطة أخرى'},
-    {'code':'20','name':'كتب ومطبوعات'},
+    {'code':'08','name':'كتب ومطبوعات'},
+    {'code':'09','name':'أنشطة أخرى'},
   ];
 
   /// تحميل الأنشطة المفعّلة والمصرّح بعرضها في التطبيق من المصدر الموحد.
