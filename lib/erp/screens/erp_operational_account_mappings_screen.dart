@@ -117,7 +117,8 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
         ]),
       )),
       const SizedBox(height: 12),
-      TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
       const SizedBox(height: 8),
       FilledButton.icon(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh), label: const Text('تحميل الحسابات والخريطة')),
       if (_loading || _saving) const LinearProgressIndicator(),
