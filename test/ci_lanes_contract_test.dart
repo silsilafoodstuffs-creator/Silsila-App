@@ -49,10 +49,10 @@ void main() {
     expect(hr, contains("page == 'الوظائف الشاغرة'"));
     expect(hrRecords, isNot(contains("p.contains('الوظائف الشاغرة')")));
 
-    expect(app, contains('headingRowHeight: 40'));
-    expect(app, contains('dataRowMinHeight: 40'));
-    expect(app, contains('dataRowMaxHeight: 40'));
-    expect(app, contains('space: 5'));
+    expect(app, contains('headingRowHeight: 36'));
+    expect(app, contains('dataRowMinHeight: 36'));
+    expect(app, contains('dataRowMaxHeight: 36'));
+    expect(app, contains('space: 2'));
   });
 
   test('one automatic validation lane deploys the exact successful build to permanent GitHub Pages', () {
