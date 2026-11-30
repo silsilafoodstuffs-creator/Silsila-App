@@ -110,6 +110,7 @@ class _ErpActivityCustomersScreenState extends State<ErpActivityCustomersScreen>
                 child: Text('النشاط: ${_s(workspace['workspace_name'])}'),
               ),
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: controller,
                 autofocus: true,
                 decoration: const InputDecoration(labelText: 'اسم فئة العملاء *'),
