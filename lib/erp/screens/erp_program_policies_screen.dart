@@ -53,7 +53,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'code_policy.salary_element','category':'تكويدية','ar':'عناصر المرتبات','en':'Payroll elements','value':'Elm + 3 أرقام تسلسلية','mandatory':true,'all':true},
     {'key':'ui_dimensions','category':'برمجية','ar':'السماح بتعديل مساحة وحدود الأزرار والخانات','en':'Allow changing button and field dimensions'},
     {'key':'ui_reorder','category':'برمجية','ar':'نقل مكان الأزرار وتعديل ترتيب الأعمدة أو الصفوف','en':'Reposition buttons and reorder columns or rows'},
-    {'key':'ui_layout_standard','category':'برمجية','ar':'المعيار الموحد لارتفاع الخانات والصفوف والمسافات بين الخانات والأعمدة','en':'Global standard for cell/row height and cell/column spacing','value':'{"row_height":40,"field_height":36,"column_spacing":2,"vertical_spacing":2}','mandatory':true,'all':true},
+    {'key':'ui_layout_standard','category':'برمجية','ar':'المعيار الموحد لارتفاع الخانات والصفوف والمسافات بين الخانات والأعمدة','en':'Global standard for cell/row height and cell/column spacing','value':'{"row_height":36,"field_height":32,"column_spacing":2,"vertical_spacing":2}','mandatory':true,'all':true},
     {'key':'ui_dropdown_item_height','category':'برمجية','ar':'الارتفاع القياسي لكل اختيار داخل القوائم المنسدلة','en':'Standard dropdown option height','value':'40 بكسل','all':true},
     {'key':'ui_field_label_alignment','category':'برمجية','ar':'موضع اسم الخانة بالنسبة إلى القيمة أو الاختيار','en':'Field label alignment','value':'اسم الخانة على يمين القيمة أو الاختيار في صف واحد متناسق','all':true},
     {'key':'ui_mobile_header_compact','category':'برمجية','ar':'ارتفاع الهيدر في شاشات الموبايل','en':'Compact mobile screen headers','value':'هيدر مدمج بارتفاع مناسب دون فراغات أو ارتفاع مبالغ فيه','all':true},
@@ -1393,14 +1393,14 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       final decoded = jsonDecode((policy['value'] ?? '').toString());
       if (decoded is Map) {
         return {
-          'row_height': int.tryParse((decoded['row_height'] ?? 40).toString()) ?? 40,
-          'field_height': 36,
+          'row_height': int.tryParse((decoded['row_height'] ?? 36).toString()) ?? 36,
+          'field_height': 32,
           'column_spacing': 2,
           'vertical_spacing': 2,
         };
       }
     } catch (_) {}
-    return {'row_height': 40, 'field_height': 36, 'column_spacing': 2, 'vertical_spacing': 2};
+    return {'row_height': 40, 'field_height': 32, 'column_spacing': 2, 'vertical_spacing': 2};
   }
 
   void _updateLayoutDimension(Map<String, dynamic> policy, String key, int value) {
@@ -1433,9 +1433,9 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,      children: [
-        selector('ارتفاع الصفوف', 'row_height', [40]),
+        selector('ارتفاع الصفوف', 'row_height', [36]),
         const SizedBox(height: 3),
-        selector('ارتفاع الخانات', 'field_height', [36]),
+        selector('ارتفاع الخانات', 'field_height', [32]),
         const SizedBox(height: 3),
         selector('المسافة بين الأعمدة', 'column_spacing', [2]),
         const SizedBox(height: 3),
