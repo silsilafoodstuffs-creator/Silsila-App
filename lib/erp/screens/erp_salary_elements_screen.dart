@@ -62,13 +62,17 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
   }
   DataRow _newElementRow() => DataRow(color:WidgetStateProperty.all(const Color(0xFFFFF7E8)),cells:[
     const DataCell(Text('جديد')),
-    DataCell(SizedBox(width:105,child:TextField(controller:_newCode,readOnly:true,decoration:const InputDecoration(isDense:true,hintText:'SAL0001')))),
-    DataCell(SizedBox(width:150,child:TextField(controller:_newAr,decoration:const InputDecoration(isDense:true,hintText:'اسم العنصر')))),
-    DataCell(SizedBox(width:130,child:TextField(controller:_newEn,decoration:const InputDecoration(isDense:true,hintText:'English')))),
+    DataCell(SizedBox(width:105,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_newCode,readOnly:true,decoration:const InputDecoration(isDense:true,hintText:'SAL0001')))),
+    DataCell(SizedBox(width:150,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_newAr,decoration:const InputDecoration(isDense:true,hintText:'اسم العنصر')))),
+    DataCell(SizedBox(width:130,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_newEn,decoration:const InputDecoration(isDense:true,hintText:'English')))),
     DataCell(DropdownButton<String>(itemHeight: 48, value:_newType,items:const [DropdownMenuItem(value:'earning',child:Text('استحقاق')),DropdownMenuItem(value:'deduction',child:Text('استقطاع'))],onChanged:(v)=>setState(()=>_newType=v??_newType))),
     DataCell(DropdownButton<String>(itemHeight: 48, value:_newMode,items:const [DropdownMenuItem(value:'fixed',child:Text('ثابت')),DropdownMenuItem(value:'variable',child:Text('متغير'))],onChanged:(v)=>setState(()=>_newMode=v??_newMode))),
     DataCell(DropdownButton<String>(itemHeight: 48, value:_newNature,items:const [DropdownMenuItem(value:'value',child:Text('قيمة')),DropdownMenuItem(value:'time',child:Text('وقت')),DropdownMenuItem(value:'days',child:Text('أيام'))],onChanged:(v)=>setState(()=>_newNature=v??_newNature))),
-    DataCell(SizedBox(width:95,child:TextField(controller:_newValue,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,hintText:'0.000')))),
+    DataCell(SizedBox(width:95,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_newValue,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,hintText:'0.000')))),
     DataCell(Checkbox(value:_newShowOnPayslip,shape:const CircleBorder(),onChanged:(v)=>setState(()=>_newShowOnPayslip=v??false))),
     DataCell(Checkbox(value:_newActive,shape:const CircleBorder(),onChanged:(v)=>setState(()=>_newActive=v??false))),
     DataCell(Row(children:[IconButton(tooltip:'حفظ السطر',onPressed:_loading?null:_saveNewRow,icon:const Icon(Icons.save,color:Colors.green)),IconButton(tooltip:'إلغاء السطر',onPressed:_cancelNewRow,icon:const Icon(Icons.close,color:Colors.red))])),
@@ -132,9 +136,12 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
       title: Text(row == null ? 'إضافة عنصر مرتب' : 'تعديل عنصر مرتب'),
       content: SizedBox(width: 720, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Wrap(spacing: 10, runSpacing: 8, children: [
-          SizedBox(width: 180, child: TextField(controller: code, readOnly: true, decoration: const InputDecoration(labelText: 'كود العنصر', helperText: 'يُنشأ تلقائيًا ولا يمكن تعديله'))),
-          SizedBox(width: 230, child: TextField(controller: ar, decoration: const InputDecoration(labelText: 'اسم عنصر عربي *'))),
-          SizedBox(width: 230, child: TextField(controller: en, decoration: const InputDecoration(labelText: 'اسم إنجليزي'))),
+          SizedBox(width: 180, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: code, readOnly: true, decoration: const InputDecoration(labelText: 'كود العنصر', helperText: 'يُنشأ تلقائيًا ولا يمكن تعديله'))),
+          SizedBox(width: 230, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: ar, decoration: const InputDecoration(labelText: 'اسم عنصر عربي *'))),
+          SizedBox(width: 230, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: en, decoration: const InputDecoration(labelText: 'اسم إنجليزي'))),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 10, runSpacing: 8, children: [
@@ -143,7 +150,8 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
           SizedBox(width: 210, child: DropdownButtonFormField<String>(itemHeight: 48, value:nature, decoration:const InputDecoration(labelText:'طبيعة العنصر'), items:const [DropdownMenuItem(value:'value',child:Text('قيمة')),DropdownMenuItem(value:'time',child:Text('وقت')),DropdownMenuItem(value:'days',child:Text('أيام'))], onChanged:(v)=>refresh(()=>nature=v??nature))),
         ]),
         const SizedBox(height: 10),
-        SizedBox(width: 240, child: TextField(controller:value, keyboardType:const TextInputType.numberWithOptions(decimal:true), inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'^\d{0,3}(\.\d{0,3})?$'))], decoration:InputDecoration(labelText:'القيمة (3 أرقام + 3 كسور)', suffixText:nature=='value'?_currencyLabel(_currency):nature=='days'?'يوم':'دقيقة'), onChanged:(v){final parsed=double.tryParse(v);if(parsed!=null&&parsed>999.999)refresh(()=>error='الحد الأقصى للقيمة 999.999');else if(error!=null)refresh(()=>error=null);})),
+        SizedBox(width: 240, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller:value, keyboardType:const TextInputType.numberWithOptions(decimal:true), inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'^\d{0,3}(\.\d{0,3})?$'))], decoration:InputDecoration(labelText:'القيمة (3 أرقام + 3 كسور)', suffixText:nature=='value'?_currencyLabel(_currency):nature=='days'?'يوم':'دقيقة'), onChanged:(v){final parsed=double.tryParse(v);if(parsed!=null&&parsed>999.999)refresh(()=>error='الحد الأقصى للقيمة 999.999');else if(error!=null)refresh(()=>error=null);})),
         Row(children:[Checkbox(value:show,shape:const CircleBorder(),onChanged:(v)=>refresh(()=>show=v??false)),const Expanded(child:Text('يظهر في شريط القبض'))]),
         Row(children:[Checkbox(value:active,shape:const CircleBorder(),onChanged:(v)=>refresh(()=>active=v??false)),const Expanded(child:Text('نشط'))]),
         if(error!=null) Align(alignment:Alignment.centerRight,child:Text(error!,style:const TextStyle(color:Colors.red))),
