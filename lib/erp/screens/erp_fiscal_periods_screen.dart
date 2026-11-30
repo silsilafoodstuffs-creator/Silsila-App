@@ -147,7 +147,8 @@ class _ErpFiscalPeriodsScreenState extends State<ErpFiscalPeriodsScreen> {
         ]),
       )),
       const SizedBox(height: 10),
-      TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
       const SizedBox(height: 8),
       if (_loading || _saving) const LinearProgressIndicator(),
       if (_error != null) _notice(_error!, Colors.red),
@@ -157,7 +158,8 @@ class _ErpFiscalPeriodsScreenState extends State<ErpFiscalPeriodsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text('إنشاء فترة مالية', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم الفترة / السنة المالية')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _name, decoration: const InputDecoration(labelText: 'اسم الفترة / السنة المالية')),
           const SizedBox(height: 8),
           OutlinedButton(onPressed: () => _pickDate(true), child: Text('تاريخ البداية: ' + _date(_start))),
           OutlinedButton(onPressed: () => _pickDate(false), child: Text('تاريخ النهاية: ' + _date(_end))),
