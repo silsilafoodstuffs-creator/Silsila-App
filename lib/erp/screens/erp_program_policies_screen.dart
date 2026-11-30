@@ -281,7 +281,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         };
       }
       // Enforce the project-wide UI standard for every user and screen:
-      // 40px data rows, 36px input fields, and 2px spacing.
+      // 36px data rows, 32px input fields, and 2px spacing.
       final layoutPolicy = values['ui_layout_standard'];
       if (layoutPolicy != null) {
         Map<String, dynamic>? parsedLayout;
