@@ -1136,18 +1136,24 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       builder: (dctx) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
         title: Text('إضافة سجل — ' + _page),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: code, readOnly: true, decoration: InputDecoration(labelText: isOrgChart ? 'كود الهيكل' : 'الكود التلقائي', helperText: 'تكويد سلسلة القياسي • بادئة إنجليزية وأرقام')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: code, readOnly: true, decoration: InputDecoration(labelText: isOrgChart ? 'كود الهيكل' : 'الكود التلقائي', helperText: 'تكويد سلسلة القياسي • بادئة إنجليزية وأرقام')),
           const SizedBox(height: 12),
-          TextField(controller: name, decoration: InputDecoration(labelText: isOrgChart ? 'المسمى الوظيفي بالعربية' : 'الاسم بالعربية')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: name, decoration: InputDecoration(labelText: isOrgChart ? 'المسمى الوظيفي بالعربية' : 'الاسم بالعربية')),
           const SizedBox(height: 12),
-          TextField(controller: nameEn, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'Name in English')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: nameEn, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'Name in English')),
           const SizedBox(height: 12),
-          TextField(controller: details, maxLines: isOrgChart ? 1 : 3, decoration: InputDecoration(labelText: isOrgChart ? 'الإدارة / القسم' : 'الوصف أو ملاحظات')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: details, maxLines: isOrgChart ? 1 : 3, decoration: InputDecoration(labelText: isOrgChart ? 'الإدارة / القسم' : 'الوصف أو ملاحظات')),
           if (isOrgChart) ...[
             const SizedBox(height: 12),
-            TextField(controller: parent, decoration: const InputDecoration(labelText: 'يتبع إلى')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: parent, decoration: const InputDecoration(labelText: 'يتبع إلى')),
             const SizedBox(height: 12),
-            TextField(controller: level, decoration: const InputDecoration(labelText: 'المستوى الإداري')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: level, decoration: const InputDecoration(labelText: 'المستوى الإداري')),
           ],
           const Divider(height: 22),
           CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: isActive, title: const Text('نشط'), onChanged: (value) => setDialogState(() => isActive = value ?? false)),
@@ -1275,7 +1281,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text('تعديل سجل — $_page'),
       content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: controllers.entries.map((entry) => Padding(
-        padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.value, decoration: InputDecoration(labelText: entry.key)),
+        padding: const EdgeInsets.only(bottom: 10), child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: entry.value, decoration: InputDecoration(labelText: entry.key)),
       )).toList()))),
       actions: [
         TextButton(
@@ -2173,7 +2180,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       const Divider(height: 28),
       Text(silsilaText('هوية التطبيق المحدد'), style: TextStyle(color: _purple, fontSize: 18, fontWeight: FontWeight.w900)),
       const SizedBox(height: 14),
-      TextFormField(key: ValueKey(_selectedAppKey), initialValue: _appName, decoration: const InputDecoration(labelText: 'اسم التطبيق', border: OutlineInputBorder()), onChanged: (v) => _updateManagedAppDraft(name: v)),
+      TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey(_selectedAppKey), initialValue: _appName, decoration: const InputDecoration(labelText: 'اسم التطبيق', border: OutlineInputBorder()), onChanged: (v) => _updateManagedAppDraft(name: v)),
       const SizedBox(height: 12),
       Wrap(spacing: 10, runSpacing: 10, children: [
         _colorChoice('بنفسجي', const Color(0xFF3E007D), _appPrimary, (v) => _updateManagedAppDraft(primary: v)),
@@ -2361,7 +2369,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       ),
     ])),
     if (!compact) ...[
-      SizedBox(width: 190, child: TextField(onChanged: (v) => setState(() => _search = v), decoration: InputDecoration(hintText: 'بحث سريع', prefixIcon: const Icon(Icons.search_rounded), isDense: true, filled: true, fillColor: _canvas, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)))),
+      SizedBox(width: 190, child: TextField(
+      textAlignVertical: TextAlignVertical.center,onChanged: (v) => setState(() => _search = v), decoration: InputDecoration(hintText: 'بحث سريع', prefixIcon: const Icon(Icons.search_rounded), isDense: true, filled: true, fillColor: _canvas, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)))),
     ],
     const SizedBox(width: 4),
 
@@ -3049,6 +3058,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       child: AlertDialog(
         title: Text('هدف المشتريات الشهري — ${employee['full_name'] ?? ''}'),
         content: SizedBox(width: 360, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: const InputDecoration(labelText: 'قيمة الهدف (ج.م)', border: OutlineInputBorder()),
@@ -4166,7 +4176,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
               for (var page = 0; page < pageCount; page++)
                 ChoiceChip(label: Text('${page + 1}'), selected: currentPage == page, onSelected: (_) => setState(() { _workspaceTablePageIndex = page; _workspacePageJumpController.text = '${page + 1}'; }), visualDensity: VisualDensity.compact),
               IconButton(tooltip: 'الصفحة التالية', onPressed: currentPage + 1 < pageCount ? () => setState(() => _workspaceTablePageIndex = currentPage + 1) : _workspaceHasMore[_page] == true && !_workspacePageLoadsInProgress.contains(_page) ? () async { final oldLength = rows.length; await _loadWorkspacePage(_page, loadMore: true); if (mounted && (_saved[_page]?.length ?? oldLength) > oldLength) setState(() => _workspaceTablePageIndex = currentPage + 1); } : null, icon: const Icon(Icons.chevron_left)),
-              SizedBox(width: 76, child: TextField(controller: _workspacePageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 7)), onSubmitted: (value) { final requested = int.tryParse(value); if (requested == null || requested < 1 || requested > pageCount) { _showActionMessage('رقم الصفحة يجب أن يكون من 1 إلى $pageCount.'); return; } setState(() => _workspaceTablePageIndex = requested - 1); })),
+              SizedBox(width: 76, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _workspacePageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 7)), onSubmitted: (value) { final requested = int.tryParse(value); if (requested == null || requested < 1 || requested > pageCount) { _showActionMessage('رقم الصفحة يجب أن يكون من 1 إلى $pageCount.'); return; } setState(() => _workspaceTablePageIndex = requested - 1); })),
             ],
           ),
         ),
@@ -4218,7 +4229,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
 
 
   Widget _screenHeading(String title,String subtitle)=>Padding(padding:const EdgeInsets.only(bottom:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:_purple,fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(subtitle,style:const TextStyle(color:Colors.black54,height:1.5))]));
-  Widget _fieldBox(String label,TextEditingController controller)=>SizedBox(width:220,child:TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  Widget _fieldBox(String label,TextEditingController controller)=>SizedBox(width:220,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
 
   Future<void> _openAboutLink(String value) async {
     final uri = Uri.parse(value);
