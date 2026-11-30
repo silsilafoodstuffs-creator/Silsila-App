@@ -259,7 +259,8 @@ class _ErpPriceListsScreenState extends State<ErpPriceListsScreen> {
         ]),
       )),
       const SizedBox(height: 12),
-      TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
       const SizedBox(height: 8),
       SegmentedButton<String>(
         segments: const [ButtonSegment(value: 'sale', label: Text('أسعار البيع')), ButtonSegment(value: 'purchase', label: Text('أسعار الشراء'))],
@@ -273,9 +274,12 @@ class _ErpPriceListsScreenState extends State<ErpPriceListsScreen> {
       const SizedBox(height: 10),
       Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('إنشاء قائمة جديدة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-        TextField(controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود القائمة (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم القائمة *')),
-        TextField(controller: _notes, decoration: const InputDecoration(labelText: 'ملاحظات')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود القائمة (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _name, decoration: const InputDecoration(labelText: 'اسم القائمة *')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _notes, decoration: const InputDecoration(labelText: 'ملاحظات')),
         DropdownButtonFormField<String>(itemHeight: 48, 
           value: _currencyCode,
           isExpanded: true,
@@ -321,12 +325,15 @@ class _ErpPriceListsScreenState extends State<ErpPriceListsScreen> {
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: TextField(controller: _itemPrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'سعر الوحدة'))),
+            Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _itemPrice, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'سعر الوحدة'))),
             const SizedBox(width: 6),
-            Expanded(child: TextField(controller: _minQty, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'أقل كمية'))),
+            Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _minQty, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'أقل كمية'))),
           ]),
           const SizedBox(height: 8),
-          TextField(controller: _discount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'خصم %')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _discount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'خصم %')),
           FilledButton.icon(onPressed: _saving ? null : _addLine, icon: const Icon(Icons.add), label: const Text('إضافة السعر')),
           const Divider(height: 24),
           const Text('ربط القائمة بطرف', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -340,7 +347,8 @@ class _ErpPriceListsScreenState extends State<ErpPriceListsScreen> {
           const Text('معاينة السعر الفعلي', style: TextStyle(fontWeight: FontWeight.w900)),
           const Text('تحسب المعاينة سعر الطرف أو القائمة الافتراضية أو سعر بطاقة الصنف، دون تعديل أي فاتورة.', style: TextStyle(color: Colors.black54, fontSize: 12)),
           const SizedBox(height: 8),
-          TextField(controller: _testQuantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الكمية المطلوب تسعيرها')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _testQuantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الكمية المطلوب تسعيرها')),
           const SizedBox(height: 8),
           FilledButton.icon(onPressed: _previewing ? null : _previewPrice, icon: const Icon(Icons.calculate_outlined), label: const Text('احسب السعر')),
           if (_previewing) const LinearProgressIndicator(),
