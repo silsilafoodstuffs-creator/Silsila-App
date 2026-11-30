@@ -9,7 +9,8 @@ void main() {
     expect(source, contains("'activity_code': {'prefix':'ACT','digits':2}"));
     expect(source, contains("'key':'activity_code','category':'تكويدية'"));
     expect(source, contains("(p['key'] as String) == 'activity_code'"));
-    expect(source, contains("'prefix':'ACT','digits':2,'automatic':true,'composite':false"));
+    expect(source, contains("'activity_code': {'prefix':'ACT','digits':2}"));
+    expect(source, contains('"prefix":"ACT","digits":2,"automatic":true,"composite":false'));
     expect(source, contains("registryTypes['activity']"));
   });
 
