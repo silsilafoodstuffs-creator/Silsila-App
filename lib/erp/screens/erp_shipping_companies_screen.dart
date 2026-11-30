@@ -63,11 +63,14 @@ class _ErpShippingCompaniesScreenState extends State<ErpShippingCompaniesScreen>
           width: 450,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم شركة الشحن *', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: name, decoration: const InputDecoration(labelText: 'اسم شركة الشحن *', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: profile, decoration: const InputDecoration(labelText: 'معرّف حساب شركة الشحن UUID (اختياري)', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: profile, decoration: const InputDecoration(labelText: 'معرّف حساب شركة الشحن UUID (اختياري)', border: OutlineInputBorder())),
               SwitchListTile(
                 value: active,
                 onChanged: (value) => refresh(() => active = value),
