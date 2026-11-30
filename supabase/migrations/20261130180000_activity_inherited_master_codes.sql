@@ -367,10 +367,16 @@ ALTER TABLE public.erp_parties
 
 ALTER TABLE public.erp_party_classifications
   DROP CONSTRAINT IF EXISTS erp_party_classifications_company_id_party_kind_name_ar_key;
+ALTER TABLE public.erp_party_classifications DROP CONSTRAINT IF EXISTS erp_party_classifications_company_kind_name;
 
 CREATE UNIQUE INDEX IF NOT EXISTS erp_party_classifications_activity_name_uidx
 ON public.erp_party_classifications(company_id,activity_code,party_kind,name_ar)
 WHERE activity_code IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS erp_party_classifications_code_uidx
+ON public.erp_party_classifications(company_id,classification_code)
+WHERE classification_code IS NOT NULL AND classification_code<>'';
+CREATE INDEX IF NOT EXISTS erp_items_company_activity_idx
+ON public.erp_items(company_id,activity_code);
 
 CREATE OR REPLACE FUNCTION public.erp_assign_party_classification_code()
 RETURNS trigger
