@@ -391,6 +391,7 @@ class _ErpReportCenterScreenState extends State<ErpReportCenterScreen> {
                     style: TextStyle(color: Color(0xFF7A4A00), fontSize: 12, height: 1.4)),
                 const SizedBox(height: 10),
                 TextField(
+      textAlignVertical: TextAlignVertical.center,
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'بحث في البيانات (اضغط Enter للبحث على الخادم)', border: OutlineInputBorder(), isDense: true),
                   onChanged: (value) => setState(() { _search = value; _pageIndex = 0; }),
                   onSubmitted: (_) => _load(),
@@ -444,6 +445,7 @@ class _ErpReportCenterScreenState extends State<ErpReportCenterScreen> {
                         ChoiceChip(label: Text('${page + 1}'), selected: _pageIndex == page, onSelected: (_) => setState(() => _pageIndex = page), visualDensity: VisualDensity.compact),
                       IconButton(tooltip: 'الصفحة التالية', onPressed: _loadingMore ? null : _nextPage, icon: const Icon(Icons.chevron_left)),
                       SizedBox(width: 76, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                         controller: _pageJumpController,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
