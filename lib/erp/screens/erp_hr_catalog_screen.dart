@@ -88,17 +88,20 @@ class _ErpHrCatalogScreenState extends State<ErpHrCatalogScreen> {
                         child: Text('الكود: ${row['code']}', style: const TextStyle(color: _hrCatalogPurple, fontWeight: FontWeight.w800)),
                       ),
                     TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: name,
                       decoration: const InputDecoration(labelText: 'الاسم بالعربية *', border: OutlineInputBorder()),
                       validator: (v) => (v ?? '').trim().isEmpty ? 'الاسم العربي مطلوب' : null,
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: english,
                       decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: description,
                       maxLines: 3,
                       decoration: const InputDecoration(labelText: 'الوصف / ملاحظات', border: OutlineInputBorder()),
@@ -225,6 +228,7 @@ class _ErpHrCatalogScreenState extends State<ErpHrCatalogScreen> {
                         SizedBox(
                           width: 260,
                           child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                             controller: _search,
                             onChanged: (_) => setState(() {}),
                             decoration: const InputDecoration(
