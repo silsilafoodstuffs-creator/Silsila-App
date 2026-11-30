@@ -156,6 +156,7 @@ class _SilsilaForgotPasswordScreenState
                       ),
                       const SizedBox(height: 30),
                       TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         textDirection: TextDirection.ltr,
