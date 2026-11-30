@@ -508,7 +508,7 @@ BEGIN
       AND a.id IS DISTINCT FROM NEW.id;
     IF coalesce(v_serial,0)>=9999 THEN RAISE EXCEPTION 'انتهى تسلسل العملاء/الموردين في هذه المنطقة والنشاط'; END IF;
     NEW.party_activity_code:=v_prefix||NEW.activity_code||
-      regexp_replace(v_geo_code,'[^0-9]','','g')||
+      v_geo_code||
       lpad((coalesce(v_serial,0)+1)::text,4,'0');
   END IF;
   RETURN NEW;
