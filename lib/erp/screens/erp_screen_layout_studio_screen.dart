@@ -474,7 +474,7 @@ class _ErpScreenLayoutStudioScreenState extends State<ErpScreenLayoutStudioScree
             ]),
           ]),
           _section('الأبعاد والمسافات',Icons.aspect_ratio,[
-            _slider('ارتفاع الصف والحقل',_rowHeight,32,64,' px',(v)=>setState(()=>_rowHeight=v)),
+            const Padding(padding:EdgeInsets.symmetric(vertical:3),child:Row(children:[SizedBox(width:150,child:Text('معيار ارتفاع الصف والخانة',style:TextStyle(fontSize:12,fontWeight:FontWeight.w700))),Expanded(child:Text('صف 36 px • خانة 32 px • ثابت حسب سياسة البرنامج',style:TextStyle(fontSize:11,color:Colors.black54)))])),
             _slider('المسافة بين العناصر',_spacing,0,20,' px',(v)=>setState(()=>_spacing=v)),
             const Padding(padding:EdgeInsets.symmetric(vertical:3),child:Row(children:[SizedBox(width:150,child:Text('المسافة بين أعمدة الجريد',style:TextStyle(fontSize:12,fontWeight:FontWeight.w700))),Expanded(child:Text('2 px • معيار موحد ثابت',style:TextStyle(fontSize:11,color:Colors.black54)))])),
             _slider('عرض منطقة المحتوى',_contentWidth,60,100,'%',(v)=>setState(()=>_contentWidth=v)),
@@ -502,7 +502,7 @@ class _ErpScreenLayoutStudioScreenState extends State<ErpScreenLayoutStudioScree
                 if(_showTabs)Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Wrap(spacing:5,children:['بيانات','حركات','تقارير'].map((t)=>Chip(label:Text(t),backgroundColor:_primary.withValues(alpha:.10),side:BorderSide(color:_primary))).toList())),
                 if(_showTasks)Wrap(spacing:5,children:['تحديث','إضافة','حفظ','تعديل','حذف','معاينة','طباعة','Excel','PDF'].map((t)=>Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:_accent.withValues(alpha:.16),borderRadius:BorderRadius.circular(7)),child:Text(t,style:const TextStyle(fontSize:10)))).toList()),
                 const SizedBox(height:8),
-                Container(height:_rowHeight,alignment:Alignment.centerRight,padding:const EdgeInsets.symmetric(horizontal:8),color:_primary.withValues(alpha:.06),child:Text(_screen == 'فاتورة بيع' ? 'معاينة فاتورة البيع • تبويب $_tab • ${_views[_view]} • ${_gridStyle}' : 'معاينة $_screen • تبويب $_tab • ${_views[_view]} • ${_gridStyle}',style:const TextStyle(fontSize:11))),
+                Container(height:36,alignment:Alignment.centerRight,padding:const EdgeInsets.symmetric(horizontal:8),color:_primary.withValues(alpha:.06),child:Text(_screen == 'فاتورة بيع' ? 'معاينة فاتورة البيع • تبويب $_tab • ${_views[_view]} • ${_gridStyle}' : 'معاينة $_screen • تبويب $_tab • ${_views[_view]} • ${_gridStyle}',style:const TextStyle(fontSize:11))),
                 if(_showImages)const Align(alignment:Alignment.centerLeft,child:Icon(Icons.image_outlined,size:30,color:Colors.black38)),
                 if(_showFooter)const Text('معلومات الصفحة • إجمالي السجلات • حالة التحميل',style:TextStyle(fontSize:10,color:Colors.black54)),
               ]),
