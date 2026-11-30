@@ -235,6 +235,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                           controller: name,
                           decoration: const InputDecoration(
                             labelText: 'اسم النشاط التجاري / صاحب الحساب',
@@ -244,6 +245,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                           controller: email,
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
@@ -295,6 +297,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                         ],
                         const SizedBox(height: 10),
                         TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                           controller: phone,
                           keyboardType: TextInputType.phone,
                           decoration: const InputDecoration(labelText: 'رقم الهاتف'),
@@ -308,6 +311,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                           controller: password,
                           obscureText: obscure,
                           decoration: InputDecoration(
@@ -326,6 +330,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                           controller: confirmation,
                           obscureText: obscureConfirm,
                           decoration: InputDecoration(
@@ -589,6 +594,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
+      textAlignVertical: TextAlignVertical.center,
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
@@ -597,6 +603,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                 ),
                 const SizedBox(height: 11),
                 TextField(
+      textAlignVertical: TextAlignVertical.center,
                   controller: _password,
                   obscureText: _obscurePassword,
                   onSubmitted: (_) => _busy ? null : _login(),
