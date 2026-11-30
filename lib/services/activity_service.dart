@@ -28,15 +28,15 @@ class ActivityService {
   // Keep the offline fallback in the same order and with the same labels
   // as supabase/02_activity_classifications.sql and the app activity catalog.
   static const List<Map<String, String>> fallbackActivities = [
-    {'code':'ACT01','name':'مواد غذائية ومنظفات'},
-    {'code':'ACT02','name':'ملابس واكسسوارات'},
-    {'code':'ACT03','name':'أجهزة وإلكترونيات'},
-    {'code':'ACT04','name':'عقارات ولوازم بناء'},
-    {'code':'ACT05','name':'سيارات ومعدات'},
-    {'code':'ACT06','name':'خدمات شحن ونقل'},
-    {'code':'ACT07','name':'أثاث وديكورات'},
-    {'code':'ACT08','name':'كتب ومطبوعات'},
-    {'code':'ACT09','name':'أنشطة أخرى'},
+    {'code':'Act01','name':'مواد غذائية ومنظفات'},
+    {'code':'Act02','name':'ملابس واكسسوارات'},
+    {'code':'Act03','name':'أجهزة وإلكترونيات'},
+    {'code':'Act04','name':'عقارات ولوازم بناء'},
+    {'code':'Act05','name':'سيارات ومعدات'},
+    {'code':'Act06','name':'خدمات شحن ونقل'},
+    {'code':'Act07','name':'أثاث وديكورات'},
+    {'code':'Act08','name':'كتب ومطبوعات'},
+    {'code':'Act09','name':'أنشطة أخرى'},
   ];
 
   /// تحميل الأنشطة المفعّلة والمصرّح بعرضها في التطبيق من المصدر الموحد.
