@@ -178,8 +178,8 @@ void main() {
     expect(brandSource, contains('value: row[\'show_in_app\'] == true, activeColor: _brandPurple'));
     expect(brandSource, isNot(contains('تعديل صورة البراند')));
     expect(brandSource, isNot(contains('حذف صورة البراند')));
-    expect(brandSource, contains('dataRowHeight: compactMobile ? 40 : 60'));
-    expect(brandSource, contains('dataRowHeight: compactMobile ? 40 : 54'));
+    expect(brandSource, contains('dataRowHeight: 36'));
+    expect(brandSource, isNot(contains('dataRowHeight: compactMobile ? 40 : 54')));
     expect(brandSource, contains('itemHeight: 48'));
     expect(brandSource, contains('materialTapTargetSize: compactMobile ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded'));
     expect(brandSource, contains('maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis'));
