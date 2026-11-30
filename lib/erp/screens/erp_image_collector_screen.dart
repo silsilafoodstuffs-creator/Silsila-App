@@ -231,7 +231,8 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         return AlertDialog(
           title: Text(isCategory ? 'F1 - اختيار فئة قديمة' : 'F1 - اختيار صنف قديم'),
           content: SizedBox(width: 620, height: 460, child: Column(children: [
-            TextField(controller: search, autofocus: true, onChanged: filter,
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: search, autofocus: true, onChanged: filter,
               decoration: const InputDecoration(prefixIcon: Icon(Icons.search),
                 labelText: 'ابحث بالكود أو الاسم', border: OutlineInputBorder())),
             const SizedBox(height: 8),
@@ -1397,7 +1398,8 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                 const SizedBox(height: 18),
                 Row(children: [
                   const SizedBox(width: 175, child: Text('رابط صفحة المنتجات', style: TextStyle(fontWeight: FontWeight.w700))),
-                  Expanded(flex: 2, child: TextField(controller: _url, keyboardType: TextInputType.url,
+                  Expanded(flex: 2, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _url, keyboardType: TextInputType.url,
                     textDirection: TextDirection.ltr, onSubmitted: (_) => _loading ? null : _scan(),
                     decoration: InputDecoration(hintText: 'https://www.example.com/products',
                       prefixIcon: const Icon(Icons.link), isDense: true, filled: true,
@@ -1567,7 +1569,8 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                       }
                       return KeyEventResult.ignored;
                     },
-                    child:TextField(controller:_rowController(item,key,initial:initial),keyboardType:type,
+                    child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_rowController(item,key,initial:initial),keyboardType:type,
                     inputFormatters: (type == TextInputType.number || type == const TextInputType.numberWithOptions(decimal:true)) ? [TextInputFormatter.withFunction((oldValue, newValue) => RegExp(r'^\d*\.?\d{0,3}$').hasMatch(newValue.text) ? newValue : oldValue)] : null,
                     onChanged:(v)=>item[key]=v,decoration:InputDecoration(hintText:label,labelText:null,isDense:true,border:const OutlineInputBorder(),contentPadding:const EdgeInsets.symmetric(horizontal:6,vertical:7)))));
                 }
@@ -1708,7 +1711,8 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                             ),
                           )),
                           const SizedBox(height:3),
-                          TextField(controller:_rowController(item,'file_name',initial:suggested),
+                          TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_rowController(item,'file_name',initial:suggested),
                             decoration:const InputDecoration(hintText:'اسم الصورة',isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:4)),
                             style:const TextStyle(fontSize:11),onChanged:(v)=>item['file_name']=v),
                           const SizedBox(height:3),
