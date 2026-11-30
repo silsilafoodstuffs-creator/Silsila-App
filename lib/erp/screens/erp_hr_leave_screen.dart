@@ -38,7 +38,8 @@ class _ErpHrLeaveScreenState extends State<ErpHrLeaveScreen>{
       DropdownButtonFormField<String>(itemHeight: 48, value:type,decoration:const InputDecoration(labelText:'نوع الإجازة'),items:const [DropdownMenuItem(value:'سنوية',child:Text('سنوية')),DropdownMenuItem(value:'عارضة',child:Text('عارضة')),DropdownMenuItem(value:'مرضية',child:Text('مرضية')),DropdownMenuItem(value:'إصابة عمل',child:Text('إصابة عمل')),DropdownMenuItem(value:'رسمية',child:Text('رسمية')),DropdownMenuItem(value:'بدون أجر',child:Text('بدون أجر'))],onChanged:(v)=>refresh(()=>type=v)),
       OutlinedButton(onPressed:()async{final v=await showDatePicker(context:ctx,initialDate:start,firstDate:DateTime(2000),lastDate:DateTime(2100));if(v!=null)refresh(()=>start=v);},child:Text('من: ${date(start)}')),
       OutlinedButton(onPressed:()async{final v=await showDatePicker(context:ctx,initialDate:end,firstDate:DateTime(2000),lastDate:DateTime(2100));if(v!=null)refresh(()=>end=v);},child:Text('إلى: ${date(end)}')),
-      TextField(controller:reason,maxLines:2,decoration:const InputDecoration(labelText:'السبب / الملاحظات')),if(err!=null)Text(err!,style:const TextStyle(color:Colors.red)),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller:reason,maxLines:2,decoration:const InputDecoration(labelText:'السبب / الملاحظات')),if(err!=null)Text(err!,style:const TextStyle(color:Colors.red)),
     ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),FilledButton(onPressed:()async{if(employeeId==null||start.isAfter(end)){refresh(()=>err='اختر الموظف وتأكد من ترتيب التاريخين.');return;}Navigator.pop(ctx);setState(()=>saving=true);try{await _repo.createLeaveRequest(companyId:_company.text.trim(),employeeId:employeeId!,leaveType:type??'سنوية',start:start,end:end,reason:reason.text);if(mounted)setState(()=>message='تم إنشاء طلب الإجازة في انتظار الاعتماد.');await load();}catch(e){if(mounted)setState(()=>error='تعذر إنشاء الطلب: $e');}finally{if(mounted)setState(()=>saving=false);}},child:const Text('حفظ الطلب'))])));
     reason.dispose();
   }
@@ -148,7 +149,8 @@ class _ErpHrLeaveScreenState extends State<ErpHrLeaveScreen>{
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder(), prefixIcon: Icon(Icons.business))),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder(), prefixIcon: Icon(Icons.business))),
           if (error != null) notice(error!, Colors.red),
           if (message != null) notice(message!, Colors.green),
           if (loading || saving) const LinearProgressIndicator(),
