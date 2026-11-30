@@ -45,34 +45,49 @@ class _ErpHrCompensationScreenState extends State<ErpHrCompensationScreen>{
       title:Text('إضافة ${widget.title??'سجل موارد بشرية'}'),
       content:SizedBox(width:500,child:SingleChildScrollView(child:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:employee,isExpanded:true,decoration:const InputDecoration(labelText:'الموظف'),items:employees.map((e)=>DropdownMenuItem(value:s(e['id']),child:Text('${s(e['employee_code'])} • ${s(e['full_name'])}'))).toList(),onChanged:(v)=>setD(()=>employee=v??employee)),
-        if(widget.mode=='advances'||widget.mode=='actions'||widget.mode=='contracts')TextFormField(controller:amount,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:widget.mode=='contracts'?'الأجر الأساسي بالجنيه':'المبلغ بالجنيه'),validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'أدخل مبلغًا صحيحًا':null;}),
-        if(widget.mode=='advances')TextFormField(controller:installments,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'عدد الأقساط'),validator:(v){final n=int.tryParse(v??'');return n==null||n<1?'عدد الأقساط غير صحيح':null;}),
+        if(widget.mode=='advances'||widget.mode=='actions'||widget.mode=='contracts')TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:amount,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:widget.mode=='contracts'?'الأجر الأساسي بالجنيه':'المبلغ بالجنيه'),validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'أدخل مبلغًا صحيحًا':null;}),
+        if(widget.mode=='advances')TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:installments,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'عدد الأقساط'),validator:(v){final n=int.tryParse(v??'');return n==null||n<1?'عدد الأقساط غير صحيح':null;}),
         if(widget.mode=='contracts')DropdownButtonFormField<String>(value:contractType,isExpanded:true,decoration:const InputDecoration(labelText:'نوع العقد'),items:const['بعقد','بدون عقد','شركة عمالة','مؤقت','يومية'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>contractType=v??'بعقد')),
         if(widget.mode=='actions')DropdownButtonFormField<String>(value:actionType,decoration:const InputDecoration(labelText:'نوع الإجراء'),items:const[DropdownMenuItem(value:'penalty',child:Text('جزاء / خصم')),DropdownMenuItem(value:'reward',child:Text('مكافأة'))],onChanged:(v)=>setD(()=>actionType=v??'penalty')),
         if(widget.mode=='overtime')...[
-          TextFormField(controller:hours,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'عدد الساعات'),validator:(v){final n=double.tryParse(v??'');return n==null||n<=0?'أدخل عدد ساعات صحيحًا':null;}),
-          TextFormField(controller:rate,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'سعر الساعة بالجنيه'),validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'سعر الساعة غير صحيح':null;}),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:hours,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'عدد الساعات'),validator:(v){final n=double.tryParse(v??'');return n==null||n<=0?'أدخل عدد ساعات صحيحًا':null;}),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:rate,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'سعر الساعة بالجنيه'),validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'سعر الساعة غير صحيح':null;}),
         ],
         if(widget.mode=='settlements')...[
           const Padding(padding:EdgeInsets.symmetric(vertical:8),child:Text('تُدخل المستحقات والاستقطاعات وفق سياسة الشركة والمراجعة القانونية المعتمدة؛ لا يُطبق النظام معادلة قانونية تلقائية.',style:TextStyle(color:Colors.black54,fontSize:12))),
-          TextFormField(controller:leaveAmount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مقابل رصيد الإجازات بالجنيه')),
-          TextFormField(controller:otherEntitlements,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مستحقات أخرى بالجنيه')),
-          TextFormField(controller:advancesBalance,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'رصيد السلف المستحق بالجنيه')),
-          TextFormField(controller:otherDeductions,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'استقطاعات أخرى بالجنيه')),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:leaveAmount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مقابل رصيد الإجازات بالجنيه')),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:otherEntitlements,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مستحقات أخرى بالجنيه')),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:advancesBalance,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'رصيد السلف المستحق بالجنيه')),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:otherDeductions,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'استقطاعات أخرى بالجنيه')),
         ],
         if(widget.mode=='reviews')...[
-          TextFormField(controller:score,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'التقييم من 100'),validator:(v){final n=double.tryParse(v??'');return n==null||n<0||n>100?'التقييم من 0 إلى 100':null;}),
-          TextFormField(controller:rating,decoration:const InputDecoration(labelText:'التقدير')),
-          TextFormField(controller:strengths,decoration:const InputDecoration(labelText:'نقاط القوة'),maxLines:2),
-          TextFormField(controller:improvements,decoration:const InputDecoration(labelText:'مجالات التحسين'),maxLines:2),
-          TextFormField(controller:goals,decoration:const InputDecoration(labelText:'الأهداف القادمة'),maxLines:2),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:score,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'التقييم من 100'),validator:(v){final n=double.tryParse(v??'');return n==null||n<0||n>100?'التقييم من 0 إلى 100':null;}),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:rating,decoration:const InputDecoration(labelText:'التقدير')),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:strengths,decoration:const InputDecoration(labelText:'نقاط القوة'),maxLines:2),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:improvements,decoration:const InputDecoration(labelText:'مجالات التحسين'),maxLines:2),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:goals,decoration:const InputDecoration(labelText:'الأهداف القادمة'),maxLines:2),
         ],
-        if(widget.mode!='reviews'&&widget.mode!='contracts')TextFormField(controller:reason,decoration:const InputDecoration(labelText:'السبب / المبرر *'),validator:(v)=>(v??'').trim().isEmpty?'هذا الحقل مطلوب':null),
+        if(widget.mode!='reviews'&&widget.mode!='contracts')TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:reason,decoration:const InputDecoration(labelText:'السبب / المبرر *'),validator:(v)=>(v??'').trim().isEmpty?'هذا الحقل مطلوب':null),
         if(widget.mode=='reviews'||widget.mode=='contracts')...[
           ListTile(title:Text(widget.mode=='contracts'?'بداية العقد':'بداية فترة التقييم'),subtitle:Text(date(start)),trailing:IconButton(icon:const Icon(Icons.calendar_month,color:_hrCompPurple),onPressed:()async{final d=await showDatePicker(context:ctx,initialDate:start,firstDate:DateTime(2000),lastDate:DateTime.now());if(d!=null)setD(()=>start=d);})),
           ListTile(title:Text(widget.mode=='contracts'?'نهاية العقد':'نهاية فترة التقييم'),subtitle:Text(date(end)),trailing:IconButton(icon:const Icon(Icons.calendar_month,color:_hrCompPurple),onPressed:()async{final d=await showDatePicker(context:ctx,initialDate:end,firstDate:DateTime(2000),lastDate:DateTime.now());if(d!=null)setD(()=>end=d);})),
         ]else ListTile(title:const Text('التاريخ'),subtitle:Text(date(start)),trailing:IconButton(icon:const Icon(Icons.calendar_month,color:_hrCompPurple),onPressed:()async{final d=await showDatePicker(context:ctx,initialDate:start,firstDate:DateTime(2000),lastDate:DateTime.now());if(d!=null)setD(()=>start=d);})),
-        TextFormField(controller:notes,decoration:const InputDecoration(labelText:'ملاحظات إضافية'),maxLines:2),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:notes,decoration:const InputDecoration(labelText:'ملاحظات إضافية'),maxLines:2),
       ])))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(style:FilledButton.styleFrom(backgroundColor:_hrCompPurple),onPressed:(){if(key.currentState?.validate()??false)Navigator.pop(ctx,true);},child:const Text('حفظ'))],
     )));
