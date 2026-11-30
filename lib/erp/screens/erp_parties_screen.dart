@@ -499,59 +499,87 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
 
   Future<void> _manageClassifications() async {
-    final controller = TextEditingController();
+    String? selectedActivity = activityTypes.isEmpty ? null : s(activityTypes.first['code']);
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('تصنيفات ${kind == 'customer' ? 'العملاء' : 'الموردين'}'),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                decoration: const InputDecoration(labelText: 'اسم التصنيف بالعربية'),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                children: classifications
-                    .map((item) => Chip(label: Text(s(item['name_ar']))))
-                    .toList(),
-              ),
-            ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('تصنيفات ${kind == 'customer' ? 'العملاء' : 'الموردين'} حسب النشاط'),
+          content: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value:selectedActivity,
+                  decoration:const InputDecoration(labelText:'النشاط',border:OutlineInputBorder(),isDense:true),
+                  items:activityTypes.map((a)=>DropdownMenuItem(value:s(a['code']),child:Text(s(a['code'])+' - '+s(a['name'])))).toList(),
+                  onChanged:(v)=>setDialogState(()=>selectedActivity=v),
+                ),
+                const SizedBox(height:10),
+                Flexible(
+                  child:ListView(
+                    shrinkWrap:true,
+                    children:classifications.map((item){
+                      final assigned=s(item['activity_code']).isNotEmpty;
+                      final activityName=activityTypes.where((a)=>s(a['code'])==s(item['activity_code'])).map((a)=>s(a['name'])).firstOrNull??'غير محدد';
+                      return ListTile(
+                        dense:true,
+                        title:Text(s(item['name_ar'])),
+                        subtitle:Text(assigned?'$activityName • ${s(item['classification_code'])}':'تصنيف قديم — يحتاج إسناد نشاط'),
+                        trailing:!assigned?TextButton(
+                          onPressed:selectedActivity==null?null:()async{
+                            try{
+                              await db!.from('erp_party_classifications').update({'activity_code':selectedActivity}).eq('company_id',companyId!).eq('id',s(item['id']));
+                              await _loadAll();
+                              if(ctx.mounted)setDialogState((){});
+                            }catch(e){
+                              if(ctx.mounted)ErpCenterToast.show(ctx,'تعذر إسناد التصنيف للنشاط: $e',isError:true,duration:const Duration(seconds:3));
+                            }
+                          },
+                          child:const Text('إسناد للنشاط'),
+                        ):null,
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (controller.text.trim().isEmpty) return;
-              try {
-                await db!.from('erp_party_classifications').insert({
-                  'company_id': companyId,
-                  'party_kind': kind,
-                  'name_ar': controller.text.trim(),
-                  'is_active': true,
-                });
-                if (ctx.mounted) Navigator.pop(ctx);
-                await _loadAll();
-              } catch (e) {
-                if (ctx.mounted) {
-                  ErpCenterToast.show(ctx, 'تعذر حفظ التصنيف: $e', isError: true, duration: const Duration(seconds: 3));
+          actions: [
+            TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إغلاق')),
+            FilledButton(
+              onPressed:selectedActivity==null?null:()async{
+                final controller=TextEditingController();
+                final name=await showDialog<String>(
+                  context:ctx,
+                  builder:(nameContext)=>AlertDialog(
+                    title:const Text('إضافة تصنيف'),
+                    content:TextField(controller:controller,autofocus:true,decoration:const InputDecoration(labelText:'اسم التصنيف بالعربية')),
+                    actions:[
+                      TextButton(onPressed:()=>Navigator.pop(nameContext),child:const Text('إلغاء')),
+                      FilledButton(onPressed:()=>Navigator.pop(nameContext,controller.text.trim()),child:const Text('إضافة')),
+                    ],
+                  ),
+                );
+                if(name==null||name.trim().isEmpty)return;
+                try{
+                  await db!.from('erp_party_classifications').insert({
+                    'company_id':companyId,'party_kind':kind,'activity_code':selectedActivity,
+                    'name_ar':name.trim(),'is_active':true,
+                  });
+                  await _loadAll();
+                  if(ctx.mounted)ErpCenterToast.show(ctx,'تم إنشاء التصنيف بكود تلقائي.',duration:const Duration(seconds:3));
+                }catch(e){
+                  if(ctx.mounted)ErpCenterToast.show(ctx,'تعذر حفظ التصنيف: $e',isError:true,duration:const Duration(seconds:3));
                 }
-              }
-            },
-            child: const Text('إضافة'),
-          ),
-        ],
+              },
+              child:const Text('إضافة تصنيف'),
+            ),
+          ],
+        ),
       ),
     );
-    controller.dispose();
   }
   Future<void> _map() async {
     final address=[fields['country']!.text,geos.where((g)=>s(g['id'])==selectedGovernorate).map((g)=>s(g['name_ar'])).firstOrNull,geos.where((g)=>s(g['id'])==selectedDistrict).map((g)=>s(g['name_ar'])).firstOrNull,geos.where((g)=>s(g['id'])==selectedArea).map((g)=>s(g['name_ar'])).firstOrNull,fields['address']!.text].where((e)=>e!=null&&e.toString().trim().isNotEmpty).join(' ');
