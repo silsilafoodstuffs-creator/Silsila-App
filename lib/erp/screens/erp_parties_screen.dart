@@ -278,7 +278,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
 
   void _select(Map<String,dynamic> row) {
-    setState(() { editing = false; selectedPartyId = s(row['id']); selectedMasterKind = s(row['party_kind']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
+    setState(() { editing = false; selectedPartyId = s(row['id']); selectedMasterKind = s(row['party_kind']); partyActivityRows = []; selectedClassification = classifications.where((c) => s(c['name_ar']) == s(row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
     selectedLinkActivity = null;
     selectedLinkArea = null;
     selectedLinkClassification = null;
