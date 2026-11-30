@@ -195,11 +195,14 @@ class _ErpApiManagementScreenState extends State<ErpApiManagementScreen> {
             const SizedBox(height: 4),
             const Text('الخدمة منشورة وتقبل GET فقط مع التحقق من المفتاح والصلاحيات.', style: TextStyle(color: Colors.black54, fontSize: 12)),
           ]))),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم النظام المتصل', border: OutlineInputBorder())),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _name, decoration: const InputDecoration(labelText: 'اسم النظام المتصل', border: OutlineInputBorder())),
           const SizedBox(height: 10),
-          TextField(controller: _code, decoration: const InputDecoration(labelText: 'رمز الربط', helperText: '3 إلى 40 حرفًا أو رقمًا أو - أو _', border: OutlineInputBorder())),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _code, decoration: const InputDecoration(labelText: 'رمز الربط', helperText: '3 إلى 40 حرفًا أو رقمًا أو - أو _', border: OutlineInputBorder())),
           const SizedBox(height: 10),
-          TextField(controller: _url, decoration: const InputDecoration(labelText: 'عنوان الخدمة الأساسي', hintText: 'https://example.com', border: OutlineInputBorder())),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _url, decoration: const InputDecoration(labelText: 'عنوان الخدمة الأساسي', hintText: 'https://example.com', border: OutlineInputBorder())),
           const SizedBox(height: 12),
           const Text('الصلاحيات المسموحة', style: TextStyle(fontWeight: FontWeight.w800)),
           ...const [
@@ -260,7 +263,8 @@ class _ErpApiManagementScreenState extends State<ErpApiManagementScreen> {
             title: Text(_companyName!, style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: const Text('الشركة النشطة ذات صلاحية المالك/المدير'),
           ),
-          TextField(controller: _keyLabel, decoration: const InputDecoration(labelText: 'اسم المفتاح الجديد', border: OutlineInputBorder())),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _keyLabel, decoration: const InputDecoration(labelText: 'اسم المفتاح الجديد', border: OutlineInputBorder())),
           const SizedBox(height: 4),
           ListTile(
             contentPadding: EdgeInsets.zero,
