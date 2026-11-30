@@ -232,7 +232,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       key: TextEditingController(text: key == 'country' ? 'مصر' : key == 'transaction_type' ? 'نقدي' : ''),
   };
   String? selectedClassification, selectedGovernorate, selectedDistrict, selectedArea, selectedRep;
-  String? selectedPartyId;
+  String? selectedPartyId, selectedMasterKind;
   @override
   void initState() { super.initState(); companyId=widget.initialCompanyId; kind=widget.initialKind=='supplier'?'supplier':'customer'; _loadAll(); }
   @override
@@ -244,7 +244,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     setState(()=>loading=true);
     try {
       final result=await Future.wait<dynamic>([
-        client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).eq('party_kind',kind).order('party_code').limit(2000),
+        client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).or('party_kind.eq.$kind,party_kind.eq.both').order('party_code').limit(2000),
         ErpGeographicDataRepository.fetchActive(client, cid),
         client.from('erp_party_classifications').select('id,name_ar,name_en,activity_code,classification_code').eq('company_id',cid).eq('party_kind',kind).eq('is_active',true).order('name_ar'),
         client.from('erp_employees').select('id,employee_code,full_name,job_title').eq('company_id',cid).eq('is_active',true).order('full_name'),
@@ -261,7 +261,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
-    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; });
+    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedMasterKind = kind; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; });
     for(final e in fields.entries){e.value.text='';}
     fields['country']!.text='مصر'; fields['transaction_type']!.text='نقدي';
     // Leave the generated code empty: the database trigger assigns it atomically
@@ -277,7 +277,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
 
   void _select(Map<String,dynamic> row) {
-    setState(() { editing = false; selectedPartyId = s(row['id']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
+    setState(() { editing = false; selectedPartyId = s(row['id']); selectedMasterKind = s(row['party_kind']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
     selectedLinkActivity = null;
     selectedLinkArea = null;
     selectedLinkClassification = null;
@@ -357,7 +357,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     final cls=classifications.where((c)=>s(c['id'])==selectedClassification).firstOrNull;
     final payload=<String,dynamic>{
       'company_id':companyId,'party_code':selectedPartyId==null?'':fields['party_code']!.text.trim(),'party_name':fields['name_ar']!.text.trim(),
-      'party_name_en':fields['name_en']!.text.trim().isEmpty?null:fields['name_en']!.text.trim(),'party_kind':kind,
+      'party_name_en':fields['name_en']!.text.trim().isEmpty?null:fields['name_en']!.text.trim(),'party_kind':selectedMasterKind??kind,
       'country':fields['country']!.text.trim().isEmpty?'مصر':fields['country']!.text.trim(),'address':fields['address']!.text.trim().isEmpty?null:fields['address']!.text.trim(),
       'governorate':gov==null?null:s(gov['name_ar']),'district':dist==null?null:s(dist['name_ar']),'area':area==null?null:s(area['name_ar']),'geographic_area_id':kind=='customer'?selectedArea:null,
       'customer_type':cls==null?null:s(cls['name_ar']),'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
@@ -636,7 +636,22 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       if(message!=null)Padding(padding:const EdgeInsets.all(8),child:Text(message!,style:const TextStyle(color:Colors.green))),
       if(loading||saving)const LinearProgressIndicator(),
       if(editing)Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
-        Row(children:[Expanded(child:_text('party_code','كود ${kind=='customer'?'العميل':'المورد'} (إنجليزي + أرقام)',enabled:kind!='customer')),Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),Expanded(flex:2,child:_text('name_en','الاسم بالإنجليزية')),Expanded(child:_drop(label:'التصنيف',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v))) ]),
+        Row(children:[
+          Expanded(child:_text('party_code','الكود الرئيسي',enabled:false)),
+          Expanded(child:DropdownButtonFormField<String>(
+            value:selectedMasterKind??kind,
+            decoration:const InputDecoration(labelText:'صفة الطرف',isDense:true,border:OutlineInputBorder()),
+            items:const [
+              DropdownMenuItem(value:'customer',child:Text('عميل')),
+              DropdownMenuItem(value:'supplier',child:Text('مورد')),
+              DropdownMenuItem(value:'both',child:Text('عميل ومورد')),
+            ].where((item)=>item.value=='both'||item.value==kind).toList(),
+            onChanged:(v)=>setState(()=>selectedMasterKind=v),
+          )),
+          Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),
+          Expanded(flex:2,child:_text('name_en','الاسم بالإنجليزية')),
+          Expanded(child:_drop(label:'التصنيف',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v)))
+        ]),
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'الدولة',value:fields['country']!.text.isEmpty?'مصر':fields['country']!.text,items:countries.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>fields['country']!.text=v??'مصر'))),Expanded(child:_geoDrop('governorate','المحافظة',selectedGovernorate,(v) => setState(() { selectedGovernorate = v; selectedDistrict = null; selectedArea = null; }))),Expanded(child:_geoDrop('district','مركز / حي',selectedDistrict,(v) => setState(() { selectedDistrict = v; selectedArea = null; }),selectedGovernorate)),Expanded(child:_geoDrop('area','منطقة / قرية',selectedArea,(v){ setState(()=>selectedArea=v); _refreshCustomerCode(); },selectedDistrict)),Expanded(flex:2,child:_text('address','العنوان')),IconButton(tooltip:'فتح خرائط Google',onPressed:_map,icon:const Icon(Icons.map_outlined,color:purple))]),
         const SizedBox(height:8),
