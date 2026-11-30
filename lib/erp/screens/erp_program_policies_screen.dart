@@ -1459,15 +1459,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     for (final controller in _appearanceColorControllers.values) { controller.dispose(); }
     for (final controller in _codePolicyPrefixControllers.values) { controller.dispose(); }
     for (final controller in _codePolicyDigitsControllers.values) { controller.dispose(); }
+    for (final controller in _geoCodePrefixControllers.values) { controller.dispose(); }
     for (final controller in _appearanceSizeControllers.values) { controller.dispose(); }
-    super.dispose();
-  }
-
-  @override
-  void dispose() {
-    for (final controller in _geoCodePrefixControllers.values) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
