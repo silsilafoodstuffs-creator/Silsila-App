@@ -1591,7 +1591,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                             Widget checkColumn(String label, bool value, ValueChanged<bool?>? onChanged, double width) => SizedBox(
                               width: width,
                               height: 38,
-                              child: Center(child: Checkbox(value: value, onChanged: onChanged, activeColor: onChanged == null && value ? Colors.green : null, fillColor: onChanged == null && value ? const WidgetStatePropertyAll<Color>(Colors.green) : null, visualDensity: const VisualDensity(horizontal: -4, vertical: -4), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
+                              child: Center(child: Tooltip(message: label, child: Checkbox(value: value, onChanged: onChanged, activeColor: onChanged == null && value ? Colors.green : null, fillColor: onChanged == null && value ? const WidgetStatePropertyAll<Color>(Colors.green) : null, visualDensity: const VisualDensity(horizontal: -4, vertical: -4), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap))),
                             );
                             return Card(
                               margin: const EdgeInsets.symmetric(vertical: 1, horizontal: 1),
