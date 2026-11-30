@@ -628,7 +628,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       if (parsed is Map) return {...defaults, ...Map<String, dynamic>.from(parsed)};
     } catch (_) {
       // Older policy rows store readable values such as "Com + 2 أرقام".
-      final legacy = RegExp(r'^([A-Za-z]{3})\\s*\\+\\s*(\\d+)').firstMatch(rawValue);
+      final legacy = RegExp(r'^([A-Za-z]{3})\s*\+\s*(\d+)').firstMatch(rawValue);
       if (legacy != null) {
         return {
           ...defaults,
