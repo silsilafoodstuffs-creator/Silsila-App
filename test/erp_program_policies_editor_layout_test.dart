@@ -30,7 +30,7 @@ void main() {
     expect(source, contains("p['mandatory']=row['is_mandatory']==true"));
     expect(source, contains("checkColumn('إلزامي', mandatory"));
     expect(source, contains("Text('إلزامي'"));
-    expect(source, contains("padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6)"));
+    expect(source, contains("padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2)"));
     expect(source, isNot(contains("if (mandatory) const Text('إلزامي'")));
   });
 
