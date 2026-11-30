@@ -230,6 +230,7 @@ class _ErpFacebookGroupLeadsScreenState
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                           controller: controllers['field_' + i.toString()],
                           maxLines: fields[i] == 'ملاحظات' ? 3 : 1,
                           decoration: InputDecoration(
@@ -896,6 +897,7 @@ class _ErpFacebookGroupLeadsScreenState
               SizedBox(
                 width: 245,
                 child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                   onChanged: (value) => setState(() => _search = value),
                   decoration: const InputDecoration(
                     labelText: 'بحث باسم الحساب أو الجروب',
