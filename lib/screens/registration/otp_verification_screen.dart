@@ -162,6 +162,7 @@ class _SilsilaOtpVerificationScreenState
                       ),
                       const SizedBox(height: 28),
                       TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                         controller: _otpController,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
