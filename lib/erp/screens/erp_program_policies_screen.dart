@@ -119,6 +119,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   final Map<String, TextEditingController> _appearanceColorControllers = {};
   final Map<String, TextEditingController> _codePolicyPrefixControllers = {};
   final Map<String, TextEditingController> _codePolicyDigitsControllers = {};
+  final Map<String, TextEditingController> _geoCodePrefixControllers = {};
   final Map<String, TextEditingController> _appearanceSizeControllers = {};
   final TextEditingController _programNameController = TextEditingController(text: 'سلسلة');
   String? _programLogoBase64;
@@ -820,6 +821,15 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     ]);
   }
 
+  TextEditingController _geoCodePrefixController(Map<String, dynamic> policy) {
+    final key = (policy['key'] ?? '').toString();
+    final prefix = (_geoCodeConfig(policy)['prefix'] ?? '').toString();
+    return _geoCodePrefixControllers.putIfAbsent(
+      key,
+      () => TextEditingController(text: prefix),
+    );
+  }
+
   Widget _geoCodeEditor(Map<String, dynamic> policy) {
     final config = _geoCodeConfig(policy);
     final prefix = (config['prefix'] ?? '').toString();
@@ -839,7 +849,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(width:300,height:40,child:Row(children:[
       SizedBox(width:66,height:40,child:TextFormField(
-        key:ValueKey('geo-prefix-${policy['key']}'),initialValue:prefix,
+        key:ValueKey('geo-prefix-${policy['key']}'),controller:_geoCodePrefixController(policy),
         readOnly:!_isEditing,
         textAlign:TextAlign.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
@@ -1450,6 +1460,14 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     for (final controller in _codePolicyPrefixControllers.values) { controller.dispose(); }
     for (final controller in _codePolicyDigitsControllers.values) { controller.dispose(); }
     for (final controller in _appearanceSizeControllers.values) { controller.dispose(); }
+    super.dispose();
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _geoCodePrefixControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
