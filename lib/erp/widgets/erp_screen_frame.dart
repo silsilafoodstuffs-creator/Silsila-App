@@ -92,7 +92,7 @@ class ErpScreenFrame extends StatelessWidget {
         final imagesPosition = profile['imagesPosition'] as String? ?? 'right';
         final tabsPosition = profile['tabsPosition'] as String? ?? 'below_title';
         final tasksPosition = profile['tasksPosition'] as String? ?? 'below_title';
-        final rowHeight = ((profile['rowHeight'] as num?)?.toDouble() ?? 40).clamp(28, 80).toDouble();
+        const rowHeight = 36.0;
         final fontFamily = profile['fontFamily'] as String?;
         final spacing = ((profile['spacing'] as num?)?.toDouble() ?? 5).clamp(0, 30).toDouble();
         final radius = ((profile['cornerRadius'] as num?)?.toDouble() ?? 12).clamp(0, 30).toDouble();
@@ -160,11 +160,9 @@ class ErpScreenFrame extends StatelessWidget {
             ),
           ),
           dataTableTheme: baseTheme.dataTableTheme.copyWith(
-            dataRowMinHeight: rowHeight,
-            dataRowMaxHeight: rowHeight + 8,
-            // Header labels need more vertical room than the fixed 40px data rows.
-            // This prevents Arabic headings from being clipped or cramped when wrapping.
-            headingRowHeight: rowHeight + 16,
+            dataRowMinHeight: 36,
+            dataRowMaxHeight: rowHeight,
+            headingRowHeight: 36,
             headingTextStyle: TextStyle(color: primary, fontWeight: FontWeight.w900, fontSize: 12),
             dataTextStyle: const TextStyle(fontSize: 12),
             dividerThickness: tableStyle == 'minimal' ? .4 : 1,
@@ -196,7 +194,7 @@ class ErpScreenFrame extends StatelessWidget {
           inputDecorationTheme: baseTheme.inputDecorationTheme.copyWith(
             filled: true,
             fillColor: themePreset == 'classic' ? Colors.white : const Color(0xFFFCF9FF),
-            constraints: BoxConstraints(minHeight: rowHeight, maxHeight: rowHeight + 4),
+            constraints: const BoxConstraints(minHeight: 32, maxHeight: 32),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide(color: primary.withValues(alpha: .22))),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide(color: primary.withValues(alpha: .22))),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide(color: accent, width: 1.5)),
