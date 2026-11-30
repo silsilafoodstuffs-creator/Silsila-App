@@ -12,6 +12,16 @@ ALTER TABLE public.erp_item_units
 ALTER TABLE public.erp_item_unit_catalog
   ALTER COLUMN activity_code SET NOT NULL;
 
+CREATE OR REPLACE FUNCTION public.erp_prevent_manual_item_code_update()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO '' AS $function$
+BEGIN
+  IF NEW.item_code IS DISTINCT FROM OLD.item_code THEN
+    RAISE EXCEPTION 'كود الصنف آلي وغير قابل للتعديل اليدوي';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.erp_set_item_activity_and_code()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -113,6 +123,10 @@ CREATE TRIGGER erp_items_hierarchical_code
 BEFORE INSERT OR UPDATE OF category_id,brand_id,activity_code
 ON public.erp_items
 FOR EACH ROW EXECUTE FUNCTION public.erp_set_item_activity_and_code();
+DROP TRIGGER IF EXISTS erp_items_item_code_readonly ON public.erp_items;
+CREATE TRIGGER erp_items_item_code_readonly
+BEFORE UPDATE OF item_code ON public.erp_items
+FOR EACH ROW EXECUTE FUNCTION public.erp_prevent_manual_item_code_update();
 
 CREATE OR REPLACE FUNCTION public.erp_set_item_unit_activity_code()
 RETURNS trigger
@@ -195,6 +209,15 @@ BEGIN
 END;
 $function$;
 
+WITH ranked AS (
+  SELECT id,'UNT'||activity_code||lpad(row_number() OVER (
+    PARTITION BY company_id,activity_code ORDER BY created_at,id
+  )::text,4,'0') AS new_code
+  FROM public.erp_item_unit_catalog
+)
+UPDATE public.erp_item_unit_catalog u SET unit_code=r.new_code,updated_at=now()
+FROM ranked r WHERE r.id=u.id;
+
 DROP TRIGGER IF EXISTS erp_item_unit_catalog_central_code ON public.erp_item_unit_catalog;
 CREATE TRIGGER erp_item_unit_catalog_activity_code
 BEFORE INSERT OR UPDATE OF activity_code,unit_code
@@ -233,6 +256,32 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+-- Recode existing group/brand rows without changing UUIDs or their relationships.
+WITH ranked AS (
+  SELECT g.id,
+         'Brg'||g.activity_code||lpad(row_number() OVER (
+           PARTITION BY g.company_id,g.activity_code
+           ORDER BY (g.group_name='بدون مجموعة') DESC,g.created_at,g.id
+         )::text,2,'0') AS new_code
+  FROM public.erp_brand_groups g
+)
+UPDATE public.erp_brand_groups g SET group_code=r.new_code,updated_at=now()
+FROM ranked r WHERE r.id=g.id;
+
+WITH ranked AS (
+  SELECT b.id,g.activity_code AS new_activity_code,
+         'Bra'||g.group_code||
+         CASE WHEN b.is_system AND b.brand_name='بدون علامة تجارية' THEN '0000'
+              ELSE lpad((row_number() OVER (
+                PARTITION BY b.company_id,b.brand_group_id
+                ORDER BY (b.is_system AND b.brand_name='بدون علامة تجارية') DESC,b.created_at,b.id
+              ) - CASE WHEN bool_or(b.is_system AND b.brand_name='بدون علامة تجارية') OVER (PARTITION BY b.company_id,b.brand_group_id) THEN 1 ELSE 0 END)::text,4,'0') END AS new_code
+  FROM public.erp_brands b
+  JOIN public.erp_brand_groups g ON g.id=b.brand_group_id
+)
+UPDATE public.erp_brands b SET brand_code=r.new_code,activity_code=r.new_activity_code,updated_at=now()
+FROM ranked r WHERE b.id=r.id;
 
 DROP TRIGGER IF EXISTS erp_brand_groups_assign_code ON public.erp_brand_groups;
 CREATE TRIGGER erp_brand_groups_assign_code
@@ -285,33 +334,6 @@ BEFORE INSERT OR UPDATE OF brand_group_id,activity_code,brand_code
 ON public.erp_brands
 FOR EACH ROW EXECUTE FUNCTION public.erp_assign_brand_code();
 
--- Recode existing group/brand rows without changing UUIDs or their relationships.
-WITH ranked AS (
-  SELECT g.id,
-         'Brg'||g.activity_code||lpad(row_number() OVER (
-           PARTITION BY g.company_id,g.activity_code
-           ORDER BY (g.group_name='بدون مجموعة') DESC,g.created_at,g.id
-         )::text,2,'0') AS new_code
-  FROM public.erp_brand_groups g
-)
-UPDATE public.erp_brand_groups g SET group_code=r.new_code,updated_at=now()
-FROM ranked r WHERE r.id=g.id;
-
-WITH ranked AS (
-  SELECT b.id,
-         'Bra'||g.group_code||
-         CASE WHEN b.is_system AND b.brand_name='بدون علامة تجارية' THEN '0000'
-              ELSE lpad(row_number() OVER (
-                PARTITION BY b.company_id,b.brand_group_id
-                ORDER BY b.created_at,b.id
-              )::text,4,'0') END AS new_code
-  FROM public.erp_brands b
-  JOIN public.erp_brand_groups g ON g.id=b.brand_group_id
-)
-UPDATE public.erp_brands b SET brand_code=r.new_code,activity_code=g.activity_code,updated_at=now()
-FROM ranked r JOIN public.erp_brand_groups g ON g.id=(SELECT brand_group_id FROM public.erp_brands WHERE id=r.id)
-WHERE b.id=r.id;
-
 -- 3) Activity-scoped classifications and party/activity/geography links.
 ALTER TABLE public.erp_party_classifications
   ADD COLUMN IF NOT EXISTS activity_code text REFERENCES public.activity_types(code) ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -328,6 +350,9 @@ ALTER TABLE public.erp_parties
 ALTER TABLE public.erp_parties
   ADD CONSTRAINT erp_parties_party_kind_check
   CHECK (party_kind IN ('supplier','customer','both','shipping_company'));
+
+ALTER TABLE public.erp_party_classifications
+  DROP CONSTRAINT IF EXISTS erp_party_classifications_company_id_party_kind_name_ar_key;
 
 CREATE UNIQUE INDEX IF NOT EXISTS erp_party_classifications_activity_name_uidx
 ON public.erp_party_classifications(company_id,activity_code,party_kind,name_ar)
@@ -376,6 +401,7 @@ CREATE TABLE IF NOT EXISTS public.erp_party_activities (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.erp_companies(id) ON DELETE RESTRICT,
   party_id uuid NOT NULL REFERENCES public.erp_parties(id) ON DELETE RESTRICT,
+  party_kind text NOT NULL CHECK (party_kind IN ('customer','supplier','shipping_company')),
   activity_code text NOT NULL REFERENCES public.activity_types(code) ON UPDATE RESTRICT ON DELETE RESTRICT,
   geographic_area_id uuid NOT NULL REFERENCES public.erp_geographic_data(id) ON DELETE RESTRICT,
   classification_id uuid REFERENCES public.erp_party_classifications(id) ON DELETE RESTRICT,
@@ -383,11 +409,13 @@ CREATE TABLE IF NOT EXISTS public.erp_party_activities (
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT erp_party_activities_unique_party_activity UNIQUE(company_id,party_id,activity_code)
+  CONSTRAINT erp_party_activities_unique_party_activity UNIQUE(company_id,party_id,activity_code,party_kind)
 );
 
 CREATE INDEX IF NOT EXISTS erp_party_activities_activity_geo_idx
-ON public.erp_party_activities(company_id,activity_code,geographic_area_id);
+ON public.erp_party_activities(company_id,activity_code,geographic_area_id,party_kind);
+CREATE UNIQUE INDEX IF NOT EXISTS erp_party_activities_code_uidx
+ON public.erp_party_activities(company_id,party_activity_code);
 
 CREATE OR REPLACE FUNCTION public.erp_assign_party_activity_code()
 RETURNS trigger
@@ -396,15 +424,15 @@ SECURITY DEFINER
 SET search_path TO ''
 AS $function$
 DECLARE
-  v_kind text; v_geo_code text; v_geo_level text; v_geo_company uuid;
+  v_kind text := NEW.party_kind; v_party_master_kind text; v_geo_code text; v_geo_level text; v_geo_company uuid;
   v_prefix text; v_serial bigint; v_class_activity text; v_class_kind text;
 BEGIN
-  SELECT p.party_kind INTO v_kind
+  SELECT p.party_kind INTO v_party_master_kind
   FROM public.erp_parties p
   WHERE p.id=NEW.party_id AND p.company_id=NEW.company_id;
-  IF v_kind IS NULL THEN RAISE EXCEPTION 'الطرف المرتبط غير موجود في الشركة'; END IF;
-  IF v_kind='both' THEN
-    RAISE EXCEPTION 'حدد نوع ارتباط مستقل (عميل أو مورد) قبل ربط الطرف بالنشاط';
+  IF v_party_master_kind IS NULL THEN RAISE EXCEPTION 'الطرف المرتبط غير موجود في الشركة'; END IF;
+  IF v_party_master_kind NOT IN (v_kind,'both') THEN
+    RAISE EXCEPTION 'نوع ارتباط النشاط لا يطابق نوع الطرف الأساسي';
   END IF;
   SELECT g.hierarchical_code,g.level,g.company_id
     INTO v_geo_code,v_geo_level,v_geo_company
@@ -436,7 +464,7 @@ BEGIN
     FROM public.erp_party_activities a
     JOIN public.erp_parties p ON p.id=a.party_id
     WHERE a.company_id=NEW.company_id AND p.party_kind=v_kind
-      AND a.activity_code=NEW.activity_code AND a.geographic_area_id=NEW.geographic_area_id
+      AND a.activity_code=NEW.activity_code AND a.geographic_area_id=NEW.geographic_area_id AND a.party_kind=NEW.party_kind
       AND a.party_activity_code ~ ('^'||v_prefix||NEW.activity_code||'[A-Za-z0-9]*[0-9]{4}$')
       AND a.id IS DISTINCT FROM NEW.id;
     IF coalesce(v_serial,0)>=9999 THEN RAISE EXCEPTION 'انتهى تسلسل العملاء/الموردين في هذه المنطقة والنشاط'; END IF;
@@ -460,6 +488,7 @@ BEFORE UPDATE ON public.erp_party_activities
 FOR EACH ROW EXECUTE FUNCTION public.erp_set_updated_at();
 
 ALTER TABLE public.erp_party_activities ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.erp_party_activities TO authenticated;
 DROP POLICY IF EXISTS erp_party_activities_company_access ON public.erp_party_activities;
 CREATE POLICY erp_party_activities_company_access
 ON public.erp_party_activities
