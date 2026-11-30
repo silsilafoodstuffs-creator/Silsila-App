@@ -1420,9 +1420,9 @@ class _SilsilaStudioScreenState extends State<SilsilaStudioScreen> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
-        headingRowHeight: 40,
+        headingRowHeight: 36,
         dataRowMinHeight: 36,
-        dataRowMaxHeight: 44,
+        dataRowMaxHeight: 36,
         columns: columns.map((c) => DataColumn(label: Text(c))).toList(),
         rows: rows.take(20).map((row) => DataRow(
           cells: columns.map((c) => DataCell(Text((row[c] ?? '').toString()))).toList(),
