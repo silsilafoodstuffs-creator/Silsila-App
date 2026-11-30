@@ -397,6 +397,8 @@ ALTER TABLE public.erp_parties
 
 ALTER TABLE public.erp_party_classifications
   DROP CONSTRAINT IF EXISTS erp_party_classifications_company_kind_name;
+-- The legacy uniqueness object is a standalone index, not a table constraint.
+DROP INDEX IF EXISTS public.erp_party_classifications_company_kind_name;
 
 CREATE UNIQUE INDEX IF NOT EXISTS erp_party_classifications_activity_name_uidx
 ON public.erp_party_classifications(company_id,activity_code,party_kind,name_ar)
@@ -830,8 +832,8 @@ ON CONFLICT(company_id,sequence_key) DO UPDATE
 SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
 
 INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
-SELECT i.company_id,'item:'||left(i.item_code,length(i.item_code)-cfg.serial_digits),
-       max(right(i.item_code,cfg.serial_digits)::bigint)
+SELECT i.company_id,'item:'||left(i.item_code,length(i.item_code)-coalesce(cfg.serial_digits,3)),
+       max(right(i.item_code,coalesce(cfg.serial_digits,3))::bigint)
 FROM public.erp_items i
 CROSS JOIN LATERAL (
   SELECT coalesce(nullif(
@@ -841,8 +843,8 @@ CROSS JOIN LATERAL (
   WHERE p.company_id=i.company_id AND p.policy_key='code_generation_registry'
   ORDER BY p.updated_at DESC
   LIMIT 1
-) cfg
-WHERE cfg.serial_digits BETWEEN 1 AND 8
+) cfg ON true
+WHERE coalesce(cfg.serial_digits,3) BETWEEN 1 AND 8
   AND length(i.item_code)>cfg.serial_digits
   AND right(i.item_code,cfg.serial_digits) ~ '^[0-9]+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
 SELECT company_id,'unit-catalog:'||activity_code,max(right(unit_code,4)::bigint)
@@ -990,7 +992,7 @@ SET policy_value=(
 updated_at=now()
 WHERE p.policy_key='code_generation_registry';
 
-GROUP BY i.company_id,left(i.item_code,length(i.item_code)-cfg.serial_digits)
+GROUP BY i.company_id,left(i.item_code,length(i.item_code)-coalesce(cfg.serial_digits,3))
 ON CONFLICT(company_id,sequence_key) DO UPDATE
 SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
 
