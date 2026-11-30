@@ -254,16 +254,19 @@ class _ErpAppAssetsScreenState extends State<ErpAppAssetsScreen> {
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: name,
                 decoration: const InputDecoration(labelText: 'اسم الصورة *'),
               ),
               const SizedBox(height: 10),
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: entity,
                 decoration: const InputDecoration(labelText: 'معرّف الصنف أو الطرف (UUID اختياري)'),
               ),
               const SizedBox(height: 10),
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: alt,
                 decoration: const InputDecoration(labelText: 'وصف الصورة'),
               ),
@@ -425,11 +428,13 @@ class _ErpAppAssetsScreenState extends State<ErpAppAssetsScreen> {
               ),
               const SizedBox(height: 12),
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: _entityId,
                 decoration: const InputDecoration(labelText: 'معرّف الصنف أو الطرف (UUID اختياري)', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 12),
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: _altText,
                 decoration: const InputDecoration(labelText: 'وصف الصورة (اختياري)', border: OutlineInputBorder()),
               ),
