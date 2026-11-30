@@ -581,7 +581,25 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           child: Container(decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE4DDED)), borderRadius: BorderRadius.circular(8)), child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: ErpStandardDataTable(headingColor: const Color(0xFFF1EAF9), rowHeight: 40, columns: const [DataColumn(label: Text('م')), DataColumn(label: Text('كود النشاط')), DataColumn(label: Text('نوع النشاط')), DataColumn(label: Text('معاينة صورة النشاط')), DataColumn(label: Text('نشط')), DataColumn(label: Text('يظهر في التطبيق')), DataColumn(label: Text('إجراءات'))], rows: [
         for (var i = 0; i < _rows.length; i++) DataRow(cells: [
           DataCell(SizedBox(width: 38, child: Text('${i + 1}', textAlign: TextAlign.center))),
-          DataCell(SizedBox(width: 112, child: Align(alignment: AlignmentDirectional.centerStart, child: Text((_rows[i]['كود النشاط'] ?? '').trim().isEmpty ? 'يُولّد عند الحفظ' : _rows[i]['كود النشاط']!, style: TextStyle(fontWeight: FontWeight.w700, color: (_rows[i]['كود النشاط'] ?? '').trim().isEmpty ? Colors.grey : const Color(0xFF6F42C1))))),
+          DataCell(
+            SizedBox(
+              width: 112,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  (_rows[i]['كود النشاط'] ?? '').trim().isEmpty
+                      ? 'يُولّد عند الحفظ'
+                      : _rows[i]['كود النشاط']!,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: (_rows[i]['كود النشاط'] ?? '').trim().isEmpty
+                        ? Colors.grey
+                        : const Color(0xFF6F42C1),
+                  ),
+                ),
+              ),
+            ),
+          ),
           DataCell(SizedBox(height: 36, width: 220, child: Center(child: TextFormField(initialValue: _rows[i]['اسم النشاط عربي'] ?? '', key: ValueKey('activity-ar-$i-${_rows[i]['كود النشاط']}'), enabled: _editing, decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 2, horizontal: 4)), onChanged: (v) => _rows[i]['اسم النشاط عربي'] = v)))),
           DataCell(SizedBox(width: 150, height: 36, child: Row(mainAxisSize: MainAxisSize.min, children: [
             FutureBuilder<String?>(
