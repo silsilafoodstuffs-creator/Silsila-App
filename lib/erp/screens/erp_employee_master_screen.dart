@@ -189,6 +189,7 @@ class _ErpEmployeeMasterScreenState extends State<ErpEmployeeMasterScreen> {
     return (label: 'ساري', color: Colors.green);
   }
   Widget _dateField(TextEditingController controller, String label, {double width = 245}) => SizedBox(width: width, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
     controller: controller, keyboardType: TextInputType.datetime,
     decoration: InputDecoration(labelText: label, hintText: 'يوم-شهر-سنة', border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12)),
     validator: (v) => (v ?? '').trim().isEmpty || _parseDate(v!) != null ? null : 'اكتب التاريخ بصيغة يوم-شهر-سنة',
@@ -488,7 +489,8 @@ class _ErpEmployeeMasterScreenState extends State<ErpEmployeeMasterScreen> {
       Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SingleChildScrollView(child:DataTable(headingRowHeight: 36,dataRowMinHeight: 36,dataRowMaxHeight: 36,
         columns:[...cols.map((col)=>DataColumn(label:SizedBox(width:col.$1=='full_name'?175:145,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
           Text(col.$2,style:const TextStyle(fontWeight:FontWeight.w900)),
-          SizedBox(height:32,child:TextField(controller:_employeeFilters[col.$1],onChanged:(_)=>setState((){}),decoration:const InputDecoration(hintText:'بحث...',isDense:true,border:OutlineInputBorder(),prefixIcon:Icon(Icons.search,size:14),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:5))))
+          SizedBox(height:32,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_employeeFilters[col.$1],onChanged:(_)=>setState((){}),decoration:const InputDecoration(hintText:'بحث...',isDense:true,border:OutlineInputBorder(),prefixIcon:Icon(Icons.search,size:14),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:5))))
         ])))).toList(),DataColumn(label:Text('إجراءات'))],
         rows:data.map((e)=>DataRow(selected:_s(e['id'])==_selectedEmployeeId,onSelectChanged:(_)=>_selectEmployee(e),cells:[
           DataCell(Text(_s(e['employee_code']))),DataCell(Text(_s(e['full_name']))),DataCell(Text(_s(e['department_name']))),DataCell(Text(_s(e['job_title']))),DataCell(Text(_s(_s(e['mobile_1']).isEmpty?e['phone']:e['mobile_1']))),DataCell(Text(e['is_active']==true?'نشط':'غير نشط')),
@@ -563,6 +565,7 @@ class _ErpEmployeeMasterScreenState extends State<ErpEmployeeMasterScreen> {
 
   Widget _field(TextEditingController c, String label, {bool required = false, TextInputType? type, double width = 245}) {
     return SizedBox(width: width, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
       controller: c, keyboardType: type,
       readOnly: c == _code,
       enableInteractiveSelection: c != _code,
@@ -617,7 +620,8 @@ class _ErpEmployeeMasterScreenState extends State<ErpEmployeeMasterScreen> {
       subtitle: 'دليل العاملين وبياناتهم الوظيفية والشخصية', icon: Icons.badge_outlined,
       applyContentWidth: false, actions: [_employeeToolbar()], padding: EdgeInsets.zero,
       child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_cid.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة UUID', border: OutlineInputBorder()), onSubmitted: (_) => _load())),
+      if (_cid.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة UUID', border: OutlineInputBorder()), onSubmitted: (_) => _load())),
       if (_loading) const LinearProgressIndicator(),
       if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
       if (_message != null) Text(_message!, style: const TextStyle(color: Colors.green)),
