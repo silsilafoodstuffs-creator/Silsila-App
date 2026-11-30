@@ -503,7 +503,7 @@ BEGIN
      OR NEW.geographic_area_id IS DISTINCT FROM OLD.geographic_area_id
      OR nullif(NEW.party_activity_code,'') IS NULL THEN
     v_serial:=public.erp_next_code_serial(
-      NEW.company_id,'party-activity:'||v_kind||':'||NEW.activity_code||':'||NEW.geographic_area_id::text,9999
+      NEW.company_id,'party-activity:'||v_kind||':'||NEW.activity_code||':'||v_geo_code,9999
     );
     NEW.party_activity_code:=v_prefix||NEW.activity_code||v_geo_code||lpad(v_serial::text,4,'0');
   END IF;
@@ -595,11 +595,34 @@ ON CONFLICT(company_id,sequence_key) DO UPDATE
 SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
 
 INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
-SELECT company_id,'party-activity:'||party_kind||':'||activity_code||':'||geographic_area_id::text,
-       max(right(party_activity_code,4)::bigint)
-FROM public.erp_party_activities
-WHERE party_activity_code ~ '^(Cus|Ven|Shp)Act[0-9]{2}[A-Za-z0-9]+[0-9]{4}$'
-GROUP BY company_id,party_kind,activity_code,geographic_area_id
+SELECT a.company_id,'party-activity:'||a.party_kind||':'||a.activity_code||':'||g.hierarchical_code,
+       max(right(a.party_activity_code,4)::bigint)
+FROM public.erp_party_activities a
+JOIN public.erp_geographic_data g ON g.id=a.geographic_area_id AND g.company_id=a.company_id
+WHERE a.party_activity_code ~ '^(Cus|Ven|Shp)Act[0-9]{2}[A-Za-z0-9]+[0-9]{4}
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+-- Record the revised policy structure without discarding existing policy keys.
+UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY a.company_id,a.party_kind,a.activity_code,g.hierarchical_code
 ON CONFLICT(company_id,sequence_key) DO UPDATE
 SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
 
