@@ -25,7 +25,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'visual_identity.program_name','category':'برمجية','ar':'اسم المشروع','en':'Project name','value':'سلسلة','mandatory':true,'all':true},
     {'key':'visual_identity.logo','category':'برمجية','ar':'شعار المشروع','en':'Project logo','value':'','mandatory':true,'all':true},
     {'key':'code_generation_registry','category':'تكويدية','ar':'التكويد المركزي','en':'Central code generation policies','value':'إعدادات التكويد المركزي','mandatory':true,'all':true},
-    {'key':'activity_code','category':'تكويدية','ar':'تكويد الأنشطة','en':'Activity coding policy','value':'ACT + رقمان متتاليان؛ توليد تلقائي حسب الترتيب: ACT01، ACT02، ACT03 ... حتى ACT99. الكود للعرض فقط ولا يقبل التعديل اليدوي.','mandatory':true,'all':true},
+    {'key':'activity_code','category':'تكويدية','ar':'تكويد الأنشطة','en':'Activity coding policy','value':'Act + رقمان متتاليان؛ توليد تلقائي حسب الترتيب: Act01، Act02، Act03 ... حتى Act99. الكود للعرض فقط ولا يقبل التعديل اليدوي.','mandatory':true,'all':true},
     {'key':'geo_code.country','category':'تكويدية','ar':'تكويد دول','en':'Country coding policy','value':'{"prefix":"Con","digits":2,"parent_digits":0}','mandatory':true,'all':true},
     {'key':'geo_code.governorate','category':'تكويدية','ar':'تكويد المحافظات ( يرث ك دولة )','en':'Governorate coding policy','value':'{"prefix":"Gov","digits":2,"parent_digits":2}','mandatory':true,'all':true},
     {'key':'geo_code.district','category':'تكويدية','ar':'تكويد حي/مركز ( يرث ك محافظة )','en':'District/center coding policy','value':'{"prefix":"Dis","digits":2,"parent_digits":4}','mandatory':true,'all':true},
