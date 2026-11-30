@@ -351,6 +351,20 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       setState(() => error = 'لا يمكن حفظ العميل دون تحديد المحافظة والمركز/الحي والمنطقة؛ كود العميل يُولد تلقائيًا من هذا التقسيم.');
       return;
     }
+    if(selectedPartyId!=null&&selectedMasterKind!=null&&selectedMasterKind!='both'){
+      final otherKind=kind=='customer'?'supplier':'customer';
+      try{
+        final linked=await client.from('erp_party_activities').select('id')
+          .eq('company_id',companyId!).eq('party_id',selectedPartyId!).eq('party_kind',otherKind).limit(1);
+        if((linked as List).isNotEmpty){
+          setState(()=>error='لا يمكن تحويل الطرف إلى نوع واحد لوجود ارتباطات محفوظة بالنوع الآخر؛ احتفظ بصفة «عميل ومورد».');
+          return;
+        }
+      }catch(e){
+        setState(()=>error='تعذر التحقق من ارتباطات الطرف قبل تغيير صفته: $e');
+        return;
+      }
+    }
     setState(() { saving = true; error = null; message = null; });
     final gov=geos.where((g)=>s(g['id'])==selectedGovernorate).firstOrNull;
     final dist=geos.where((g)=>s(g['id'])==selectedDistrict).firstOrNull;
