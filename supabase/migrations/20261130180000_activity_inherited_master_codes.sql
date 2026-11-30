@@ -388,7 +388,7 @@ ALTER TABLE public.erp_parties
   CHECK (party_kind IN ('supplier','customer','both','shipping_company'));
 
 ALTER TABLE public.erp_party_classifications
-  DROP CONSTRAINT IF EXISTS erp_party_classifications_company_id_party_kind_name_ar_key;
+  DROP CONSTRAINT IF EXISTS erp_party_classifications_company_kind_name;
 
 CREATE UNIQUE INDEX IF NOT EXISTS erp_party_classifications_activity_name_uidx
 ON public.erp_party_classifications(company_id,activity_code,party_kind,name_ar)
