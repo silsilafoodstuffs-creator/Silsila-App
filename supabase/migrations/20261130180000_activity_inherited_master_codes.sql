@@ -681,21 +681,6 @@ SET policy_value=(
 updated_at=now()
 WHERE p.policy_key='code_generation_registry';
 
-     OR NOT EXISTS (SELECT 1 FROM public.activity_types a WHERE a.code=NEW.activity_code AND a.is_active=true) THEN
-    RAISE EXCEPTION 'اختر نشاطًا صحيحًا وفعالًا لوحدة الصنف';
-  END IF;
-  IF TG_OP='UPDATE' AND NEW.unit_code IS DISTINCT FROM OLD.unit_code THEN
-    RAISE EXCEPTION 'كود الوحدة آلي وغير قابل للتعديل اليدوي';
-  END IF;
-  IF TG_OP='INSERT' OR NEW.activity_code IS DISTINCT FROM OLD.activity_code OR nullif(NEW.unit_code,'') IS NULL THEN
-    v_serial:=public.erp_next_code_serial(
-      NEW.company_id,'unit-catalog:'||NEW.activity_code,9999
-    );
-    NEW.unit_code:='UNT'||NEW.activity_code||lpad(v_serial::text,4,'0');
-  END IF;
-  RETURN NEW;
-END;
-$function$;
 
 DROP TRIGGER IF EXISTS erp_item_unit_catalog_central_code ON public.erp_item_unit_catalog;
 WITH ranked AS (
