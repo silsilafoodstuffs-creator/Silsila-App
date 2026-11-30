@@ -11,56 +11,46 @@ CREATE TABLE IF NOT EXISTS public.activity_types (
 
 INSERT INTO public.activity_types (name, sort_order)
 VALUES
-    ('مواد غذائية', 1),
-    ('لوازم بناء وتشطيبات', 2),
+    ('مواد غذائية ومنظفات', 1),
+    ('ملابس واكسسوارات', 2),
     ('أجهزة وإلكترونيات', 3),
-    ('أثاث وتجهيزات', 4),
+    ('عقارات ولوازم بناء', 4),
     ('سيارات ومعدات', 5),
-    ('ملابس وأقمشة', 6),
-    ('أدوات منزلية', 7),
-    ('أدوات كهربائية', 8),
-    ('أدوات مكتبية', 9),
-    ('مستلزمات طبية', 10),
-    ('مستحضرات تجميل', 11),
-    ('زراعة ومستلزماتها', 12),
-    ('قطع غيار', 13),
-    ('مستلزمات مطاعم وفنادق', 14),
-    ('ورقيات وتعبئة وتغليف', 15),
-    ('منظفات ومطهرات', 16),
-    ('مستلزمات حيوانات', 17),
-    ('خدمات وشحن ونقل', 18),
-    ('أنشطة أخرى', 19)
+    ('خدمات شحن ونقل', 6),
+    ('أثاث وديكورات', 7),
+    ('كتب ومطبوعات', 8),
+    ('أنشطة أخرى', 9)
 ON CONFLICT (name) DO NOTHING;
 
 -- 1.1 أقسام المواد الغذائية الأساسية للتطبيق
 INSERT INTO public.categories (name, activity_type, sort_order, is_active)
 VALUES
-  ('سمنات', 'مواد غذائية', 1, TRUE),
-  ('زيوت', 'مواد غذائية', 2, TRUE),
-  ('مكرونات', 'مواد غذائية', 3, TRUE),
-  ('بقوليات', 'مواد غذائية', 4, TRUE),
-  ('مشروبات ساخنة', 'مواد غذائية', 5, TRUE),
-  ('مشروبات غازية', 'مواد غذائية', 6, TRUE),
-  ('جبن', 'مواد غذائية', 7, TRUE),
-  ('ألبان', 'مواد غذائية', 8, TRUE),
-  ('عصائر', 'مواد غذائية', 9, TRUE),
-  ('مقرمشات', 'مواد غذائية', 10, TRUE),
-  ('منظفات', 'مواد غذائية', 11, TRUE),
-  ('خردوات', 'مواد غذائية', 12, TRUE),
-  ('مكملات طعام', 'مواد غذائية', 13, TRUE),
-  ('مكملات حلويات', 'مواد غذائية', 14, TRUE),
-  ('معلبات', 'مواد غذائية', 15, TRUE),
-  ('ورقيات', 'مواد غذائية', 16, TRUE),
-  ('مخبوزات', 'مواد غذائية', 17, TRUE),
-  ('حلويات', 'مواد غذائية', 18, TRUE),
-  ('شيكولاتة', 'مواد غذائية', 19, TRUE),
-  ('أصناف أخرى', 'مواد غذائية', 20, TRUE)
+  ('سمنات', 'مواد غذائية ومنظفات', 1, TRUE),
+  ('زيوت', 'مواد غذائية ومنظفات', 2, TRUE),
+  ('مكرونات', 'مواد غذائية ومنظفات', 3, TRUE),
+  ('بقوليات', 'مواد غذائية ومنظفات', 4, TRUE),
+  ('مشروبات ساخنة', 'مواد غذائية ومنظفات', 5, TRUE),
+  ('مشروبات غازية', 'مواد غذائية ومنظفات', 6, TRUE),
+  ('جبن', 'مواد غذائية ومنظفات', 7, TRUE),
+  ('ألبان', 'مواد غذائية ومنظفات', 8, TRUE),
+  ('عصائر', 'مواد غذائية ومنظفات', 9, TRUE),
+  ('مقرمشات', 'مواد غذائية ومنظفات', 10, TRUE),
+  ('منظفات', 'مواد غذائية ومنظفات', 11, TRUE),
+  ('خردوات', 'مواد غذائية ومنظفات', 12, TRUE),
+  ('مكملات طعام', 'مواد غذائية ومنظفات', 13, TRUE),
+  ('مكملات حلويات', 'مواد غذائية ومنظفات', 14, TRUE),
+  ('معلبات', 'مواد غذائية ومنظفات', 15, TRUE),
+  ('ورقيات', 'مواد غذائية ومنظفات', 16, TRUE),
+  ('مخبوزات', 'مواد غذائية ومنظفات', 17, TRUE),
+  ('حلويات', 'مواد غذائية ومنظفات', 18, TRUE),
+  ('شيكولاتة', 'مواد غذائية ومنظفات', 19, TRUE),
+  ('أصناف أخرى', 'مواد غذائية ومنظفات', 20, TRUE)
 ON CONFLICT (name, activity_type) DO UPDATE
 SET sort_order = EXCLUDED.sort_order, is_active = TRUE;
 
 -- 2. بيانات تصنيف الحسابات
 ALTER TABLE public.profiles
-    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية',
+    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية ومنظفات',
     ADD COLUMN IF NOT EXISTS customer_type TEXT,
     ADD COLUMN IF NOT EXISTS supplier_type TEXT,
     ADD COLUMN IF NOT EXISTS delegate_type TEXT,
@@ -73,16 +63,16 @@ ALTER TABLE public.profiles
 
 -- 3. ربط المنتجات بنوع النشاط
 ALTER TABLE public.products
-    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية';
+    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية ومنظفات';
 
 -- 4. ربط الأقسام بنوع النشاط
 ALTER TABLE public.categories
-    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية';
+    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية ومنظفات';
 
 -- 5. بيانات تصنيف المورد
 ALTER TABLE public.supplier_details
     ADD COLUMN IF NOT EXISTS supplier_type TEXT,
-    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية',
+    ADD COLUMN IF NOT EXISTS activity_type TEXT DEFAULT 'مواد غذائية ومنظفات',
     ADD COLUMN IF NOT EXISTS pricing_policy TEXT,
     ADD COLUMN IF NOT EXISTS minimum_invoice NUMERIC(12,2),
     ADD COLUMN IF NOT EXISTS minimum_items INTEGER;
