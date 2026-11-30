@@ -210,10 +210,12 @@ class _ErpUserClassificationsScreenState extends State<ErpUserClassificationsScr
           cells: [
             DataCell(Text('${i+1}')),
             DataCell(Text(_s(row['classification_code_display']).isEmpty ? 'تلقائي عند الحفظ' : _s(row['classification_code_display']))),
-            DataCell(SizedBox(width: 210, child: TextField(controller: _arControllers[id], enabled: canEdit,
+            DataCell(SizedBox(width: 210, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _arControllers[id], enabled: canEdit,
               decoration: const InputDecoration(isDense: true, border: InputBorder.none, hintText: 'اسم التصنيف بالعربية'),
               onTap: () => _select(row)))),
-            DataCell(SizedBox(width: 190, child: TextField(controller: _enControllers[id], enabled: canEdit,
+            DataCell(SizedBox(width: 190, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _enControllers[id], enabled: canEdit,
               decoration: const InputDecoration(isDense: true, border: InputBorder.none, hintText: 'Classification name'),
               onTap: () => _select(row)))),
             DataCell(Checkbox(value: row['is_active'] == true, activeColor: _classPurple, visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
