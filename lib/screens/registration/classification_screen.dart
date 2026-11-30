@@ -137,6 +137,7 @@ class _SilsilaClassificationScreenState
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
                 child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                   controller: _searchController,
                   textInputAction: TextInputAction.search,
                   onChanged: (value) {
