@@ -767,6 +767,7 @@ class _ErpCompanyProfileScreenState extends State<ErpCompanyProfileScreen> {
               ), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             TextField(
+      textAlignVertical: TextAlignVertical.center,
               controller: controller,
               enabled: _isEditing,
               keyboardType: keyboard,
