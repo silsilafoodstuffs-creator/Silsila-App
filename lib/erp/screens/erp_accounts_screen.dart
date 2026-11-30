@@ -155,8 +155,10 @@ class _ErpAccountsScreenState extends State<ErpAccountsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الحساب (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
-                  TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الحساب *')),
+                  TextField(
+      textAlignVertical: TextAlignVertical.center,controller: code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الحساب (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
+                  TextField(
+      textAlignVertical: TextAlignVertical.center,controller: name, decoration: const InputDecoration(labelText: 'اسم الحساب *')),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(itemHeight: 48, 
                     value: type,
@@ -453,6 +455,7 @@ class _ErpAccountsScreenState extends State<ErpAccountsScreen> {
         ),
         const SizedBox(height: 12),
         TextField(
+      textAlignVertical: TextAlignVertical.center,
           controller: _company,
           decoration: const InputDecoration(
             labelText: 'معرّف الشركة (UUID)',
@@ -466,6 +469,7 @@ class _ErpAccountsScreenState extends State<ErpAccountsScreen> {
         Row(children: [
           Expanded(
             child: TextField(
+      textAlignVertical: TextAlignVertical.center,
               controller: _search,
               decoration: InputDecoration(labelText: 'ابحث بالكود أو الاسم', prefixIcon: const Icon(Icons.search, color: Color(0xFF3E007D)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)), isDense: true, suffixIcon: _search.text.isEmpty ? null : IconButton(tooltip: 'مسح البحث', onPressed: () { _search.clear(); setState(() {}); }, icon: const Icon(Icons.clear))),
               onChanged: (_) => setState(() {}),
