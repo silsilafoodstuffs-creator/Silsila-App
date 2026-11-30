@@ -1400,7 +1400,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         };
       }
     } catch (_) {}
-    return {'row_height': 40, 'field_height': 32, 'column_spacing': 2, 'vertical_spacing': 2};
+    return {'row_height': 36, 'field_height': 32, 'column_spacing': 2, 'vertical_spacing': 2};
   }
 
   void _updateLayoutDimension(Map<String, dynamic> policy, String key, int value) {
