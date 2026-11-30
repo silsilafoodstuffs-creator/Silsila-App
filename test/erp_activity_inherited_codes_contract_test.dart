@@ -23,7 +23,25 @@ void main() {
     expect(migration.contains('Record the revised policy structure'), isTrue);
     expect(migration.contains('DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;'), isTrue);
     expect(migration.trimRight().endsWith('DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;'), isTrue);
-    expect(migration.split(r'$function$').length.isOdd, isTrue);
+    expect(migration.split(r'$function
+  });
+
+  test('party screen manages activity-specific party and geography links', () {
+    final screen = File('lib/erp/screens/erp_parties_screen.dart').readAsStringSync();
+
+    expect(screen.contains("from('erp_party_activities')"), isTrue);
+    expect(screen.contains("'activity_code':selectedLinkActivity"), isTrue);
+    expect(screen.contains("'geographic_area_id':selectedLinkArea"), isTrue);
+    expect(screen.contains("'classification_id':selectedLinkClassification"), isTrue);
+    expect(screen.contains("select('id,name_ar,name_en,activity_code,classification_code')"), isTrue);
+    expect(screen.contains("party_kind.eq.both"), isTrue);
+    expect(screen.contains('لا يمكن حفظ العميل دون تحديد'), isFalse);
+    expect(screen.contains('المحافظة (اختياري)'), isTrue);
+  });
+}
+).length.isOdd, isTrue);
+    expect(migration.split('CREATE OR REPLACE FUNCTION public.erp_assign_brand_group_code()').length, 2);
+    expect(migration.split('CREATE TABLE IF NOT EXISTS public.erp_party_activities').length, 2);
   });
 
   test('party screen manages activity-specific party and geography links', () {
