@@ -43,9 +43,9 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     final company = _company;
     if (db == null || company == null) return 'تلقائي';
     try {
-      final result = await db.rpc('erp_preview_next_central_code', params: {
+      final result = await db.rpc('erp_preview_next_activity_unit_code', params: {
         'p_company_id': company,
-        'p_entity_key': 'item_unit',
+        'p_activity_code': _activityCode,
       });
       final code = (result ?? '').toString().trim();
       return code.isEmpty ? 'تلقائي' : code;
