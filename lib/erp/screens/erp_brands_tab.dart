@@ -674,8 +674,8 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
               ]),
               Expanded(child: filtered.isEmpty ? const Center(child: Text('لا توجد براندات متاحة مطابقة للبحث.'))
                 : DataTable2(
-                  minWidth: 820, columnSpacing: 2, horizontalMargin: 2, headingRowHeight: 40,
-                  dataRowHeight: 48, showCheckboxColumn: false,
+                  minWidth: 820, columnSpacing: 2, horizontalMargin: 2, headingRowHeight: 36,
+                  dataRowHeight: 36, showCheckboxColumn: false,
                   headingRowColor: WidgetStateProperty.all(const Color(0xFFF5EFFB)),
                   columns: const [
                     DataColumn2(label: Text('اختيار'), size: ColumnSize.S, fixedWidth: 76),
@@ -1348,7 +1348,7 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
                   width: 1125,
                   child: DataTable2(
                   minWidth: 1125, columnSpacing: 2, horizontalMargin: 2,
-                  headingRowHeight: 44, dataRowHeight: compactMobile ? 40 : 54, showCheckboxColumn: false,
+                  headingRowHeight: 36, dataRowHeight: 36, showCheckboxColumn: false,
                   headingRowColor: WidgetStateProperty.all(const Color(0xFFF5EFFB)),
                   columns: const [
                     DataColumn2(label: Text('م'), size: ColumnSize.S, fixedWidth: 52),
@@ -1455,8 +1455,8 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
                       minWidth: 650,
                       columnSpacing: 2,
                       horizontalMargin: 2,
-                      headingRowHeight: 42,
-                      dataRowHeight: compactMobile ? 40 : 60,
+                      headingRowHeight: 36,
+                      dataRowHeight: 36,
                       showCheckboxColumn: false,
                       headingRowColor: WidgetStateProperty.all(const Color(0xFFF5EFFB)),
                       columns: const [
