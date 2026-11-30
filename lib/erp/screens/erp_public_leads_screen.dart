@@ -182,6 +182,7 @@ class _ErpPublicLeadsScreenState extends State<ErpPublicLeadsScreen> {
             _statusChip('needs_review', 'بحاجة للمراجعة'),
             _statusChip('imported', 'تم الاستيراد'),
             SizedBox(width: 280, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
               onChanged: (value) => setState(() => _search = value),
               decoration: const InputDecoration(labelText: 'بحث بالاسم أو العنوان أو النشاط', prefixIcon: Icon(Icons.search_rounded), border: OutlineInputBorder(), isDense: true),
             )),
