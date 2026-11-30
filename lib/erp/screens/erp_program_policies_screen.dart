@@ -31,13 +31,13 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
 
   bool _isHiddenInternalOrDuplicatePolicy(Map<String, dynamic> policy) {
     final key = (policy['key'] ?? '').toString();
-    return key == 'code_generation_registry' ||
-        _retiredDuplicateCodePolicyKeys.contains(key);
+    return _retiredDuplicateCodePolicyKeys.contains(key);
   }
   static const defaults = <Map<String,dynamic>>[
     {'key':'visual_identity.program_name','category':'برمجية','ar':'اسم المشروع','en':'Project name','value':'سلسلة','mandatory':true,'all':true},
     {'key':'visual_identity.logo','category':'برمجية','ar':'شعار المشروع','en':'Project logo','value':'','mandatory':true,'all':true},
     {'key':'code_generation_registry','category':'تكويدية','ar':'التكويد المركزي','en':'Central code generation policies','value':'إعدادات التكويد المركزي','mandatory':true,'all':true},
+    {'key':'activity_code','category':'تكويدية','ar':'تكويد الأنشطة','en':'Activity coding policy','value':'رقمان متتاليان بدون بادئة حروف؛ توليد تلقائي حسب الترتيب: 01، 02، 03 ... حتى 99. الكود للعرض فقط ولا يقبل التعديل اليدوي.','mandatory':true,'all':true},
     {'key':'geo_code.country','category':'تكويدية','ar':'تكويد دول','en':'Country coding policy','value':'{"prefix":"Con","digits":2,"parent_digits":0}','mandatory':true,'all':true},
     {'key':'geo_code.governorate','category':'تكويدية','ar':'تكويد المحافظات ( يرث ك دولة )','en':'Governorate coding policy','value':'{"prefix":"Gov","digits":2,"parent_digits":2}','mandatory':true,'all':true},
     {'key':'geo_code.district','category':'تكويدية','ar':'تكويد حي/مركز ( يرث ك محافظة )','en':'District/center coding policy','value':'{"prefix":"Dis","digits":2,"parent_digits":4}','mandatory':true,'all':true},
