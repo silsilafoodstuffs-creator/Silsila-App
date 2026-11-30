@@ -224,6 +224,9 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   bool loading = false, saving = false, editing = false;
   String? error, message;
   List<Map<String,dynamic>> rows = [], geos = [], classifications = [], reps = [];
+  List<Map<String,dynamic>> activityTypes = [], partyActivityRows = [];
+  String? selectedLinkActivity, selectedLinkArea, selectedLinkClassification;
+  bool savingPartyActivity = false;
   final Map<String,TextEditingController> fields = {
     for (final key in ['party_code','name_ar','name_en','address','country','geo_governorate','geo_district','geo_area','customer_type','transaction_type'])
       key: TextEditingController(text: key == 'country' ? 'مصر' : key == 'transaction_type' ? 'نقدي' : ''),
@@ -243,14 +246,16 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       final result=await Future.wait<dynamic>([
         client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).eq('party_kind',kind).order('party_code').limit(2000),
         ErpGeographicDataRepository.fetchActive(client, cid),
-        client.from('erp_party_classifications').select('id,name_ar,name_en').eq('company_id',cid).eq('party_kind',kind).eq('is_active',true).order('name_ar'),
+        client.from('erp_party_classifications').select('id,name_ar,name_en,activity_code,classification_code').eq('company_id',cid).eq('party_kind',kind).eq('is_active',true).order('name_ar'),
         client.from('erp_employees').select('id,employee_code,full_name,job_title').eq('company_id',cid).eq('is_active',true).order('full_name'),
+        client.from('activity_types').select('code,name,sort_order').eq('is_active',true).order('sort_order'),
       ]);
       if(!mounted)return;
       setState(()=>rows=(result[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
       geos=(result[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
       classifications=(result[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
       reps=(result[3] as List).map((e)=>Map<String,dynamic>.from(e)).where((e){final job=s(e['job_title']).toLowerCase(); return job.contains('مندوب')||job.contains('مبيعات')||job.contains('sales representative')||job.contains('sales rep');}).toList();
+      activityTypes=(result[4] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
       if (mounted) setState(() { loading = false; error = null; });
     } catch(e) { if (mounted) setState(() { loading = false; error = 'تعذر تحميل البيانات. تأكد من تطبيق ترحيل بيانات العملاء والموردين: $e'; }); }
   }
@@ -273,11 +278,71 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
 
   void _select(Map<String,dynamic> row) {
     setState(() { editing = false; selectedPartyId = s(row['id']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
+    selectedLinkActivity = null;
+    selectedLinkArea = null;
+    selectedLinkClassification = null;
+    _loadPartyActivities(s(row['id']));
     fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']);
     final gov=selectedGovernorate; selectedDistrict=geos.where((g)=>s(g['name_ar'])==s(row['district'])&&s(g['parent_id'])==s(gov)).map((g)=>s(g['id'])).firstOrNull;
     selectedArea=s(row['geographic_area_id']).isNotEmpty?s(row['geographic_area_id']):geos.where((g)=>s(g['name_ar'])==s(row['area'])&&s(g['parent_id'])==s(selectedDistrict)).map((g)=>s(g['id'])).firstOrNull;
     setState((){});
   }
+  Future<void> _loadPartyActivities(String partyId) async {
+    final client=db, cid=companyId;
+    if(client==null||cid==null)return;
+    try {
+      final result=await client.from('erp_party_activities')
+        .select('id,activity_code,party_kind,geographic_area_id,classification_id,party_activity_code,is_active')
+        .eq('company_id',cid).eq('party_id',partyId).eq('party_kind',kind)
+        .order('activity_code');
+      if(!mounted||selectedPartyId!=partyId)return;
+      setState(()=>partyActivityRows=(result as List).map((e)=>Map<String,dynamic>.from(e)).toList());
+    } catch(e) {
+      if(mounted)setState(()=>error='تعذر تحميل ارتباطات الأنشطة للطرف: $e');
+    }
+  }
+
+  Future<void> _savePartyActivity() async {
+    final client=db, cid=companyId, partyId=selectedPartyId;
+    if(client==null||cid==null||partyId==null)return;
+    if(selectedLinkActivity==null||selectedLinkArea==null){
+      setState(()=>error='اختر النشاط والمنطقة الجغرافية قبل إضافة الارتباط.');
+      return;
+    }
+    final master=rows.where((r)=>s(r['id'])==partyId).firstOrNull;
+    final masterKind=s(master?['party_kind']);
+    if(masterKind.isNotEmpty&&masterKind!='both'&&masterKind!=kind){
+      setState(()=>error='نوع الطرف الرئيسي لا يسمح بإنشاء هذا الارتباط.');
+      return;
+    }
+    setState(()=>savingPartyActivity=true);
+    try {
+      await client.from('erp_party_activities').upsert({
+        'company_id':cid,'party_id':partyId,'party_kind':kind,
+        'activity_code':selectedLinkActivity,'geographic_area_id':selectedLinkArea,
+        'classification_id':selectedLinkClassification,
+      },onConflict:'company_id,party_id,activity_code,party_kind');
+      await _loadPartyActivities(partyId);
+      if(mounted)setState(()=>savingPartyActivity=false);
+    } catch(e) {
+      if(mounted)setState(()=>savingPartyActivity=false);
+      if(mounted)setState(()=>error='تعذر حفظ ارتباط النشاط: $e');
+    }
+  }
+
+  Future<void> _togglePartyActivity(Map<String,dynamic> link) async {
+    final client=db, cid=companyId;
+    if(client==null||cid==null)return;
+    try {
+      await client.from('erp_party_activities')
+        .update({'is_active':!(link['is_active']==true)})
+        .eq('company_id',cid).eq('id',s(link['id']));
+      if(selectedPartyId!=null)await _loadPartyActivities(selectedPartyId!);
+    } catch(e) {
+      if(mounted)setState(()=>error='تعذر تحديث حالة ارتباط النشاط: $e');
+    }
+  }
+
   Future<void> _save() async {
     final client=db; if(client==null||companyId==null)return;
     if(fields['name_ar']!.text.trim().isEmpty){setState(()=>error='الاسم العربي مطلوب.');return;}
@@ -578,6 +643,55 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         Row(children:[Expanded(child:_drop(label:'نوع العميل',value:fields['transaction_type']!.text,items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],onChanged:null)),Expanded(child:_drop(label:'مندوب المبيعات',value:selectedRep,items:reps.map((r)=>DropdownMenuItem(value:s(r['id']),child:Text('${s(r['employee_code'])} - ${s(r['full_name'])}'))).toList(),onChanged:(v)=>setState(()=>selectedRep=v))),const Spacer()]),
         const Align(alignment:Alignment.centerRight,child:Text('نوع التعامل يبدأ «نقدي» ولا يُعدّل من هذه الشاشة؛ التغيير من شاشة ائتمان العملاء.',style:TextStyle(fontSize:12,color:Colors.deepOrange))),
       ]))),
+      if(selectedPartyId!=null) Padding(
+        padding:const EdgeInsets.only(top:8),
+        child:Container(
+          padding:const EdgeInsets.all(10),
+          decoration:BoxDecoration(border:Border.all(color:const Color(0xFFD8C9E8)),borderRadius:BorderRadius.circular(10)),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            const Text('أنشطة الطرف ومناطقه وتصنيفاته',style:TextStyle(fontWeight:FontWeight.bold,color:purple)),
+            const SizedBox(height:8),
+            Row(children:[
+              Expanded(child:DropdownButtonFormField<String>(
+                value:selectedLinkActivity,decoration:const InputDecoration(labelText:'النشاط',isDense:true,border:OutlineInputBorder()),
+                items:activityTypes.map((a)=>DropdownMenuItem(value:s(a['code']),child:Text(s(a['code'])+' - '+s(a['name'])))).toList(),
+                onChanged:(v){setState((){selectedLinkActivity=v;selectedLinkClassification=null;});},
+              )),
+              const SizedBox(width:6),
+              Expanded(flex:2,child:DropdownButtonFormField<String>(
+                value:selectedLinkArea,decoration:const InputDecoration(labelText:'المنطقة الجغرافية',isDense:true,border:OutlineInputBorder()),
+                items:geos.where((g)=>s(g['level'])=='area'&&g['is_active']==true).map((g)=>DropdownMenuItem(
+                  value:s(g['id']),child:Text(s(g['name_ar'])+' ('+s(g['hierarchical_code'])+')',overflow:TextOverflow.ellipsis)
+                )).toList(),
+                onChanged:(v)=>setState(()=>selectedLinkArea=v),
+              )),
+              const SizedBox(width:6),
+              Expanded(child:DropdownButtonFormField<String>(
+                value:selectedLinkClassification,decoration:const InputDecoration(labelText:'تصنيف النشاط',isDense:true,border:OutlineInputBorder()),
+                items:classifications.where((cl)=>s(cl['activity_code'])==selectedLinkActivity).map((cl)=>DropdownMenuItem(
+                  value:s(cl['id']),child:Text(s(cl['classification_code'])+' '+s(cl['name_ar']),overflow:TextOverflow.ellipsis)
+                )).toList(),
+                onChanged:(v)=>setState(()=>selectedLinkClassification=v),
+              )),
+              const SizedBox(width:6),
+              FilledButton.icon(onPressed:savingPartyActivity?null:_savePartyActivity,icon:const Icon(Icons.add),label:const Text('ربط النشاط')),
+            ]),
+            const SizedBox(height:8),
+            if(partyActivityRows.isEmpty) const Text('لا توجد ارتباطات أنشطة مسجلة لهذا الطرف بعد.')
+            else Wrap(spacing:6,runSpacing:6,children:partyActivityRows.map((link){
+              final activity=activityTypes.where((a)=>s(a['code'])==s(link['activity_code'])).map((a)=>s(a['name'])).firstOrNull??s(link['activity_code']);
+              final area=geos.where((g)=>s(g['id'])==s(link['geographic_area_id'])).map((g)=>s(g['name_ar'])).firstOrNull??'—';
+              final classification=classifications.where((cl)=>s(cl['id'])==s(link['classification_id'])).map((cl)=>s(cl['name_ar'])).firstOrNull??'بدون تصنيف';
+              return Chip(
+                avatar:Icon(link['is_active']==true?Icons.link:Icons.link_off,size:16),
+                label:Text(s(link['party_activity_code'])+' • '+activity+' • '+area+' • '+classification),
+                onDeleted:()=>_togglePartyActivity(link),
+                deleteIcon:Icon(link['is_active']==true?Icons.pause_circle_outline:Icons.play_circle_outline),
+              );
+            }).toList()),
+          ]),
+        ),
+      ),
       const SizedBox(height:8),
       Container(padding:const EdgeInsets.symmetric(vertical:8,horizontal:10),color:const Color(0xFFF5EFFB),child:const Row(children:[SizedBox(width:38,child:Text('م',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('الكود',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(flex:2,child:Text('الاسم عربي',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(flex:2,child:Text('الاسم إنجليزي',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('التصنيف',style:TextStyle(fontWeight:FontWeight.bold)))])),
       Expanded(child:loading&&rows.isEmpty?const Center(child:CircularProgressIndicator()):rows.isEmpty?const Center(child:Text('لا توجد بيانات حتى الآن. اضغط «إضافة» لإنشاء سجل جديد.')):ListView.builder(itemCount:rows.length,itemBuilder:(ctx,i)=>_partyCard(rows[i],i))),
