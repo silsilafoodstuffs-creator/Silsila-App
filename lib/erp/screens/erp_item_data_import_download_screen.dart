@@ -103,7 +103,8 @@ Future<Map<String, String>?> _pickExistingRecord(BuildContext context, String ki
       return AlertDialog(
         title: Text('بحث F1 في قائمة $kind'),
         content: SizedBox(width: 520, height: 420, child: Column(children: [
-          TextField(controller: query, decoration: const InputDecoration(labelText: 'ابحث بالاسم أو الكود', prefixIcon: Icon(Icons.search), border: OutlineInputBorder()), onChanged: (_) => setDialog(() {})),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: query, decoration: const InputDecoration(labelText: 'ابحث بالاسم أو الكود', prefixIcon: Icon(Icons.search), border: OutlineInputBorder()), onChanged: (_) => setDialog(() {})),
           const SizedBox(height: 8),
           if (loading) const LinearProgressIndicator(),
           if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!, style: const TextStyle(color: Colors.red))),
@@ -661,6 +662,7 @@ class _ErpItemDataImportScreenState extends State<ErpItemDataImportScreen> {
                 runSpacing: 6,
                 children: [
                   SizedBox(width: 250, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                     controller: _url,
                     decoration: const InputDecoration(labelText: 'رابط الموقع (Amazon مصر افتراضيًا)', hintText: 'https://www.amazon.eg/', border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 10)),
                   )),
@@ -678,6 +680,7 @@ class _ErpItemDataImportScreenState extends State<ErpItemDataImportScreen> {
                       ChoiceChip(label: Text('${page + 1}'), selected: _tablePage == page, onSelected: _busy ? null : (_) => setState(() => _tablePage = page), visualDensity: VisualDensity.compact),
                     IconButton(tooltip: 'الصفحة التالية', onPressed: _busy || (_tablePage + 1) * _tablePageSize >= _rows.length ? null : () => setState(() => _tablePage++), icon: const Icon(Icons.chevron_left, size: 18)),
                     SizedBox(width: 76, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
                       controller: _tablePageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center,
                       decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 7)),
                       onSubmitted: (value) {
@@ -769,20 +772,33 @@ class _ErpItemDataImportScreenState extends State<ErpItemDataImportScreen> {
                       final picked = await _pickExistingRecord(context, r.kind);
                       if (picked != null && mounted) setState(() { r.codeMode = 'قديم'; r.code = picked['code'] ?? ''; if ((picked['name'] ?? '').isNotEmpty) r.name = picked['name']!; });
                     }, icon: const Icon(Icons.search, color: _purple))),
-                    DataCell(SizedBox(width: 130, child: TextFormField(initialValue: r.code, onChanged: (v) => r.code = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                    DataCell(SizedBox(width: 190, child: TextFormField(initialValue: r.name, onChanged: (v) => r.name = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 130, child: TextFormField(initialValue: r.category, onChanged: (v) => r.category = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 130, child: TextFormField(initialValue: r.subcategory, onChanged: (v) => r.subcategory = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 130, child: TextFormField(initialValue: r.thirdCategory, onChanged: (v) => r.thirdCategory = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 130, child: TextFormField(initialValue: r.brand, onChanged: (v) => r.brand = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 120, child: TextFormField(initialValue: r.barcode, onChanged: (v) => r.barcode = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 90, child: TextFormField(initialValue: r.salePrice, onChanged: (v) => r.salePrice = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 180, child: TextFormField(initialValue: r.description, onChanged: (v) => r.description = v, maxLines: 1, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                    DataCell(SizedBox(width: 130, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.code, onChanged: (v) => r.code = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                    DataCell(SizedBox(width: 190, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.name, onChanged: (v) => r.name = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 130, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.category, onChanged: (v) => r.category = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 130, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.subcategory, onChanged: (v) => r.subcategory = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 130, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.thirdCategory, onChanged: (v) => r.thirdCategory = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 130, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.brand, onChanged: (v) => r.brand = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 120, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.barcode, onChanged: (v) => r.barcode = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 90, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.salePrice, onChanged: (v) => r.salePrice = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 180, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.description, onChanged: (v) => r.description = v, maxLines: 1, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
                       DataCell(SizedBox(width: 210, child: Tooltip(message: r.sourcePage, child: Text(r.sourcePage, maxLines: 1, overflow: TextOverflow.ellipsis)))),
-                      DataCell(SizedBox(width: 110, child: TextFormField(initialValue: r.majorUnit, onChanged: (v) => r.majorUnit = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 85, child: TextFormField(initialValue: r.innerCount, onChanged: (v) => r.innerCount = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 110, child: TextFormField(initialValue: r.minorUnit, onChanged: (v) => r.minorUnit = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                      DataCell(SizedBox(width: 120, child: TextFormField(initialValue: r.otherUnits, onChanged: (v) => r.otherUnits = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 110, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.majorUnit, onChanged: (v) => r.majorUnit = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 85, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.innerCount, onChanged: (v) => r.innerCount = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 110, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.minorUnit, onChanged: (v) => r.minorUnit = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                      DataCell(SizedBox(width: 120, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.otherUnits, onChanged: (v) => r.otherUnits = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
                       DataCell(_field(r.weight, (v) => r.weight = v)),
                       DataCell(_field(r.length, (v) => r.length = v)),
                       DataCell(_field(r.width, (v) => r.width = v)),
@@ -794,7 +810,8 @@ class _ErpItemDataImportScreenState extends State<ErpItemDataImportScreen> {
       ),
     );
   }
-  Widget _field(String value,ValueChanged<String> onChanged)=>SizedBox(width:75,child:TextFormField(initialValue:value,onChanged:onChanged,keyboardType:TextInputType.number,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder())));
+  Widget _field(String value,ValueChanged<String> onChanged)=>SizedBox(width:75,child:TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue:value,onChanged:onChanged,keyboardType:TextInputType.number,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder())));
 }
 
 class ErpItemDataDownloadScreen extends StatefulWidget {
@@ -886,7 +903,8 @@ class _ErpItemDataDownloadScreenState extends State<ErpItemDataDownloadScreen>{
             IconButton(tooltip: 'الصفحة السابقة', onPressed: _busy || _pageIndex == 0 ? null : () => setState(() => _pageIndex--), icon: const Icon(Icons.chevron_right)),
             for (var page=0; page<pageCount; page++) ChoiceChip(label: Text('${page+1}'), selected: _pageIndex==page, onSelected: _busy ? null : (_) => setState(() => _pageIndex=page), visualDensity: VisualDensity.compact),
             IconButton(tooltip: 'الصفحة التالية', onPressed: _busy || _pageIndex+1>=pageCount ? null : () => setState(() => _pageIndex++), icon: const Icon(Icons.chevron_left)),
-            SizedBox(width: 76, child: TextField(controller: _pageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder()), onSubmitted: (v) { final n=int.tryParse(v); if(n==null||n<1||n>pageCount){setState(()=>_status='رقم الصفحة يجب أن يكون من 1 إلى $pageCount.');return;} setState(()=>_pageIndex=n-1); })),
+            SizedBox(width: 76, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _pageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder()), onSubmitted: (v) { final n=int.tryParse(v); if(n==null||n<1||n>pageCount){setState(()=>_status='رقم الصفحة يجب أن يكون من 1 إلى $pageCount.');return;} setState(()=>_pageIndex=n-1); })),
           ],
         ])),
         Expanded(
@@ -947,8 +965,10 @@ class _ErpItemDataDownloadScreenState extends State<ErpItemDataDownloadScreen>{
                       final picked = await _pickExistingRecord(context, r.kind);
                       if (picked != null && mounted) setState(() { r.codeMode = 'قديم'; r.code = picked['code'] ?? ''; if ((picked['name'] ?? '').isNotEmpty) r.name = picked['name']!; });
                     }, icon: const Icon(Icons.search, color: _purple))),
-                    DataCell(SizedBox(width: 130, child: TextFormField(initialValue: r.code, onChanged: (v) => r.code = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-                    DataCell(SizedBox(width: 190, child: TextFormField(initialValue: r.name, onChanged: (v) => r.name = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                    DataCell(SizedBox(width: 130, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.code, onChanged: (v) => r.code = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
+                    DataCell(SizedBox(width: 190, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: r.name, onChanged: (v) => r.name = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
                     DataCell(_field(r.category, (v) => r.category = v)),
                     DataCell(_field(r.subcategory, (v) => r.subcategory = v)),
                     DataCell(_field(r.majorUnit, (v) => r.majorUnit = v)),
@@ -964,5 +984,6 @@ class _ErpItemDataDownloadScreenState extends State<ErpItemDataDownloadScreen>{
       ]),
     );
   }
-  Widget _field(String v,ValueChanged<String> c)=>SizedBox(width:100,child:TextFormField(initialValue:v,onChanged:c,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder())));
+  Widget _field(String v,ValueChanged<String> c)=>SizedBox(width:100,child:TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue:v,onChanged:c,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder())));
 }
