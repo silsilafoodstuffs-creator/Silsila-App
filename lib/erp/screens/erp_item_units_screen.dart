@@ -318,15 +318,18 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
                 cells: [
                   DataCell(Text('${entry.key + 1}')),
                   DataCell(SizedBox(width: 115, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                     key: ValueKey('unit-code-$key'), initialValue: _s(row['unit_code']), readOnly: true,
                     decoration: const InputDecoration(isDense: true, filled: true, fillColor: Color(0xFFF7F7F7)),
                   ))),
                   DataCell(SizedBox(width: 180, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                     key: ValueKey('unit-ar-$key'), initialValue: _s(row['unit_name_ar']), readOnly: !_editMode,
                     onChanged: (v) => row['unit_name_ar'] = v,
                     decoration: const InputDecoration(isDense: true, hintText: 'اسم الوحدة'),
                   ))),
                   DataCell(SizedBox(width: 180, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                     key: ValueKey('unit-en-$key'), initialValue: _s(row['unit_name_en']), readOnly: !_editMode,
                     onChanged: (v) => row['unit_name_en'] = v,
                     decoration: const InputDecoration(isDense: true, hintText: 'Unit name'),
