@@ -355,6 +355,7 @@ class _ErpPaymentMethodsScreenState extends State<ErpPaymentMethodsScreen> {
   }
 
   Widget _field(TextEditingController controller, String label) => TextField(
+      textAlignVertical: TextAlignVertical.center,
     controller: controller, enabled: _editing,
     decoration: InputDecoration(labelText: label, isDense: true,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
@@ -452,7 +453,8 @@ class _ErpPaymentMethodsScreenState extends State<ErpPaymentMethodsScreen> {
             ]),
           )),
           const SizedBox(height: 10),
-          TextField(controller: _search, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'بحث في طرق الدفع', border: OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {})),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _search, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'بحث في طرق الدفع', border: OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {})),
           const SizedBox(height: 8),
           Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) :
             _filtered.isEmpty ? Center(child: Text(_error ?? 'لا توجد طرق دفع مطابقة.')) :
