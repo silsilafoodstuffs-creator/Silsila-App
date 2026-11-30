@@ -14,6 +14,6 @@ void main() {
     expect(source, contains("'category_code.sub': {'prefix':'Cat','digits':2,'parent_digits':4}"));
     expect(source, contains("'category_code.secondary': {'prefix':'Cat','digits':2,'parent_digits':6}"));
     expect(source, contains("config['prefix'] = 'Cat';"));
-    expect(source, contains("onChanged:(v)=>update('prefix',v.toUpperCase()),"));
+    expect(source, contains("onChanged:(v)=>update('prefix',v),"));
   });
 }
