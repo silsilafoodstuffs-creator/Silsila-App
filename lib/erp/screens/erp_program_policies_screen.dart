@@ -799,7 +799,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       SizedBox(width:66,height:40,child:TextFormField(
         key:ValueKey('item-code-prefix-$prefix'),initialValue:prefix,readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
-        onChanged:(v)=>update('prefix',v.toUpperCase()),
+        onChanged:(v)=>update('prefix',v),
         decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:40,maxHeight:40),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
       )),
@@ -1590,10 +1590,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                             final policyCode = _programPolicyCode((p['key'] ?? '').toString());
                             Widget checkColumn(String label, bool value, ValueChanged<bool?>? onChanged, double width) => SizedBox(
                               width: width,
-                              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9)),
-                                SizedBox(height: 25, child: Checkbox(value: value, onChanged: onChanged, activeColor: onChanged == null && value ? Colors.green : null, fillColor: onChanged == null && value ? const WidgetStatePropertyAll<Color>(Colors.green) : null, visualDensity: const VisualDensity(horizontal: -4, vertical: -4), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
-                              ]),
+                              height: 38,
+                              child: Center(child: Checkbox(value: value, onChanged: onChanged, activeColor: onChanged == null && value ? Colors.green : null, fillColor: onChanged == null && value ? const WidgetStatePropertyAll<Color>(Colors.green) : null, visualDensity: const VisualDensity(horizontal: -4, vertical: -4), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
                             );
                             return Card(
                               margin: const EdgeInsets.symmetric(vertical: 1, horizontal: 1),
