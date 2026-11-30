@@ -41,10 +41,12 @@ returns trigger
 language plpgsql
 set search_path to 'public'
 as $function$
-declare
-  v_numeric text;
 begin
-  v_numeric := (regexp_match(coalesce(new.activity_code,''), '^(Act|ACT)?([0-9]{1,2})
+  if new.activity_code ~ '^ACT[0-9]{2}$' then
+    new.activity_code := 'Act' || substring(new.activity_code from 4);
+  elsif new.activity_code ~ '^[0-9]{2}$' then
+    new.activity_code := 'Act' || new.activity_code;
+  end if;
   if new.activity_code is null or new.activity_code !~ '^Act[0-9]{2}$'
      or not exists (select 1 from public.activity_types a where a.code=new.activity_code) then
     raise exception 'كود النشاط المرتبط يجب أن يكون Act متبوعًا برقمين من دليل الأنشطة';
