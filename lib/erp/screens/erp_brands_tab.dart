@@ -240,6 +240,7 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
                 key: formKey,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                     controller: name,
                     autofocus: true,
                     decoration: const InputDecoration(labelText: 'اسم البراند/الماركة بالعربية *'),
@@ -610,7 +611,8 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
       textDirection: TextDirection.rtl,
       child: AlertDialog(title: const Text('إضافة مجموعة براندات'),
         content: SizedBox(width: 420, child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم المجموعة عربي *'),
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'اسم المجموعة عربي *'),
             validator: (value) => value == null || value.trim().isEmpty ? 'اكتب اسم المجموعة.' : null),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
@@ -659,7 +661,8 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
           return AlertDialog(
             title: Text(isUngrouped ? 'إعادة براندات إلى بدون مجموعة' : 'إضافة براندات إلى ${_s(group['group_name'])}'),
             content: SizedBox(width: 900, height: 560, child: Column(children: [
-              TextField(controller: search, onChanged: (_) => setDialogState(() {}),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: search, onChanged: (_) => setDialogState(() {}),
                 decoration: const InputDecoration(labelText: 'ابحث بكود البراند أو الاسم العربي',
                   prefixIcon: Icon(Icons.search, color: _brandPurple), isDense: true, border: OutlineInputBorder())),
               const SizedBox(height: 8),
@@ -778,7 +781,8 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
       textDirection: TextDirection.rtl,
       child: AlertDialog(title: const Text('تعديل مجموعة البراندات'),
         content: SizedBox(width: 420, child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: name, readOnly: isDefault,
+          TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller: name, readOnly: isDefault,
             decoration: const InputDecoration(labelText: 'اسم البراند عربي *'),
             validator: (value) => value == null || value.trim().isEmpty ? 'اكتب اسم المجموعة.' : null),
           const SizedBox(height: 8),
@@ -1081,6 +1085,7 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
       onChanged: system ? null : (_) => _toggleBrandVisibility(row),
     )));
     final displayOrder = SizedBox(width: 62, child: _brandGridField(TextFormField(
+      textAlignVertical: TextAlignVertical.center,
       key: ValueKey('brand-order-$id-${_s(row['display_order'])}'),
       initialValue: _s(row['display_order']).isEmpty ? '1000' : _s(row['display_order']),
       enabled: !system, textAlign: TextAlign.center, keyboardType: TextInputType.number,
@@ -1205,6 +1210,7 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
   Widget _treeHeader() {
     const headingStyle = TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: _brandPurple);
     Widget filter(String key, double width, String hint) => SizedBox(width: width, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
       controller: _columnSearch[key], onChanged: (_) => setState(() {}),
       style: const TextStyle(fontSize: 10),
       decoration: InputDecoration(hintText: hint, isDense: true,
@@ -1404,6 +1410,7 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
           if (_viewMode != 'tree') Padding(
             padding: const EdgeInsets.fromLTRB(12,7,12,3),
             child: TextField(
+      textAlignVertical: TextAlignVertical.center,
               controller:_search,
               onChanged:(_) => setState(() {}),
               decoration: InputDecoration(
@@ -1485,7 +1492,8 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
                                     if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.arrowUp) { FocusScope.of(context).previousFocus(); return KeyEventResult.handled; }
                                     return KeyEventResult.ignored;
                                   },
-                                  child: TextField(controller: ar, enabled: !_saving, textInputAction: TextInputAction.next,
+                                  child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: ar, enabled: !_saving, textInputAction: TextInputAction.next,
                                     decoration: const InputDecoration(isDense:true, contentPadding:EdgeInsets.symmetric(horizontal:8,vertical:8), border:OutlineInputBorder(), hintText:'اسم البراند بالعربية'),
                                     onSubmitted: (_) => FocusScope.of(context).nextFocus()),
                                 )
