@@ -75,7 +75,9 @@ alter table public.erp_item_categories alter column activity_code set default '0
 create or replace function public.erp_item_category_inherit_activity()
 returns trigger
 language plpgsql
+security definer
 set search_path = 'public'
+set row_security = 'off'
 as $function$
 declare v_parent_company uuid; v_parent_activity text;
 begin
@@ -110,7 +112,9 @@ for each row execute function public.erp_item_category_inherit_activity();
 create or replace function public.erp_item_categories_validate_tree_and_code()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
+set row_security = 'off'
 as $function$
 declare
   v_parent_code text;
@@ -237,7 +241,9 @@ for each row execute function public.erp_assign_brand_code();
 create or replace function public.erp_propagate_item_category_codes()
 returns trigger
 language plpgsql
+security definer
 set search_path = 'public'
+set row_security = 'off'
 as $function$
 begin
   if new.category_code is distinct from old.category_code
@@ -299,7 +305,9 @@ $function$;
 create or replace function public.erp_item_category_inherit_activity()
 returns trigger
 language plpgsql
+security definer
 set search_path = 'public'
+set row_security = 'off'
 as $function$
 declare v_parent_company uuid; v_parent_activity text; v_legacy text;
 begin
