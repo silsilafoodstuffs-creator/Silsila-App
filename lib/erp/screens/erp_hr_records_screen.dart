@@ -239,6 +239,7 @@ class _ErpHrRecordsScreenState extends State<ErpHrRecordsScreen> {
         }
         if(f.type=='bool')return SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(f.label),value:bools[f.key]??false,onChanged:(v)=>setD(()=>bools[f.key]=v));
         return Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(
+      textAlignVertical: TextAlignVertical.center,
           controller:ctrls[f.key],keyboardType:f.type=='number'?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
           maxLines:['notes','reason','strengths','improvement_areas','goals'].contains(f.key)?3:1,
           decoration:InputDecoration(labelText:f.label,border:const OutlineInputBorder(),hintText:f.type=='date'?'YYYY-MM-DD':null),
