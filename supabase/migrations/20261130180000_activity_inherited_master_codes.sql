@@ -235,6 +235,9 @@ END;
 $function$;
 
 DROP TRIGGER IF EXISTS erp_item_unit_catalog_central_code ON public.erp_item_unit_catalog;
+-- Stage unit codes to avoid transient collisions in the company/activity unique key.
+UPDATE public.erp_item_unit_catalog
+SET unit_code='TMP'||replace(id::text,'-',''),updated_at=now();
 WITH ranked AS (
   SELECT id,'UNT'||activity_code||lpad(row_number() OVER (
     PARTITION BY company_id,activity_code ORDER BY created_at,id
