@@ -2,6 +2,43 @@
 -- Additive migration: preserves row UUIDs and existing party records.
 -- Codes are contiguous (no hyphens or separators).
 
+-- Durable per-company code counters. Values are never decremented when rows are deleted.
+CREATE TABLE IF NOT EXISTS public.erp_code_sequences (
+  company_id uuid NOT NULL REFERENCES public.erp_companies(id) ON DELETE RESTRICT,
+  sequence_key text NOT NULL,
+  last_value bigint NOT NULL DEFAULT 0 CHECK (last_value >= 0),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (company_id, sequence_key)
+);
+ALTER TABLE public.erp_code_sequences ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.erp_code_sequences FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.erp_next_code_serial(
+  p_company_id uuid, p_sequence_key text, p_max_value bigint
+) RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE v_next bigint;
+BEGIN
+  IF p_company_id IS NULL OR nullif(btrim(p_sequence_key),'') IS NULL
+     OR p_max_value < 1 THEN
+    RAISE EXCEPTION 'إعدادات التسلسل التلقائي غير صحيحة';
+  END IF;
+  INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value,updated_at)
+  VALUES(p_company_id,p_sequence_key,1,now())
+  ON CONFLICT (company_id,sequence_key) DO UPDATE
+    SET last_value=public.erp_code_sequences.last_value+1,updated_at=now()
+  RETURNING last_value INTO v_next;
+  IF v_next > p_max_value THEN
+    RAISE EXCEPTION 'انتهى التسلسل المتاح لهذا النوع من الأكواد';
+  END IF;
+  RETURN v_next;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.erp_next_code_serial(uuid,text,bigint) FROM PUBLIC,anon,authenticated;
+
 -- 1) Activity ownership for inventory and units.
 ALTER TABLE public.erp_items
   ADD COLUMN IF NOT EXISTS activity_code text REFERENCES public.activity_types(code) ON UPDATE RESTRICT ON DELETE RESTRICT;
@@ -104,19 +141,11 @@ BEGIN
   NEW.brand_name := (SELECT brand_name FROM public.erp_brands WHERE id=NEW.brand_id);
   v_code_prefix := v_prefix || NEW.activity_code || v_category_code || v_brand_code;
   PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':item:'||v_code_prefix,0));
-  SELECT coalesce(max(right(i.item_code,v_serial_digits)::bigint),0)
-    INTO v_serial
-  FROM public.erp_items i
-  WHERE i.company_id=NEW.company_id
-    AND i.id IS DISTINCT FROM NEW.id
-    AND i.item_code LIKE v_code_prefix || '%'
-    AND length(i.item_code)=length(v_code_prefix)+v_serial_digits
-    AND right(i.item_code,v_serial_digits) ~ '^[0-9]+$';
   v_serial_max := power(10::numeric,v_serial_digits)-1;
-  IF coalesce(v_serial,0) >= v_serial_max THEN
-    RAISE EXCEPTION 'انتهى تسلسل الأصناف لهذا النشاط والفئة والبراند؛ زد خانات التسلسل';
-  END IF;
-  NEW.item_code := v_code_prefix || lpad((coalesce(v_serial,0)+1)::text,v_serial_digits,'0');
+  v_serial := public.erp_next_code_serial(
+    NEW.company_id,'item:'||v_code_prefix,v_serial_max::bigint
+  );
+  NEW.item_code := v_code_prefix || lpad(v_serial::text,v_serial_digits,'0');
   RETURN NEW;
 END;
 $function$;
@@ -158,17 +187,10 @@ BEGIN
     RAISE EXCEPTION 'كود وحدة الصنف آلي وغير قابل للتعديل اليدوي';
   END IF;
   IF TG_OP='INSERT' OR NEW.item_id IS DISTINCT FROM OLD.item_id OR nullif(NEW.unit_code,'') IS NULL THEN
-    v_lock := NEW.company_id::text||':item-unit:'||NEW.item_id::text||':'||v_activity;
-    PERFORM pg_advisory_xact_lock(hashtextextended(v_lock,0));
-    SELECT coalesce(max(substring(u.unit_code from '^UNT[A-Za-z0-9]+([0-9]{4})$')::bigint),0)
-      INTO v_serial
-    FROM public.erp_item_units u
-    WHERE u.company_id=NEW.company_id AND u.item_id=NEW.item_id
-      AND u.unit_code ~ '^UNT[A-Za-z0-9]+[0-9]{4}$';
-    IF coalesce(v_serial,0)>=9999 THEN
-      RAISE EXCEPTION 'انتهى تسلسل وحدات هذا الصنف';
-    END IF;
-    NEW.unit_code := 'UNT'||v_activity||lpad((coalesce(v_serial,0)+1)::text,4,'0');
+    v_serial := public.erp_next_code_serial(
+      NEW.company_id,'item-unit:'||NEW.item_id::text,9999
+    );
+    NEW.unit_code := 'UNT'||v_activity||lpad(v_serial::text,4,'0');
   END IF;
   RETURN NEW;
 END;
@@ -198,15 +220,10 @@ BEGIN
     RAISE EXCEPTION 'كود الوحدة آلي وغير قابل للتعديل اليدوي';
   END IF;
   IF TG_OP='INSERT' OR NEW.activity_code IS DISTINCT FROM OLD.activity_code OR nullif(NEW.unit_code,'') IS NULL THEN
-    v_lock:=NEW.company_id::text||':unit-catalog:'||NEW.activity_code;
-    PERFORM pg_advisory_xact_lock(hashtextextended(v_lock,0));
-    SELECT coalesce(max(right(u.unit_code,4)::bigint),0) INTO v_serial
-    FROM public.erp_item_unit_catalog u
-    WHERE u.company_id=NEW.company_id AND u.activity_code=NEW.activity_code
-      AND u.unit_code ~ ('^UNT'||NEW.activity_code||'[0-9]{4}$')
-      AND u.id IS DISTINCT FROM NEW.id;
-    IF coalesce(v_serial,0)>=9999 THEN RAISE EXCEPTION 'انتهى تسلسل وحدات هذا النشاط'; END IF;
-    NEW.unit_code:='UNT'||NEW.activity_code||lpad((coalesce(v_serial,0)+1)::text,4,'0');
+    v_serial:=public.erp_next_code_serial(
+      NEW.company_id,'unit-catalog:'||NEW.activity_code,9999
+    );
+    NEW.unit_code:='UNT'||NEW.activity_code||lpad(v_serial::text,4,'0');
   END IF;
   RETURN NEW;
 END;
@@ -247,11 +264,10 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.activity_types a WHERE a.code=p_activity_code AND a.is_active=true) THEN
     RAISE EXCEPTION 'اختر نشاطًا فعالًا وصحيحًا';
   END IF;
-  SELECT coalesce(max(right(u.unit_code,4)::bigint),0) INTO v_serial
-  FROM public.erp_item_unit_catalog u
-  WHERE u.company_id=p_company_id AND u.activity_code=p_activity_code
-    AND u.unit_code ~ ('^UNT'||p_activity_code||'[0-9]{4}$');
-  IF coalesce(v_serial,0)>=9999 THEN RAISE EXCEPTION 'انتهى تسلسل وحدات هذا النشاط'; END IF;
+  SELECT coalesce(s.last_value,0) INTO v_serial
+  FROM public.erp_code_sequences s
+  WHERE s.company_id=p_company_id
+    AND s.sequence_key='unit-catalog:'||p_activity_code;
   RETURN 'UNT'||p_activity_code||lpad((coalesce(v_serial,0)+1)::text,4,'0');
 END;
 $function$;
@@ -277,14 +293,10 @@ BEGIN
     RAISE EXCEPTION 'كود مجموعة البراند آلي وغير قابل للتعديل';
   END IF;
   IF TG_OP='INSERT' OR nullif(NEW.group_code,'') IS NULL THEN
-    PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':brand-group:'||NEW.activity_code,0));
-    SELECT coalesce(max(right(g.group_code,2)::bigint),0) INTO v_serial
-    FROM public.erp_brand_groups g
-    WHERE g.company_id=NEW.company_id AND g.activity_code=NEW.activity_code
-      AND g.group_code ~ ('^Brg'||NEW.activity_code||'[0-9]{2}$')
-      AND g.id IS DISTINCT FROM NEW.id;
-    IF coalesce(v_serial,0)>=99 THEN RAISE EXCEPTION 'انتهى تسلسل مجموعات البراند لهذا النشاط'; END IF;
-    NEW.group_code:='Brg'||NEW.activity_code||lpad((coalesce(v_serial,0)+1)::text,2,'0');
+    v_serial:=public.erp_next_code_serial(
+      NEW.company_id,'brand-group:'||NEW.activity_code,99
+    );
+    NEW.group_code:='Brg'||NEW.activity_code||lpad(v_serial::text,2,'0');
   END IF;
   RETURN NEW;
 END;
@@ -347,17 +359,13 @@ BEGIN
     RAISE EXCEPTION 'كود البراند آلي وغير قابل للتعديل اليدوي';
   END IF;
   IF TG_OP='INSERT' OR NEW.brand_group_id IS DISTINCT FROM OLD.brand_group_id OR nullif(NEW.brand_code,'') IS NULL THEN
-    PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':brand:'||v_group_code,0));
-    SELECT coalesce(max(right(b.brand_code,4)::bigint),0) INTO v_serial
-    FROM public.erp_brands b
-    WHERE b.company_id=NEW.company_id AND b.brand_group_id=NEW.brand_group_id
-      AND b.brand_code ~ ('^Bra'||v_group_code||'[0-9]{4}$')
-      AND b.id IS DISTINCT FROM NEW.id;
     IF NEW.is_system=true AND NEW.brand_name='بدون علامة تجارية' THEN
       NEW.brand_code:='Bra'||v_group_code||'0000';
     ELSE
-      IF coalesce(v_serial,0)>=9999 THEN RAISE EXCEPTION 'انتهى تسلسل البراند داخل المجموعة'; END IF;
-      NEW.brand_code:='Bra'||v_group_code||lpad((coalesce(v_serial,0)+1)::text,4,'0');
+      v_serial:=public.erp_next_code_serial(
+        NEW.company_id,'brand:'||NEW.brand_group_id::text,9999
+      );
+      NEW.brand_code:='Bra'||v_group_code||lpad(v_serial::text,4,'0');
     END IF;
   END IF;
   RETURN NEW;
@@ -416,15 +424,10 @@ BEGIN
     RAISE EXCEPTION 'كود التصنيف آلي وغير قابل للتعديل اليدوي';
   END IF;
   IF TG_OP='INSERT' OR NEW.activity_code IS DISTINCT FROM OLD.activity_code OR NEW.party_kind IS DISTINCT FROM OLD.party_kind OR nullif(NEW.classification_code,'') IS NULL THEN
-    PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':party-class:'||NEW.activity_code||':'||NEW.party_kind,0));
-    SELECT coalesce(max(right(c.classification_code,3)::bigint),0) INTO v_serial
-    FROM public.erp_party_classifications c
-    WHERE c.company_id=NEW.company_id AND c.activity_code=NEW.activity_code
-      AND c.party_kind=NEW.party_kind
-      AND c.classification_code ~ ('^'||v_prefix||NEW.activity_code||'[0-9]{3}$')
-      AND c.id IS DISTINCT FROM NEW.id;
-    IF coalesce(v_serial,0)>=999 THEN RAISE EXCEPTION 'انتهى تسلسل تصنيفات هذا النوع داخل النشاط'; END IF;
-    NEW.classification_code:=v_prefix||NEW.activity_code||lpad((coalesce(v_serial,0)+1)::text,3,'0');
+    v_serial:=public.erp_next_code_serial(
+      NEW.company_id,'party-class:'||NEW.activity_code||':'||NEW.party_kind,999
+    );
+    NEW.classification_code:=v_prefix||NEW.activity_code||lpad(v_serial::text,3,'0');
   END IF;
   RETURN NEW;
 END;
@@ -497,19 +500,10 @@ BEGIN
   IF TG_OP='INSERT' OR NEW.activity_code IS DISTINCT FROM OLD.activity_code
      OR NEW.geographic_area_id IS DISTINCT FROM OLD.geographic_area_id
      OR nullif(NEW.party_activity_code,'') IS NULL THEN
-    PERFORM pg_advisory_xact_lock(hashtextextended(
-      NEW.company_id::text||':party-activity:'||v_kind||':'||NEW.activity_code||':'||NEW.geographic_area_id::text,0));
-    SELECT coalesce(max(right(a.party_activity_code,4)::bigint),0) INTO v_serial
-    FROM public.erp_party_activities a
-    JOIN public.erp_parties p ON p.id=a.party_id
-    WHERE a.company_id=NEW.company_id
-      AND a.activity_code=NEW.activity_code AND a.geographic_area_id=NEW.geographic_area_id AND a.party_kind=NEW.party_kind
-      AND a.party_activity_code ~ ('^'||v_prefix||NEW.activity_code||'[A-Za-z0-9]*[0-9]{4}$')
-      AND a.id IS DISTINCT FROM NEW.id;
-    IF coalesce(v_serial,0)>=9999 THEN RAISE EXCEPTION 'انتهى تسلسل العملاء/الموردين في هذه المنطقة والنشاط'; END IF;
-    NEW.party_activity_code:=v_prefix||NEW.activity_code||
-      v_geo_code||
-      lpad((coalesce(v_serial,0)+1)::text,4,'0');
+    v_serial:=public.erp_next_code_serial(
+      NEW.company_id,'party-activity:'||v_kind||':'||NEW.activity_code||':'||NEW.geographic_area_id::text,9999
+    );
+    NEW.party_activity_code:=v_prefix||NEW.activity_code||v_geo_code||lpad(v_serial::text,4,'0');
   END IF;
   RETURN NEW;
 END;
@@ -534,6 +528,134 @@ ON public.erp_party_activities
 FOR ALL TO authenticated
 USING (public.erp_user_can_access_company(company_id))
 WITH CHECK (public.erp_user_can_access_company(company_id));
+
+-- Seed durable counters from all currently assigned codes. Later deletes do not lower these values.
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'unit-catalog:'||activity_code,max(right(unit_code,4)::bigint)
+FROM public.erp_item_unit_catalog
+WHERE unit_code ~ '^UNTAct[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand-group:'||activity_code,max(right(group_code,2)::bigint)
+FROM public.erp_brand_groups
+WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{2}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'brand:'||brand_group_id::text,max(right(brand_code,4)::bigint)
+FROM public.erp_brands
+WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{2}[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+  AND NOT (is_system=true AND brand_name='بدون علامة تجارية')
+GROUP BY company_id,brand_group_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-class:'||activity_code||':'||party_kind,max(right(classification_code,3)::bigint)
+FROM public.erp_party_classifications
+WHERE activity_code IS NOT NULL AND classification_code ~ '^(Ccl|Scl|Tcl)Act[0-9]{2}[0-9]{3}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,activity_code,party_kind
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT company_id,'party-activity:'||party_kind||':'||activity_code||':'||geographic_area_id::text,
+       max(right(party_activity_code,4)::bigint)
+FROM public.erp_party_activities
+WHERE party_activity_code ~ '^(Cus|Ven|Shp)Act[0-9]{2}[A-Za-z0-9]+[0-9]{4}UPDATE public.erp_program_policies p
+SET policy_value=(
+  CASE WHEN left(p.policy_value,1)='{' THEN p.policy_value::jsonb ELSE '{}'::jsonb END
+  || jsonb_build_object(
+    'activity_inheritance',jsonb_build_object(
+      'item',true,'item_unit_catalog',true,'item_unit',true,
+      'brand_group',true,'brand',true,'party_activity',true,'party_classification',true),
+    'party_activity_code',jsonb_build_object(
+      'customer_prefix','Cus','supplier_prefix','Ven','shipping_company_prefix','Shp',
+      'geography','country_governorate_city_area','separator','none','serial_digits',4),
+    'party_classification_code',jsonb_build_object(
+      'customer_prefix','Ccl','supplier_prefix','Scl','shipping_company_prefix','Tcl',
+      'activity_inherited',true,'separator','none')
+  )
+)::text,
+updated_at=now()
+WHERE p.policy_key='code_generation_registry';
+
+GROUP BY company_id,party_kind,activity_code,geographic_area_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
 
 -- Record the revised policy structure without discarding existing policy keys.
 UPDATE public.erp_program_policies p
