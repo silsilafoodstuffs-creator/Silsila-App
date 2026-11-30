@@ -600,7 +600,8 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
               ),
             ),
           ),
-          DataCell(SizedBox(height: 36, width: 220, child: Center(child: TextFormField(initialValue: _rows[i]['اسم النشاط عربي'] ?? '', key: ValueKey('activity-ar-$i-${_rows[i]['كود النشاط']}'), enabled: _editing, decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 2, horizontal: 4)), onChanged: (v) => _rows[i]['اسم النشاط عربي'] = v)))),
+          DataCell(SizedBox(height: 36, width: 220, child: Center(child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue: _rows[i]['اسم النشاط عربي'] ?? '', key: ValueKey('activity-ar-$i-${_rows[i]['كود النشاط']}'), enabled: _editing, decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 2, horizontal: 4)), onChanged: (v) => _rows[i]['اسم النشاط عربي'] = v)))),
           DataCell(SizedBox(width: 150, height: 36, child: Row(mainAxisSize: MainAxisSize.min, children: [
             FutureBuilder<String?>(
               future: _signedActivityImageUrl(_rows[i]['مسار صورة النشاط'] ?? ''),
