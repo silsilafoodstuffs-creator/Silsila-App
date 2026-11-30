@@ -677,9 +677,22 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   }
 
   Map<String, dynamic> _geoCodeConfig(Map<String, dynamic> policy) {
-    try {      final parsed = jsonDecode((policy['value'] ?? '{}').toString());
+    final key = (policy['key'] ?? '').toString();
+    const defaults = <String, Map<String, dynamic>>{
+      'geo_code.country': {'prefix': 'Con', 'digits': 2, 'parent_digits': 0},
+      'geo_code.governorate': {'prefix': 'Gov', 'digits': 2, 'parent_digits': 2},
+      'geo_code.district': {'prefix': 'Dis', 'digits': 2, 'parent_digits': 4},
+      'geo_code.area': {'prefix': 'Rig', 'digits': 2, 'parent_digits': 6},
+      'category_code.main': {'prefix': 'Cat', 'digits': 2, 'parent_digits': 2},
+      'category_code.sub': {'prefix': 'Cat', 'digits': 2, 'parent_digits': 4},
+      'category_code.secondary': {'prefix': 'Cat', 'digits': 2, 'parent_digits': 6},
+      'brand_code': {'prefix': 'Bra', 'digits': 4, 'parent_digits': 0},
+    };
+    final fallback = defaults[key] ?? defaults['geo_code.country']!;
+    try {
+      final parsed = jsonDecode((policy['value'] ?? '{}').toString());
       if (parsed is Map) {
-        final config = {...defaults, ...Map<String, dynamic>.from(parsed)};
+        final config = <String, dynamic>{...fallback, ...Map<String, dynamic>.from(parsed)};
         if (key.startsWith('category_code.') &&
             (config['prefix'] ?? '').toString().trim().isEmpty) {
           config['prefix'] = 'Cat';
@@ -687,17 +700,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         return config;
       }
     } catch (_) {}
-    final key = (policy['key'] ?? '').toString();
-    const defaults = <String, Map<String, dynamic>>{
-      'geo_code.country': {'prefix':'Con','digits':2,'parent_digits':0},      'geo_code.governorate': {'prefix':'Gov','digits':2,'parent_digits':2},
-      'geo_code.district': {'prefix':'Dis','digits':2,'parent_digits':4},
-      'geo_code.area': {'prefix':'Rig','digits':2,'parent_digits':6},
-      'category_code.main': {'prefix':'Cat','digits':2,'parent_digits':2},
-      'category_code.sub': {'prefix':'Cat','digits':2,'parent_digits':4},
-      'category_code.secondary': {'prefix':'Cat','digits':2,'parent_digits':6},
-      'brand_code': {'prefix':'Bra','digits':4,'parent_digits':0},
-    };
-    return Map<String, dynamic>.from(defaults[key] ?? defaults['geo_code.country']!);
+    return <String, dynamic>{...fallback};
   }
 
   Map<String, dynamic> _customerCodeConfig(Map<String, dynamic> policy) {
