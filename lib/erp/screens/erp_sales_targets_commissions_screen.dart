@@ -280,7 +280,8 @@ class _ErpSalesTargetsCommissionsScreenState extends State<ErpSalesTargetsCommis
     }
   }
 
-  Widget _field(TextEditingController c,String label,{bool integer=false})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:integer?TextInputType.number:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))));
+  Widget _field(TextEditingController c,String label,{bool integer=false})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:c,keyboardType:integer?TextInputType.number:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))));
   void _toast(String s){if(mounted)ErpCenterToast.show(context, s);}
 
   Widget _stat(String title,String value,IconData icon,Color color)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE9E2F0))),child:Row(children:[Icon(icon,color:color,size:28),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.black54,fontSize:13)),Text(value,style:TextStyle(color:color,fontSize:22,fontWeight:FontWeight.w900))]))]));
@@ -605,7 +606,8 @@ class _ErpSalesRepresentativesScreenState extends State<ErpSalesRepresentativesS
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>Directionality(
       textDirection:TextDirection.rtl,
       child:AlertDialog(title:Text('هدف العميل: ${customer['party_name']}'),
-        content:SizedBox(width:340,child:TextField(controller:controller,
+        content:SizedBox(width:340,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:controller,
           keyboardType:const TextInputType.numberWithOptions(decimal:true),
           decoration:const InputDecoration(labelText:'هدف المبيعات الشهري (ج.م)',border:OutlineInputBorder()))),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
@@ -712,8 +714,10 @@ class _ErpSalesRepresentativesScreenState extends State<ErpSalesRepresentativesS
         title:Text('ربط العملاء بالمندوب: ${employee['full_name']}'),
         content:SizedBox(width:1000,height:620,child:Column(children:[
           Wrap(spacing:8,runSpacing:8,children:[
-            SizedBox(width:180,child:TextField(controller:code,decoration:const InputDecoration(labelText:'كود العميل',prefixIcon:Icon(Icons.tag)),onChanged:(_)=>refresh((){}))),
-            SizedBox(width:220,child:TextField(controller:name,decoration:const InputDecoration(labelText:'اسم العميل',prefixIcon:Icon(Icons.search)),onChanged:(_)=>refresh((){}))),
+            SizedBox(width:180,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:code,decoration:const InputDecoration(labelText:'كود العميل',prefixIcon:Icon(Icons.tag)),onChanged:(_)=>refresh((){}))),
+            SizedBox(width:220,child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:name,decoration:const InputDecoration(labelText:'اسم العميل',prefixIcon:Icon(Icons.search)),onChanged:(_)=>refresh((){}))),
             SizedBox(width:170,child:DropdownButtonFormField<String>(itemHeight: 48, value:governorate,decoration:const InputDecoration(labelText:'المحافظة'),items:[const DropdownMenuItem(value:null,child:Text('كل المحافظات')),...governors.map((v)=>DropdownMenuItem(value:v,child:Text(v)))],onChanged:(v)=>refresh(()=>governorate=v))),
             SizedBox(width:170,child:DropdownButtonFormField<String>(itemHeight: 48, value:district,decoration:const InputDecoration(labelText:'حي / مركز'),items:[const DropdownMenuItem(value:null,child:Text('كل الأحياء والمراكز')),...districts.map((v)=>DropdownMenuItem(value:v,child:Text(v)))],onChanged:(v)=>refresh(()=>district=v))),
             SizedBox(width:170,child:DropdownButtonFormField<String>(itemHeight: 48, value:locality,decoration:const InputDecoration(labelText:'منطقة / قرية'),items:[const DropdownMenuItem(value:null,child:Text('كل المناطق والقرى')),...areas.map((v)=>DropdownMenuItem(value:v,child:Text(v)))],onChanged:(v)=>refresh(()=>locality=v))),
