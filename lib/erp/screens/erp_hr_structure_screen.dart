@@ -101,9 +101,12 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
       title: Text(isLocation ? 'إضافة موقع عمل' : isJob ? 'إضافة وظيفة' : 'إضافة إدارة أو قسم'),
       content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _code, readOnly: !isLocation, decoration: InputDecoration(labelText: isLocation ? 'نوع الموقع (CENT للمركزي)' : 'الكود (تلقائي)', helperText: isLocation ? 'اكتب CENT لتحديد الموقع المركزي' : 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: const Icon(Icons.auto_awesome))),
-        TextField(controller: _ar, decoration: const InputDecoration(labelText: 'الاسم بالعربية')),
-        TextField(controller: _en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: !isLocation, decoration: InputDecoration(labelText: isLocation ? 'نوع الموقع (CENT للمركزي)' : 'الكود (تلقائي)', helperText: isLocation ? 'اكتب CENT لتحديد الموقع المركزي' : 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: const Icon(Icons.auto_awesome))),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _ar, decoration: const InputDecoration(labelText: 'الاسم بالعربية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية')),
         if (!isJob && !isLocation) ...[
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(itemHeight: 48, value: selectedDepartmentLevel, isExpanded: true, decoration: const InputDecoration(labelText: 'نوع المستوى التنظيمي'), items: const [DropdownMenuItem(value: 'directorate', child: Text('إدارة رئيسية')), DropdownMenuItem(value: 'department', child: Text('إدارة فرعية')), DropdownMenuItem(value: 'section', child: Text('قسم'))], onChanged: (v) => setDialogState(() { selectedDepartmentLevel = v ?? 'directorate'; if (selectedDepartmentLevel == 'directorate') selectedParentId = null; })),
@@ -171,9 +174,12 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: const Text('تعديل البيانات الأساسية'),
       content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'الكود (غير قابل للتعديل)')),
-        TextField(controller: _ar, decoration: const InputDecoration(labelText: 'الاسم بالعربية')),
-        TextField(controller: _en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'الكود (غير قابل للتعديل)')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _ar, decoration: const InputDecoration(labelText: 'الاسم بالعربية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية')),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
@@ -437,10 +443,14 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
     final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('إضافة درجة وظيفية'),
       content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الدرجة (تلقائي)', helperText: 'يُنشأ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
-        TextField(controller: _ar, decoration: const InputDecoration(labelText: 'اسم الدرجة بالعربية')),
-        TextField(controller: _en, decoration: const InputDecoration(labelText: 'اسم الدرجة بالإنجليزية')),
-        TextField(controller: rank, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ترتيب الدرجة')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الدرجة (تلقائي)', helperText: 'يُنشأ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _ar, decoration: const InputDecoration(labelText: 'اسم الدرجة بالعربية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _en, decoration: const InputDecoration(labelText: 'اسم الدرجة بالإنجليزية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: rank, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ترتيب الدرجة')),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ'))],
     ));
@@ -459,10 +469,14 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
     final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('تعديل الدرجة الوظيفية'),
       content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الدرجة (تلقائي)')),
-        TextField(controller: _ar, decoration: const InputDecoration(labelText: 'اسم الدرجة بالعربية')),
-        TextField(controller: _en, decoration: const InputDecoration(labelText: 'اسم الدرجة بالإنجليزية')),
-        TextField(controller: rank, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ترتيب الدرجة')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الدرجة (تلقائي)')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _ar, decoration: const InputDecoration(labelText: 'اسم الدرجة بالعربية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _en, decoration: const InputDecoration(labelText: 'اسم الدرجة بالإنجليزية')),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: rank, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ترتيب الدرجة')),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ التعديل'))],
     ));
