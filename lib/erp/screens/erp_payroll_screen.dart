@@ -311,7 +311,8 @@ class _ErpPayrollScreenState extends State<ErpPayrollScreen> {
           ]),
         )),
         const SizedBox(height: 12),
-        TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
         const SizedBox(height: 8),
         FilledButton.icon(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh), label: const Text('تحميل البيانات')),
         if (_loading || _saving) const LinearProgressIndicator(),
@@ -322,7 +323,8 @@ class _ErpPayrollScreenState extends State<ErpPayrollScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('إنشاء مسودة مسير', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-            TextField(controller: _runCode, readOnly: true, decoration: const InputDecoration(labelText: 'كود المسير (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _runCode, readOnly: true, decoration: const InputDecoration(labelText: 'كود المسير (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
             const SizedBox(height: 8),
             OutlinedButton(onPressed: () => _pickDate(true), child: Text('بداية الفترة: ${_date(_periodStart)}')),
             OutlinedButton(onPressed: () => _pickDate(false), child: Text('نهاية الفترة: ${_date(_periodEnd)}')),
@@ -418,6 +420,7 @@ class _ErpPayrollScreenState extends State<ErpPayrollScreen> {
   );
 
   Widget _amountField(String label, TextEditingController controller, {bool enabled = true}) => TextField(
+      textAlignVertical: TextAlignVertical.center,
     controller: controller, enabled: enabled, keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
   );
