@@ -239,6 +239,7 @@ class _ErpLedgerReportsScreenState extends State<ErpLedgerReportsScreen> {
           ),
           const SizedBox(height: 14),
           TextField(
+      textAlignVertical: TextAlignVertical.center,
             controller: _company,
             decoration: const InputDecoration(
               labelText: 'معرّف الشركة (UUID)',
@@ -249,6 +250,7 @@ class _ErpLedgerReportsScreenState extends State<ErpLedgerReportsScreen> {
           if (widget.kind == ErpLedgerReportKind.accountMovement) ...[
             const SizedBox(height: 10),
             TextField(
+      textAlignVertical: TextAlignVertical.center,
               controller: _accountId,
               decoration: const InputDecoration(
                 labelText: 'معرّف الحساب (UUID) — اختياري',
