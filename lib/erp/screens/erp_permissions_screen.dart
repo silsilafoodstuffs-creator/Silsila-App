@@ -206,6 +206,7 @@ class _ErpPermissionsScreenState extends State<ErpPermissionsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
+      textAlignVertical: TextAlignVertical.center,
                     autofocus: true,
                     decoration: const InputDecoration(
                       labelText: 'بحث بالاسم أو الوظيفة أو التصنيف',
