@@ -1205,7 +1205,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
               Row(children: [
                 Container(width: 42, height: 34, decoration: BoxDecoration(color: current, borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.black26))),
                 const SizedBox(width: 8),
-                Expanded(child: TextFormField(                  initialValue: hex, textCapitalization: TextCapitalization.characters,
+                Expanded(child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,                  initialValue: hex, textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(labelText: 'كود HEX', hintText: '#3E007D'),
                   onChanged: (v) {
                     final normalized = v.startsWith('#') ? v : '#$v';
@@ -1263,6 +1264,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final value = (fontStyle ? style['color'] : policy['value'] ?? '#FFFFFF').toString();
     return SizedBox(width: width, height: 40, child: Row(children: [
       SizedBox(width: width - 66, height: 40, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
         controller: _appearanceColorController(policy, fontStyle: fontStyle),
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 9),
@@ -1303,6 +1305,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       )),
       const SizedBox(width: 3),
       SizedBox(width: 53, height: 40, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
         controller: _appearanceSizeController(policy), textAlign: TextAlign.center, keyboardType: const TextInputType.numberWithOptions(decimal: true),
         style: const TextStyle(fontSize: 9),
         decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 4), border: OutlineInputBorder()),
@@ -1507,6 +1510,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
             const SizedBox(width: 6),
             const Expanded(child: Text('سياسات البرنامج', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17))),
             SizedBox(width: 190, height: 40, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
               controller: _searchController,              style: const TextStyle(fontSize: 11),
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => setState(() => policySearch = v),
@@ -1630,6 +1634,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                       ? _codePolicyEditor(p)
                                       : p['key'] == 'visual_identity.program_name'
                                     ? TextField(
+      textAlignVertical: TextAlignVertical.center,
                                         controller: _programNameController,
                                         maxLines: 1,
                                         style: const TextStyle(fontSize: 11),
@@ -1646,6 +1651,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                     : p['key'] == 'fiscal_year'
                                     ? Row(children: [
                                         Expanded(child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                           key: ValueKey('fiscal-from-' + (p['value'] ?? '').toString()),                                          initialValue: ((p['value'] ?? '01/01 - 12/31').toString().split(' - ').first),
                                           decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
                                           style: const TextStyle(fontSize: 10),
@@ -1655,6 +1661,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                           },
                                         )),                                        const SizedBox(width: 4),
                                         Expanded(child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                           key: ValueKey('fiscal-to-' + (p['value'] ?? '').toString()),
                                           initialValue: ((p['value'] ?? '01/01 - 12/31').toString().split(' - ').length > 1 ? (p['value'] ?? '01/01 - 12/31').toString().split(' - ')[1] : '12/31'),
                                           decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
@@ -1666,6 +1673,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                       ])
                                     : (p['key'] as String).startsWith('trader_market.') && options.isEmpty
                                       ? TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                           key: ValueKey('market-policy-' + (p['value'] ?? '').toString()),
                                           initialValue: p['value']?.toString() ?? '24',
                                           decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
@@ -1675,6 +1683,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                                         )
                                       : p['key'] == 'supplier_bonus_variance'
                                       ? TextFormField(
+      textAlignVertical: TextAlignVertical.center,
                                           key: ValueKey('variance-' + (p['value'] ?? '').toString()),
                                           initialValue: p['value']?.toString() ?? '',
                                           decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight: 32, maxHeight: 32), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 4), border: OutlineInputBorder()),
