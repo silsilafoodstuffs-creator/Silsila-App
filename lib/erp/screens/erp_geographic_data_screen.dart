@@ -311,14 +311,17 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
+      textAlignVertical: TextAlignVertical.center,
                     controller: code,
                     decoration: InputDecoration(labelText: 'كود ${label(level)} *'),
                   ),
                   TextField(
+      textAlignVertical: TextAlignVertical.center,
                     controller: arabic,
                     decoration: const InputDecoration(labelText: 'الاسم بالعربي *'),
                   ),
                   TextField(
+      textAlignVertical: TextAlignVertical.center,
                     controller: english,
                     decoration: const InputDecoration(labelText: 'الاسم بالإنجليزي'),
                   ),
@@ -762,6 +765,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
             child: TextField(
+      textAlignVertical: TextAlignVertical.center,
               controller: _searchController,
               onChanged: (value) => setState(() => _searchQuery = value.trim().toLowerCase()),
               decoration: InputDecoration(
@@ -895,11 +899,14 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         AlertDialog(
           title: Text(row == null ? 'إضافة دولة' : 'تعديل بيانات الدولة'),
           content: SizedBox(width: 390, child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: code, keyboardType: TextInputType.number,
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: code, keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
               textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'كود الدولة (رقمان) *')),
-            TextField(controller: ar, decoration: const InputDecoration(labelText: 'اسم الدولة بالعربية *')),
-            TextField(controller: en, decoration: const InputDecoration(labelText: 'اسم الدولة بالإنجليزية')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: ar, decoration: const InputDecoration(labelText: 'اسم الدولة بالعربية *')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: en, decoration: const InputDecoration(labelText: 'اسم الدولة بالإنجليزية')),
             CheckboxListTile(value: active, onChanged: (v) => refresh(() => active = v ?? false),
               title: const Text('نشطة'), controlAffinity: ListTileControlAffinity.leading),
           ])),
