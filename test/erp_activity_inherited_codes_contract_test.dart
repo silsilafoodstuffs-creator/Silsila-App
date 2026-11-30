@@ -11,6 +11,8 @@ void main() {
     expect(migration, contains('CREATE TABLE IF NOT EXISTS public.erp_code_sequences'));
     expect(migration, contains('CREATE OR REPLACE FUNCTION public.erp_next_code_serial'));
     expect(migration, contains('erp_prevent_party_kind_with_activity_links'));
+    expect(migration, contains('NEW.party_kind IS DISTINCT FROM OLD.party_kind'));
+    expect(migration, contains('party_id,party_kind,activity_code,geographic_area_id'));
     expect(migration, contains('a.is_active=true'));
     expect(migration, contains('NEW.category_id IS NOT DISTINCT FROM OLD.category_id'));
     expect(migration, contains('ON CONFLICT(company_id,sequence_key) DO UPDATE'));
