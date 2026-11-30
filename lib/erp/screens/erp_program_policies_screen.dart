@@ -296,8 +296,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         final previousFieldHeight = int.tryParse((parsedLayout?['field_height'] ?? '').toString());
         final previousVerticalSpacing = int.tryParse((parsedLayout?['vertical_spacing'] ?? '').toString());
         layoutPolicy['value'] = jsonEncode({
-          'row_height': rowHeight,
-          'field_height': fieldHeight,
+          'row_height': rowHeight,          'field_height': fieldHeight,
           'column_spacing': 2,
           'vertical_spacing': 2,
         });
@@ -596,8 +595,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'asset_disposal','name':'استبعادات الأصول','en':'Asset disposals','prefix':'Adp','digits':'5'},
     {'key':'crm_activity','name':'أنشطة علاقات العملاء','en':'CRM activities','prefix':'Act','digits':'5'},
     {'key':'crm_lead','name':'العملاء المحتملون','en':'CRM leads','prefix':'Led','digits':'5'},
-            {'key':'construction_project','name':'المشروعات','en':'Construction projects','prefix':'Cpj','digits':'5'},
-    {'key':'construction_material_request','name':'طلبات مواد المشروعات','en':'Construction material requests','prefix':'Cmr','digits':'5'},
+            {'key':'construction_project','name':'المشروعات','en':'Construction projects','prefix':'Cpj','digits':'5'},    {'key':'construction_material_request','name':'طلبات مواد المشروعات','en':'Construction material requests','prefix':'Cmr','digits':'5'},
     {'key':'construction_payment_certificate','name':'مستخلصات المشروعات','en':'Construction payment certificates','prefix':'Cpc','digits':'5'},
     {'key':'construction_site_report','name':'تقارير مواقع المشروعات','en':'Construction site reports','prefix':'Csr','digits':'5'},
     {'key':'construction_material_movement','name':'حركات مواد المشروعات','en':'Construction material movements','prefix':'Cmm','digits':'5'},
@@ -664,11 +662,14 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
-      SizedBox(width:78,height:32,child:TextField(controller:_codePolicyController(policy,prefix:true),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:3,inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]'))],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'ABC',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('prefix',v))),
+      SizedBox(width:78,height:32,child:TextField(controller:_codePolicyController(policy,prefix:true),readOnly:!_isEditing || locked,textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLength:3,inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]'))],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'ABC',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('prefix',v))),
       const SizedBox(width:5),
-      SizedBox(width:58,height:32,child:TextField(controller:_codePolicyController(policy,prefix:false),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:2,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'3',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('digits',v))),
+      SizedBox(width:58,height:32,child:TextField(controller:_codePolicyController(policy,prefix:false),readOnly:!_isEditing || locked,textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLength:2,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'3',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('digits',v))),
       const SizedBox(width:7),
-      Expanded(child:Text(preview,textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+      Expanded(child:Text(preview,textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ]),
       if (locked) const Text('لا يمكن التعديل بعد عمل أول كود', style: TextStyle(color: Colors.red, fontSize: 8, height: 1)),
     ]);
@@ -732,6 +733,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         key:ValueKey('customer-code-prefix-$prefix'),
         initialValue:prefix,readOnly:!_isEditing || locked,maxLength:10,
         textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
         decoration:const InputDecoration(
@@ -747,6 +749,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         key:ValueKey('customer-code-serial-$serialDigits'),
         initialValue:serialDigits.toString(),readOnly:!_isEditing || locked,maxLength:2,
         textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
         keyboardType:TextInputType.number,
         inputFormatters:[FilteringTextInputFormatter.digitsOnly],
@@ -763,6 +766,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       )),
       const SizedBox(width:5),
       Expanded(child:Text(preview,textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,
         maxLines:1,overflow:TextOverflow.ellipsis,
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,
           color:Color(0xFF3E007D)))),
@@ -797,7 +801,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(width:300,height:32,child:Row(children:[
       SizedBox(width:66,height:32,child:TextFormField(
-        key:ValueKey('item-code-prefix-$prefix'),initialValue:prefix,readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:3,
+        key:ValueKey('item-code-prefix-$prefix'),initialValue:prefix,readOnly:!_isEditing || locked,textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
         onChanged:(v)=>update('prefix',v),
         decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
@@ -805,14 +810,16 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       )),
       const SizedBox(width:4),
       SizedBox(width:48,height:32,child:TextFormField(
-        key:ValueKey('item-code-serial-$serialDigits'),initialValue:serialDigits.toString(),readOnly:!_isEditing || locked,textAlign:TextAlign.center,maxLength:2,
+        key:ValueKey('item-code-serial-$serialDigits'),initialValue:serialDigits.toString(),readOnly:!_isEditing || locked,textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLength:2,
         keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],
         onChanged:(v){final n=int.tryParse(v);if(n!=null&&n>=1&&n<=12)update('serial_digits',n);},
         decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
       )),
       const SizedBox(width:5),
-      Expanded(child:Text(preview,textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+      Expanded(child:Text(preview,textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ])),
       if (locked) const Text('لا يمكن التعديل بعد عمل أول كود', style: TextStyle(color: Colors.red, fontSize: 8, height: 1)),
     ]);
@@ -848,7 +855,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       SizedBox(width:66,height:32,child:TextFormField(
         key:ValueKey('geo-prefix-${policy['key']}'),controller:_geoCodePrefixController(policy),
         readOnly:!_isEditing,
-        textAlign:TextAlign.center,maxLength:3,
+        textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
         decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
@@ -858,12 +866,14 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       SizedBox(width:48,height:32,child:TextFormField(
         key:ValueKey('geo-digits-${policy['key']}-$digits'),initialValue:digits.toString(),
         readOnly:true,
-        textAlign:TextAlign.center,maxLength:2,keyboardType:TextInputType.number,
+        textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLength:2,keyboardType:TextInputType.number,
         inputFormatters:[FilteringTextInputFormatter.digitsOnly],        style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
         decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
         onChanged:(v){final n=int.tryParse(v);if(n!=null&&n>=1&&n<=2)update('digits',n);},
       )),      const SizedBox(width:5),
-      Expanded(child:Text('$prefix$previewDigits',textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+      Expanded(child:Text('$prefix$previewDigits',textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ])),
     ]);
   }
@@ -896,7 +906,6 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final current = values.values
         .where((p) => tabs[tab] == 'الكل' || p['category'] == tabs[tab])
         .toList();
-
     current.sort((a, b) {
       final aCode = _programPolicyCode((a['key'] ?? '').toString());
       final bCode = _programPolicyCode((b['key'] ?? '').toString());
@@ -1196,8 +1205,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
               Row(children: [
                 Container(width: 42, height: 34, decoration: BoxDecoration(color: current, borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.black26))),
                 const SizedBox(width: 8),
-                Expanded(child: TextFormField(
-                  initialValue: hex, textCapitalization: TextCapitalization.characters,
+                Expanded(child: TextFormField(                  initialValue: hex, textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(labelText: 'كود HEX', hintText: '#3E007D'),
                   onChanged: (v) {
                     final normalized = v.startsWith('#') ? v : '#$v';
@@ -1361,9 +1369,11 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                 shape: RoundedRectangleBorder(side: BorderSide(color: Colors.deepPurple.withValues(alpha:.16)), borderRadius: BorderRadius.circular(6)),
                 child: SizedBox(height:50, child: Padding(padding: const EdgeInsets.symmetric(horizontal:5,vertical:4),
                   child: SizedBox(width:1200, child: Row(children: [
-                    SizedBox(width:34, child: Text('${index+1}', textAlign:TextAlign.center, style:const TextStyle(fontSize:10))),
+                    SizedBox(width:34, child: Text('${index+1}', textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center, style:const TextStyle(fontSize:10))),
                     const SizedBox(width:8),
-                    SizedBox(width:82, child: Text(_programPolicyCode(key), textAlign:TextAlign.center, style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700))),
+                    SizedBox(width:82, child: Text(_programPolicyCode(key), textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center, style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700))),
                     const SizedBox(width:8),
                     SizedBox(width:225, child: Text((p['ar'] ?? '').toString(), maxLines:2, overflow:TextOverflow.ellipsis, style:const TextStyle(fontSize:10,fontWeight:FontWeight.w600))),
                     const SizedBox(width:8),
@@ -1375,7 +1385,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                     const SizedBox(width:4),
                     const SizedBox(width:44),
                     const SizedBox(width:4),
-                    const SizedBox(width:58, child: Text('—',textAlign:TextAlign.center,style:TextStyle(fontSize:9))),
+                    const SizedBox(width:58, child: Text('—',textAlign:TextAlign.center,
+        textAlignVertical:TextAlignVertical.center,style:TextStyle(fontSize:9))),
                   ])),
                 )),
               );
@@ -1496,8 +1507,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
             const SizedBox(width: 6),
             const Expanded(child: Text('سياسات البرنامج', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17))),
             SizedBox(width: 190, height: 40, child: TextField(
-              controller: _searchController,
-              style: const TextStyle(fontSize: 11),
+              controller: _searchController,              style: const TextStyle(fontSize: 11),
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => setState(() => policySearch = v),
               decoration: InputDecoration(
