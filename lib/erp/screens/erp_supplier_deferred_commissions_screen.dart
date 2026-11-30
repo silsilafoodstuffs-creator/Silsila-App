@@ -48,16 +48,24 @@ class _ErpSupplierDeferredCommissionsScreenState extends State<ErpSupplierDeferr
     final result=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,ds)=>AlertDialog(
       title:Text(row==null?'إضافة مؤجل / عمولة مورد':'تعديل مؤجل / عمولة مورد'),
       content:SizedBox(width:540,child:SingleChildScrollView(child:Form(key:formKey,child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextFormField(controller:supplier,decoration:const InputDecoration(labelText:'اسم المورد *'),validator:(v)=>(v??'').trim().isEmpty?'اسم المورد مطلوب':null),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:supplier,decoration:const InputDecoration(labelText:'اسم المورد *'),validator:(v)=>(v??'').trim().isEmpty?'اسم المورد مطلوب':null),
         DropdownButtonFormField<String>(itemHeight: 48, value:type,decoration:const InputDecoration(labelText:'نوع الحركة'),items:const ['مؤجل','عمولة','حافز','فروقات وارد'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>ds(()=>type=v??type)),
-        TextFormField(controller:description,decoration:const InputDecoration(labelText:'البيان')),
-        TextFormField(controller:base,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'المبلغ الأساسي'),validator:(v)=>double.tryParse(v??'')==null||double.parse(v!)<0?'أدخل مبلغاً صحيحاً':null),
-        TextFormField(controller:percent,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'نسبة فروقات / حوافز المورد %'),validator:(v)=>double.tryParse(v??'')==null||double.parse(v!)<0?'أدخل نسبة صحيحة':null),
-        TextFormField(controller:commission,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'قيمة العمولة / الفروقات')),
-        TextFormField(initialValue:date,decoration:const InputDecoration(labelText:'تاريخ الحركة (YYYY-MM-DD)'),onChanged:(v)=>date=v,validator:(v)=>DateTime.tryParse(v??'')==null?'التاريخ غير صحيح':null),
-        TextFormField(initialValue:due??'',decoration:const InputDecoration(labelText:'تاريخ الاستحقاق (اختياري YYYY-MM-DD)'),onChanged:(v)=>due=v.trim().isEmpty?null:v,validator:(v)=>v==null||v.trim().isEmpty||DateTime.tryParse(v.trim())!=null?null:'تاريخ الاستحقاق غير صحيح'),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:description,decoration:const InputDecoration(labelText:'البيان')),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:base,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'المبلغ الأساسي'),validator:(v)=>double.tryParse(v??'')==null||double.parse(v!)<0?'أدخل مبلغاً صحيحاً':null),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:percent,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'نسبة فروقات / حوافز المورد %'),validator:(v)=>double.tryParse(v??'')==null||double.parse(v!)<0?'أدخل نسبة صحيحة':null),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:commission,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'قيمة العمولة / الفروقات')),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue:date,decoration:const InputDecoration(labelText:'تاريخ الحركة (YYYY-MM-DD)'),onChanged:(v)=>date=v,validator:(v)=>DateTime.tryParse(v??'')==null?'التاريخ غير صحيح':null),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,initialValue:due??'',decoration:const InputDecoration(labelText:'تاريخ الاستحقاق (اختياري YYYY-MM-DD)'),onChanged:(v)=>due=v.trim().isEmpty?null:v,validator:(v)=>v==null||v.trim().isEmpty||DateTime.tryParse(v.trim())!=null?null:'تاريخ الاستحقاق غير صحيح'),
         DropdownButtonFormField<String>(itemHeight: 48, value:status,decoration:const InputDecoration(labelText:'الحالة'),items:const ['معلق','مستحق','تمت التسوية','ملغي'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>ds(()=>status=v??status)),
-        TextFormField(controller:notes,decoration:const InputDecoration(labelText:'ملاحظات'),maxLines:2),
+        TextFormField(
+      textAlignVertical: TextAlignVertical.center,controller:notes,decoration:const InputDecoration(labelText:'ملاحظات'),maxLines:2),
       ])))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(onPressed:(){if(formKey.currentState?.validate()??false)Navigator.pop(ctx,true);},child:const Text('حفظ'))],
     )));
@@ -84,7 +92,8 @@ class _ErpSupplierDeferredCommissionsScreenState extends State<ErpSupplierDeferr
       ])),
       if(_error!=null)Padding(padding:const EdgeInsets.all(8),child:Text(_error!,style:const TextStyle(color:Colors.red))),
       if(_notice!=null)Padding(padding:const EdgeInsets.all(8),child:Text(_notice!,style:const TextStyle(color:Colors.green))),
-      Padding(padding:const EdgeInsets.all(10),child:TextField(controller:_search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'بحث في الموردين والحركات',border:OutlineInputBorder()))),
+      Padding(padding:const EdgeInsets.all(10),child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'بحث في الموردين والحركات',border:OutlineInputBorder()))),
       Expanded(child:_loading?const Center(child:CircularProgressIndicator()):visible.isEmpty?const Center(child:Text('لا توجد حركات مطابقة. اضغط إضافة لتسجيل حركة جديدة.')):ListView(padding:const EdgeInsets.all(8),children:visible.map((r)=>Card(child:ListTile(
         leading:const CircleAvatar(backgroundColor:Color(0xFFF5EFFB),child:Icon(Icons.receipt_long,color:_purple)),
         title:Text((r['supplier_name']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
