@@ -304,7 +304,8 @@ class _ErpInventoryScreenState extends State<ErpInventoryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          TextField(controller: _company, decoration: const InputDecoration(
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(
             labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder(),
             prefixIcon: Icon(Icons.business))),
           const SizedBox(height: 8),
@@ -360,11 +361,13 @@ class _ErpInventoryScreenState extends State<ErpInventoryScreen> {
               ],
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: TextField(controller: _quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(labelText: 'الكمية', border: OutlineInputBorder()))),
                 const SizedBox(width: 8),
                 if (_type == 'opening' || _type == 'purchase_receipt')
-                  Expanded(child: TextField(controller: _cost, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _cost, keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(labelText: 'تكلفة الوحدة', border: OutlineInputBorder())))
                 else
                   const Expanded(child: Padding(
@@ -373,9 +376,11 @@ class _ErpInventoryScreenState extends State<ErpInventoryScreen> {
                   )),
               ]),
               const SizedBox(height: 8),
-              TextField(controller: _batch, decoration: const InputDecoration(labelText: 'رقم التشغيلة (اختياري)', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _batch, decoration: const InputDecoration(labelText: 'رقم التشغيلة (اختياري)', border: OutlineInputBorder())),
               const SizedBox(height: 8),
-              TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات', border: OutlineInputBorder())),
               const SizedBox(height: 10),
               FilledButton.icon(
                 onPressed: _saving || _loading || _warehouses.isEmpty || _items.isEmpty ? null : _save,
