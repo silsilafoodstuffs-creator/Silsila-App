@@ -659,7 +659,8 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
             if(picked!=null)setDialogState(()=>endDate=picked);
           },icon:const Icon(Icons.event),label:Text('إلى: ${fmt(endDate)}'))),
         ]),
-        TextField(controller:notes,decoration:const InputDecoration(labelText:'ملاحظات (اختياري)'),maxLines:2),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller:notes,decoration:const InputDecoration(labelText:'ملاحظات (اختياري)'),maxLines:2),
       ])),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),
@@ -1352,13 +1353,16 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       onChanged:(v)=>setState(()=>_inventoryItemLinkId=v),
     ),
     Row(children:[
-      Expanded(child:TextField(controller:_inventoryQuantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_inventoryQuantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),
       if(_inventoryMode=='adjustment'&&_adjustDirection=='increase') ...[
         const SizedBox(width:8),
-        Expanded(child:TextField(controller:_inventoryUnitCost,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'تكلفة الوحدة'))),
+        Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_inventoryUnitCost,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'تكلفة الوحدة'))),
       ],
     ]),
-    TextField(controller:_inventoryNotes,decoration:const InputDecoration(labelText:'ملاحظات')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_inventoryNotes,decoration:const InputDecoration(labelText:'ملاحظات')),
     if (_canWorkspacePermission('inventory.manage')) ...[
       const SizedBox(height:8),
       if(_inventoryMode=='transfer' && _warehouses.where((w)=>w['id'].toString()!=_sourceWarehouseId).isEmpty)
@@ -1422,7 +1426,8 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       items:_warehouses.where((w)=>w['branch_id']?.toString()==_selectedDocBranchId).map((w)=>DropdownMenuItem(value:w['id'].toString(),child:Text(w['name_ar'].toString()))).toList(),
       onChanged:(v)=>setState(()=>_selectedDocWarehouseId=v),
     ),
-    TextField(controller:_docCounterparty,decoration:InputDecoration(labelText:purchase?'اسم المورد':'اسم العميل')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_docCounterparty,decoration:InputDecoration(labelText:purchase?'اسم المورد':'اسم العميل')),
     const SizedBox(height:8),
     _sectionTitle('بنود المستند','يمكن إضافة أكثر من صنف قبل إنشاء المسودة'),
     DropdownButtonFormField<String>(itemHeight: 48, 
@@ -1435,11 +1440,14 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       onChanged:(v)=>setState(()=>_selectedDocItemLinkId=v),
     ),
     Row(children:[
-      Expanded(child:TextField(controller:_docQuantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_docQuantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الكمية'))),
       const SizedBox(width:6),
-      Expanded(child:TextField(controller:_docUnitPrice,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'سعر الوحدة'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_docUnitPrice,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'سعر الوحدة'))),
       const SizedBox(width:6),
-      Expanded(child:TextField(controller:_docDiscount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الخصم'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_docDiscount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'الخصم'))),
       IconButton(onPressed:_addDocumentLine,icon:const Icon(Icons.add_circle,color:_workspacePurple)),
     ]),
     ..._draftLines.asMap().entries.map((entry){
@@ -1451,8 +1459,10 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
         subtitle:Text('الكمية ${line['quantity']} × ${line['unit_price']} • خصم ${line['discount']}'),
         trailing:IconButton(icon:const Icon(Icons.close,color:Colors.redAccent),onPressed:()=>setState(()=>_draftLines.removeAt(entry.key))));
     }),
-    TextField(controller:_docTax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'نسبة الضريبة %')),
-    TextField(controller:_docNotes,decoration:const InputDecoration(labelText:'ملاحظات')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_docTax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'نسبة الضريبة %')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_docNotes,decoration:const InputDecoration(labelText:'ملاحظات')),
     if (_canWorkspacePermission(purchase ? 'purchases.manage' : 'sales.manage')) ...[
       const SizedBox(height:8),
       Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:_createWorkspaceDocument,icon:const Icon(Icons.save),label:const Text('حفظ كمسودة'))),
@@ -1514,12 +1524,16 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
     ),
     const SizedBox(height:8),
     Row(children:[
-      Expanded(child:TextField(controller:_cashAmount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'المبلغ'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_cashAmount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'المبلغ'))),
       const SizedBox(width:8),
-      Expanded(child:TextField(controller:_cashCounterparty,decoration:const InputDecoration(labelText:'الطرف / المستفيد'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_cashCounterparty,decoration:const InputDecoration(labelText:'الطرف / المستفيد'))),
     ]),
-    TextField(controller:_cashDescription,decoration:const InputDecoration(labelText:'بيان الحركة')),
-    TextField(controller:_cashReference,decoration:const InputDecoration(labelText:'رقم مرجعي اختياري')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_cashDescription,decoration:const InputDecoration(labelText:'بيان الحركة')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_cashReference,decoration:const InputDecoration(labelText:'رقم مرجعي اختياري')),
     const SizedBox(height:8),
     Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:_saveCashMovement,icon:const Icon(Icons.save),label:const Text('حفظ الحركة'))),
     ],
@@ -1585,12 +1599,15 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
     _sectionTitle('فروع نشاطي','أضف فروعاً مستقلة عن فروع سلسلة'),
     if (_canWorkspacePermission('master.manage')) ...[
     Row(children:[
-      Expanded(child:TextField(controller:_branchCode,readOnly:true,decoration:const InputDecoration(labelText:'كود الفرع (تلقائي)',hintText:'يُنشأ عند الحفظ'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_branchCode,readOnly:true,decoration:const InputDecoration(labelText:'كود الفرع (تلقائي)',hintText:'يُنشأ عند الحفظ'))),
       const SizedBox(width:8),
-      Expanded(child:TextField(controller:_branchName,decoration:const InputDecoration(labelText:'اسم الفرع'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_branchName,decoration:const InputDecoration(labelText:'اسم الفرع'))),
       IconButton(onPressed:_addBranch,icon:const Icon(Icons.add_circle,color:_workspacePurple)),
     ]),
-    TextField(controller:_branchNameEn,decoration:const InputDecoration(labelText:'اسم الفرع بالإنجليزية (اختياري)')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_branchNameEn,decoration:const InputDecoration(labelText:'اسم الفرع بالإنجليزية (اختياري)')),
     ],
     const Divider(),
     ..._branches.map((b)=>ListTile(dense:true,leading:const Icon(Icons.account_tree,color:_workspacePurple),
@@ -1613,12 +1630,15 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       onChanged:(v)=>setState(()=>_selectedBranchForWarehouse=v),
     ),
     Row(children:[
-      Expanded(child:TextField(controller:_warehouseCode,readOnly:true,decoration:const InputDecoration(labelText:'كود المخزن (تلقائي)',hintText:'يُنشأ عند الحفظ'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_warehouseCode,readOnly:true,decoration:const InputDecoration(labelText:'كود المخزن (تلقائي)',hintText:'يُنشأ عند الحفظ'))),
       const SizedBox(width:8),
-      Expanded(child:TextField(controller:_warehouseName,decoration:const InputDecoration(labelText:'اسم المخزن'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_warehouseName,decoration:const InputDecoration(labelText:'اسم المخزن'))),
       IconButton(onPressed:_addWarehouse,icon:const Icon(Icons.add_circle,color:_workspacePurple)),
     ]),
-    TextField(controller:_warehouseNameEn,decoration:const InputDecoration(labelText:'اسم المخزن بالإنجليزية (اختياري)')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_warehouseNameEn,decoration:const InputDecoration(labelText:'اسم المخزن بالإنجليزية (اختياري)')),
     ],
     const Divider(),
     ..._branches.map((branch) {
@@ -1704,7 +1724,8 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
   Widget _memberUsersPanel() => ListView(children:[
     if (_isWorkspaceOwner) ...[
       _sectionTitle('إضافة مستخدم','اربط حساباً نشطاً موجوداً بالفعل في سلسلة دون إنشاء حساب دخول مكرر'),
-      TextField(controller:_memberPhone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'رقم هاتف المستخدم المسجل')),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_memberPhone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'رقم هاتف المستخدم المسجل')),
       const SizedBox(height:8),
       Row(children:[
         Expanded(child:DropdownButtonFormField<String>(itemHeight: 48, value:_memberRole,decoration:const InputDecoration(labelText:'الدور'),items:const[
@@ -1766,6 +1787,7 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       const Card(child: Padding(padding: EdgeInsets.all(12), child: Text('يمكنك الاطلاع على السياسات، لكن تعديلها متاح لمالك النشاط فقط.')))
     else ...[
       TextField(
+      textAlignVertical: TextAlignVertical.center,
         controller: _policyTaxController,
         keyboardType: const TextInputType.numberWithOptions(decimal:true),
         decoration: const InputDecoration(labelText:'نسبة الضريبة الافتراضية %', helperText:'تُقترح تلقائياً في فواتير النشاط ويمكن تعديلها لكل مستند'),
@@ -1848,7 +1870,8 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
   }
 
   Widget _itemSelectionTab() => ListView(children: [
-    TextField(controller: _itemSearch, decoration: const InputDecoration(labelText: 'بحث في أصناف سلسلة', prefixIcon: Icon(Icons.search), border: OutlineInputBorder()), onChanged: (_) => setState(() {})),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _itemSearch, decoration: const InputDecoration(labelText: 'بحث في أصناف سلسلة', prefixIcon: Icon(Icons.search), border: OutlineInputBorder()), onChanged: (_) => setState(() {})),
     const SizedBox(height: 8),
     DropdownButtonFormField<String>(itemHeight: 48, 
       value: _platformItems.any((x) => x['id'].toString() == _selectedPlatformItemId) ? _selectedPlatformItemId : null,
@@ -1862,9 +1885,11 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
     const SizedBox(height: 8),
     if (_canWorkspacePermission('master.manage'))
       Row(children: [
-        Expanded(child: TextField(controller: _localItemCode, decoration: const InputDecoration(labelText: 'كود محلي اختياري'))),
+        Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _localItemCode, decoration: const InputDecoration(labelText: 'كود محلي اختياري'))),
         const SizedBox(width: 8),
-        Expanded(child: TextField(controller: _reorderLevel, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'حد إعادة الطلب'))),
+        Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _reorderLevel, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'حد إعادة الطلب'))),
         IconButton(onPressed: _addItemLink, tooltip: 'تفعيل الصنف في نشاطي', icon: const Icon(Icons.add_circle, color: _workspacePurple)),
       ],),
     const Divider(),
@@ -1905,9 +1930,11 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
     ),
     const SizedBox(height: 8),
     Row(children: [
-      Expanded(child: TextField(controller: _openingQuantity, keyboardType: const TextInputType.numberWithOptions(decimal:true), decoration: const InputDecoration(labelText: 'الكمية الافتتاحية'))),
+      Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _openingQuantity, keyboardType: const TextInputType.numberWithOptions(decimal:true), decoration: const InputDecoration(labelText: 'الكمية الافتتاحية'))),
       const SizedBox(width: 8),
-      Expanded(child: TextField(controller: _openingCost, keyboardType: const TextInputType.numberWithOptions(decimal:true), decoration: const InputDecoration(labelText: 'تكلفة الوحدة'))),
+      Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _openingCost, keyboardType: const TextInputType.numberWithOptions(decimal:true), decoration: const InputDecoration(labelText: 'تكلفة الوحدة'))),
       IconButton(onPressed: _recordOpening, tooltip: 'حفظ الرصيد', icon: const Icon(Icons.save, color: _workspacePurple)),
     ]),
     ],
@@ -1928,11 +1955,16 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
   Widget _itemProposalTab() => ListView(children: [
     _sectionTitle('اقتراح صنف جديد', 'يُحفظ كمسودة لدى سلسلة، ولا يدخل الدليل المركزي إلا بعد مراجعة واعتماد صاحب الصلاحية'),
     if (_canWorkspacePermission('items.propose')) ...[
-    TextField(controller: _proposalName, decoration: const InputDecoration(labelText: 'اسم الصنف بالعربية *')),
-    TextField(controller: _proposalNameEn, decoration: const InputDecoration(labelText: 'اسم الصنف بالإنجليزية')),
-    TextField(controller: _proposalCategory, decoration: const InputDecoration(labelText: 'الفئة المقترحة')),
-    TextField(controller: _proposalUnit, decoration: const InputDecoration(labelText: 'وحدة القياس')),
-    TextField(controller: _proposalDescription, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'الوصف والمواصفات')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _proposalName, decoration: const InputDecoration(labelText: 'اسم الصنف بالعربية *')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _proposalNameEn, decoration: const InputDecoration(labelText: 'اسم الصنف بالإنجليزية')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _proposalCategory, decoration: const InputDecoration(labelText: 'الفئة المقترحة')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _proposalUnit, decoration: const InputDecoration(labelText: 'وحدة القياس')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _proposalDescription, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'الوصف والمواصفات')),
     const SizedBox(height: 8),
     Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: _proposeItem, icon: const Icon(Icons.send), label: const Text('إرسال للمراجعة'))),
     ],
@@ -2005,9 +2037,11 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       onChanged:(v)=>setState(()=>_selectedParentDepartmentId=v),
     ),
     Row(children:[
-      Expanded(child:TextField(controller:_departmentCode,readOnly:true,decoration:const InputDecoration(labelText:'كود الإدارة / القسم (تلقائي)',hintText:'يُنشأ عند الحفظ'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_departmentCode,readOnly:true,decoration:const InputDecoration(labelText:'كود الإدارة / القسم (تلقائي)',hintText:'يُنشأ عند الحفظ'))),
       const SizedBox(width:8),
-      Expanded(child:TextField(controller:_departmentName,decoration:const InputDecoration(labelText:'اسم الإدارة / القسم'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_departmentName,decoration:const InputDecoration(labelText:'اسم الإدارة / القسم'))),
       IconButton(onPressed:_addDepartment,icon:const Icon(Icons.add_circle,color:_workspacePurple)),
     ]),
     ],
@@ -2024,15 +2058,21 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       items:_departments.map((d)=>DropdownMenuItem(value:d['id'].toString(),child:Text(d['name_ar'].toString()))).toList(),
       onChanged:(v)=>setState(()=>_selectedDepartmentId=v),
     ),
-    TextField(controller:_employeeName,decoration:const InputDecoration(labelText:'اسم الموظف *')),
-    TextField(controller:_employeeJob,decoration:const InputDecoration(labelText:'الوظيفة')),
-    TextField(controller:_employeeSalary,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'المرتب الشهري')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_employeeName,decoration:const InputDecoration(labelText:'اسم الموظف *')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_employeeJob,decoration:const InputDecoration(labelText:'الوظيفة')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_employeeSalary,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'المرتب الشهري')),
     Row(children:[
-      Expanded(child:TextField(controller:_employeeWorkHours,decoration:const InputDecoration(labelText:'مواعيد العمل'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_employeeWorkHours,decoration:const InputDecoration(labelText:'مواعيد العمل'))),
       const SizedBox(width:8),
-      Expanded(child:TextField(controller:_employeeWeeklyOff,decoration:const InputDecoration(labelText:'يوم الإجازة الأسبوعية'))),
+      Expanded(child:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_employeeWeeklyOff,decoration:const InputDecoration(labelText:'يوم الإجازة الأسبوعية'))),
     ]),
-    TextField(controller:_employeeAnnualLeave,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'أيام الإجازة السنوية')),
+    TextField(
+      textAlignVertical: TextAlignVertical.center,controller:_employeeAnnualLeave,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'أيام الإجازة السنوية')),
     const SizedBox(height:8),
     Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:_addEmployee,icon:const Icon(Icons.person_add),label:const Text('إضافة موظف'))),
     ],
