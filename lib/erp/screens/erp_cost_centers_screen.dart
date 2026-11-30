@@ -390,7 +390,8 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
           ])),
         ]),
       )),
-      Padding(padding: const EdgeInsets.fromLTRB(10, 7, 10, 4), child: TextField(controller: _searchController, onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()), decoration: InputDecoration(labelText: 'ابحث بكود أو اسم مركز التكلفة', prefixIcon: const Icon(Icons.search, color: _costPurple), suffixIcon: _searchQuery.isEmpty ? null : IconButton(onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); }, icon: const Icon(Icons.clear)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)), isDense: true))),
+      Padding(padding: const EdgeInsets.fromLTRB(10, 7, 10, 4), child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _searchController, onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()), decoration: InputDecoration(labelText: 'ابحث بكود أو اسم مركز التكلفة', prefixIcon: const Icon(Icons.search, color: _costPurple), suffixIcon: _searchQuery.isEmpty ? null : IconButton(onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); }, icon: const Icon(Icons.clear)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)), isDense: true))),
       if (_error != null) _notice(_error!, Colors.red),
       if (_message != null) _notice(_message!, Colors.green),
       if (_loading) const LinearProgressIndicator(minHeight: 2),
@@ -425,16 +426,19 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
                   DataCell(Checkbox(shape: const CircleBorder(), visualDensity: VisualDensity.compact, value: selected, activeColor: _costPurple,
                     onChanged: draft ? null : (v) => setState(() { if (v == true) { _selectedIds.add(id); } else { _selectedIds.remove(id); } }))),
                   DataCell(SizedBox(width: 25, child: Text('${i + 1}', style: const TextStyle(fontSize: 12)))),
-                  DataCell(SizedBox(width: 115, child: TextFormField(key: ValueKey('code-$id-$i'), initialValue: _s(r['center_code']), readOnly: true,
+                  DataCell(SizedBox(width: 115, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('code-$id-$i'), initialValue: _s(r['center_code']), readOnly: true,
                     decoration: _dec('تلقائي'), style: const TextStyle(fontSize: 12)))),
                   DataCell(SizedBox(width: 165, child: Padding(
                     padding: EdgeInsetsDirectional.only(start: isChild ? 16 : 0),
-                    child: TextFormField(key: ValueKey('ar-$id-$i'), initialValue: _ar(r),
+                    child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('ar-$id-$i'), initialValue: _ar(r),
                       onChanged: (v) { r['center_name_ar'] = v; r['center_name'] = v; },
                       decoration: _dec(isChild ? 'اسم المركز الفرعي' : 'اسم المركز الرئيسي'),
                       style: TextStyle(fontSize: 12, fontWeight: isChild ? FontWeight.normal : FontWeight.w700)),
                   ))),
-                  DataCell(SizedBox(width: 155, child: TextFormField(key: ValueKey('en-$id-$i'), initialValue: _s(r['center_name_en']),
+                  DataCell(SizedBox(width: 155, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('en-$id-$i'), initialValue: _s(r['center_name_en']),
                     onChanged: (v) => r['center_name_en'] = v, decoration: _dec('Cost center name'),
                     textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12)))),
                   DataCell(Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
