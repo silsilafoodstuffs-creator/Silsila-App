@@ -43,9 +43,9 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'geo_code.district','category':'تكويدية','ar':'تكويد حي/مركز ( يرث ك محافظة )','en':'District/center coding policy','value':'{"prefix":"Dis","digits":2,"parent_digits":4}','mandatory':true,'all':true},
     {'key':'geo_code.area','category':'تكويدية','ar':'تكويد منطقة ( يرث ك حي/مركز )','en':'Area/village coding policy','value':'{"prefix":"Rig","digits":2,"parent_digits":6}','mandatory':true,'all':true},
     {'key':'customer_code','category':'تكويدية','ar':'تكويد العملاء ( يرث ك منطقة )','en':'Customer coding policy','value':'{"prefix":"Cus","geo_digits":8,"serial_digits":4,"required":true,"apply_to_all":true}','mandatory':true,'all':true},
-    {'key':'category_code.main','category':'تكويدية','ar':'تكويد فئات أصناف رئيسية','en':'Main item category coding policy','value':'{"prefix":"","digits":2,"parent_digits":2}','mandatory':true,'all':true},
-    {'key':'category_code.sub','category':'تكويدية','ar':'تكويد فئات فرعية ( يرث ك ف رئيسية )','en':'Sub item category coding policy','value':'{"prefix":"","digits":2,"parent_digits":4}','mandatory':true,'all':true},
-    {'key':'category_code.secondary','category':'تكويدية','ar':'تكويد فئات ثانوية ( يرث ك ف فرعية )','en':'Secondary item category coding policy','value':'{"prefix":"","digits":2,"parent_digits":6}','mandatory':true,'all':true},
+    {'key':'category_code.main','category':'تكويدية','ar':'تكويد فئات أصناف رئيسية','en':'Main item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":2}','mandatory':true,'all':true},
+    {'key':'category_code.sub','category':'تكويدية','ar':'تكويد فئات فرعية ( يرث ك ف رئيسية )','en':'Sub item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":4}','mandatory':true,'all':true},
+    {'key':'category_code.secondary','category':'تكويدية','ar':'تكويد فئات ثانوية ( يرث ك ف فرعية )','en':'Secondary item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":6}','mandatory':true,'all':true},
     {'key':'brand_code','category':'تكويدية','ar':'تكويد البراند','en':'Brand coding policy','value':'{"prefix":"Bra","digits":4,"parent_digits":0}','mandatory':true,'all':true},
     {'key':'code_type.brand_group','category':'تكويدية','ar':'مجموعات البراندات','en':'Brand groups','value':'Brg + 2 أرقام تسلسلية','mandatory':true,'all':true},
     {'key':'item_code','category':'تكويدية','ar':'تكويد الأصناف ( يرث كود الفئة الثانوية )','en':'Item coding policy','value':'{"prefix":"Itm","category_digits":8,"brand_digits":4,"serial_digits":3}','mandatory':true,'all':true},
@@ -441,9 +441,9 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     customerCode['apply_to_all'] = true;
     values['customer_code']!['value'] = jsonEncode(customerCode);
     const expectedCodePolicies = <String, Map<String, dynamic>>{
-      'category_code.main': {'prefix':'','digits':2,'parent_digits':2},
-      'category_code.sub': {'prefix':'','digits':2,'parent_digits':4},
-      'category_code.secondary': {'prefix':'','digits':2,'parent_digits':6},
+      'category_code.main': {'prefix':'Cat','digits':2,'parent_digits':2},
+      'category_code.sub': {'prefix':'Cat','digits':2,'parent_digits':4},
+      'category_code.secondary': {'prefix':'Cat','digits':2,'parent_digits':6},
       'brand_code': {'prefix':'Bra','digits':4,'parent_digits':0},
     };
     for (final entry in expectedCodePolicies.entries) {
@@ -828,7 +828,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       SizedBox(width:300,height:40,child:Row(children:[
       SizedBox(width:66,height:40,child:TextFormField(
         key:ValueKey('geo-prefix-${policy['key']}-$prefix'),initialValue:prefix,
-        readOnly:true,
+        readOnly:!_isEditing,
         textAlign:TextAlign.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
         style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
