@@ -184,26 +184,35 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
           width: 430,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الفرع (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', border: OutlineInputBorder(), prefixIcon: Icon(Icons.auto_awesome))),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الفرع (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', border: OutlineInputBorder(), prefixIcon: Icon(Icons.auto_awesome))),
               const SizedBox(height: 10),
               TextField(
+      textAlignVertical: TextAlignVertical.center,
                 controller: name,
                 decoration: const InputDecoration(labelText: 'اسم الفرع عربي *', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 10),
-              TextField(controller: nameEn, decoration: const InputDecoration(labelText: 'اسم الفرع إنجليزي', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: nameEn, decoration: const InputDecoration(labelText: 'اسم الفرع إنجليزي', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'موبايل 1', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'موبايل 1', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: phone2, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'موبايل 2', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: phone2, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'موبايل 2', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: landline1, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون أرضي 1', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: landline1, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون أرضي 1', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: landline2, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون أرضي 2', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: landline2, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'تليفون أرضي 2', border: OutlineInputBorder())),
               const SizedBox(height: 10),
-              TextField(controller: location, decoration: const InputDecoration(labelText: 'الموقع / وصف المكان', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: location, decoration: const InputDecoration(labelText: 'الموقع / وصف المكان', border: OutlineInputBorder())),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(itemHeight: 40, value: governorateId, isExpanded: true, decoration: const InputDecoration(labelText: 'المحافظة', border: OutlineInputBorder()),
                 items: [const DropdownMenuItem<String>(value: null, child: Text('اختر المحافظة')), ..._geoRows.where((g) => g['level'] == 'governorate').map((g) => DropdownMenuItem(value: _s(g['id']), child: Text(_s(g['name_ar']))))],
@@ -217,12 +226,15 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
                 items: [const DropdownMenuItem<String>(value: null, child: Text('اختر المنطقة أو القرية')), ..._geoRows.where((g) => g['level'] == 'area' && _s(g['parent_id']) == (districtId ?? '')).map((g) => DropdownMenuItem(value: _s(g['id']), child: Text(_s(g['name_ar']))))],
                 onChanged: (v) => setState(() => areaId = v)),
               const SizedBox(height: 10),
-              TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'العنوان', border: OutlineInputBorder())),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'العنوان', border: OutlineInputBorder())),
               const SizedBox(height: 10),
               Row(children: [
-                Expanded(child: TextField(controller: latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'خط العرض Latitude', border: OutlineInputBorder()))),
+                Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'خط العرض Latitude', border: OutlineInputBorder()))),
                 const SizedBox(width: 8),
-                Expanded(child: TextField(controller: longitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'خط الطول Longitude', border: OutlineInputBorder()))),
+                Expanded(child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: longitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'خط الطول Longitude', border: OutlineInputBorder()))),
               ]),
             ]),
           ),
@@ -290,6 +302,7 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
       SizedBox(
         width: width,
         child: TextField(
+      textAlignVertical: TextAlignVertical.center,
           controller: _editFields[key],
           keyboardType: keyboardType,
           style: const TextStyle(fontSize: 12),
