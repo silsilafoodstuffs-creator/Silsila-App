@@ -21,7 +21,8 @@ void main() {
     expect(migration.contains('NEW.category_id IS NOT DISTINCT FROM OLD.category_id'), isTrue);
     expect(migration.contains('party_activity_code'), isTrue);
     expect(migration.contains('Record the revised policy structure'), isTrue);
-    expect(migration.trimRight().endsWith("WHERE p.policy_key='code_generation_registry';"), isTrue);
+    expect(migration.contains('DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;'), isTrue);
+    expect(migration.trimRight().endsWith('DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;'), isTrue);
     expect(migration.split(r'$function$').length.isOdd, isTrue);
   });
 
@@ -34,5 +35,7 @@ void main() {
     expect(screen.contains("'classification_id':selectedLinkClassification"), isTrue);
     expect(screen.contains("select('id,name_ar,name_en,activity_code,classification_code')"), isTrue);
     expect(screen.contains("party_kind.eq.both"), isTrue);
+    expect(screen.contains('لا يمكن حفظ العميل دون تحديد'), isFalse);
+    expect(screen.contains('المحافظة (اختياري)'), isTrue);
   });
 }
