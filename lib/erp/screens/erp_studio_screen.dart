@@ -555,6 +555,7 @@ class _SilsilaStudioScreenState extends State<SilsilaStudioScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('استيراد تصميم JSON'),
         content: SizedBox(width: 560, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
           controller: controller,
           minLines: 6,
           maxLines: 14,
@@ -1042,6 +1043,7 @@ class _SilsilaStudioScreenState extends State<SilsilaStudioScreen> {
           padding: const EdgeInsets.all(5),
           child: Wrap(spacing: 5, runSpacing: 5, crossAxisAlignment: WrapCrossAlignment.center, children: [
             SizedBox(width: 190, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
               controller: _nameController,
               onFieldSubmitted: _renameDesign,
               decoration: const InputDecoration(labelText: 'اسم التصميم', isDense: true),
@@ -1276,6 +1278,7 @@ class _SilsilaStudioScreenState extends State<SilsilaStudioScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 7),
             child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
               key: ValueKey('${node.id}_$key'),
               initialValue: node.props[key]?.toString() ?? '',
               decoration: InputDecoration(
