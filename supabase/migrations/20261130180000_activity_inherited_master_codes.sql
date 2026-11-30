@@ -310,6 +310,18 @@ $function$;
 -- Suspend legacy code triggers while preserving row IDs and relationships.
 DROP TRIGGER IF EXISTS erp_brand_groups_assign_code ON public.erp_brand_groups;
 DROP TRIGGER IF EXISTS erp_brands_assign_code ON public.erp_brands;
+
+-- The old two-digit group format check is incompatible with activity inheritance.
+ALTER TABLE public.erp_brand_groups
+  DROP CONSTRAINT IF EXISTS erp_brand_groups_code_format;
+
+-- Stage unique temporary values first so existing unique indexes cannot block
+-- a row-by-row transition when a new code matches another row's old code.
+UPDATE public.erp_brand_groups
+SET group_code='TMP'||replace(id::text,'-',''),updated_at=now();
+UPDATE public.erp_brands
+SET brand_code='TMP'||replace(id::text,'-',''),updated_at=now();
+
 -- Recode existing group/brand rows without changing UUIDs or their relationships.
 WITH ranked AS (
   SELECT g.id,
