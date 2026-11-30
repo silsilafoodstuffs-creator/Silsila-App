@@ -10,6 +10,7 @@ void main() {
 
     expect(migration, contains('CREATE TABLE IF NOT EXISTS public.erp_code_sequences'));
     expect(migration, contains('CREATE OR REPLACE FUNCTION public.erp_next_code_serial'));
+    expect(migration, contains('NEW.category_id IS NOT DISTINCT FROM OLD.category_id'));
     expect(migration, contains('ON CONFLICT(company_id,sequence_key) DO UPDATE'));
     expect(migration, contains(
       "WHERE a.party_activity_code ~ '^(Cus|Ven|Shp)Act[0-9]{2}[A-Za-z0-9]+[0-9]{4}$'",
