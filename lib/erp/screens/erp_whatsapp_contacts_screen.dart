@@ -232,7 +232,8 @@ class _ErpWhatsappContactsScreenState extends State<ErpWhatsappContactsScreen> {
           content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('سيتم توثيق موافقة ' + ids.length.toString() + ' جهة اتصال. لا تستخدم الإجراء إلا بعد الحصول على موافقة أصحاب الأرقام.'),
             const SizedBox(height: 10),
-            TextField(controller: evidence, decoration: const InputDecoration(labelText: 'مرجع الموافقة / ملاحظات (اختياري)', border: OutlineInputBorder())),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: evidence, decoration: const InputDecoration(labelText: 'مرجع الموافقة / ملاحظات (اختياري)', border: OutlineInputBorder())),
             CheckboxTheme(
               data: const CheckboxThemeData(shape: CircleBorder()),
               child: CheckboxListTile(
@@ -359,9 +360,12 @@ class _ErpWhatsappContactsScreenState extends State<ErpWhatsappContactsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('تعديل جهة اتصال'),
         content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الحساب أو المستخدم')),
-          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الموبايل')),
-          TextField(controller: group, decoration: const InputDecoration(labelText: 'اسم الجروب / المصدر')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: name, decoration: const InputDecoration(labelText: 'اسم الحساب أو المستخدم')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الموبايل')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: group, decoration: const InputDecoration(labelText: 'اسم الجروب / المصدر')),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
@@ -521,8 +525,10 @@ class _ErpWhatsappContactsScreenState extends State<ErpWhatsappContactsScreen> {
         ))),
         Card(child: Padding(padding: const EdgeInsets.all(11), child: Wrap(
           spacing: 9, runSpacing: 9, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            SizedBox(width: 250, child: TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder(), isDense: true))),
-            SizedBox(width: 230, child: TextField(controller: _source, decoration: const InputDecoration(labelText: 'اسم الجروب / مصدر القائمة', border: OutlineInputBorder(), isDense: true))),
+            SizedBox(width: 250, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder(), isDense: true))),
+            SizedBox(width: 230, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _source, decoration: const InputDecoration(labelText: 'اسم الجروب / مصدر القائمة', border: OutlineInputBorder(), isDense: true))),
             FilledButton.icon(onPressed: _saving ? null : _importFile, icon: const Icon(Icons.upload_file), label: const Text('استيراد CSV / VCF')),
           ],
         ))),
@@ -536,7 +542,8 @@ class _ErpWhatsappContactsScreenState extends State<ErpWhatsappContactsScreen> {
         ]),
         Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [
           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            SizedBox(width: 230, child: TextField(controller: _search, onChanged: (_) => setState(() {}),
+            SizedBox(width: 230, child: TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _search, onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'بحث بالاسم أو الرقم أو الجروب', border: OutlineInputBorder(), isDense: true))),
             SizedBox(width: 180, child: DropdownButtonFormField<String>(itemHeight: 48, 
               value: _filter, decoration: const InputDecoration(labelText: 'حالة الموافقة', border: OutlineInputBorder(), isDense: true),
