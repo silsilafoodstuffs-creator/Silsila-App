@@ -198,7 +198,8 @@ class _ErpCashVouchersScreenState extends State<ErpCashVouchersScreen> {
         ]),
       )),
       const SizedBox(height: 10),
-      TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
+      TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
       const SizedBox(height: 8),
       if (_loading || _saving) const LinearProgressIndicator(),
       if (_error != null) _notice(_error!, Colors.red),
@@ -220,7 +221,8 @@ class _ErpCashVouchersScreenState extends State<ErpCashVouchersScreen> {
             onChanged: (v) => setState(() => _type = v ?? _type),
           ),
           const SizedBox(height: 8),
-          TextField(controller: _number, readOnly: true, decoration: const InputDecoration(labelText: 'رقم السند (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', border: OutlineInputBorder(), prefixIcon: Icon(Icons.auto_awesome))),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _number, readOnly: true, decoration: const InputDecoration(labelText: 'رقم السند (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', border: OutlineInputBorder(), prefixIcon: Icon(Icons.auto_awesome))),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(itemHeight: 48, 
             value: _sourceId, isExpanded: true,
@@ -254,9 +256,11 @@ class _ErpCashVouchersScreenState extends State<ErpCashVouchersScreen> {
             ),
           ],
           const SizedBox(height: 8),
-          TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'القيمة بالجنيه *', border: OutlineInputBorder())),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'القيمة بالجنيه *', border: OutlineInputBorder())),
           const SizedBox(height: 8),
-          TextField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'البيان *', border: OutlineInputBorder())),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'البيان *', border: OutlineInputBorder())),
           const SizedBox(height: 10),
           FilledButton.icon(onPressed: _saving ? null : _createDraft, icon: const Icon(Icons.save), label: const Text('حفظ المسودة')),
         ],
