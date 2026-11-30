@@ -219,7 +219,12 @@ DECLARE
   v_serial bigint;
   v_lock text;
 BEGIN
-  IF NEW.activity_code IS NULL OR NEW.activity_code !~ '^Act[0-9]{2}
+  IF NEW.activity_code IS NULL OR NEW.activity_code !~ '^Act[0-9]{2}$'
+     OR NOT EXISTS (
+       SELECT 1 FROM public.activity_types a
+       WHERE a.code=NEW.activity_code AND a.is_active=true
+     ) THEN
+    RAISE EXCEPTION 'اختر نشاطًا صحيحًا وفعالًا لوحدة الصنف';
   END IF;
   IF TG_OP='UPDATE' AND NEW.unit_code IS DISTINCT FROM OLD.unit_code THEN
     RAISE EXCEPTION 'كود الوحدة آلي وغير قابل للتعديل اليدوي';
