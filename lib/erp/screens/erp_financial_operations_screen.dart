@@ -124,7 +124,8 @@ class _ErpFinancialOperationsScreenState extends State<ErpFinancialOperationsScr
       return StatefulBuilder(builder:(ctx,setLocal)=>AlertDialog(
         title:Text('اختيار '+type+' • بحث F1'),
         content:SizedBox(width:560,height:420,child:Column(children:[
-          TextField(autofocus:true,onChanged:(v)=>setLocal(()=>q=v),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'بحث بالاسم أو الكود')),
+          TextField(
+      textAlignVertical: TextAlignVertical.center,autofocus:true,onChanged:(v)=>setLocal(()=>q=v),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'بحث بالاسم أو الكود')),
           Expanded(child:ListView(children:list.where((r)=>(entityName(r)+' '+entityCode(r)).toLowerCase().contains(q.toLowerCase())).map<Widget>((r) { return ListTile(title:Text(entityName(r)),subtitle:Text(entityCode(r)),onTap:()=>Navigator.pop(ctx,r)); }).toList())),
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء'))],
@@ -132,8 +133,10 @@ class _ErpFinancialOperationsScreenState extends State<ErpFinancialOperationsScr
     });
   }
 
-  Widget integerField(TextEditingController c,String label) => TextField(controller:c,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:InputDecoration(labelText:label,border:const OutlineInputBorder(),isDense:true));
+  Widget integerField(TextEditingController c,String label) => TextField(
+      textAlignVertical: TextAlignVertical.center,controller:c,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:InputDecoration(labelText:label,border:const OutlineInputBorder(),isDense:true));
   Widget field(TextEditingController c,String label,{bool numeric=false,bool readOnly=false}) => TextField(
+      textAlignVertical: TextAlignVertical.center,
     controller:c,readOnly:readOnly,keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
     inputFormatters:numeric?[FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))]:null,
     decoration:InputDecoration(labelText:label,border:const OutlineInputBorder(),isDense:true));
@@ -414,7 +417,8 @@ class _ErpFinancialOperationsScreenState extends State<ErpFinancialOperationsScr
       title:Text('إلغاء الشيك رقم '+s(cheque['check_number'])),
       content:Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('الإلغاء متاح للشيكات غير المستخدمة فقط. سيظل رقم الشيك محفوظًا ولن يعود متاحًا للصرف.'),
-        const SizedBox(height:10),TextField(controller:reason,maxLines:2,decoration:const InputDecoration(labelText:'سبب الإلغاء (مطلوب)',border:OutlineInputBorder())),
+        const SizedBox(height:10),TextField(
+      textAlignVertical: TextAlignVertical.center,controller:reason,maxLines:2,decoration:const InputDecoration(labelText:'سبب الإلغاء (مطلوب)',border:OutlineInputBorder())),
       ]),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('رجوع')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Colors.red),child:const Text('تأكيد الإلغاء'))],
     ));
