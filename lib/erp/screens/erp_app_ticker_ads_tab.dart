@@ -434,6 +434,7 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: TextField(
+      textAlignVertical: TextAlignVertical.center,
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
