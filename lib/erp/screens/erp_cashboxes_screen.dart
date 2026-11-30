@@ -209,7 +209,8 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
     final controller=TextEditingController(text:_s(row['checkbook_sheet_count']).isEmpty?'50':_s(row['checkbook_sheet_count']));
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:Text('عدد أوراق دفتر الشيكات • '+_s(row['cashbox_name'])),
-      content:TextField(controller:controller,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'عدد الأوراق',helperText:'من 1 إلى 1000')),
+      content:TextField(
+      textAlignVertical: TextAlignVertical.center,controller:controller,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'عدد الأوراق',helperText:'من 1 إلى 1000')),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('حفظ'))],
     ));
     if(ok==true){final count=int.tryParse(controller.text);if(count==null||count<1||count>1000){setState(()=>_error='عدد أوراق الدفتر يجب أن يكون من 1 إلى 1000.');}else{setState(()=>_saving=true);try{await _repo.updateCheckbookSheetCount(_s(row['id']),count);if(mounted)setState(()=>_message='تم تحديث عدد أوراق دفتر الشيكات.');await _load();}catch(e){if(mounted)setState(()=>_error='تعذر تحديث عدد الأوراق: '+e.toString());}finally{if(mounted)setState(()=>_saving=false);}}}
@@ -278,7 +279,8 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
           ]),
         )),
         const SizedBox(height: 12),
-        TextField(controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
+        TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _company, decoration: const InputDecoration(labelText: 'معرّف الشركة (UUID)', border: OutlineInputBorder())),
         const SizedBox(height: 8),
         FilledButton.icon(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh), label: const Text('تحميل البيانات')),
         if (_loading || _saving) const LinearProgressIndicator(),
@@ -289,9 +291,12 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('إضافة خزينة / بنك', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-            TextField(controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الخزينة (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم بالعربية *')),
-            TextField(controller: _nameEn, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية *')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الخزينة (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _name, decoration: const InputDecoration(labelText: 'الاسم بالعربية *')),
+            TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _nameEn, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية *')),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(itemHeight: 48, 
               value: _accountId, isExpanded: true,
@@ -308,9 +313,12 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
             ),
             CheckboxListTile(value: _isBank, onChanged: widget.initialBankOnly ? null : (v) => setState(() => _isBank = v ?? false), title: const Text('هذا حساب بنكي'), contentPadding: EdgeInsets.zero),
             if (_isBank) ...[
-              TextField(controller: _bankName, decoration: const InputDecoration(labelText: 'اسم البنك')),
-              TextField(controller: _maskedNumber, decoration: const InputDecoration(labelText: 'رقم الحساب بشكل مخفي')),
-              TextField(controller: _checkbookSheetCount, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'عدد أوراق دفتر الشيكات الافتراضي')),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _bankName, decoration: const InputDecoration(labelText: 'اسم البنك')),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _maskedNumber, decoration: const InputDecoration(labelText: 'رقم الحساب بشكل مخفي')),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: _checkbookSheetCount, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'عدد أوراق دفتر الشيكات الافتراضي')),
             ],
             const SizedBox(height: 8),
             FilledButton.icon(onPressed: _saving ? null : _create, icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('حفظ')),
