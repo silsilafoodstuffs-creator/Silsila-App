@@ -80,6 +80,13 @@ DECLARE
   v_serial_max numeric;
   v_code_prefix text;
 BEGIN
+  IF TG_OP='UPDATE'
+     AND NEW.category_id IS NOT DISTINCT FROM OLD.category_id
+     AND NEW.brand_id IS NOT DISTINCT FROM OLD.brand_id
+     AND NEW.activity_code IS NOT DISTINCT FROM OLD.activity_code THEN
+    RETURN NEW;
+  END IF;
+
   SELECT c.category_code, c.activity_code
     INTO v_category_code, v_category_activity
   FROM public.erp_item_categories c
