@@ -370,13 +370,18 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     final dist=geos.where((g)=>s(g['id'])==selectedDistrict).firstOrNull;
     final area=geos.where((g)=>s(g['id'])==selectedArea).firstOrNull;
     final cls=classifications.where((c)=>s(c['id'])==selectedClassification).firstOrNull;
+    final existingParty=selectedPartyId==null?null:rows.where((r)=>s(r['id'])==selectedPartyId).firstOrNull;
     final payload=<String,dynamic>{
       'company_id':companyId,'party_code':selectedPartyId==null?'':fields['party_code']!.text.trim(),'party_name':fields['name_ar']!.text.trim(),
       'party_name_en':fields['name_en']!.text.trim().isEmpty?null:fields['name_en']!.text.trim(),'party_kind':selectedMasterKind??kind,
       'country':fields['country']!.text.trim().isEmpty?'مصر':fields['country']!.text.trim(),'address':fields['address']!.text.trim().isEmpty?null:fields['address']!.text.trim(),
-      'governorate':gov==null?null:s(gov['name_ar']),'district':dist==null?null:s(dist['name_ar']),'area':area==null?null:s(area['name_ar']),'geographic_area_id':kind=='customer'?selectedArea:null,
-      'customer_type':cls==null?null:s(cls['name_ar']),'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
-      'sales_rep_employee_id':selectedRep,
+      'governorate':kind=='customer'?(gov==null?null:s(gov['name_ar'])):existingParty?['governorate'],
+      'district':kind=='customer'?(dist==null?null:s(dist['name_ar'])):existingParty?['district'],
+      'area':kind=='customer'?(area==null?null:s(area['name_ar'])):existingParty?['area'],
+      'geographic_area_id':kind=='customer'?selectedArea:existingParty?['geographic_area_id'],
+      'customer_type':kind=='customer'?(cls==null?null:s(cls['name_ar'])):existingParty?['customer_type'],
+      'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
+      'sales_rep_employee_id':kind=='customer'?selectedRep:existingParty?['sales_rep_employee_id'],
     };
     try{
       if(selectedPartyId==null){payload['transaction_type']=kind=='customer'?'نقدي':null;await client.from('erp_parties').insert(payload);}
