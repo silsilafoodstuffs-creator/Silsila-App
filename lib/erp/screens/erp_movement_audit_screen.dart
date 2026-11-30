@@ -350,6 +350,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
           TextField(
+      textAlignVertical: TextAlignVertical.center,
             controller: _company,
             decoration: const InputDecoration(
               labelText: 'معرّف الشركة (UUID)',
