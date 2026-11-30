@@ -62,7 +62,7 @@ void main() {
     expect(find.byIcon(Icons.table_rows_outlined), findsOneWidget);
   });
 
-  testWidgets('standard ERP data table keeps a readable header and shared 40px data rows', (tester) async {
+  testWidgets('standard ERP data table follows the mandatory 36px global row standard', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -80,10 +80,10 @@ void main() {
     );
 
     final table = tester.widget<DataTable>(find.byType(DataTable));
-    expect(table.headingRowHeight, 56);
-    expect(table.dataRowMinHeight, 40);
-    expect(table.dataRowMaxHeight, 40);
-    expect(table.horizontalMargin, 5);
+    expect(table.headingRowHeight, 36);
+    expect(table.dataRowMinHeight, 36);
+    expect(table.dataRowMaxHeight, 36);
+    expect(table.horizontalMargin, 2);
     expect(table.columnSpacing, 2);
   });
   testWidgets('semantic custom action does not infer destructive confirmation from its label', (tester) async {
