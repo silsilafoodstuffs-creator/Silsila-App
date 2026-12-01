@@ -58,6 +58,19 @@ void main() {
     expect(migration.contains('GRANT EXECUTE ON FUNCTION public.erp_preview_next_activity_unit_code(uuid,text) TO authenticated;'), isTrue);
   });
 
+
+  test('item category selector and database require the same third-level category', () {
+    final screen = File('lib/erp/screens/erp_inventory_master_screen.dart').readAsStringSync();
+    final migration = File(
+      'supabase/migrations/20261130180000_activity_inherited_master_codes.sql',
+    ).readAsStringSync();
+
+    expect(screen.contains("parents.first['parent_id']"), isTrue);
+    expect(screen.contains("_isSecondaryCategory(c)"), isTrue);
+    expect(migration.contains('AND c.parent_id IS NOT NULL'), isTrue);
+    expect(migration.contains('p.parent_id IS NOT NULL'), isTrue);
+  });
+
   test('party screen and navigation support customer, supplier and shipping-company activity links', () {
     final screen = File('lib/erp/screens/erp_parties_screen.dart').readAsStringSync();
     final dashboard = File('lib/erp/erp_dashboard_screen.dart').readAsStringSync();
