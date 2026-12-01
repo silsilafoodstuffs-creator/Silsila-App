@@ -2788,7 +2788,7 @@ class _MainShellState extends State<MainShell> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: categoryBrowseNames.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
