@@ -342,6 +342,12 @@ WITH ranked AS (
 UPDATE public.erp_brand_groups g SET group_code=r.new_code,updated_at=now()
 FROM ranked r WHERE r.id=g.id;
 
+ALTER TABLE public.erp_brand_groups
+  ADD CONSTRAINT erp_brand_groups_code_format
+  CHECK (group_code ~ '^Brg[0-9]{2}[0-9]{3}$') NOT VALID;
+ALTER TABLE public.erp_brand_groups
+  VALIDATE CONSTRAINT erp_brand_groups_code_format;
+
 WITH ranked AS (
   SELECT b.id,g.activity_code AS new_activity_code,
          'Bra'||g.group_code||
@@ -355,6 +361,12 @@ WITH ranked AS (
 )
 UPDATE public.erp_brands b SET brand_code=r.new_code,activity_code=r.new_activity_code,updated_at=now()
 FROM ranked r WHERE b.id=r.id;
+
+ALTER TABLE public.erp_brands
+  ADD CONSTRAINT erp_brands_code_format
+  CHECK (brand_code ~ '^BraBrg[0-9]{2}[0-9]{3}[0-9]{4}$') NOT VALID;
+ALTER TABLE public.erp_brands
+  VALIDATE CONSTRAINT erp_brands_code_format;
 
 DROP TRIGGER IF EXISTS erp_brand_groups_assign_code ON public.erp_brand_groups;
 CREATE TRIGGER erp_brand_groups_assign_code
