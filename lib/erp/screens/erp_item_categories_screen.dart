@@ -746,11 +746,18 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
             for (final raw in (refreshed as List))
               if (raw is Map) _s(raw['id']): Map<String, dynamic>.from(raw),
           };
+          final affectedIds = <String>{
+            id,
+            ..._all
+                .where((candidate) => _isDescendantOf(candidate, id))
+                .map((candidate) => _s(candidate['id'])),
+          };
           for (final candidate in <Map<String, dynamic>>[
             ..._all,
             ..._companyCategories,
           ]) {
             final candidateId = _s(candidate['id']);
+            if (!affectedIds.contains(candidateId)) continue;
             final persisted = refreshedById[candidateId];
             if (persisted == null) continue;
             final code = _normalizeActivityCode(_s(persisted['activity_code']));
