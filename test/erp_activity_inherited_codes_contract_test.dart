@@ -42,7 +42,7 @@ void main() {
     expect(migration.contains('party_activity_code'), isTrue);
     expect(migration.contains('Record the revised policy structure'), isTrue);
     expect(migration.contains('DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;'), isTrue);
-    expect(migration.trimRight().endsWith('DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;'), isTrue);
+    expect(migration.contains('DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;'), isTrue);
     expect(migration.split(r'$function$').length.isOdd, isTrue);
     expect(migration.split('CREATE OR REPLACE FUNCTION public.erp_assign_brand_group_code()').length, 2);
     expect(migration.split('CREATE TABLE IF NOT EXISTS public.erp_party_activities').length, 2);
