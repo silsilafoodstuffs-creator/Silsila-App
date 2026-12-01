@@ -47,6 +47,10 @@ void main() {
     expect(screen.contains("'shipping_company'"), isTrue);
     expect(screen.contains("'بيانات شركات الشحن'"), isTrue);
     expect(screen.contains("'silsila_shipping_companies'"), isTrue);
+    final dashboard = File('lib/erp/erp_dashboard_screen.dart').readAsStringSync();
+    final menu = File('lib/erp/services/erp_menu_catalog.dart').readAsStringSync();
+    expect(dashboard.contains("initialKind: _page == 'بيانات الموردين' ? 'supplier' : _page == 'بيانات شركات الشحن' ? 'shipping_company' : 'customer'"), isTrue);
+    expect(menu.contains("'بيانات شركات الشحن'"), isTrue);
     expect(screen.contains('لا يمكن حفظ العميل دون تحديد'), isFalse);
     expect(screen.contains('المحافظة (اختياري)'), isTrue);
   });
