@@ -14,6 +14,7 @@ import '../services/erp_screen_layout_profiles.dart';
 import '../services/erp_excel_export_service.dart';
 import 'erp_brands_tab.dart';
 
+const defaultActivity = '01';
 const _catPurple = Color(0xFF3E007D);
 const _catOrange = Color(0xFFFFA015);
 const _catCanvas = Color(0xFFF7F5FA);
@@ -191,9 +192,8 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
           .whereType<Map>()
           .map((row) => Map<String, dynamic>.from(row))
           .toList(growable: false);
-      if (catalog.isEmpty) {
-        throw StateError('لم تُرجع قاعدة البيانات فئات للشركة المحددة. تحقق من الشركة النشطة وصلاحية قراءة فئات الأصناف.');
-      }
+      // An empty category catalog is a valid first-use state: activities
+      // must remain available so the user can begin creating main categories.
 
       const activityNames = <String, String>{
         '01': 'مواد غذائية', '02': 'لوازم بناء', '03': 'ملابس واكسسوارات',
@@ -228,27 +228,30 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         final code = normalizeActivity(_s(row['activity_code']));
         if (code.isNotEmpty) actualCodes.add(code);
       }
-      // Always include active, visible activities from the authoritative master.
+      // ERP category management must list every active master activity,
+      // regardless of whether that activity is currently visible in the consumer app.
+      final activityNamesByCode = <String, String>{};
       try {
         final masterRows = await _db!.from('activity_types')
-            .select('code,name,is_active,show_in_app')
+            .select('code,name,is_active')
             .eq('is_active', true)
-            .eq('show_in_app', true)
             .order('code');
         for (final raw in (masterRows as List)) {
           final code = normalizeActivity(_s(raw['code']));
-          if (code.isNotEmpty) actualCodes.add(code);
+          if (code.isEmpty) continue;
+          actualCodes.add(code);
+          final name = _s(raw['name']).trim();
+          if (name.isNotEmpty) activityNamesByCode[code] = name;
         }
       } catch (_) {
-        // Preserve the company catalog if the shared activity master is unavailable.
+        // Keep category-linked activities available if the master query is unavailable.
       }
 
       final sortedActualCodes = actualCodes.toList()..sort();
-      const defaultActivity = '01';
-      final displayCodes = actualCodes.isEmpty ? <String>{defaultActivity} : actualCodes;
+      final displayCodes = actualCodes;
       _activities = displayCodes.map((code) => <String, String>{
         'code': code,
-        'name': activityNames[code] ?? 'نشاط $code',
+        'name': activityNamesByCode[code] ?? activityNames[code] ?? 'نشاط $code',
       }).toList()
         ..sort((a, b) => a['code']!.compareTo(b['code']!));
 
@@ -257,9 +260,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
           ? '*'
           : displayCodes.contains(wanted)
               ? wanted
-              : displayCodes.contains(defaultActivity)
-                  ? defaultActivity
-                  : sortedActualCodes.isNotEmpty ? sortedActualCodes.first : defaultActivity;
+              : sortedActualCodes.isNotEmpty ? sortedActualCodes.first : '*';
 
       // Keep complete source rows (including names, status, and visibility)
       // for code generation and every downstream category workflow.
@@ -290,7 +291,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       _all = completeCatalog.where((row) {
         if (_selectedActivityCode == '*') return true;
         final rawCode = normalizeActivity(_s(row['activity_code']));
-        if (rawCode.isEmpty) return _selectedActivityCode == defaultActivity;
+        if (rawCode.isEmpty) return false;
         return rawCode == _selectedActivityCode;
       }).toList();
       _rebuildCategoryIndexes();
@@ -1045,6 +1046,94 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
     }
   }
 
+  Widget _buildCategoryEmptyState() {
+    final hasActivity = _activities.isNotEmpty;
+    final isFiltered = _selectedActivityCode != '*' ||
+        _mainCategoryFilter != null || _subCategoryFilter != null ||
+        _searchQuery.trim().isNotEmpty;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Container(
+          margin: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 30),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFCFAFF),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE8DDF2)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x12000000), blurRadius: 18, offset: Offset(0, 6)),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68, height: 68,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0E6FA),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(
+                  isFiltered ? Icons.search_off_rounded : Icons.account_tree_outlined,
+                  size: 34, color: _catPurple,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isFiltered ? 'لا توجد نتائج مطابقة' : 'ابدأ بإضافة أول فئة رئيسية',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _catPurple),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isFiltered
+                    ? 'غيّر نوع النشاط أو أزل عوامل التصفية لعرض الفئات المتاحة.'
+                    : hasActivity && _selectedActivityCode == '*'
+                        ? 'كتالوج الفئات فارغ حاليًا. اختر نوع النشاط من القائمة بالأعلى لبدء إضافة الفئة الأولى.'
+                        : hasActivity
+                            ? 'كتالوج الفئات فارغ حاليًا. أضف الفئة الأولى، وسيتم إنشاء كودها وفق سياسة النشاط.'
+                        : 'لا توجد أنشطة نشطة متاحة لهذه الشركة. راجع بيانات الأنشطة وصلاحيات الوصول ثم حدّث الشاشة.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, height: 1.7, color: Color(0xFF6E6178)),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 10, runSpacing: 10,
+                children: [
+                  if (hasActivity && !isFiltered && _selectedActivityCode != '*')
+                    FilledButton.icon(
+                      onPressed: _loading || _saving || _editing ? null : _add,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _catPurple,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                      ),
+                      icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                      label: const Text('إضافة أول فئة'),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _loading || _saving ? null : _load,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _catPurple,
+                      side: const BorderSide(color: _catOrange),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('تحديث البيانات'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget build(BuildContext context) {
     ErpKeyboardNavigation.registerActions(add: _add, save: _save);
     final activityFieldWidth = (MediaQuery.sizeOf(context).width * 0.25)
@@ -1169,7 +1258,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                 _all = _companyCategories.where((row) {
                                   if (value == '*') return true;
                                   final code = _normalizeActivityCode(_s(row['activity_code']));
-                                  return code.isEmpty ? value == '01' : code == value;
+                                  return code.isEmpty ? false : code == value;
                                 }).toList();
                                 _rebuildCategoryIndexes();
                               });
@@ -1206,8 +1295,28 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                     ),
                   ),
                   if (_error != null)
-                    Padding(padding: const EdgeInsets.all(7), child: Text(_error!,
-                      style: const TextStyle(color: Colors.red, fontSize: 12))),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3F1),
+                        border: Border.all(color: const Color(0xFFF2C7C1)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: Color(0xFFB42318), size: 19),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(_error!,
+                            style: const TextStyle(color: Color(0xFF9F271F), fontSize: 12, height: 1.5))),
+                          TextButton.icon(
+                            onPressed: _loading || _saving ? null : _load,
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: const Text('إعادة المحاولة'),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (_message != null)
                     Padding(padding: const EdgeInsets.all(7), child: Text(_message!,
                       style: const TextStyle(color: Color(0xFF3E007D), fontSize: 11))),
@@ -1215,6 +1324,8 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                   Expanded(
                     child: _loading
                         ? const Center(child: CircularProgressIndicator())
+                        : visibleRows.isEmpty
+                        ? _buildCategoryEmptyState()
                         : Column(
                             children: [
                               Expanded(
