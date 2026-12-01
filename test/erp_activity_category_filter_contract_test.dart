@@ -73,6 +73,8 @@ void main() {
     expect(categoryScreen, contains('final activityChanged = original != null &&'));
     expect(categoryScreen, contains('if (activityChanged && rowLevel == 0 && row[\'_draft\'] != true)'));
     expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
+    expect(categoryScreen, contains('final affectedIds = <String>{'));
+    expect(categoryScreen, contains('if (!affectedIds.contains(candidateId)) continue;'));
     expect(categoryScreen, contains("originalRow['activity_code'] = code"));
     expect(categoryScreen, contains("originalHierarchy['activity_code'] = code"));
     expect(categoryScreen, contains("return 'Act\$normalized';"));
