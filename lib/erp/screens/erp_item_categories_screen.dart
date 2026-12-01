@@ -1406,8 +1406,8 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                       if (_catalogTab != 0) DataCell(SizedBox(width: 190, child: Text(
                                         (() {
                                           final code = _normalizeActivityCode(_s(row['activity_code']));
-                                          final activity = _activities.where((a) => a['code'] == code).firstOrNull;
-                                          return activity == null ? code : '$code - ${activity['name']}';
+                                          final matches = _activities.where((a) => a['code'] == code);
+                                          return matches.isEmpty ? code : '$code - ${matches.first['name']}';
                                         })(),
                                         maxLines: 1, overflow: TextOverflow.ellipsis,
                                       ))),
