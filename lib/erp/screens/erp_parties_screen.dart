@@ -9,7 +9,7 @@ import '../services/erp_geographic_data_repository.dart';
 import '../widgets/erp_center_toast.dart';
 import '../widgets/erp_quick_task_button.dart';
 
-/// Separate customer/supplier master data screens backed by erp_parties.
+/// Customer, supplier and shipping-company master data screens backed by erp_parties.
 class ErpPartiesScreen extends StatefulWidget {
   const ErpPartiesScreen({super.key, this.initialCompanyId, this.initialKind = 'customer'});
   final String? initialCompanyId;
@@ -234,7 +234,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   String? selectedClassification, selectedGovernorate, selectedDistrict, selectedArea, selectedRep;
   String? selectedPartyId, selectedMasterKind;
   @override
-  void initState() { super.initState(); companyId=widget.initialCompanyId; kind=widget.initialKind=='supplier'?'supplier':'customer'; _loadAll(); }
+  void initState() { super.initState(); companyId=widget.initialCompanyId; kind=['supplier','shipping_company'].contains(widget.initialKind)?widget.initialKind:'customer'; _loadAll(); }
   @override
   void dispose() { for(final c in fields.values){c.dispose();} super.dispose(); }
   String s(dynamic v)=> (v??'').toString();
@@ -244,7 +244,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     setState(()=>loading=true);
     try {
       final result=await Future.wait<dynamic>([
-        client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).or('party_kind.eq.$kind,party_kind.eq.both').order('party_code').limit(2000),
+        client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).or('party_kind.eq.$kind${kind=='shipping_company'?'':',party_kind.eq.both'}').order('party_code').limit(2000),
         ErpGeographicDataRepository.fetchActive(client, cid),
         client.from('erp_party_classifications').select('id,name_ar,name_en,activity_code,classification_code').eq('company_id',cid).eq('party_kind',kind).eq('is_active',true).order('name_ar'),
         client.from('erp_employees').select('id,employee_code,full_name,job_title').eq('company_id',cid).eq('is_active',true).order('full_name'),
@@ -258,7 +258,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       activityTypes=(result[4] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
       if (mounted) setState(() { loading = false; error = null; });
       if(selectedPartyId!=null)await _loadPartyActivities(selectedPartyId!);
-    } catch(e) { if (mounted) setState(() { loading = false; error = 'تعذر تحميل البيانات. تأكد من تطبيق ترحيل بيانات العملاء والموردين: $e'; }); }
+    } catch(e) { if (mounted) setState(() { loading = false; error = 'تعذر تحميل البيانات. تأكد من تطبيق ترحيل بيانات الأطراف: $e'; }); }
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
@@ -382,7 +382,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     try{
       if(selectedPartyId==null){payload['transaction_type']=kind=='customer'?'نقدي':null;await client.from('erp_parties').insert(payload);}
       else{payload.remove('transaction_type'); payload.remove('party_code'); await client.from('erp_parties').update(payload).eq('id',selectedPartyId!).eq('company_id',companyId!);}
-      if (!mounted) return; setState(() { saving = false; editing = false; message = 'تم حفظ بيانات ${kind == 'customer' ? 'العميل' : 'المورد'} بنجاح.'; }); await _loadAll();
+      if (!mounted) return; setState(() { saving = false; editing = false; message = 'تم حفظ بيانات ${kind == 'customer' ? 'العميل' : kind == 'supplier' ? 'المورد' : 'شركة الشحن'} بنجاح.'; }); await _loadAll();
     } catch(e) { if (mounted) setState(() { saving = false; error = 'فشل الحفظ: $e'; }); }
   }
   Future<void> _importPartiesExcel() async {
@@ -474,7 +474,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       }
       if (failed.isNotEmpty) {
         await exportErpExcel(
-          fileName: kind == 'customer' ? 'silsila_failed_customers' : 'silsila_failed_suppliers',
+          fileName: kind == 'customer' ? kind == 'customer' ? 'silsila_failed_customers' : kind == 'supplier' ? 'silsila_failed_suppliers' : 'silsila_failed_shipping_companies',
           sheets: {'الصفوف الفاشلة': failed},
           columns: {'الصفوف الفاشلة': {'رقم الصف': 'row', 'الكود': 'party_code', 'الاسم': 'party_name', 'سبب الفشل': 'reason'}},
         );
@@ -489,7 +489,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   Future<void> _exportParties() async {
     try {
       await exportErpExcel(
-        fileName: kind == 'customer' ? 'silsila_customers' : 'silsila_suppliers',
+        fileName: kind == 'customer' ? kind == 'customer' ? 'silsila_customers' : kind == 'supplier' ? 'silsila_suppliers' : 'silsila_shipping_companies',
         sheets: {'العملاء والموردون': rows},
         columns: {'العملاء والموردون': {
           'معرف السجل (لا تعدله)': 'id',
@@ -520,7 +520,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('تصنيفات ${kind == 'customer' ? 'العملاء' : 'الموردين'} حسب النشاط'),
+          title: Text('تصنيفات ${kind == 'customer' ? 'العملاء' : kind == 'supplier' ? 'الموردين' : 'شركات الشحن'} حسب النشاط'),
           content: SizedBox(
             width: 520,
             child: Column(
@@ -667,7 +667,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
   @override
   Widget build(BuildContext context){
-    final title=kind=='customer'?'بيانات العملاء':'بيانات الموردين';
+    final title=kind=='customer'?'بيانات العملاء':kind=='supplier'?'بيانات الموردين':'بيانات شركات الشحن';
     return Directionality(textDirection:TextDirection.rtl,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:purple,borderRadius:BorderRadius.circular(12)),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),const Text('بطاقات منظمة في جدول بثلاثة صفوف لكل سجل',style:TextStyle(color:Colors.white70))])),Wrap(spacing:5,runSpacing:4,children:[
         ErpQuickTaskButton(label:'تحديث',icon:Icons.refresh_rounded,onPressed:loading?null:_loadAll),
@@ -690,18 +690,19 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
             items:const [
               DropdownMenuItem(value:'customer',child:Text('عميل')),
               DropdownMenuItem(value:'supplier',child:Text('مورد')),
-              DropdownMenuItem(value:'both',child:Text('عميل ومورد')),
-            ].where((item)=>item.value=='both'||item.value==kind).toList(),
+              DropdownMenuItem(value:'both',child:Text('عميل ومورد'),
+              DropdownMenuItem(value:'shipping_company',child:Text('شركة شحن')),
+            ] .where((item)=>item.value=='both'||item.value==kind).toList(),
             onChanged:(v)=>setState(()=>selectedMasterKind=v),
           )),
           Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),
           Expanded(flex:2,child:_text('name_en','الاسم بالإنجليزية')),
-          Expanded(child:_drop(label:'التصنيف',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v)))
+          Expanded(child:_drop(label:kind=='customer'?'تصنيف العميل':kind=='supplier'?'تصنيف المورد':'تصنيف شركة الشحن',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v)))
         ]),
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'الدولة',value:fields['country']!.text.isEmpty?'مصر':fields['country']!.text,items:countries.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>fields['country']!.text=v??'مصر'))),Expanded(child:_geoDrop('governorate','المحافظة (اختياري)',selectedGovernorate,(v) => setState(() { selectedGovernorate = v; selectedDistrict = null; selectedArea = null; }))),Expanded(child:_geoDrop('district','مركز / حي (اختياري)',selectedDistrict,(v) => setState(() { selectedDistrict = v; selectedArea = null; }),selectedGovernorate)),Expanded(child:_geoDrop('area','منطقة / قرية (اختياري)',selectedArea,(v){ setState(()=>selectedArea=v); _refreshCustomerCode(); },selectedDistrict)),Expanded(flex:2,child:_text('address','العنوان')),IconButton(tooltip:'فتح خرائط Google',onPressed:_map,icon:const Icon(Icons.map_outlined,color:purple))]),
         const SizedBox(height:8),
-        Row(children:[Expanded(child:_drop(label:'نوع العميل',value:fields['transaction_type']!.text,items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],onChanged:null)),Expanded(child:_drop(label:'مندوب المبيعات',value:selectedRep,items:reps.map((r)=>DropdownMenuItem(value:s(r['id']),child:Text('${s(r['employee_code'])} - ${s(r['full_name'])}'))).toList(),onChanged:(v)=>setState(()=>selectedRep=v))),const Spacer()]),
+        Row(children:[Expanded(child:_drop(label:kind=='customer'?'نوع التعامل':'نوع التعامل',value:fields['transaction_type']!.text,items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],onChanged:null)),Expanded(child:_drop(label:'مندوب المبيعات',value:selectedRep,items:reps.map((r)=>DropdownMenuItem(value:s(r['id']),child:Text('${s(r['employee_code'])} - ${s(r['full_name'])}'))).toList(),onChanged:(v)=>setState(()=>selectedRep=v))),const Spacer()]),
         const Align(alignment:Alignment.centerRight,child:Text('نوع التعامل يبدأ «نقدي» ولا يُعدّل من هذه الشاشة؛ التغيير من شاشة ائتمان العملاء.',style:TextStyle(fontSize:12,color:Colors.deepOrange))),
       ]))),
       if(selectedPartyId!=null) Padding(
