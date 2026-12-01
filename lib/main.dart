@@ -339,7 +339,6 @@ class SilsilaApp extends StatelessWidget {
                     textDirection: currentLocale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     child: Stack(children: [
                       Positioned.fill(child: child ?? const SizedBox.shrink()),
-                      const Positioned(left: 8, top: 8, child: SafeArea(child: SilsilaLanguageToggle())),
                     ]),
                   ),
                 ),
@@ -2174,57 +2173,68 @@ class _MainShellState extends State<MainShell> {
         ),
         appBar: AppBar(
           toolbarHeight: 58,
-          titleSpacing: 4,
+          titleSpacing: 1,
           leadingWidth: 128,
           title: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: MainAxisSize.max,
             children: [
               if (searchExpanded)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  width: (MediaQuery.sizeOf(context).width * .38).clamp(125.0, 180.0).toDouble(),
-                  height: 40,
-                  child: TextField(
-                    controller: searchController,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (value) => setState(() => search = value),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: 'ابحث عن فئة أو صنف أو مورد أو عميل...',
-                      hintStyle: const TextStyle(fontSize: 11),
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(9),
-                        borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    height: 40,
+                    child: TextField(
+                      controller: searchController,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (value) => setState(() => search = value),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'ابحث عن فئة أو صنف أو مورد أو عميل...',
+                        hintStyle: const TextStyle(fontSize: 11),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(9),
+                          borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(9),
+                          borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+                        ),
+                        suffixIcon: search.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'مسح البحث',
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                                padding: EdgeInsets.zero,
+                                onPressed: () {
+                                  searchController.clear();
+                                  setState(() => search = '');
+                                },
+                                icon: const Icon(Icons.close, size: 17),
+                              ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(9),
-                        borderSide: BorderSide(color: purple.withValues(alpha: .18)),
-                      ),
-                      suffixIcon: search.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'مسح البحث',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () {
-                                searchController.clear();
-                                setState(() => search = '');
-                              },
-                              icon: const Icon(Icons.close, size: 17),
-                            ),
                     ),
                   ),
                 ),
               IconButton(
                 tooltip: 'بحث',
-                visualDensity: VisualDensity.compact,
+                visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+                constraints: const BoxConstraints.tightFor(width: 34, height: 38),
+                padding: EdgeInsets.zero,
                 color: Colors.white,
-                icon: const Icon(Icons.search_rounded, size: 24),
-                onPressed: () => setState(() => searchExpanded = !searchExpanded),
+                icon: const Icon(Icons.search_rounded, size: 23),
+                onPressed: () => setState(() {
+                  searchExpanded = !searchExpanded;
+                  if (!searchExpanded) {
+                    searchController.clear();
+                    search = '';
+                  }
+                }),
               ),
             ],
           ),
@@ -2244,8 +2254,29 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
           actions: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 1, end: 1),
+              child: Material(
+                color: Colors.white.withValues(alpha: .13),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'تغيير اللغة',
+                  visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+                  constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => SilsilaLanguage.setLanguage(SilsilaLanguage.isEnglish ? 'ar' : 'en'),
+                  icon: Text(
+                    SilsilaLanguage.isEnglish ? 'ع' : 'EN',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11),
+                  ),
+                ),
+              ),
+            ),
             IconButton(
               tooltip: 'الإشعارات',
+              visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+              constraints: const BoxConstraints.tightFor(width: 34, height: 38),
+              padding: EdgeInsets.zero,
               onPressed: openNotifications,
               icon: Stack(
                 clipBehavior: Clip.none,
@@ -2286,7 +2317,10 @@ class _MainShellState extends State<MainShell> {
             ),
             IconButton(
               tooltip: 'تحديث البيانات',
-              icon: const Icon(Icons.refresh_rounded),
+              visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+              constraints: const BoxConstraints.tightFor(width: 34, height: 38),
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.refresh_rounded, size: 21),
               onPressed: () {
                 loadLiveProducts();
                 loadLiveSuppliers();
@@ -2294,7 +2328,7 @@ class _MainShellState extends State<MainShell> {
                 loadUnreadNotifications();
               },
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
           ],
         ),
         body: IndexedStack(index: tab, children: pages),
