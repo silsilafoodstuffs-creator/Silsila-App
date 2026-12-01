@@ -14,6 +14,7 @@ import '../services/erp_screen_layout_profiles.dart';
 import '../services/erp_excel_export_service.dart';
 import 'erp_brands_tab.dart';
 
+const defaultActivity = '01';
 const _catPurple = Color(0xFF3E007D);
 const _catOrange = Color(0xFFFFA015);
 const _catCanvas = Color(0xFFF7F5FA);
@@ -1169,7 +1170,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                 _all = _companyCategories.where((row) {
                                   if (value == '*') return true;
                                   final code = _normalizeActivityCode(_s(row['activity_code']));
-                                  return code.isEmpty ? value == '01' : code == value;
+                                  return code.isEmpty ? value == defaultActivity : code == value;
                                 }).toList();
                                 _rebuildCategoryIndexes();
                               });
