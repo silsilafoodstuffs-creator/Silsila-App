@@ -48,7 +48,10 @@ void main() {
     expect(categoryScreen, contains("DataColumn(label: Text('حذف'))"));
     expect(categoryScreen, contains('rowHeight: 40'));
     expect(categoryScreen, contains('showCheckboxColumn: false'));
-    expect(categoryScreen, contains("DataColumn(label: Text('نوع النشاط'))"));
+    expect(categoryScreen, contains("DataColumn(label: Text('النشاط التابع له'))"));
+    expect(categoryScreen, contains("_databaseActivityCode("));
+    expect(categoryScreen, contains("'Act$normalized'"));
+    expect(categoryScreen, contains("_normalizeActivityCode(_s(row['activity_code']))"));
     expect(categoryScreen, contains("DataColumn(label: Text('فئة رئيسية'))"));
     expect(categoryScreen, contains("DataColumn(label: Text('فئة فرعية'))"));
     expect(categoryScreen, contains('_mainCategoryFilter'));
