@@ -129,8 +129,9 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         if (rawCode.isEmpty) continue;
         final legacyNumber = rawCode.startsWith('ACT') ? rawCode.substring(3) : rawCode;
         final parsedNumber = int.tryParse(legacyNumber);
+        // Activity identifiers are always displayed and persisted as ActNN.
         final code = parsedNumber != null && parsedNumber >= 1 && parsedNumber <= 99
-            ? parsedNumber.toString().padLeft(2, '0')
+            ? 'Act' + parsedNumber.toString().padLeft(2, '0')
             : rawCode;
         final workspace = workspaceByCode[code];
         mergedByCode[code] = <String, String>{
@@ -173,13 +174,13 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
   }
 
   void _normalizeActivityCodes(List<Map<String, String>> rows) {
-    // Convert legacy ACT### workspace identifiers to the canonical two digits.
+    // Normalize legacy numeric / ACT-prefixed workspace values to ActNN.
     for (final row in rows) {
       final raw = (row['كود النشاط'] ?? '').trim().toUpperCase();
       final numeric = raw.startsWith('ACT') ? raw.substring(3) : raw;
       final value = int.tryParse(numeric);
       if (value != null && value >= 1 && value <= 99) {
-        row['كود النشاط'] = value.toString().padLeft(2, '0');
+        row['كود النشاط'] = 'Act' + value.toString().padLeft(2, '0');
       }
     }
   }
