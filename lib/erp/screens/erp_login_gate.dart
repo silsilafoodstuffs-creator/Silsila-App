@@ -430,53 +430,6 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
     }
   }
 
-  Widget _accountTypeButton(String label, IconData icon) {
-    final selected = _accountType == label;
-    return SizedBox(
-      width: 118,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Material(
-          color: selected ? _silsilaPurple : Colors.white,
-          borderRadius: BorderRadius.circular(11),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(11),
-            onTap: () => setState(() => _accountType = label),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 42),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: selected ? _silsilaPink : const Color(0xFFE5DDED), width: selected ? 1.4 : .8),
-                gradient: selected ? const LinearGradient(colors: [Color(0xFF3E007D), Color(0xFF6820A0)]) : const LinearGradient(colors: [Colors.white, Color(0xFFFFFAFF)]),
-                boxShadow: selected ? [BoxShadow(color: _silsilaPink.withValues(alpha: .25), blurRadius: 12, offset: const Offset(0, 3))] : const [BoxShadow(color: Color(0x103E007D), blurRadius: 7, offset: Offset(0, 2))],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: _silsilaOrange, size: 16),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        color: selected ? Colors.white : _silsilaPurple,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _infoPanel({
     required IconData icon,
     required String title,
@@ -564,16 +517,50 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
             },
           ),
           const SizedBox(height: 14),
-          Text(silsilaText('اختار طريقة دخولك'), textAlign: TextAlign.center, style: TextStyle(color: _silsilaPurple, fontSize: 16, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 6),
+          DropdownButtonFormField<String>(
+            itemHeight: 48,
+            value: _visibleUserTypes.contains(_accountType) ? _accountType : null,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'نوع المستخدم',
+              prefixIcon: Icon(
+                _userTypeIcon(_accountType),
+                color: _silsilaPurple,
+              ),
+              border: const OutlineInputBorder(),
+              hintText: _userTypesLoading
+                  ? 'جارٍ تحميل أنواع المستخدمين...'
+                  : 'اختر نوع المستخدم',
+            ),
+            items: _visibleUserTypes
+                .map((type) => DropdownMenuItem<String>(
+                      value: type,
+                      child: Text(
+                        silsilaText(type),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ))
+                .toList(),
+            onChanged: _userTypesLoading || _visibleUserTypes.isEmpty
+                ? null
+                : (value) {
+                    if (value != null) setState(() => _accountType = value);
+                  },
+          ),
           if (_userTypesLoading)
-            const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: LinearProgressIndicator(minHeight: 2),
+            )
           else if (_visibleUserTypes.isEmpty)
-            const Text('لا توجد أنواع مستخدمين نشطة ومسموح بظهورها في التطبيق. راجع تبويب أنواع المستخدمين في إعدادات سلسلة.', textAlign: TextAlign.center, style: TextStyle(color: Colors.deepOrange, height: 1.5))
-          else
-            Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 6, children: [
-              for (final type in _visibleUserTypes) _accountTypeButton(type, _userTypeIcon(type)),
-            ]),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'لا توجد أنواع مستخدمين نشطة ومسموح بظهورها في التطبيق. راجع إعداد «يظهر في التطبيق» في شاشة أنواع المستخدمين.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.deepOrange, height: 1.5),
+              ),
+            ),
           const SizedBox(height: 17),
           Container(
             padding: const EdgeInsets.all(12),
