@@ -1545,7 +1545,7 @@ class _MainShellState extends State<MainShell> {
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
-    // Popup advertising has been permanently disabled; the app opens directly.
+    await _showStartupAdvertisement(code);
   }
 
   Future<void> _showStartupAdvertisement(String? activityCode) async {
