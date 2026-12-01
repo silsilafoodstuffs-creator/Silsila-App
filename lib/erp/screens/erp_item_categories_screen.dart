@@ -1020,7 +1020,512 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         if (parentId.isEmpty) {
           roots++;
           if (!RegExp(r'^[0-9]{2}$').hasMatch(activity) ||
-              !RegExp('^Cat${activity}[0-9]{2}$').hasMatch(code)) {
+              !RegExp('^Cat' + activity + r'[0-9]{2}) {
+            invalid++;
+          }
+          continue;
+        }
+        final parent = byId[parentId];
+        if (parent == null ||
+            _normalizeActivityCode(_s(parent['activity_code'])) != activity) {
+          invalid++;
+          continue;
+        }
+        final parentCode = _s(parent['category_code']);
+        if (!RegExp('^' + RegExp.escape(parentCode) + r'[0-9]{2}) {
+          invalid++;
+        }
+        if (_s(parent['parent_id']).isEmpty) {
+          subs++;
+        } else {
+          secondary++;
+        }
+      }
+      await _load();
+      if (mounted) {
+        setState(() {
+          _message = invalid == 0
+              ? 'اكتملت مراجعة التكويد: ${roots} فئة رئيسية، ${subs} فرعية، ${secondary} ثانوية. الأكواد وربط النشاط متوافقان مع قواعد قاعدة البيانات.'
+              : 'اكتملت المراجعة، لكن توجد ${invalid} فئة تحتاج تصحيحًا. لم يتم تغيير أي كود يدويًا؛ التكويد يتم من خلال قواعد قاعدة البيانات.';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = 'تعذرت مراجعة أكواد الفئات: $error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _buildCategoryEmptyState() {
+    final hasActivity = _activities.isNotEmpty;
+    final isFiltered = _selectedActivityCode != '*' ||
+        _mainCategoryFilter != null || _subCategoryFilter != null ||
+        _searchQuery.trim().isNotEmpty;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Container(
+          margin: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 30),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFCFAFF),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE8DDF2)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x12000000), blurRadius: 18, offset: Offset(0, 6)),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68, height: 68,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0E6FA),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(
+                  isFiltered ? Icons.search_off_rounded : Icons.account_tree_outlined,
+                  size: 34, color: _catPurple,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isFiltered ? 'لا توجد نتائج مطابقة' : 'ابدأ بإضافة أول فئة رئيسية',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _catPurple),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isFiltered
+                    ? 'غيّر نوع النشاط أو أزل عوامل التصفية لعرض الفئات المتاحة.'
+                    : hasActivity && _selectedActivityCode == '*'
+                        ? 'كتالوج الفئات فارغ حاليًا. اختر نوع النشاط من القائمة بالأعلى لبدء إضافة الفئة الأولى.'
+                        : hasActivity
+                            ? 'كتالوج الفئات فارغ حاليًا. أضف الفئة الأولى، وسيتم إنشاء كودها وفق سياسة النشاط.'
+                        : 'لا توجد أنشطة نشطة متاحة لهذه الشركة. راجع بيانات الأنشطة وصلاحيات الوصول ثم حدّث الشاشة.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, height: 1.7, color: Color(0xFF6E6178)),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 10, runSpacing: 10,
+                children: [
+                  if (hasActivity && !isFiltered && _selectedActivityCode != '*')
+                    FilledButton.icon(
+                      onPressed: _loading || _saving || _editing ? null : _add,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _catPurple,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                      ),
+                      icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                      label: const Text('إضافة أول فئة'),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _loading || _saving ? null : _load,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _catPurple,
+                      side: const BorderSide(color: _catOrange),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('تحديث البيانات'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget build(BuildContext context) {
+    ErpKeyboardNavigation.registerActions(add: _add, save: _save);
+    final activityFieldWidth = (MediaQuery.sizeOf(context).width * 0.25)
+        .clamp(180.0, 320.0).toDouble() * (2 / 3);
+    final visibleRows = _all.where((row) {
+      if (_rowLevel(row) != _catalogTab || !_matchesSearch(row)) return false;
+      if (_catalogTab >= 1 && _mainCategoryFilter != null) {
+        final mainId = _catalogTab == 1 ? _s(row['parent_id']) : _s(_parentOf(row)?['parent_id']);
+        if (mainId != _mainCategoryFilter) return false;
+      }
+      if (_catalogTab == 2 && _subCategoryFilter != null && _s(row['parent_id']) != _subCategoryFilter) return false;
+      return true;
+    }).toList()
+      ..sort((a, b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
+    final mainFilterOptions = _all.where((row) => _rowLevel(row) == 0).toList()
+      ..sort((a,b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
+    final subFilterOptions = _all.where((row) => _rowLevel(row) == 1 &&
+      (_mainCategoryFilter == null || _s(row['parent_id']) == _mainCategoryFilter)).toList()
+      ..sort((a,b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
+    final pageCount = (visibleRows.length / _categoryPageSize).ceil().clamp(1, 999999).toInt();
+    final currentPage = _categoryPageIndex.clamp(0, pageCount - 1).toInt();
+    final pageRows = visibleRows
+        .skip(currentPage * _categoryPageSize)
+        .take(_categoryPageSize)
+        .toList(growable: false);
+    if (pageRows.isNotEmpty && _db != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadCategoryImages(pageRows);
+      });
+    }
+    final levelName = _catalogTab == 1 ? 'فرعية' : _catalogTab == 2 ? 'ثانوية' : 'رئيسية';
+    Map<String, dynamic>? selectedRow;
+    for (final row in visibleRows) {
+      if (_s(row['id']) == _selectedId) { selectedRow = row; break; }
+    }
+    final previewRow = selectedRow;
+    final actions = <Widget>[
+      _task('تحديث', Icons.refresh_rounded, _loading || _saving ? null : _load),
+      _task('إضافة', Icons.add_circle_outline_rounded, _saving || _editing ? null : _add),
+      _task('حفظ', Icons.save_outlined, _saving || !_editing ? null : _save),
+      _task('تعديل', Icons.edit_outlined, _saving || _editing || _all.isEmpty ? null : () => setState(() => _editing = true)),
+      _task('حذف', Icons.delete_outline_rounded, _saving || !_editing ? null : _delete),
+      _task('معاينة', Icons.preview_outlined, previewRow == null ? null : () => _showCategoryPreview(previewRow)),
+      _task('مراجعة التكويد', Icons.numbers_rounded, _saving || _editing ? null : _recodeCategories),
+      _task('تصدير Excel', Icons.file_download_outlined, _saving ? null : _exportCategoriesExcel),
+      _task('نقل الصور للقاعدة', Icons.cloud_download_outlined, _saving || _loading ? null : _migrateImages),
+      _task('صور حقيقية', Icons.photo_library_outlined, _saving || _loading ? null : _importRealCategoryImages),
+    ];
+    final tabs = widget.hideHeaderAndTabs
+        ? const <String>[]
+        : const ['الفئة الرئيسية', 'الفئة الفرعية', 'الفئة الثانوية', 'البراندات/الماركات'];
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: ErpScreenFrame(
+        title: 'فئات الأصناف',
+        profileKey: 'فئات الأصناف',
+        showFrameTitle: !widget.hideHeaderAndTabs,
+        subtitle: 'إدارة الفئات الرئيسية والفرعية والثانوية والبراندات/الماركات',
+        icon: Icons.account_tree_outlined,
+        tabs: tabs,
+        selectedTab: _catalogTab,
+        onTabSelected: (tab) {
+          if (_saving) return;
+          setState(() {
+            _catalogTab = tab;
+            _categoryPageIndex = 0;
+            if (tab < 3) {
+              _level = tab;
+              _selectedId = null;
+            }
+          });
+        },
+        actions: actions,
+        applyContentWidth: false,
+        padding: const EdgeInsets.all(4),
+        child: _catalogTab == 3
+            ? ErpBrandsTab(key: const ValueKey('brands-tab'), companyId: _company ?? '')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 7, 12, 5),
+                    child: Row(
+                      children: [
+                        const SizedBox(
+                          width: 58,
+                          child: Text('نوع النشاط', style: TextStyle(
+                            fontWeight: FontWeight.w800, color: _catPurple,
+                          )),
+                        ),
+                        SizedBox(
+                          width: activityFieldWidth,
+                          child: DropdownButtonFormField<String>(
+                            itemHeight: 40,
+                            value: _selectedActivityCode,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                              contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            ),
+                            items: [
+                              const DropdownMenuItem<String>(
+                                value: '*',
+                                child: Text('الكل'),
+                              ),
+                              ..._activities.map((activity) => DropdownMenuItem<String>(
+                                value: activity['code'],
+                                child: Text('${activity['code']} - ${activity['name']}',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                              )),
+                            ],
+                            onChanged: _loading || _saving ? null : (value) {
+                              if (value == null) return;
+                              setState(() {
+                                _selectedActivityCode = value;
+                                _mainCategoryFilter = null;
+                                _subCategoryFilter = null;
+                                _selectedId = null;
+                                _categoryPageIndex = 0;
+                                _all = _companyCategories.where((row) {
+                                  if (value == '*') return true;
+                                  final code = _normalizeActivityCode(_s(row['activity_code']));
+                                  return code.isEmpty ? false : code == value;
+                                }).toList();
+                                _rebuildCategoryIndexes();
+                              });
+                            },
+                          ),
+                        ),
+                        if (_catalogTab >= 1) ...[
+                          const SizedBox(width: 8),
+                          const Text('فئة رئيسية', style: TextStyle(fontWeight: FontWeight.w800, color: _catPurple)),
+                          SizedBox(width: 180, child: DropdownButtonFormField<String?>(
+                            value: _mainCategoryFilter, itemHeight: 40, isExpanded: true,
+                            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 7, vertical: 4)),
+                            items: [const DropdownMenuItem<String?>(value: null, child: Text('الكل')), ...mainFilterOptions.map((p) => DropdownMenuItem<String?>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis)))],
+                            onChanged: _loading || _saving ? null : (value) => setState(() { _mainCategoryFilter = value; _subCategoryFilter = null; }),
+                          )),
+                        ],
+                        if (_catalogTab == 2) ...[
+                          const SizedBox(width: 8),
+                          const Text('فئة فرعية', style: TextStyle(fontWeight: FontWeight.w800, color: _catPurple)),
+                          SizedBox(width: 180, child: DropdownButtonFormField<String?>(
+                            value: _subCategoryFilter, itemHeight: 40, isExpanded: true,
+                            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 7, vertical: 4)),
+                            items: [const DropdownMenuItem<String?>(value: null, child: Text('الكل')), ...subFilterOptions.map((p) => DropdownMenuItem<String?>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis)))],
+                            onChanged: _loading || _saving ? null : (value) => setState(() => _subCategoryFilter = value),
+                          )),
+                        ],
+                        const SizedBox(width: 10),
+                        Text('الفئات ${levelName == 'رئيسية' ? 'الرئيسية' : levelName == 'فرعية' ? 'الفرعية' : 'الثانوية'}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _catPurple)),
+                        const Spacer(),
+                        Text('${visibleRows.length} فئة',
+                          style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      ],
+                    ),
+                  ),
+                  if (_error != null)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3F1),
+                        border: Border.all(color: const Color(0xFFF2C7C1)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: Color(0xFFB42318), size: 19),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(_error!,
+                            style: const TextStyle(color: Color(0xFF9F271F), fontSize: 12, height: 1.5))),
+                          TextButton.icon(
+                            onPressed: _loading || _saving ? null : _load,
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: const Text('إعادة المحاولة'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_message != null)
+                    Padding(padding: const EdgeInsets.all(7), child: Text(_message!,
+                      style: const TextStyle(color: Color(0xFF3E007D), fontSize: 11))),
+                  const SizedBox(height: 3),
+                  Expanded(
+                    child: _loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : visibleRows.isEmpty
+                        ? _buildCategoryEmptyState()
+                        : Column(
+                            children: [
+                              Expanded(
+                                child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: const Color(0xFFE4DDED)),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Scrollbar(
+                              controller: _categoryVerticalScrollController,
+                              thumbVisibility: true,
+                              interactive: true,
+                              child: SingleChildScrollView(
+                                controller: _categoryVerticalScrollController,
+                                primary: false,
+                                scrollDirection: Axis.vertical,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: ErpStandardDataTable(
+                                headingColor: const Color(0xFFF1EAF9),
+                                rowHeight: 40,
+                                showCheckboxColumn: false,
+                                columns: [
+                                  const DataColumn(label: Text('م')),
+                                  DataColumn(label: Text('كود فئة $levelName')),
+                                  const DataColumn(label: Text('اسم الفئة')),
+                                  if (_catalogTab == 0) const DataColumn(label: Text('نوع النشاط')),
+                                  if (_catalogTab == 1) const DataColumn(label: Text('فئة رئيسية')),
+                                  if (_catalogTab == 2) const DataColumn(label: Text('فئة فرعية')),
+                                  const DataColumn(label: Text('معاينة')),
+                                  const DataColumn(label: Text('صورة الفئة')),
+                                  const DataColumn(label: Text('نشط')),
+                                  const DataColumn(label: Text('يظهر في التطبيق')),
+                                  const DataColumn(label: Text('حذف')),
+                                ],
+                                rows: pageRows.asMap().entries.map((entry) {
+                                  final i = entry.key;
+                                  final row = entry.value;
+                                  final id = _s(row['id']);
+                                  return DataRow(
+                                    selected: _selectedId == id,
+                                    onSelectChanged: (_) {
+                                      setState(() => _selectedId = id);
+                                      _loadCategoryImage(row);
+                                    },
+                                    cells: [
+                                      DataCell(SizedBox(width: 38, child: Text('${currentPage * _categoryPageSize + i + 1}',
+                                        textAlign: TextAlign.center))),
+                                      DataCell(SizedBox(width: 112, child: Align(
+                                        alignment: AlignmentDirectional.centerStart,
+                                        child: Text(_s(row['category_code']),
+                                          style: const TextStyle(fontWeight: FontWeight.w700, color: _catPurple)),
+                                      ))),
+                                      DataCell(SizedBox(
+                                        width: 220,
+                                        height: 36,
+                                        child: Center(child: TextField(
+                                          controller: _ar.putIfAbsent(id,
+                                            () => TextEditingController(text: _s(row['category_name']))),
+                                          enabled: _editing,
+                                          textAlignVertical: TextAlignVertical.center,
+                                          decoration: const InputDecoration(
+                                            isDense: true, border: InputBorder.none,
+                                            contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                          ),
+                                        )),
+                                      )),
+                                      if (_catalogTab == 0) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                                        value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code'])))
+                                            ? _normalizeActivityCode(_s(row['activity_code']))
+                                            : null,
+                                        itemHeight: 40, isExpanded: true,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
+                                        items: _activities.map((a) => DropdownMenuItem<String>(value: a['code'], child: Text('${a['code']} - ${a['name']}', overflow: TextOverflow.ellipsis))).toList(),
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
+                                      ))),
+                                      if (_catalogTab == 1) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                                        value: _parents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
+                                        itemHeight: 40, isExpanded: true,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
+                                        items: _parents.map((p) => DropdownMenuItem<String>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis))).toList(),
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['parent_id'] = value; _rebuildCategoryIndexes(); final activity = _s(_all.firstWhere((p) => _s(p['id']) == value)['activity_code']); row['activity_code'] = activity; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = activity; } }); } : null,
+                                      ))),
+                                      if (_catalogTab == 2) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                                        value: _secondaryParents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
+                                        itemHeight: 40, isExpanded: true,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
+                                        items: _secondaryParents.where((p) => _mainCategoryFilter == null || _s(_parentOf(p)?['id']) == _mainCategoryFilter).map((p) => DropdownMenuItem<String>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis))).toList(),
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['parent_id'] = value; _rebuildCategoryIndexes(); row['activity_code'] = _s(_parentOf(_all.firstWhere((p) => _s(p['id']) == value))?['activity_code']); }); } : null,
+                                      ))),
+                                      DataCell(SizedBox(width: 72, child: IconButton(
+                                        tooltip: 'معاينة بيانات الفئة',
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () {
+                                          _loadCategoryImage(row);
+                                          _showCategoryPreview(row);
+                                        },
+                                        icon: const Icon(Icons.visibility_outlined, size: 19, color: _catPurple),
+                                      ))),
+                                      DataCell(SizedBox(width: 142, child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _imagePreview(row, size: 34),
+                                          IconButton(
+                                            tooltip: 'اختيار صورة من الجهاز',
+                                            visualDensity: VisualDensity.compact,
+                                            onPressed: _editing ? () => _pickImage(row, source: ImageSource.gallery) : null,
+                                            icon: const Icon(Icons.photo_library_outlined, size: 18, color: _catPurple),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'تصوير صورة للفئة',
+                                            visualDensity: VisualDensity.compact,
+                                            onPressed: _editing ? () => _pickImage(row, source: ImageSource.camera) : null,
+                                            icon: const Icon(Icons.photo_camera_outlined, size: 18, color: _catOrange),
+                                          ),
+                                        ],
+                                      ))),
+                                      DataCell(Checkbox(
+                                        shape: const CircleBorder(),
+                                        visualDensity: VisualDensity.compact,
+                                        value: row['is_active'] == true,
+                                        activeColor: _catPurple,
+                                        onChanged: _editing ? (value) => setState(() {
+                                          row['is_active'] = value == true;
+                                          if (value != true) row['show_in_app'] = false;
+                                        }) : null,
+                                      )),
+                                      DataCell(Checkbox(
+                                        shape: const CircleBorder(),
+                                        visualDensity: VisualDensity.compact,
+                                        value: row['show_in_app'] == true && row['is_active'] == true,
+                                        activeColor: _catOrange,
+                                        onChanged: _editing && row['is_active'] == true
+                                            ? (value) => setState(() => row['show_in_app'] = value == true)
+                                            : null,
+                                      )),
+                                      DataCell(IconButton(
+                                        tooltip: 'حذف الفئة',
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: _editing ? () => _deleteCategoryRow(row) : null,
+                                        icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFB42318), size: 19),
+                                      )),
+                                    ],
+                                  );
+                                }).toList(),
+
+                                  ),
+                                ),
+                              ),
+                            ),
+                                ),
+                              ),
+                              Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('عرض ${visibleRows.isEmpty ? 0 : currentPage * _categoryPageSize + 1}-${(currentPage * _categoryPageSize + pageRows.length)} من ${visibleRows.length} فئة',
+                                  style: const TextStyle(fontSize: 12, color: _catPurple)),
+                                Flexible(child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    IconButton(tooltip: 'الصفحة السابقة', onPressed: currentPage > 0 ? () => setState(() => _categoryPageIndex = currentPage - 1) : null, icon: const Icon(Icons.chevron_right)),
+                                    for (var page = 0; page < pageCount; page++)
+                                      ChoiceChip(label: Text('${page + 1}'), selected: currentPage == page, onSelected: (_) => setState(() { _categoryPageIndex = page; _categoryPageJumpController.text = '${page + 1}'; }), visualDensity: VisualDensity.compact),
+                                    IconButton(tooltip: 'الصفحة التالية', onPressed: currentPage + 1 < pageCount ? () => setState(() => _categoryPageIndex = currentPage + 1) : null, icon: const Icon(Icons.chevron_left)),
+                                    SizedBox(width: 76, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
+                                      controller: _categoryPageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center,
+                                      decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 7)),
+                                      onSubmitted: (value) { final requested = int.tryParse(value); if (requested == null || requested < 1 || requested > pageCount) { setState(() => _error = 'رقم الصفحة يجب أن يكون من 1 إلى $pageCount.'); return; } setState(() { _categoryPageIndex = requested - 1; _error = null; }); },
+                                    )),
+                                    Text('صفحة ${currentPage + 1} من $pageCount', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                  ]),
+                                )),
+                              ],
+                            ),
+                          ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+}
+).hasMatch(code)) {
             invalid++;
           }
           continue;
@@ -1525,71 +2030,530 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
   }
 
 }
-).hasMatch(current) &&
-            current.length == parentDigits.length + segmentDigits &&
-            current.startsWith(parentDigits);
-        if (valid) return;
-        usedCodes.remove(current);
-        String? nextCode;
-        for (var serial = 1; serial <= 99; serial++) {
-          final candidate = parentDigits + serial.toString().padLeft(segmentDigits, '0');
-          if (!usedCodes.contains(candidate)) {
-            nextCode = candidate;
-            break;
-          }
+).hasMatch(code)) {
+          invalid++;
         }
-        if (nextCode == null) {
-          throw StateError('لا توجد أرقام متاحة لتكويد الفئة التابعة للمقطع $parentDigits.');
-        }
-        final updated = await _db!.from('erp_item_categories')
-            .update({'category_code': nextCode})
-            .eq('id', _s(row['id']))
-            .eq('company_id', _company!)
-            .select('category_code')
-            .single();
-        final persistedCode = _s(updated['category_code']).trim();
-        if (persistedCode != nextCode) {
-          throw StateError('لم يتم اعتماد كود الفئة الجديد $nextCode كما هو.');
-        }
-        row['category_code'] = persistedCode;
-        usedCodes.add(persistedCode);
-      }
-
-      final roots = ordered(rows.where((row) => row['parent_id'] == null).toList());
-      var subCount = 0;
-      var secondaryCount = 0;
-      for (final root in roots) {
-        final activityCode = _normalizeActivityCode(_s(root['activity_code']));
-        if (!RegExp(r'^[0-9]{2}$').hasMatch(activityCode)) {
-          throw StateError('كود النشاط للفئة الرئيسية يجب أن يتكون من رقمين: $activityCode');
-        }
-        await ensureCode(root, parentDigits: activityCode, segmentDigits: mainDigits);
-        final rootId = _s(root['id']);
-        final rootDigits = digitsOf(root);
-        final subs = ordered(rows.where((row) => _s(row['parent_id']) == rootId).toList());
-        for (final sub in subs) {
-          await ensureCode(sub, parentDigits: rootDigits, segmentDigits: subDigits);
-          subCount++;
-          final subId = _s(sub['id']);
-          final subDigitsValue = digitsOf(sub);
-          final secondary = ordered(rows.where((row) => _s(row['parent_id']) == subId).toList());
-          for (final child in secondary) {
-            await ensureCode(child, parentDigits: subDigitsValue, segmentDigits: secondaryDigits);
-            secondaryCount++;
-          }
+        if (_s(parent['parent_id']).isEmpty) {
+          subs++;
+        } else {
+          secondary++;
         }
       }
       await _load();
       if (mounted) {
         setState(() {
-          _editing = false;
-          _hierarchyChanged = false;
-          _message = 'اكتمل توحيد التكويد دون حذف أي سجل: ${roots.length} رئيسية، ${subCount} فرعية، ${secondaryCount} ثانوية. الصيغة كود النشاط + 2+2+2.';
+          _message = invalid == 0
+              ? 'اكتملت مراجعة التكويد: ${roots} فئة رئيسية، ${subs} فرعية، ${secondary} ثانوية. الأكواد وربط النشاط متوافقان مع قواعد قاعدة البيانات.'
+              : 'اكتملت المراجعة، لكن توجد ${invalid} فئة تحتاج تصحيحًا. لم يتم تغيير أي كود يدويًا؛ التكويد يتم من خلال قواعد قاعدة البيانات.';
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _error = 'تعذر توحيد تكويد الفئات: $error');
+      if (mounted) setState(() => _error = 'تعذرت مراجعة أكواد الفئات: $error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _buildCategoryEmptyState() {
+    final hasActivity = _activities.isNotEmpty;
+    final isFiltered = _selectedActivityCode != '*' ||
+        _mainCategoryFilter != null || _subCategoryFilter != null ||
+        _searchQuery.trim().isNotEmpty;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Container(
+          margin: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 30),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFCFAFF),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE8DDF2)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x12000000), blurRadius: 18, offset: Offset(0, 6)),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68, height: 68,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0E6FA),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(
+                  isFiltered ? Icons.search_off_rounded : Icons.account_tree_outlined,
+                  size: 34, color: _catPurple,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isFiltered ? 'لا توجد نتائج مطابقة' : 'ابدأ بإضافة أول فئة رئيسية',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _catPurple),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isFiltered
+                    ? 'غيّر نوع النشاط أو أزل عوامل التصفية لعرض الفئات المتاحة.'
+                    : hasActivity && _selectedActivityCode == '*'
+                        ? 'كتالوج الفئات فارغ حاليًا. اختر نوع النشاط من القائمة بالأعلى لبدء إضافة الفئة الأولى.'
+                        : hasActivity
+                            ? 'كتالوج الفئات فارغ حاليًا. أضف الفئة الأولى، وسيتم إنشاء كودها وفق سياسة النشاط.'
+                        : 'لا توجد أنشطة نشطة متاحة لهذه الشركة. راجع بيانات الأنشطة وصلاحيات الوصول ثم حدّث الشاشة.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, height: 1.7, color: Color(0xFF6E6178)),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 10, runSpacing: 10,
+                children: [
+                  if (hasActivity && !isFiltered && _selectedActivityCode != '*')
+                    FilledButton.icon(
+                      onPressed: _loading || _saving || _editing ? null : _add,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _catPurple,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                      ),
+                      icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                      label: const Text('إضافة أول فئة'),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _loading || _saving ? null : _load,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _catPurple,
+                      side: const BorderSide(color: _catOrange),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('تحديث البيانات'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget build(BuildContext context) {
+    ErpKeyboardNavigation.registerActions(add: _add, save: _save);
+    final activityFieldWidth = (MediaQuery.sizeOf(context).width * 0.25)
+        .clamp(180.0, 320.0).toDouble() * (2 / 3);
+    final visibleRows = _all.where((row) {
+      if (_rowLevel(row) != _catalogTab || !_matchesSearch(row)) return false;
+      if (_catalogTab >= 1 && _mainCategoryFilter != null) {
+        final mainId = _catalogTab == 1 ? _s(row['parent_id']) : _s(_parentOf(row)?['parent_id']);
+        if (mainId != _mainCategoryFilter) return false;
+      }
+      if (_catalogTab == 2 && _subCategoryFilter != null && _s(row['parent_id']) != _subCategoryFilter) return false;
+      return true;
+    }).toList()
+      ..sort((a, b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
+    final mainFilterOptions = _all.where((row) => _rowLevel(row) == 0).toList()
+      ..sort((a,b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
+    final subFilterOptions = _all.where((row) => _rowLevel(row) == 1 &&
+      (_mainCategoryFilter == null || _s(row['parent_id']) == _mainCategoryFilter)).toList()
+      ..sort((a,b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
+    final pageCount = (visibleRows.length / _categoryPageSize).ceil().clamp(1, 999999).toInt();
+    final currentPage = _categoryPageIndex.clamp(0, pageCount - 1).toInt();
+    final pageRows = visibleRows
+        .skip(currentPage * _categoryPageSize)
+        .take(_categoryPageSize)
+        .toList(growable: false);
+    if (pageRows.isNotEmpty && _db != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadCategoryImages(pageRows);
+      });
+    }
+    final levelName = _catalogTab == 1 ? 'فرعية' : _catalogTab == 2 ? 'ثانوية' : 'رئيسية';
+    Map<String, dynamic>? selectedRow;
+    for (final row in visibleRows) {
+      if (_s(row['id']) == _selectedId) { selectedRow = row; break; }
+    }
+    final previewRow = selectedRow;
+    final actions = <Widget>[
+      _task('تحديث', Icons.refresh_rounded, _loading || _saving ? null : _load),
+      _task('إضافة', Icons.add_circle_outline_rounded, _saving || _editing ? null : _add),
+      _task('حفظ', Icons.save_outlined, _saving || !_editing ? null : _save),
+      _task('تعديل', Icons.edit_outlined, _saving || _editing || _all.isEmpty ? null : () => setState(() => _editing = true)),
+      _task('حذف', Icons.delete_outline_rounded, _saving || !_editing ? null : _delete),
+      _task('معاينة', Icons.preview_outlined, previewRow == null ? null : () => _showCategoryPreview(previewRow)),
+      _task('مراجعة التكويد', Icons.numbers_rounded, _saving || _editing ? null : _recodeCategories),
+      _task('تصدير Excel', Icons.file_download_outlined, _saving ? null : _exportCategoriesExcel),
+      _task('نقل الصور للقاعدة', Icons.cloud_download_outlined, _saving || _loading ? null : _migrateImages),
+      _task('صور حقيقية', Icons.photo_library_outlined, _saving || _loading ? null : _importRealCategoryImages),
+    ];
+    final tabs = widget.hideHeaderAndTabs
+        ? const <String>[]
+        : const ['الفئة الرئيسية', 'الفئة الفرعية', 'الفئة الثانوية', 'البراندات/الماركات'];
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: ErpScreenFrame(
+        title: 'فئات الأصناف',
+        profileKey: 'فئات الأصناف',
+        showFrameTitle: !widget.hideHeaderAndTabs,
+        subtitle: 'إدارة الفئات الرئيسية والفرعية والثانوية والبراندات/الماركات',
+        icon: Icons.account_tree_outlined,
+        tabs: tabs,
+        selectedTab: _catalogTab,
+        onTabSelected: (tab) {
+          if (_saving) return;
+          setState(() {
+            _catalogTab = tab;
+            _categoryPageIndex = 0;
+            if (tab < 3) {
+              _level = tab;
+              _selectedId = null;
+            }
+          });
+        },
+        actions: actions,
+        applyContentWidth: false,
+        padding: const EdgeInsets.all(4),
+        child: _catalogTab == 3
+            ? ErpBrandsTab(key: const ValueKey('brands-tab'), companyId: _company ?? '')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 7, 12, 5),
+                    child: Row(
+                      children: [
+                        const SizedBox(
+                          width: 58,
+                          child: Text('نوع النشاط', style: TextStyle(
+                            fontWeight: FontWeight.w800, color: _catPurple,
+                          )),
+                        ),
+                        SizedBox(
+                          width: activityFieldWidth,
+                          child: DropdownButtonFormField<String>(
+                            itemHeight: 40,
+                            value: _selectedActivityCode,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                              contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            ),
+                            items: [
+                              const DropdownMenuItem<String>(
+                                value: '*',
+                                child: Text('الكل'),
+                              ),
+                              ..._activities.map((activity) => DropdownMenuItem<String>(
+                                value: activity['code'],
+                                child: Text('${activity['code']} - ${activity['name']}',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                              )),
+                            ],
+                            onChanged: _loading || _saving ? null : (value) {
+                              if (value == null) return;
+                              setState(() {
+                                _selectedActivityCode = value;
+                                _mainCategoryFilter = null;
+                                _subCategoryFilter = null;
+                                _selectedId = null;
+                                _categoryPageIndex = 0;
+                                _all = _companyCategories.where((row) {
+                                  if (value == '*') return true;
+                                  final code = _normalizeActivityCode(_s(row['activity_code']));
+                                  return code.isEmpty ? false : code == value;
+                                }).toList();
+                                _rebuildCategoryIndexes();
+                              });
+                            },
+                          ),
+                        ),
+                        if (_catalogTab >= 1) ...[
+                          const SizedBox(width: 8),
+                          const Text('فئة رئيسية', style: TextStyle(fontWeight: FontWeight.w800, color: _catPurple)),
+                          SizedBox(width: 180, child: DropdownButtonFormField<String?>(
+                            value: _mainCategoryFilter, itemHeight: 40, isExpanded: true,
+                            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 7, vertical: 4)),
+                            items: [const DropdownMenuItem<String?>(value: null, child: Text('الكل')), ...mainFilterOptions.map((p) => DropdownMenuItem<String?>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis)))],
+                            onChanged: _loading || _saving ? null : (value) => setState(() { _mainCategoryFilter = value; _subCategoryFilter = null; }),
+                          )),
+                        ],
+                        if (_catalogTab == 2) ...[
+                          const SizedBox(width: 8),
+                          const Text('فئة فرعية', style: TextStyle(fontWeight: FontWeight.w800, color: _catPurple)),
+                          SizedBox(width: 180, child: DropdownButtonFormField<String?>(
+                            value: _subCategoryFilter, itemHeight: 40, isExpanded: true,
+                            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 7, vertical: 4)),
+                            items: [const DropdownMenuItem<String?>(value: null, child: Text('الكل')), ...subFilterOptions.map((p) => DropdownMenuItem<String?>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis)))],
+                            onChanged: _loading || _saving ? null : (value) => setState(() => _subCategoryFilter = value),
+                          )),
+                        ],
+                        const SizedBox(width: 10),
+                        Text('الفئات ${levelName == 'رئيسية' ? 'الرئيسية' : levelName == 'فرعية' ? 'الفرعية' : 'الثانوية'}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _catPurple)),
+                        const Spacer(),
+                        Text('${visibleRows.length} فئة',
+                          style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      ],
+                    ),
+                  ),
+                  if (_error != null)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3F1),
+                        border: Border.all(color: const Color(0xFFF2C7C1)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: Color(0xFFB42318), size: 19),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(_error!,
+                            style: const TextStyle(color: Color(0xFF9F271F), fontSize: 12, height: 1.5))),
+                          TextButton.icon(
+                            onPressed: _loading || _saving ? null : _load,
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: const Text('إعادة المحاولة'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_message != null)
+                    Padding(padding: const EdgeInsets.all(7), child: Text(_message!,
+                      style: const TextStyle(color: Color(0xFF3E007D), fontSize: 11))),
+                  const SizedBox(height: 3),
+                  Expanded(
+                    child: _loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : visibleRows.isEmpty
+                        ? _buildCategoryEmptyState()
+                        : Column(
+                            children: [
+                              Expanded(
+                                child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: const Color(0xFFE4DDED)),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Scrollbar(
+                              controller: _categoryVerticalScrollController,
+                              thumbVisibility: true,
+                              interactive: true,
+                              child: SingleChildScrollView(
+                                controller: _categoryVerticalScrollController,
+                                primary: false,
+                                scrollDirection: Axis.vertical,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: ErpStandardDataTable(
+                                headingColor: const Color(0xFFF1EAF9),
+                                rowHeight: 40,
+                                showCheckboxColumn: false,
+                                columns: [
+                                  const DataColumn(label: Text('م')),
+                                  DataColumn(label: Text('كود فئة $levelName')),
+                                  const DataColumn(label: Text('اسم الفئة')),
+                                  if (_catalogTab == 0) const DataColumn(label: Text('نوع النشاط')),
+                                  if (_catalogTab == 1) const DataColumn(label: Text('فئة رئيسية')),
+                                  if (_catalogTab == 2) const DataColumn(label: Text('فئة فرعية')),
+                                  const DataColumn(label: Text('معاينة')),
+                                  const DataColumn(label: Text('صورة الفئة')),
+                                  const DataColumn(label: Text('نشط')),
+                                  const DataColumn(label: Text('يظهر في التطبيق')),
+                                  const DataColumn(label: Text('حذف')),
+                                ],
+                                rows: pageRows.asMap().entries.map((entry) {
+                                  final i = entry.key;
+                                  final row = entry.value;
+                                  final id = _s(row['id']);
+                                  return DataRow(
+                                    selected: _selectedId == id,
+                                    onSelectChanged: (_) {
+                                      setState(() => _selectedId = id);
+                                      _loadCategoryImage(row);
+                                    },
+                                    cells: [
+                                      DataCell(SizedBox(width: 38, child: Text('${currentPage * _categoryPageSize + i + 1}',
+                                        textAlign: TextAlign.center))),
+                                      DataCell(SizedBox(width: 112, child: Align(
+                                        alignment: AlignmentDirectional.centerStart,
+                                        child: Text(_s(row['category_code']),
+                                          style: const TextStyle(fontWeight: FontWeight.w700, color: _catPurple)),
+                                      ))),
+                                      DataCell(SizedBox(
+                                        width: 220,
+                                        height: 36,
+                                        child: Center(child: TextField(
+                                          controller: _ar.putIfAbsent(id,
+                                            () => TextEditingController(text: _s(row['category_name']))),
+                                          enabled: _editing,
+                                          textAlignVertical: TextAlignVertical.center,
+                                          decoration: const InputDecoration(
+                                            isDense: true, border: InputBorder.none,
+                                            contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                          ),
+                                        )),
+                                      )),
+                                      if (_catalogTab == 0) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                                        value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code'])))
+                                            ? _normalizeActivityCode(_s(row['activity_code']))
+                                            : null,
+                                        itemHeight: 40, isExpanded: true,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
+                                        items: _activities.map((a) => DropdownMenuItem<String>(value: a['code'], child: Text('${a['code']} - ${a['name']}', overflow: TextOverflow.ellipsis))).toList(),
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
+                                      ))),
+                                      if (_catalogTab == 1) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                                        value: _parents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
+                                        itemHeight: 40, isExpanded: true,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
+                                        items: _parents.map((p) => DropdownMenuItem<String>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis))).toList(),
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['parent_id'] = value; _rebuildCategoryIndexes(); final activity = _s(_all.firstWhere((p) => _s(p['id']) == value)['activity_code']); row['activity_code'] = activity; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = activity; } }); } : null,
+                                      ))),
+                                      if (_catalogTab == 2) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                                        value: _secondaryParents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
+                                        itemHeight: 40, isExpanded: true,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
+                                        items: _secondaryParents.where((p) => _mainCategoryFilter == null || _s(_parentOf(p)?['id']) == _mainCategoryFilter).map((p) => DropdownMenuItem<String>(value: _s(p['id']), child: Text(_s(p['category_name']), overflow: TextOverflow.ellipsis))).toList(),
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['parent_id'] = value; _rebuildCategoryIndexes(); row['activity_code'] = _s(_parentOf(_all.firstWhere((p) => _s(p['id']) == value))?['activity_code']); }); } : null,
+                                      ))),
+                                      DataCell(SizedBox(width: 72, child: IconButton(
+                                        tooltip: 'معاينة بيانات الفئة',
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () {
+                                          _loadCategoryImage(row);
+                                          _showCategoryPreview(row);
+                                        },
+                                        icon: const Icon(Icons.visibility_outlined, size: 19, color: _catPurple),
+                                      ))),
+                                      DataCell(SizedBox(width: 142, child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _imagePreview(row, size: 34),
+                                          IconButton(
+                                            tooltip: 'اختيار صورة من الجهاز',
+                                            visualDensity: VisualDensity.compact,
+                                            onPressed: _editing ? () => _pickImage(row, source: ImageSource.gallery) : null,
+                                            icon: const Icon(Icons.photo_library_outlined, size: 18, color: _catPurple),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'تصوير صورة للفئة',
+                                            visualDensity: VisualDensity.compact,
+                                            onPressed: _editing ? () => _pickImage(row, source: ImageSource.camera) : null,
+                                            icon: const Icon(Icons.photo_camera_outlined, size: 18, color: _catOrange),
+                                          ),
+                                        ],
+                                      ))),
+                                      DataCell(Checkbox(
+                                        shape: const CircleBorder(),
+                                        visualDensity: VisualDensity.compact,
+                                        value: row['is_active'] == true,
+                                        activeColor: _catPurple,
+                                        onChanged: _editing ? (value) => setState(() {
+                                          row['is_active'] = value == true;
+                                          if (value != true) row['show_in_app'] = false;
+                                        }) : null,
+                                      )),
+                                      DataCell(Checkbox(
+                                        shape: const CircleBorder(),
+                                        visualDensity: VisualDensity.compact,
+                                        value: row['show_in_app'] == true && row['is_active'] == true,
+                                        activeColor: _catOrange,
+                                        onChanged: _editing && row['is_active'] == true
+                                            ? (value) => setState(() => row['show_in_app'] = value == true)
+                                            : null,
+                                      )),
+                                      DataCell(IconButton(
+                                        tooltip: 'حذف الفئة',
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: _editing ? () => _deleteCategoryRow(row) : null,
+                                        icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFB42318), size: 19),
+                                      )),
+                                    ],
+                                  );
+                                }).toList(),
+
+                                  ),
+                                ),
+                              ),
+                            ),
+                                ),
+                              ),
+                              Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('عرض ${visibleRows.isEmpty ? 0 : currentPage * _categoryPageSize + 1}-${(currentPage * _categoryPageSize + pageRows.length)} من ${visibleRows.length} فئة',
+                                  style: const TextStyle(fontSize: 12, color: _catPurple)),
+                                Flexible(child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    IconButton(tooltip: 'الصفحة السابقة', onPressed: currentPage > 0 ? () => setState(() => _categoryPageIndex = currentPage - 1) : null, icon: const Icon(Icons.chevron_right)),
+                                    for (var page = 0; page < pageCount; page++)
+                                      ChoiceChip(label: Text('${page + 1}'), selected: currentPage == page, onSelected: (_) => setState(() { _categoryPageIndex = page; _categoryPageJumpController.text = '${page + 1}'; }), visualDensity: VisualDensity.compact),
+                                    IconButton(tooltip: 'الصفحة التالية', onPressed: currentPage + 1 < pageCount ? () => setState(() => _categoryPageIndex = currentPage + 1) : null, icon: const Icon(Icons.chevron_left)),
+                                    SizedBox(width: 76, child: TextField(
+      textAlignVertical: TextAlignVertical.center,
+                                      controller: _categoryPageJumpController, keyboardType: TextInputType.number, textAlign: TextAlign.center,
+                                      decoration: const InputDecoration(hintText: 'رقم الصفحة', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 7)),
+                                      onSubmitted: (value) { final requested = int.tryParse(value); if (requested == null || requested < 1 || requested > pageCount) { setState(() => _error = 'رقم الصفحة يجب أن يكون من 1 إلى $pageCount.'); return; } setState(() { _categoryPageIndex = requested - 1; _error = null; }); },
+                                    )),
+                                    Text('صفحة ${currentPage + 1} من $pageCount', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                  ]),
+                                )),
+                              ],
+                            ),
+                          ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+}
+).hasMatch(code)) {
+            invalid++;
+          }
+          continue;
+        }
+        final parent = byId[parentId];
+        if (parent == null ||
+            _normalizeActivityCode(_s(parent['activity_code'])) != activity) {
+          invalid++;
+          continue;
+        }
+        final parentCode = _s(parent['category_code']);
+        if (!RegExp('^${RegExp.escape(parentCode)}[0-9]{2}$').hasMatch(code)) {
+          invalid++;
+        }
+        if (_s(parent['parent_id']).isEmpty) {
+          subs++;
+        } else {
+          secondary++;
+        }
+      }
       await _load();
+      if (mounted) {
+        setState(() {
+          _message = invalid == 0
+              ? 'اكتملت مراجعة التكويد: ${roots} فئة رئيسية، ${subs} فرعية، ${secondary} ثانوية. الأكواد وربط النشاط متوافقان مع قواعد قاعدة البيانات.'
+              : 'اكتملت المراجعة، لكن توجد ${invalid} فئة تحتاج تصحيحًا. لم يتم تغيير أي كود يدويًا؛ التكويد يتم من خلال قواعد قاعدة البيانات.';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = 'تعذرت مراجعة أكواد الفئات: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
