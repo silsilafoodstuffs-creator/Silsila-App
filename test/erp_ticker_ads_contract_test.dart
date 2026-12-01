@@ -79,6 +79,10 @@ void main() {
     final ticker = homeSource.substring(start, end);
 
     expect(ticker, contains('get_silsila_public_ticker_ads'));
+    expect(ticker, contains('get_silsila_public_ticker_enabled'));
+    expect(ticker, contains('if (!_tickerEnabled) return const SizedBox.shrink()'));
+    expect(ticker, contains('List<Map<String, dynamic>>.generate(6'));
+    expect(ticker, contains("isPlaceholder ? 'براند' : brandName"));
     expect(ticker, contains("'p_activity_code': widget.activityCode"));
     expect(ticker, contains('scrollDirection: Axis.horizontal'));
     expect(ticker, contains('shape: BoxShape.circle'));
@@ -102,10 +106,14 @@ void main() {
     expect(adminSource, contains('maxScale: 5'));
     expect(adminSource, contains('constrained: false'));
     expect(adminSource, contains('class _TickerNumberCircle'));
+    expect(adminSource, contains('widget.brands.isEmpty ? 6 : widget.brands.length'));
+    expect(adminSource, contains("widget.brands.isEmpty ? 'براند' : ''"));
     expect(adminSource, contains('_TickerNumberCircle(number: rowIndex, size: 58)'));
     expect(adminSource, contains('_TickerBrandCircle(bytes: bytes, size: 58)'));
     expect(adminSource, contains('BoxFit.cover'));
     expect(adminSource, contains('Switch.adaptive('));
+    expect(adminSource, contains("'ticker_enabled'"));
+    expect(adminSource, contains('Future<void> _setTickerEnabled(bool enabled) async'));
     expect(adminSource, contains('Slider('));
     expect(adminSource, contains('notification.direction != ScrollDirection.idle'));
     expect(adminSource, contains('_autoScroll = false'));
@@ -126,6 +134,13 @@ void main() {
     expect(adsScreenSource, contains('إعلانات بوسترات التمرير'));
     expect(adsScreenSource, contains('isScrollable: true'));
     expect(adsScreenSource, isNot(contains('tabAlignment: TabAlignment.fill')));
+  });
+
+  test('ticker visibility is controlled per managed app and public feed remains enabled by default', () {
+    expect(adminSource, contains(".update({'ticker_enabled': enabled})"));
+    expect(adminSource, contains(".select('ticker_enabled')"));
+    expect(homeSource, contains("rpc('get_silsila_public_ticker_enabled')"));
+    expect(homeSource, contains('if (!_tickerEnabled) return const SizedBox.shrink()'));
   });
 
   test('ticker preview follows brand master visibility and display order', () {
