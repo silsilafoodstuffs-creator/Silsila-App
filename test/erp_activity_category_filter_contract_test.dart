@@ -49,6 +49,7 @@ void main() {
     expect(categoryScreen, contains('rowHeight: 40'));
     expect(categoryScreen, contains('showCheckboxColumn: false'));
     expect(categoryScreen, contains("DataColumn(label: Text('نوع النشاط'))"));
+    expect(categoryScreen, contains("value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code'])))"));
     expect(categoryScreen, contains("DataColumn(label: Text('فئة رئيسية'))"));
     expect(categoryScreen, contains("DataColumn(label: Text('فئة فرعية'))"));
     expect(categoryScreen, contains('_mainCategoryFilter'));
@@ -61,7 +62,10 @@ void main() {
     expect(categoryScreen, contains("segments['main']"));
     expect(categoryScreen, contains("segments['sub']"));
     expect(categoryScreen, contains("segments['secondary']"));
-    expect(categoryScreen, contains("update({'category_code': ''})"));
+    expect(categoryScreen, isNot(contains("update({'category_code': ''})")));
+    expect(categoryScreen, contains("final usedCodes = <String>{"));
+    expect(categoryScreen, contains(".update({'category_code': nextCode})"));
+    expect(categoryScreen, contains("_normalizeActivityCode(_s(row['activity_code']))"));
     expect(categoryScreen, contains("required String parentDigits"));
     expect(categoryScreen, contains('bool _categoryNeedsCodeRegeneration(Map<String, dynamic> row)'));
     expect(categoryScreen, contains('_originalCategoryHierarchy[id]'));
