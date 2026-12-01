@@ -351,15 +351,123 @@ class CategoryService {
   /// Normalize old ACTnnn and numeric activity identifiers to the
   /// canonical 01..20 codes used by erp_item_categories.
   String? _normalizeActivityCode(String? value) {
-    final clean = _emptyToNull(value)?.toUpperCase();
-    if (clean == null) return null;
-    final legacy = RegExp(r'^ACT([0-9]{3})$').firstMatch(clean);
-    if (legacy != null) {
-      final number = int.tryParse(legacy.group(1)!);
-      return number == null ? clean : number.toString().padLeft(2, '0');
+    final clean = value?.trim();
+    if (clean == null || clean.isEmpty) return null;
+    // Canonical database codes are ActNN (for example Act01).
+    // Preserve this exact form because PostgREST equality is case-sensitive.
+    final canonical = RegExp(r'^(?:ACT|Act)([0-9]{1,3})
+    const aliases = <String, String>{
+      'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
+      'BUILDING': '02', 'لوازم بناء': '02',
+      'CLOTHING': '03', 'ملابس واكسسوارات': '03',
+      'ELECTRONICS': '04', 'أجهزة وإلكترونيات': '04',
+      'VEHICLES': '05', 'سيارات ومعدات': '05',
+      'SHIPPING': '06', 'خدمات شحن ونقل': '06',
+      'FURNITURE': '07', 'أثاث وديكورات': '07',
+    };
+    return aliases[clean.toUpperCase()] ?? clean;
+  }
+
+  String? _emptyToNull(String? value) {
+    final cleaned = value?.trim();
+
+    return cleaned == null || cleaned.isEmpty ? null : cleaned;
+  }
+
+  Uint8List? _decodePostgresBytea(dynamic value) {
+    if (value is Uint8List) return value;
+    if (value is List<int>) return Uint8List.fromList(value);
+    final raw = value?.toString().trim() ?? '';
+    final prefixLength = raw.startsWith(r'\\x') ? 3 : raw.startsWith(r'\x') ? 2 : 0;
+    if (prefixLength == 0 || raw.length <= prefixLength) return null;
+    final hex = raw.substring(prefixLength);
+    if (hex.isEmpty || hex.length.isOdd || !RegExp(r'^[0-9a-fA-F]+$').hasMatch(hex)) return null;
+    try {
+      return Uint8List.fromList(List<int>.generate(
+        hex.length ~/ 2,
+        (index) => int.parse(hex.substring(index * 2, index * 2 + 2), radix: 16),
+      ));
+    } catch (_) {
+      return null;
     }
-    if (RegExp(r'^[0-9]{1,2}$').hasMatch(clean)) {
-      return int.parse(clean).toString().padLeft(2, '0');
+  }
+
+  String _toPostgresBytea(Uint8List bytes) {
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return r'\x' + hex;
+  }
+
+  void _validateImageUrl(String value) {
+    final uri = Uri.tryParse(value);
+
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty) {
+      throw ArgumentError('رابط صورة القسم غير صالح.');
+    }
+  }
+}
+, caseSensitive: false).firstMatch(clean);
+    if (canonical != null) {
+      final number = int.tryParse(canonical.group(1)!);
+      return number == null ? clean : 'Act${number.toString().padLeft(2, '0')}';
+    }
+    if (RegExp(r'^[0-9]{1,2}
+    const aliases = <String, String>{
+      'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
+      'BUILDING': '02', 'لوازم بناء': '02',
+      'CLOTHING': '03', 'ملابس واكسسوارات': '03',
+      'ELECTRONICS': '04', 'أجهزة وإلكترونيات': '04',
+      'VEHICLES': '05', 'سيارات ومعدات': '05',
+      'SHIPPING': '06', 'خدمات شحن ونقل': '06',
+      'FURNITURE': '07', 'أثاث وديكورات': '07',
+    };
+    return aliases[clean] ?? clean;
+  }
+
+  String? _emptyToNull(String? value) {
+    final cleaned = value?.trim();
+
+    return cleaned == null || cleaned.isEmpty ? null : cleaned;
+  }
+
+  Uint8List? _decodePostgresBytea(dynamic value) {
+    if (value is Uint8List) return value;
+    if (value is List<int>) return Uint8List.fromList(value);
+    final raw = value?.toString().trim() ?? '';
+    final prefixLength = raw.startsWith(r'\\x') ? 3 : raw.startsWith(r'\x') ? 2 : 0;
+    if (prefixLength == 0 || raw.length <= prefixLength) return null;
+    final hex = raw.substring(prefixLength);
+    if (hex.isEmpty || hex.length.isOdd || !RegExp(r'^[0-9a-fA-F]+$').hasMatch(hex)) return null;
+    try {
+      return Uint8List.fromList(List<int>.generate(
+        hex.length ~/ 2,
+        (index) => int.parse(hex.substring(index * 2, index * 2 + 2), radix: 16),
+      ));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _toPostgresBytea(Uint8List bytes) {
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return r'\x' + hex;
+  }
+
+  void _validateImageUrl(String value) {
+    final uri = Uri.tryParse(value);
+
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty) {
+      throw ArgumentError('رابط صورة القسم غير صالح.');
+    }
+  }
+}
+).hasMatch(clean)) {
+      return 'Act${int.parse(clean).toString().padLeft(2, '0')}';
     }
     const aliases = <String, String>{
       'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
