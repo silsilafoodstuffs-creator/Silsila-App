@@ -619,10 +619,6 @@ GROUP BY i.company_id,left(i.item_code,length(i.item_code)-coalesce(cfg.serial_d
 ON CONFLICT(company_id,sequence_key) DO UPDATE
 SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
 
-INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
-SELECT company_id,'item-unit:'||item_id::text,max(right(unit_code,4)::bigint)
-FROM public.erp_item_units
-WHERE unit_code ~ '^UNTAct[0-9]{2}[0-9]{4}
 FROM public.erp_item_unit_catalog
 WHERE unit_code ~ '^UNT[0-9]{2}[0-9]{4}$'
 GROUP BY company_id,activity_code
