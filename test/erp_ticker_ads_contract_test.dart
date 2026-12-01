@@ -65,6 +65,8 @@ void main() {
     expect(homeSource, isNot(contains("get_silsila_public_popup_ads")));
     expect(homeSource, isNot(contains('_showPopupAdvertisement')));
     expect(homeSource, isNot(contains('_popupAdEntry')));
+    expect(homeSource, contains("'إعلان 6'"));
+    expect(homeSource, contains('generate(6'));
   });
 
   test('home ticker renders circular brand logos with their names below and horizontal scrolling', () {
