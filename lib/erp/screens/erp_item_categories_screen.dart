@@ -990,94 +990,67 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       return;
     }
     if (_editing || _saving) {
-      setState(() => _error = 'احفظ التعديلات الحالية أو ألغِها قبل إعادة التكويد.');
+      setState(() => _error = 'احفظ التعديلات الحالية أو ألغِها قبل مراجعة التكويد.');
       return;
     }
-    if (_all.any((row) => row['_draft'] == true)) {
-      setState(() => _error = 'احفظ الفئات الجديدة أولًا قبل إعادة التكويد.');
-      return;
-    }
-    setState(() { _saving = true; _error = null; _message = 'جارٍ توحيد أكواد الفئات حسب كود النشاط والتسلسل الهرمي…'; });
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = 'جارٍ مراجعة أكواد الفئات وربطها بالأنشطة…';
+    });
     try {
-      final policyRow = await _db!.from('erp_program_policies')
-          .select('policy_value')
-          .eq('company_id', _company!)
-          .eq('policy_key', 'code_generation_registry')
-          .maybeSingle();
-      final rawPolicy = policyRow?['policy_value'];
-      final policy = rawPolicy is String ? jsonDecode(rawPolicy) : rawPolicy;
-      final segments = policy is Map ? policy['category_segments'] : null;
-      final mainDigits = int.tryParse('${segments is Map ? segments['main'] : ''}') ?? 2;
-      final subDigits = int.tryParse('${segments is Map ? segments['sub'] : ''}') ?? 2;
-      final secondaryDigits = int.tryParse('${segments is Map ? segments['secondary'] : ''}') ?? 2;
-      if (mainDigits != 2 || subDigits != 2 || secondaryDigits != 2) {
-        throw StateError('سياسة الفئات الفعلية تتطلب مقطعين من رقمين لكل مستوى.');
-      }
-
-      final rowsById = <String, Map<String, dynamic>>{
-        for (final row in _companyCategories)
-          if (_s(row['id']).isNotEmpty) _s(row['id']): row,
+      final response = await _db!.from('erp_item_categories')
+          .select('id,parent_id,activity_code,category_code')
+          .eq('company_id', _company!);
+      final rows = (response as List)
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+      final byId = <String, Map<String, dynamic>>{
+        for (final row in rows) _s(row['id']): row,
       };
-      for (final row in _all) {
-        if (_s(row['id']).isNotEmpty) rowsById[_s(row['id'])] = row;
-      }
-      final rows = rowsById.values.where((row) => row['_draft'] != true).toList();
-      List<Map<String, dynamic>> ordered(List<Map<String, dynamic>> source) {
-        final result = source.toList();
-        result.sort((a, b) {
-          final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));
-          return byCode != 0 ? byCode : _s(a['id']).compareTo(_s(b['id']));
-        });
-        return result;
-      }
-      String digitsOf(Map<String, dynamic> row) =>
-          _s(row['category_code']).replaceAll(RegExp(r'[^0-9]'), '');
-      final usedCodes = <String>{
-        for (final row in rows) _s(row['category_code']).trim(),
-      }..remove('');
-      Future<void> ensureCode(
-        Map<String, dynamic> row, {
-        required String parentDigits,
-        required int segmentDigits,
-      }) async {
-        final current = _s(row['category_code']).trim();
-        final valid = RegExp(r'^[0-9]+
-
-      final roots = ordered(rows.where((row) => row['parent_id'] == null).toList());
-      var subCount = 0;
-      var secondaryCount = 0;
-      for (final root in roots) {
-        final activityCode = _normalizeActivityCode(_s(root['activity_code']));
-        if (!RegExp(r'^[0-9]{2}$').hasMatch(activityCode)) {
-          throw StateError('كود النشاط للفئة الرئيسية يجب أن يتكون من رقمين: $activityCode');
-        }
-        await ensureCode(root, parentDigits: activityCode, segmentDigits: mainDigits);
-        final rootId = _s(root['id']);
-        final rootDigits = digitsOf(root);
-        final subs = ordered(rows.where((row) => _s(row['parent_id']) == rootId).toList());
-        for (final sub in subs) {
-          await ensureCode(sub, parentDigits: rootDigits, segmentDigits: subDigits);
-          subCount++;
-          final subId = _s(sub['id']);
-          final subDigitsValue = digitsOf(sub);
-          final secondary = ordered(rows.where((row) => _s(row['parent_id']) == subId).toList());
-          for (final child in secondary) {
-            await ensureCode(child, parentDigits: subDigitsValue, segmentDigits: secondaryDigits);
-            secondaryCount++;
+      var invalid = 0;
+      var roots = 0;
+      var subs = 0;
+      var secondary = 0;
+      for (final row in rows) {
+        final code = _s(row['category_code']);
+        final activity = _normalizeActivityCode(_s(row['activity_code']));
+        final parentId = _s(row['parent_id']);
+        if (parentId.isEmpty) {
+          roots++;
+          if (!RegExp(r'^[0-9]{2}$').hasMatch(activity) ||
+              !RegExp('^Cat${activity}[0-9]{2}$').hasMatch(code)) {
+            invalid++;
           }
+          continue;
+        }
+        final parent = byId[parentId];
+        if (parent == null ||
+            _normalizeActivityCode(_s(parent['activity_code'])) != activity) {
+          invalid++;
+          continue;
+        }
+        final parentCode = _s(parent['category_code']);
+        if (!RegExp('^${RegExp.escape(parentCode)}[0-9]{2}$').hasMatch(code)) {
+          invalid++;
+        }
+        if (_s(parent['parent_id']).isEmpty) {
+          subs++;
+        } else {
+          secondary++;
         }
       }
       await _load();
       if (mounted) {
         setState(() {
-          _editing = false;
-          _hierarchyChanged = false;
-          _message = 'اكتمل توحيد التكويد دون حذف أي سجل: ${roots.length} رئيسية، ${subCount} فرعية، ${secondaryCount} ثانوية. الصيغة كود النشاط + 2+2+2.';
+          _message = invalid == 0
+              ? 'اكتملت مراجعة التكويد: ${roots} فئة رئيسية، ${subs} فرعية، ${secondary} ثانوية. الأكواد وربط النشاط متوافقان مع قواعد قاعدة البيانات.'
+              : 'اكتملت المراجعة، لكن توجد ${invalid} فئة تحتاج تصحيحًا. لم يتم تغيير أي كود يدويًا؛ التكويد يتم من خلال قواعد قاعدة البيانات.';
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _error = 'تعذر توحيد تكويد الفئات: $error');
-      await _load();
+      if (mounted) setState(() => _error = 'تعذرت مراجعة أكواد الفئات: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
