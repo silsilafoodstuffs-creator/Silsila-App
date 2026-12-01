@@ -411,7 +411,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         return index >= 0 && index < row.length ? (row[index]?.value?.toString().trim() ?? '') : '';
       }
       if (col('الاسم بالعربية') < 0 || (col('الكود') < 0 && col('معرف السجل (لا تعدله)') < 0)) {
-        throw StateError('استخدم قالب تصدير العملاء أو الموردين نفسه؛ يلزم الاسم والكود أو معرف السجل.');
+        throw StateError('استخدم قالب التصدير نفسه؛ يلزم الاسم والكود أو معرف السجل.');
       }
       final seen = <String>{};
       final failed = <Map<String, dynamic>>[];
@@ -482,16 +482,17 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       await _loadAll();
       if (mounted) setState(() => message = 'اكتمل الاستيراد: أضيف ${inserted}، حُدّث ${updated}، تكرر وتُجاوز ${duplicates}، فشل ${failed.length}. تم تنزيل ملف منفصل بالأخطاء إن وجدت.');
     } catch (e) {
-      if (mounted) setState(() => error = 'تعذر استيراد بيانات ${kind == 'customer' ? 'العملاء' : 'الموردين'}: $e');
+      if (mounted) setState(() => error = 'تعذر استيراد البيانات: $e');
     }
   }
 
   Future<void> _exportParties() async {
     try {
+      final sheetName=kind=='customer'?'العملاء':kind=='supplier'?'الموردون':'شركات الشحن';
       await exportErpExcel(
         fileName: kind == 'customer' ? 'silsila_customers' : kind == 'supplier' ? 'silsila_suppliers' : 'silsila_shipping_companies',
-        sheets: {'العملاء والموردون': rows},
-        columns: {'العملاء والموردون': {
+        sheets: {sheetName: rows},
+        columns: {sheetName: {
           'معرف السجل (لا تعدله)': 'id',
           'الكود': 'party_code',
           'الاسم بالعربية': 'party_name',
@@ -508,7 +509,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
           'نشط': 'is_active',
         }},
       );
-      if (mounted) ErpCenterToast.show(context, 'تم تصدير ${rows.length} سجلًا من بيانات ${kind == 'customer' ? 'العملاء' : 'الموردين'} الفعلية.');
+      if (mounted) ErpCenterToast.show(context, 'تم تصدير ${rows.length} سجلًا من بيانات ${kind == 'customer' ? 'العملاء' : kind == 'supplier' ? 'الموردين' : 'شركات الشحن'} الفعلية.');
     } catch (e) {
       if (mounted) ErpCenterToast.show(context, 'تعذر تصدير البيانات: $e', isError: true, duration: const Duration(seconds: 3));
     }
