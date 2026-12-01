@@ -1276,6 +1276,7 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
   Timer? _autoScrollTimer;
   Timer? _manualResumeTimer;
   bool _manualScrollPaused = false;
+  bool _tickerEnabled = true;
   List<Map<String, dynamic>> _ads = const [];
   int _requestVersion = 0;
 
@@ -1315,6 +1316,13 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
     final client = database;
     if (client == null) return;
     try {
+      final enabled = await client.rpc('get_silsila_public_ticker_enabled');
+      if (!mounted || requestVersion != _requestVersion) return;
+      if (enabled == false) {
+        setState(() { _tickerEnabled = false; _ads = const []; });
+        return;
+      }
+      setState(() => _tickerEnabled = true);
       final rows = await client.rpc('get_silsila_public_ticker_ads', params: {
         'p_activity_code': widget.activityCode,
       });
@@ -1346,11 +1354,14 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
 
   @override
   Widget build(BuildContext context) {
-    if (_ads.isEmpty) return const SizedBox.shrink();
-    final copies = _ads.length > 1
-        ? (MediaQuery.of(context).size.width / (_ads.length * _itemWidth)).ceil() + 2
+    if (!_tickerEnabled) return const SizedBox.shrink();
+    final displayAds = _ads.isEmpty
+        ? List<Map<String, dynamic>>.generate(6, (_) => <String, dynamic>{'brand_name': '', 'logo_data': null})
+        : _ads;
+    final copies = displayAds.length > 1 && _ads.isNotEmpty
+        ? (MediaQuery.of(context).size.width / (displayAds.length * _itemWidth)).ceil() + 2
         : 1;
-    final repeatedCount = _ads.length * copies;
+    final repeatedCount = displayAds.length * copies;
     return SizedBox(
       height: 82,
       child: NotificationListener<ScrollNotification>(
@@ -1375,9 +1386,10 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
         padding: const EdgeInsets.symmetric(horizontal: 2),
         itemCount: repeatedCount,
         itemBuilder: (context, index) {
-          final ad = _ads[index % _ads.length];
+          final ad = displayAds[index % displayAds.length];
           final logo = _decodeDatabaseBytea(ad['logo_data']);
           final brandName = (ad['brand_name'] ?? '').toString().trim();
+          final isPlaceholder = _ads.isEmpty;
           return GestureDetector(
             onTap: brandName.isEmpty ? null : () => widget.onBrandTap?.call(brandName),
             child: SizedBox(
@@ -1434,7 +1446,7 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
                   SizedBox(
                     width: _itemWidth,
                     child: Text(
-                      brandName,
+                      isPlaceholder ? 'براند' : brandName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
@@ -2644,74 +2656,67 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
         const SizedBox(height: 7),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 3, bottom: 5),
-            child: Text(
+        Row(
+          children: [
+            Text(
               silsilaText('طريقة العرض'),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: purple),
             ),
-          ),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: purple.withValues(alpha: .16)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _viewModeButton(
-                  icon: Icons.grid_view_rounded,
-                  label: 'شبكي',
-                  selected: !listViewMode,
-                  onTap: () => setState(() => listViewMode = false),
-                ),
-                const SizedBox(width: 5),
-                _viewModeButton(
-                  icon: Icons.view_list_rounded,
-                  label: 'قائمة',
-                  selected: listViewMode,
-                  onTap: () => setState(() => listViewMode = true),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 7),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: purple.withValues(alpha: .18)),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: enlargeCategoryImages ? purple : Colors.black45,
-                    size: 18,
+                  _viewModeButton(
+                    icon: Icons.grid_view_rounded,
+                    label: 'شبكي',
+                    selected: !listViewMode,
+                    onTap: () => setState(() => listViewMode = false),
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    enlargeCategoryImages ? 'صور مكبرة' : 'لا',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: enlargeCategoryImages ? purple : Colors.black54,
-                    ),
+                  const SizedBox(width: 3),
+                  _viewModeButton(
+                    icon: Icons.view_list_rounded,
+                    label: 'قائمة',
+                    selected: listViewMode,
+                    onTap: () => setState(() => listViewMode = true),
                   ),
                 ],
               ),
             ),
-          ),
+            const Spacer(),
+            InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      color: enlargeCategoryImages ? purple : Colors.black45,
+                      size: 17,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'صور مكبرة',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: enlargeCategoryImages ? purple : Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
