@@ -58,13 +58,13 @@ void main() {
     expect(homeSource, contains('Image.memory(bytes, fit: BoxFit.cover'));
   });
 
-  test('public app displays activity-scoped popup ads after the startup intro', () {
+  test('startup intro is the only popup advertisement', () {
     expect(homeSource, contains("get_silsila_public_intro_ad"));
-    expect(homeSource, contains("get_silsila_public_popup_ads"));
-    expect(homeSource, contains('_showPopupAdvertisement'));
-    expect(homeSource, contains('_closePopupAdvertisement'));
-    expect(homeSource, contains('_handleAdDestination'));
-    expect(homeSource, contains('Timer(Duration(seconds: duration)'));
+    expect(homeSource, contains('_showStartupAdvertisement'));
+    expect(homeSource, contains('_closeStartupAdvertisement'));
+    expect(homeSource, isNot(contains("get_silsila_public_popup_ads")));
+    expect(homeSource, isNot(contains('_showPopupAdvertisement')));
+    expect(homeSource, isNot(contains('_popupAdEntry')));
   });
 
   test('home ticker renders circular brand logos with their names below and horizontal scrolling', () {
@@ -117,6 +117,8 @@ void main() {
     expect(adsScreenSource, contains('01019617100'));
     expect(adsScreenSource, contains('https://wa.me/201019617100'));
     expect(adsScreenSource, contains('_adSlots.map(_buildAdCard)'));
+    expect(adsScreenSource, contains("'إعلان 6'"));
+    expect(adsScreenSource, isNot(contains("'إعلان منبثق'")));
     expect(adsScreenSource, contains('إعلانات بوسترات التمرير'));
     expect(adsScreenSource, contains('isScrollable: true'));
     expect(adsScreenSource, isNot(contains('tabAlignment: TabAlignment.fill')));
