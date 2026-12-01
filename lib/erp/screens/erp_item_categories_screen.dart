@@ -34,6 +34,13 @@ String _normalizeActivityCode(String value) {
   return code;
 }
 
+String _databaseActivityCode(String value) {
+  final normalized = _normalizeActivityCode(value);
+  if (!RegExp(r'^[0-9]{2}$').hasMatch(normalized)) {
+    throw StateError('كود النشاط غير صالح؛ اختر نشاطًا صحيحًا قبل الحفظ.');
+  }
+  return 'Act$normalized';
+}
 class ErpItemCategoriesScreen extends StatefulWidget {
   const ErpItemCategoriesScreen({super.key, this.companyId, this.initialCatalogTab = 0, this.hideHeaderAndTabs = false});
   final int initialCatalogTab;
@@ -691,7 +698,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         final selectedMime = selectedBytes == null ? null : _imageMime(row, selectedBytes: selectedBytes);
         final payload = <String,dynamic>{
           'company_id':_company,
-          'activity_code':_normalizeActivityCode(_s(row['activity_code']).isEmpty ? _selectedActivityCode : _s(row['activity_code'])),
+          'activity_code':_databaseActivityCode(_s(row['activity_code']).isEmpty || _s(row['activity_code']) == '*' ? (_selectedActivityCode == '*' ? defaultActivity : _selectedActivityCode) : _s(row['activity_code'])),
           // Keep the existing unique code during the category update. Clearing
           // multiple codes to '' violates UNIQUE(company_id, category_code).
           // The deterministic recoder assigns each final code afterward.
