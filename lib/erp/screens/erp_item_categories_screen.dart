@@ -656,6 +656,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
     if (_db == null || _company == null) return;
     setState(() { _saving = true; _error = null; _message = null; });
     try {
+      var activityAssignmentChanged = false;
       final rowsToSave = _all.toList()
         ..sort((a, b) => _rowLevel(a).compareTo(_rowLevel(b)));
       for (final row in rowsToSave) {
@@ -739,6 +740,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         // reach child rows; otherwise their stale category_code is sent back
         // and rejected as a manual code edit.
         if (activityChanged && rowLevel == 0 && row['_draft'] != true) {
+          activityAssignmentChanged = true;
           final refreshed = await _db!.from('erp_item_categories')
               .select('id,activity_code,category_code')
               .eq('company_id', _company!);
@@ -800,6 +802,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         }
       }
       final shouldRecode = _hierarchyChanged;
+      if (activityAssignmentChanged) _selectedActivityCode = '*';
       await _load();
       if (mounted) setState(() { _editing = false; _hierarchyChanged = false; _message = 'تم حفظ فئات الأصناف في قاعدة البيانات.'; });
       if (shouldRecode) {
