@@ -474,7 +474,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       }
       if (failed.isNotEmpty) {
         await exportErpExcel(
-          fileName: kind == 'customer' ? kind == 'customer' ? 'silsila_failed_customers' : kind == 'supplier' ? 'silsila_failed_suppliers' : 'silsila_failed_shipping_companies',
+          fileName: kind == 'customer' ? 'silsila_failed_customers' : kind == 'supplier' ? 'silsila_failed_suppliers' : 'silsila_failed_shipping_companies',
           sheets: {'الصفوف الفاشلة': failed},
           columns: {'الصفوف الفاشلة': {'رقم الصف': 'row', 'الكود': 'party_code', 'الاسم': 'party_name', 'سبب الفشل': 'reason'}},
         );
@@ -489,7 +489,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   Future<void> _exportParties() async {
     try {
       await exportErpExcel(
-        fileName: kind == 'customer' ? kind == 'customer' ? 'silsila_customers' : kind == 'supplier' ? 'silsila_suppliers' : 'silsila_shipping_companies',
+        fileName: kind == 'customer' ? 'silsila_customers' : kind == 'supplier' ? 'silsila_suppliers' : 'silsila_shipping_companies',
         sheets: {'العملاء والموردون': rows},
         columns: {'العملاء والموردون': {
           'معرف السجل (لا تعدله)': 'id',
@@ -690,9 +690,9 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
             items:const [
               DropdownMenuItem(value:'customer',child:Text('عميل')),
               DropdownMenuItem(value:'supplier',child:Text('مورد')),
-              DropdownMenuItem(value:'both',child:Text('عميل ومورد'),
+              DropdownMenuItem(value:'both',child:Text('عميل ومورد')),
               DropdownMenuItem(value:'shipping_company',child:Text('شركة شحن')),
-            ] .where((item)=>item.value=='both'||item.value==kind).toList(),
+            ] .where((item)=>kind=='shipping_company'?item.value=='shipping_company':item.value=='both'||item.value==kind).toList(),
             onChanged:(v)=>setState(()=>selectedMasterKind=v),
           )),
           Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),
@@ -702,8 +702,8 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'الدولة',value:fields['country']!.text.isEmpty?'مصر':fields['country']!.text,items:countries.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>fields['country']!.text=v??'مصر'))),Expanded(child:_geoDrop('governorate','المحافظة (اختياري)',selectedGovernorate,(v) => setState(() { selectedGovernorate = v; selectedDistrict = null; selectedArea = null; }))),Expanded(child:_geoDrop('district','مركز / حي (اختياري)',selectedDistrict,(v) => setState(() { selectedDistrict = v; selectedArea = null; }),selectedGovernorate)),Expanded(child:_geoDrop('area','منطقة / قرية (اختياري)',selectedArea,(v){ setState(()=>selectedArea=v); _refreshCustomerCode(); },selectedDistrict)),Expanded(flex:2,child:_text('address','العنوان')),IconButton(tooltip:'فتح خرائط Google',onPressed:_map,icon:const Icon(Icons.map_outlined,color:purple))]),
         const SizedBox(height:8),
-        Row(children:[Expanded(child:_drop(label:kind=='customer'?'نوع التعامل':'نوع التعامل',value:fields['transaction_type']!.text,items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],onChanged:null)),Expanded(child:_drop(label:'مندوب المبيعات',value:selectedRep,items:reps.map((r)=>DropdownMenuItem(value:s(r['id']),child:Text('${s(r['employee_code'])} - ${s(r['full_name'])}'))).toList(),onChanged:(v)=>setState(()=>selectedRep=v))),const Spacer()]),
-        const Align(alignment:Alignment.centerRight,child:Text('نوع التعامل يبدأ «نقدي» ولا يُعدّل من هذه الشاشة؛ التغيير من شاشة ائتمان العملاء.',style:TextStyle(fontSize:12,color:Colors.deepOrange))),
+        {if(kind=='customer')Row(children:[Expanded(child:_drop(label:'نوع التعامل',value:fields['transaction_type']!.text,items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],onChanged:null)),Expanded(child:_drop(label:'مندوب المبيعات',value:selectedRep,items:reps.map((r)=>DropdownMenuItem(value:s(r['id']),child:Text('${s(r['employee_code'])} - ${s(r['full_name'])}'))).toList(),onChanged:(v)=>setState(()=>selectedRep=v))),const Spacer()]),
+        if(kind=='customer')const Align(alignment:Alignment.centerRight,child:Text('نوع التعامل يبدأ «نقدي» ولا يُعدّل من هذه الشاشة؛ التغيير من شاشة ائتمان العملاء.',style:TextStyle(fontSize:12,color:Colors.deepOrange))),}
       ]))),
       if(selectedPartyId!=null) Padding(
         padding:const EdgeInsets.only(top:8),
