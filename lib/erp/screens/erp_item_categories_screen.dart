@@ -698,7 +698,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         }
         final selectedMime = selectedBytes == null ? null : _imageMime(row, selectedBytes: selectedBytes);
         final payload = <String,dynamic>{
-          'company_id':_company, 'activity_code':_s(row['activity_code']).isEmpty ? _selectedActivityCode : _s(row['activity_code']), 'category_code':_categoryNeedsCodeRegeneration(row) ? '' : _s(row['category_code']), 'category_name':ar,
+          'company_id':_company, 'activity_code':_databaseActivityCode(_s(row['activity_code']).isEmpty ? _selectedActivityCode : _s(row['activity_code'])), 'category_code':_categoryNeedsCodeRegeneration(row) ? '' : _s(row['category_code']), 'category_name':ar,
           'category_name_en':en, 'parent_id':row['parent_id'], 'is_active':row['is_active'] == true,
           'show_in_app':row['show_in_app'] == true,
           'image_url':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_url'],
@@ -1361,7 +1361,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                   const DataColumn(label: Text('م')),
                                   DataColumn(label: Text('كود فئة $levelName')),
                                   const DataColumn(label: Text('اسم الفئة')),
-                                  if (_catalogTab == 0) const DataColumn(label: Text('نوع النشاط')),
+                                  const DataColumn(label: Text('النشاط التابع له')),
                                   if (_catalogTab == 1) const DataColumn(label: Text('فئة رئيسية')),
                                   if (_catalogTab == 2) const DataColumn(label: Text('فئة فرعية')),
                                   const DataColumn(label: Text('معاينة')),
@@ -1403,11 +1403,19 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                         )),
                                       )),
                                       if (_catalogTab == 0) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
-                                        value: _activities.any((a) => a['code'] == _s(row['activity_code'])) ? _s(row['activity_code']) : _selectedActivityCode,
+                                        value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code']))) ? _normalizeActivityCode(_s(row['activity_code'])) : _selectedActivityCode,
                                         itemHeight: 40, isExpanded: true,
                                         decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
                                         items: _activities.map((a) => DropdownMenuItem<String>(value: a['code'], child: Text('${a['code']} - ${a['name']}', overflow: TextOverflow.ellipsis))).toList(),
                                         onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
+                                      ))),
+                                      if (_catalogTab != 0) DataCell(SizedBox(width: 190, child: Text(
+                                        (() {
+                                          final code = _normalizeActivityCode(_s(row['activity_code']));
+                                          final matches = _activities.where((a) => a['code'] == code);
+                                          return matches.isEmpty ? code : '$code - ${matches.first['name']}';
+                                        })(),
+                                        maxLines: 1, overflow: TextOverflow.ellipsis,
                                       ))),
                                       if (_catalogTab == 1) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
                                         value: _parents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
