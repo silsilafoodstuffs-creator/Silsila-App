@@ -150,22 +150,13 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           '_مرجع داخلي': workspace?['_مرجع داخلي'] ?? code,
         };
       }
-      for (final entry in workspaceByCode.entries) {
-        mergedByCode.putIfAbsent(entry.key, () => entry.value);
-      }
-      // Final display guard: the activity master enforces unique names, but
-      // legacy workspace rows may still carry the same activity under different
-      // identifiers. Collapse those rows before they reach the grid.
+      // The master catalog is the sole source of activity rows. Workspace
+      // records only decorate matching master codes; orphaned legacy workspace
+      // rows must never create phantom/duplicate activities in this grid.
       final uniqueActivityRows = <String, Map<String, String>>{};
-      for (final row in mergedByCode.values) {
-        final normalizedName = (row['اسم النشاط عربي'] ?? '')
-            .trim()
-            .replaceAll(RegExp(r'\s+'), ' ');
-        final normalizedCode = (row['كود النشاط'] ?? '').trim().toUpperCase();
-        final identity = normalizedName.isNotEmpty
-            ? 'NAME:$normalizedName'
-            : 'CODE:$normalizedCode';
-        uniqueActivityRows.putIfAbsent(identity, () => row);
+      for (final entry in mergedByCode.entries) {
+        final code = entry.key.trim().toUpperCase();
+        if (code.isNotEmpty) uniqueActivityRows.putIfAbsent(code, () => entry.value);
       }
       data = uniqueActivityRows.values.toList();
       // Keep canonical two-digit activity identifiers aligned with category data.
