@@ -175,7 +175,7 @@ jobs:
               marker = "android {"
               if marker not in s:
                   raise SystemExit("Android configuration not found for NDK pin")
-              s = s.replace(marker, marker + '\\n    ndkVersion = "27.0.12077973"', 1)
+              s = s.replace(marker, marker + '\n    ndkVersion = "27.0.12077973"', 1)
 
           configured_ndk = re.findall(r'(?m)^\s*ndkVersion\s*=\s*"27\.0\.12077973"\s*$', s)
           if len(configured_ndk) != 1:
