@@ -693,7 +693,32 @@ SET policy_value=(
 updated_at=now()
 WHERE p.policy_key='code_generation_registry';
 
--- Shipping-company master records use their dedicated Shp code family.
+-- All party master codes use durable per-company sequences. Activity-specific
+-- customer/supplier/shipping codes are generated separately in erp_party_activities.
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT p.company_id,'party-master:customer',
+       max(substring(p.party_code from length(cfg.prefix)+1)::bigint)
+FROM public.erp_parties p
+CROSS JOIN LATERAL public.erp_code_policy_config(p.company_id,'customer','Cus',4) cfg
+WHERE p.party_kind='customer'
+  AND left(p.party_code,length(cfg.prefix))=cfg.prefix
+  AND substring(p.party_code from length(cfg.prefix)+1) ~ '^[0-9]+$'
+GROUP BY p.company_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
+INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
+SELECT p.company_id,'party-master:supplier',
+       max(substring(p.party_code from length(cfg.prefix)+1)::bigint)
+FROM public.erp_parties p
+CROSS JOIN LATERAL public.erp_code_policy_config(p.company_id,'supplier','Ven',5) cfg
+WHERE p.party_kind IN ('supplier','both')
+  AND left(p.party_code,length(cfg.prefix))=cfg.prefix
+  AND substring(p.party_code from length(cfg.prefix)+1) ~ '^[0-9]+$'
+GROUP BY p.company_id
+ON CONFLICT(company_id,sequence_key) DO UPDATE
+SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
+
 INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
 SELECT company_id,'party-master:shipping-company',max(right(party_code,5)::bigint)
 FROM public.erp_parties
@@ -703,39 +728,64 @@ ON CONFLICT(company_id,sequence_key) DO UPDATE
 SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
 
 DROP TRIGGER IF EXISTS erp_parties_central_code ON public.erp_parties;
-CREATE TRIGGER erp_parties_central_code
-BEFORE INSERT ON public.erp_parties
-FOR EACH ROW
-WHEN (NEW.party_kind IS DISTINCT FROM 'shipping_company')
-EXECUTE FUNCTION public.erp_assign_central_code();
+DROP TRIGGER IF EXISTS z_erp_parties_shipping_master_code ON public.erp_parties;
 
-CREATE OR REPLACE FUNCTION public.erp_assign_shipping_party_master_code()
+CREATE OR REPLACE FUNCTION public.erp_assign_party_master_code()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
-DECLARE v_serial bigint;
+DECLARE
+  v_key text;
+  v_prefix text;
+  v_digits integer;
+  v_serial bigint;
 BEGIN
-  IF TG_OP='UPDATE' AND NEW.party_code IS DISTINCT FROM OLD.party_code THEN
-    RAISE EXCEPTION 'كود شركة الشحن آلي وغير قابل للتعديل اليدوي';
+  IF TG_OP='UPDATE' THEN
+    IF NEW.party_code IS DISTINCT FROM OLD.party_code THEN
+      RAISE EXCEPTION 'كود الطرف آلي وغير قابل للتعديل اليدوي';
+    END IF;
+    RETURN NEW;
   END IF;
-  IF TG_OP='INSERT' THEN
-    v_serial:=public.erp_next_code_serial(
-      NEW.company_id,'party-master:shipping-company',99999
-    );
-    NEW.party_code:='Shp'||lpad(v_serial::text,5,'0');
+
+  CASE NEW.party_kind
+    WHEN 'customer' THEN
+      v_key:='customer';
+      SELECT c.prefix,c.digits INTO v_prefix,v_digits
+      FROM public.erp_code_policy_config(NEW.company_id,'customer','Cus',4) c;
+    WHEN 'supplier' THEN
+      v_key:='supplier';
+      SELECT c.prefix,c.digits INTO v_prefix,v_digits
+      FROM public.erp_code_policy_config(NEW.company_id,'supplier','Ven',5) c;
+    WHEN 'both' THEN
+      v_key:='supplier';
+      SELECT c.prefix,c.digits INTO v_prefix,v_digits
+      FROM public.erp_code_policy_config(NEW.company_id,'supplier','Ven',5) c;
+    WHEN 'shipping_company' THEN
+      v_key:='shipping-company';
+      v_prefix:='Shp';
+      v_digits:=5;
+    ELSE
+      RAISE EXCEPTION 'نوع الطرف غير مدعوم في التكويد';
+  END CASE;
+
+  IF v_prefix !~ '^[A-Za-z]{3}$' OR v_digits NOT BETWEEN 1 AND 12 THEN
+    RAISE EXCEPTION 'إعدادات كود الطرف غير صحيحة';
   END IF;
+
+  v_serial:=public.erp_next_code_serial(
+    NEW.company_id,'party-master:'||v_key,
+    (power(10::numeric,v_digits)-1)::bigint
+  );
+  NEW.party_code:=v_prefix||lpad(v_serial::text,v_digits,'0');
   RETURN NEW;
 END;
 $function$;
 
-DROP TRIGGER IF EXISTS z_erp_parties_shipping_master_code ON public.erp_parties;
-CREATE TRIGGER z_erp_parties_shipping_master_code
+CREATE TRIGGER erp_parties_master_code
 BEFORE INSERT OR UPDATE OF party_code ON public.erp_parties
-FOR EACH ROW
-WHEN (NEW.party_kind='shipping_company')
-EXECUTE FUNCTION public.erp_assign_shipping_party_master_code();
+FOR EACH ROW EXECUTE FUNCTION public.erp_assign_party_master_code();
 
 -- Geography belongs to each party/activity link, not to the shared master party row.
 DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;
