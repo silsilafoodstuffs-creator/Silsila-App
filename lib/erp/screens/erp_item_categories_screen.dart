@@ -1089,8 +1089,10 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
               Text(
                 isFiltered
                     ? 'غيّر نوع النشاط أو أزل عوامل التصفية لعرض الفئات المتاحة.'
-                    : hasActivity
-                        ? 'كتالوج الفئات فارغ حاليًا. اختر النشاط المطلوب ثم أضف الفئة الأولى، وسيتم إنشاء كودها وفق سياسة النشاط.'
+                    : hasActivity && _selectedActivityCode == '*'
+                        ? 'كتالوج الفئات فارغ حاليًا. اختر نوع النشاط من القائمة بالأعلى لبدء إضافة الفئة الأولى.'
+                        : hasActivity
+                            ? 'كتالوج الفئات فارغ حاليًا. أضف الفئة الأولى، وسيتم إنشاء كودها وفق سياسة النشاط.'
                         : 'لا توجد أنشطة نشطة متاحة لهذه الشركة. راجع بيانات الأنشطة وصلاحيات الوصول ثم حدّث الشاشة.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, height: 1.7, color: Color(0xFF6E6178)),
@@ -1100,7 +1102,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                 alignment: WrapAlignment.center,
                 spacing: 10, runSpacing: 10,
                 children: [
-                  if (hasActivity && !isFiltered)
+                  if (hasActivity && !isFiltered && _selectedActivityCode != '*')
                     FilledButton.icon(
                       onPressed: _loading || _saving || _editing ? null : _add,
                       style: FilledButton.styleFrom(
