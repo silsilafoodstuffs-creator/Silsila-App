@@ -112,7 +112,7 @@ class _TickerAdsPreviewState extends State<_TickerAdsPreview> {
     super.initState();
     _timer = Timer.periodic(const Duration(milliseconds: 24), (_) {
       if (!_autoScroll || !mounted || !_scrollController.hasClients ||
-          widget.brands.length < 2) return;
+          (widget.brands.isEmpty ? 6 : widget.brands.length) < 2) return;
       final position = _scrollController.position;
       if (position.maxScrollExtent <= 0) return;
       final next = position.pixels + _speed;
