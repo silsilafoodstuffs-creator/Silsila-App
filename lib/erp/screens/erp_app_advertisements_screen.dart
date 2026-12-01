@@ -14,6 +14,7 @@ import 'erp_app_ticker_ads_tab.dart';
 const _adsPurple = Color(0xFF3E007D);
 const _adsOrange = Color(0xFFFFA015);
 const _bannerSlots = <String>['إعلان 1', 'إعلان 2', 'إعلان 3', 'إعلان 4', 'إعلان 5', 'إعلان 6', 'إعلان 7', 'إعلان 8', 'إعلان 9', 'إعلان 10'];
+const _introSlot = 'إعلان البداية';
 const _allActivities = 'ALL';
 
 class ErpAppAdvertisementsScreen extends StatefulWidget {
