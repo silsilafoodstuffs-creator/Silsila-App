@@ -108,14 +108,13 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         // Workspace customization is optional; the shared activity master below
         // remains sufficient to render the activity list in read-only mode.
       }
-      // The shared activity master is the authoritative display source. Workspace
-      // rows remain the editable company-specific overlay, but an empty or
-      // restricted workspace query must not hide globally active activities.
+      // The ERP administration grid must show every master activity,
+      // including inactive or app-hidden rows, so an administrator can
+      // review and re-enable them. App visibility is enforced by the app
+      // catalog query, not by hiding rows from this management screen.
       final masterRows = await db
           .from('activity_types')
           .select('code,name,name_en,sort_order,is_active,show_in_app')
-          .eq('is_active', true)
-          .eq('show_in_app', true)
           .order('sort_order');
       final workspaceByCode = <String, Map<String, String>>{
         for (final row in data)
@@ -145,8 +144,8 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
               : (master['name_en'] ?? '').toString(),
           'صورة النشاط': workspace?['صورة النشاط'] ?? '',
           'مسار صورة النشاط': workspace?['مسار صورة النشاط'] ?? '',
-          'نشط': 'true',
-          'يظهر في التطبيق': 'true',
+          'نشط': master['is_active'] == true ? 'true' : 'false',
+          'يظهر في التطبيق': master['show_in_app'] == true ? 'true' : 'false',
           '_مرجع داخلي': workspace?['_مرجع داخلي'] ?? code,
         };
       }
