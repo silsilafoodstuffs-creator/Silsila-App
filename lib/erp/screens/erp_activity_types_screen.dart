@@ -160,7 +160,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       for (final row in mergedByCode.values) {
         final normalizedName = (row['اسم النشاط عربي'] ?? '')
             .trim()
-            .replaceAll(RegExp(r'\\s+'), ' ');
+            .replaceAll(RegExp(r'\s+'), ' ');
         final normalizedCode = (row['كود النشاط'] ?? '').trim().toUpperCase();
         final identity = normalizedName.isNotEmpty
             ? 'NAME:$normalizedName'
