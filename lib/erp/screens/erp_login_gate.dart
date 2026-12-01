@@ -433,18 +433,18 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
   Widget _accountTypeButton(String label, IconData icon) {
     final selected = _accountType == label;
     return SizedBox(
-      width: 126,
+      width: 132,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
           color: selected ? _silsilaPurple : Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(11),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(11),
             onTap: () => setState(() => _accountType = label),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              constraints: const BoxConstraints(minHeight: 42),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: selected ? _silsilaPink : const Color(0xFFE5DDED), width: selected ? 1.4 : .8),
@@ -454,16 +454,16 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: _silsilaOrange, size: 17),
-                  const SizedBox(width: 4),
+                  Icon(icon, color: _silsilaOrange, size: 16),
+                  const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       label,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
                       style: TextStyle(
                         color: selected ? Colors.white : _silsilaPurple,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -565,13 +565,13 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
           ),
           const SizedBox(height: 14),
           Text(silsilaText('اختار طريقة دخولك'), textAlign: TextAlign.center, style: TextStyle(color: _silsilaPurple, fontSize: 16, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           if (_userTypesLoading)
             const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))
           else if (_visibleUserTypes.isEmpty)
             const Text('لا توجد أنواع مستخدمين نشطة ومسموح بظهورها في التطبيق. راجع تبويب أنواع المستخدمين في إعدادات سلسلة.', textAlign: TextAlign.center, style: TextStyle(color: Colors.deepOrange, height: 1.5))
           else
-            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 8, children: [
+            Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 6, children: [
               for (final type in _visibleUserTypes) _accountTypeButton(type, _userTypeIcon(type)),
             ]),
           const SizedBox(height: 17),
