@@ -361,59 +361,13 @@ class ProductService {
     if (clean == null || clean.isEmpty) return null;
 
     // Database activity_types.code values are stored as ActNN.
-    final canonical = RegExp(r'^Act([0-9]{1,3})
-
-  String? _clean(String? value) {
-    final result = value?.trim();
-
-    if (result == null || result.isEmpty) {
-      return null;
-    }
-
-    return result;
-  }
-
-  List<Map<String, dynamic>> _mapRows(dynamic response) {
-    if (response is! List) {
-      throw StateError('تعذر قراءة قائمة المنتجات.');
-    }
-
-    return response
-        .whereType<Map>()
-        .map((row) => Map<String, dynamic>.from(row))
-        .toList(growable: false);
-  }
-}
-, caseSensitive: false)
+    final canonical = RegExp(r'^Act([0-9]{1,3})$', caseSensitive: false)
         .firstMatch(clean);
     if (canonical != null) {
       final number = int.tryParse(canonical.group(1)!);
       return number == null ? clean : 'Act${number.toString().padLeft(2, '0')}';
     }
-    if (RegExp(r'^[0-9]{1,2}
-
-  String? _clean(String? value) {
-    final result = value?.trim();
-
-    if (result == null || result.isEmpty) {
-      return null;
-    }
-
-    return result;
-  }
-
-  List<Map<String, dynamic>> _mapRows(dynamic response) {
-    if (response is! List) {
-      throw StateError('تعذر قراءة قائمة المنتجات.');
-    }
-
-    return response
-        .whereType<Map>()
-        .map((row) => Map<String, dynamic>.from(row))
-        .toList(growable: false);
-  }
-}
-).hasMatch(clean)) {
+    if (RegExp(r'^[0-9]{1,2}$').hasMatch(clean)) {
       return 'Act${int.parse(clean).toString().padLeft(2, '0')}';
     }
 
