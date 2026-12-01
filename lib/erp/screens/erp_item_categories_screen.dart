@@ -191,9 +191,8 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
           .whereType<Map>()
           .map((row) => Map<String, dynamic>.from(row))
           .toList(growable: false);
-      if (catalog.isEmpty) {
-        throw StateError('لم تُرجع قاعدة البيانات فئات للشركة المحددة. تحقق من الشركة النشطة وصلاحية قراءة فئات الأصناف.');
-      }
+      // An empty category catalog is a valid first-use state: activities
+      // must remain available so the user can begin creating main categories.
 
       const activityNames = <String, String>{
         '01': 'مواد غذائية', '02': 'لوازم بناء', '03': 'ملابس واكسسوارات',
@@ -228,27 +227,30 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         final code = normalizeActivity(_s(row['activity_code']));
         if (code.isNotEmpty) actualCodes.add(code);
       }
-      // Always include active, visible activities from the authoritative master.
+      // ERP category management must list every active master activity,
+      // regardless of whether that activity is currently visible in the consumer app.
+      final activityNamesByCode = <String, String>{};
       try {
         final masterRows = await _db!.from('activity_types')
-            .select('code,name,is_active,show_in_app')
+            .select('code,name,is_active')
             .eq('is_active', true)
-            .eq('show_in_app', true)
             .order('code');
         for (final raw in (masterRows as List)) {
           final code = normalizeActivity(_s(raw['code']));
-          if (code.isNotEmpty) actualCodes.add(code);
+          if (code.isEmpty) continue;
+          actualCodes.add(code);
+          final name = _s(raw['name']).trim();
+          if (name.isNotEmpty) activityNamesByCode[code] = name;
         }
       } catch (_) {
-        // Preserve the company catalog if the shared activity master is unavailable.
+        // Keep category-linked activities available if the master query is unavailable.
       }
 
       final sortedActualCodes = actualCodes.toList()..sort();
-      const defaultActivity = '01';
-      final displayCodes = actualCodes.isEmpty ? <String>{defaultActivity} : actualCodes;
+      final displayCodes = actualCodes;
       _activities = displayCodes.map((code) => <String, String>{
         'code': code,
-        'name': activityNames[code] ?? 'نشاط $code',
+        'name': activityNamesByCode[code] ?? activityNames[code] ?? 'نشاط $code',
       }).toList()
         ..sort((a, b) => a['code']!.compareTo(b['code']!));
 
@@ -257,9 +259,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
           ? '*'
           : displayCodes.contains(wanted)
               ? wanted
-              : displayCodes.contains(defaultActivity)
-                  ? defaultActivity
-                  : sortedActualCodes.isNotEmpty ? sortedActualCodes.first : defaultActivity;
+              : sortedActualCodes.isNotEmpty ? sortedActualCodes.first : '*';
 
       // Keep complete source rows (including names, status, and visibility)
       // for code generation and every downstream category workflow.
