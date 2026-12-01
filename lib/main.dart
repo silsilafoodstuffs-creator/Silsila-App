@@ -2451,12 +2451,7 @@ class _MainShellState extends State<MainShell> {
                 'تصفح حسب',
                 textAlign: TextAlign.right,
                 maxLines: 1,
-                style: TextStyle(
-                  fontSize: 9,
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                  color: purple,
-                ),
+                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: purple),
               ),
             ),
             const SizedBox(width: 5),
@@ -2476,17 +2471,19 @@ class _MainShellState extends State<MainShell> {
                           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                           padding: const EdgeInsets.symmetric(horizontal: 2),
-                          labelStyle: TextStyle(
-                            fontSize: 10.5,
-                            height: 1.0,
-                            color: selected ? Colors.white : purple,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          labelStyle: TextStyle(fontSize: 10.5, height: 1.0, color: selected ? Colors.white : purple, fontWeight: FontWeight.w700),
                           backgroundColor: Colors.white,
                           selectedColor: purple,
                           side: BorderSide(color: purple.withValues(alpha: .15)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          onSelected: (_) => setState(() => selectedEntity = entity),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                          onSelected: (_) {
+                            setState(() {
+                              selectedEntity = entity;
+                              selectedCategory = 'الكل';
+                              browseSubcategory = 'الكل';
+                            });
+                            _ensureBrowseEntityLoaded(entity);
+                          },
                         ),
                       ),
                     );
@@ -2496,7 +2493,583 @@ class _MainShellState extends State<MainShell> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 5),
+        SizedBox(
+          height: 31,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: browseSubcategories.map((category) {
+              final selected = browseSubcategory == category;
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(end: 5),
+                child: ChoiceChip(
+                  label: Text(category, maxLines: 1),
+                  selected: selected,
+                  showCheckmark: false,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  labelStyle: TextStyle(
+                    fontSize: 10,
+                    color: selected ? Colors.white : purple,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  backgroundColor: Colors.white,
+                  selectedColor: orange,
+                  side: BorderSide(color: purple.withValues(alpha: .12)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  onSelected: (_) => setState(() {
+                    browseSubcategory = category;
+                    if (selectedEntity == 'فئات') selectedCategory = category;
+                  }),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: purple.withValues(alpha: .10)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.tune_rounded, color: purple, size: 19),
+              const SizedBox(width: 6),
+              Text(silsilaText(silsilaText('طريقة العرض')),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+              const Spacer(),
+              _viewModeButton(
+                icon: Icons.grid_view_rounded,
+                label: 'شبكي',
+                selected: !listViewMode,
+                onTap: () => setState(() => listViewMode = false),
+              ),
+              const SizedBox(width: 5),
+              _viewModeButton(
+                icon: Icons.view_list_rounded,
+                label: 'قائمة',
+                selected: listViewMode,
+                onTap: () => setState(() => listViewMode = true),
+              ),
+              Container(
+                height: 25,
+                width: 1,
+                color: Colors.black12,
+                margin: const EdgeInsets.symmetric(horizontal: 7),
+              ),
+              IconButton(
+                tooltip: showProductImages ? 'إخفاء الصور' : 'إظهار الصور',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                onPressed: () =>
+                    setState(() => showProductImages = !showProductImages),
+                icon: Icon(
+                  showProductImages
+                      ? Icons.image_rounded
+                      : Icons.hide_image_outlined,
+                  color: showProductImages ? purple : Colors.black45,
+                  size: 20,
+                ),
+              ),
+              Text(
+                showProductImages ? 'بالصور' : 'بدون',
+                style: const TextStyle(fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 13),
+        if (selectedEntity == 'فئات') ...[
+          _sectionTitle('فئات الأصناف', categoryBrowseNames.length),
+          const SizedBox(height: 8),
+          if (categoryBrowseNames.isEmpty)
+            Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(silsilaText(silsilaText('لا توجد فئات مسجلة حتى الآن.')), textAlign: TextAlign.center),
+            ),
+          if (listViewMode) ...[
+          ...categoryBrowseNames.map((category) {
+            final expanded = expandedCatalogCategories.contains(category);
+            final productsInCategory = visible.where((p) => p.category == category).toList();
+            return Card(
+              margin: const EdgeInsets.only(bottom: 7),
+              child: Column(
+                children: [
+                  ListTile(
+                    dense: true,
+                    leading: _categoryArtwork(category, size: 46),
+                    title: Text(category, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${productsInCategory.length} صنف'),
+                    trailing: Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                    onTap: () => setState(() {
+                      if (expanded) {
+                        expandedCatalogCategories.remove(category);
+                      } else {
+                        expandedCatalogCategories.add(category);
+                      }
+                    }),
+                  ),
+                  if (expanded)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 12, end: 12, bottom: 10),
+                      child: productsInCategory.isEmpty
+                          ? Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(silsilaText(silsilaText('لا توجد أصناف منشورة تحت هذه الفئة بعد.')), style: TextStyle(color: Colors.black54, fontSize: 12)),
+                            )
+: _catalogSubcategoryTree(category, productsInCategory),
+                    ),
+                ],
+              ),
+            );
+          }),
+          ] else ...[
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: categoryBrowseNames.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 2.5,
+              ),
+              itemBuilder: (context, index) {
+                final category = categoryBrowseNames.elementAt(index);
+                final productsInCategory = visible.where((p) => p.category == category).toList();
+                return Card(
+                  margin: EdgeInsets.zero,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() {
+                      selectedEntity = 'فئات';
+                      selectedCategory = category;
+                      browseSubcategory = category;
+                    }),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      child: Row(
+                        children: [
+                          _categoryArtwork(category, size: 42),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 3),
+                                Text('${productsInCategory.length} صنف',
+                                  style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_left_rounded, color: purple, size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+
+        ] else if (selectedEntity == 'موردين') ...[
+          _sectionTitle(
+            'الموردون',
+            database == null
+                ? suppliers.where((name) => search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).length
+                : liveSuppliers.where((supplier) {
+                    final name = (supplier['full_name'] ?? '').toString().toLowerCase();
+                    return search.isEmpty || name.contains(search.toLowerCase());
+                  }).length,
+          ),
+          if (database == null)
+            Padding(
+              padding: EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(silsilaText(silsilaText('وضع عرض تجريبي: الأسماء التالية أمثلة للواجهة وليست حسابات موردين مسجلة.')),
+                style: TextStyle(color: Colors.black54, fontSize: 12),
+              ),
+            ),
+          if (loadingLiveSuppliers)
+            const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 6),
+          if (liveSuppliers.isNotEmpty)
+            ...(liveSuppliers.where((supplier) {
+              final name = (supplier['full_name'] ?? '').toString().toLowerCase();
+              final classification = (supplier['supplier_type'] ??
+                  supplier['classification_name'] ?? supplier['classification'] ?? '').toString();
+              final classificationMatch = browseSubcategory == 'الكل' ||
+                  classification == browseSubcategory;
+              final targetMatch = adSupplierTargetId == null ||
+                  (supplier['id'] ?? '').toString() == adSupplierTargetId;
+              return classificationMatch && targetMatch &&
+                  (search.isEmpty || name.contains(search.toLowerCase()));
+            }).toList()
+              ..sort((a, b) => (a['full_name'] ?? '').toString().toLowerCase()
+                  .compareTo((b['full_name'] ?? '').toString().toLowerCase())))
+                .map(supplierDirectoryTile)
+          else if (database == null)
+            ...(suppliers.where((name) =>
+                search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())))
+                .map(supplierTile)
+          else if (!loadingLiveSuppliers)
+            Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(
+                child: Text(silsilaText(silsilaText('لا توجد حسابات موردين معتمدة منشورة حاليًا.')),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+        ] else if (selectedEntity == 'عملاء') ...[
+          _sectionTitle('العملاء', liveCustomers.where((customer) {
+            final name = (customer['full_name'] ?? '').toString().toLowerCase();
+            final type = (customer['customer_type'] ?? '').toString();
+            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
+                (search.isEmpty || name.contains(search.toLowerCase()));
+          }).length),
+          if (loadingLiveCustomers) const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 6),
+          ...liveCustomers.where((customer) {
+            final name = (customer['full_name'] ?? '').toString().toLowerCase();
+            final type = (customer['customer_type'] ?? '').toString();
+            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
+                (search.isEmpty || name.contains(search.toLowerCase()));
+          }).map((customer) {
+            final location = [customer['governorate'], customer['district']]
+                .where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ');
+            return Card(color: Colors.white, child: ListTile(
+              leading: const CircleAvatar(backgroundColor: Color(0xFFEFE6F8), child: Icon(Icons.person_outline, color: purple)),
+              title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
+              subtitle: Text([customer['customer_type'], location].where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ')),
+            ));
+          }),
+          if (!loadingLiveCustomers && liveCustomers.isEmpty)
+            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(silsilaText('لا توجد حسابات عملاء معتمدة منشورة حاليًا.')))),
+        ] else ...[
+          _sectionTitle('شركات الشحن', liveShippingCompanies.where((company) {
+            final name = (company['name'] ?? '').toString().toLowerCase();
+            final type = (company['category'] ?? company['classification'] ?? '').toString();
+            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
+                (search.isEmpty || name.contains(search.toLowerCase()));
+          }).length),
+          if (loadingLiveShippingCompanies) const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 6),
+          ...liveShippingCompanies.where((company) {
+            final name = (company['name'] ?? '').toString().toLowerCase();
+            final type = (company['category'] ?? company['classification'] ?? '').toString();
+            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
+                (search.isEmpty || name.contains(search.toLowerCase()));
+          }).map((company) => Card(color: Colors.white, child: ListTile(
+            leading: const CircleAvatar(backgroundColor: Color(0xFFEFE6F8), child: Icon(Icons.local_shipping_outlined, color: purple)),
+            title: Text((company['name'] ?? 'شركة شحن').toString()),
+            subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+          ))),
+          if (!loadingLiveShippingCompanies && liveShippingCompanies.isEmpty)
+            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(silsilaText('لا توجد شركات شحن نشطة مسجلة حاليًا.')))),
+        ],
+      ],
+    );
+  }
+
+  Widget _viewModeButton({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(9),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? purple : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: selected ? Colors.white : purple),
+            const SizedBox(width: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: selected ? Colors.white : purple,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title, int count) => Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          if (count > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: orange.withValues(alpha: .18),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text('$count', style: const TextStyle(color: purple, fontSize: 11)),
+            ),
+        ],
+      );
+
+  final Set<String> _productImageRequests = <String>{};
+
+  Future<void> _loadProductImagesForProducts(List<Product> productsToShow) async {
+    final pending = productsToShow.where((product) {
+      final id = product.id?.trim() ?? '';
+      return id.isNotEmpty &&
+          product.imageBytes == null &&
+          !_productImageRequests.contains(id);
+    }).toList(growable: false);
+    if (pending.isEmpty) return;
+
+    final ids = pending.map((product) => product.id!).toList(growable: false);
+    _productImageRequests.addAll(ids);
+    try {
+      final imageRows = await productService.getProductImageRowsByIds(ids);
+      if (!mounted || imageRows.isEmpty) return;
+      setState(() {
+        liveProducts = liveProducts.map((product) {
+          final raw = imageRows[product.id];
+          if (raw == null || product.imageBytes != null) return product;
+          final bytes = _decodeDatabaseBytea(raw);
+          return bytes == null ? product : product.copyWith(imageBytes: bytes);
+        }).toList(growable: false);
+      });
+    } catch (_) {
+      // Product text, pricing, and ordering remain usable without images.
+    } finally {
+      _productImageRequests.removeAll(ids);
+    }
+  }
+
+  Widget _catalogSubcategoryTree(String category, List<Product> items) {
+    final subcategories = <String, List<Product>>{};
+    for (final product in items) {
+      final name = (product.subcategory ?? '').trim().isEmpty
+          ? 'أصناف عامة'
+          : product.subcategory!.trim();
+      subcategories.putIfAbsent(name, () => <Product>[]).add(product);
+    }
+
+    return Column(
+      children: subcategories.entries.map((subcategoryEntry) {
+        final subcategory = subcategoryEntry.key;
+        final subKey = '$category::$subcategory';
+        final subExpanded = expandedCatalogSubcategories.contains(subKey);
+        final brands = <String, List<Product>>{};
+        for (final product in subcategoryEntry.value) {
+          final brand = (product.brand ?? '').trim().isEmpty
+              ? 'بدون ماركة'
+              : product.brand!.trim();
+          brands.putIfAbsent(brand, () => <Product>[]).add(product);
+        }
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          decoration: BoxDecoration(
+            color: canvas,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: purple.withValues(alpha: .10)),
+          ),
+          child: Column(
+            children: [
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.account_tree_outlined, color: purple, size: 19),
+                title: Text(subcategory, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                subtitle: Text('فئة فرعية • ${subcategoryEntry.value.length} صنف'),
+                trailing: Icon(subExpanded ? Icons.expand_less : Icons.expand_more, color: purple),
+                onTap: () => setState(() {
+                  if (subExpanded) {
+                    expandedCatalogSubcategories.remove(subKey);
+                  } else {
+                    expandedCatalogSubcategories.add(subKey);
+                  }
+                }),
+              ),
+              if (subExpanded)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
+                  child: Column(
+                    children: brands.entries.map((brandEntry) {
+                      final brandKey = '$subKey::${brandEntry.key}';
+                      final brandExpanded = expandedCatalogBrands.contains(brandKey);
+                      return Column(
+                        children: [
+                          ListTile(
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            leading: const Icon(Icons.sell_outlined, color: orange, size: 18),
+                            title: Text(brandEntry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            subtitle: Text('${brandEntry.value.length} صنف'),
+                            trailing: Icon(brandExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: orange, size: 19),
+                            onTap: () {
+                              setState(() {
+                                if (brandExpanded) {
+                                  expandedCatalogBrands.remove(brandKey);
+                                } else {
+                                  expandedCatalogBrands.add(brandKey);
+                                }
+                              });
+                              if (!brandExpanded) {
+                                _loadProductImagesForProducts(brandEntry.value);
+                              }
+                            },
+                          ),
+                          if (brandExpanded)
+                            ...brandEntry.value.map(_catalogListProduct),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _catalogListProduct(Product product) {
+    final key = product.cartKey;
+    final quantity = cart[key] ?? 0;
+    final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
+    final favorite = favorites.contains(favoriteKey);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 7),
+      child: Padding(
+        padding: const EdgeInsets.all(9),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 3),
+                  if (product.brand != null)
+                    Text('الماركة: ${product.brand}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  Text(
+                    '${product.unit}${product.packageCount > 1 ? ' • ${product.packageCount} ${product.smallUnit ?? 'كبري'}' : ''}',
+                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  ),
+                  Row(children: [
+                    if (product.offerPrice != null && product.offerPrice! < product.price) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(5)),
+                        child: Text(silsilaText(silsilaText('عرض')), style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                      ),
+                      const SizedBox(width: 5),
+                      Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 11, color: Colors.black54, decoration: TextDecoration.lineThrough)),
+                      const SizedBox(width: 5),
+                      Text('${product.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: orange, fontWeight: FontWeight.bold)),
+                    ] else
+                      Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600)),
+                  ]),
+                  const SizedBox(height: 5),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _quantityControl(Icons.remove, () {
+                        if (quantity <= 1) {
+                          setState(() { cart.remove(key); cartProducts.remove(key); });
+                        } else {
+                          setState(() => cart[key] = quantity - 1);
+                        }
+                      }),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('$quantity', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      _quantityControl(Icons.add, () {
+                        if (quantity == 0) {
+                          addToCart(product);
+                        } else if (quantity < CartService.maxQuantityPerProduct) {
+                          setState(() => cart[key] = quantity + 1);
+                        }
+                      }),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'إضافة للسلة',
+                        onPressed: () => addToCart(product),
+                        icon: const Icon(Icons.add_shopping_cart, color: orange, size: 21),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'المفضلة',
+                        onPressed: () => toggleProductFavorite(product),
+                        icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                          color: favorite ? pink : purple, size: 19),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (showProductImages)
+              Container(
+                width: 64,
+                height: 64,
+                margin: const EdgeInsetsDirectional.only(start: 9),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: orange.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: product.imageBytes != null
+                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
+                    : Icon(product.icon, size: 31, color: purple),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quantityControl(IconData icon, VoidCallback onPressed) => InkWell(
+    onTap: onPressed,
+    borderRadius: BorderRadius.circular(7),
+    child: Container(
+      width: 25,
+      height: 25,
+      decoration: BoxDecoration(
+        border: Border.all(color: purple.withValues(alpha: .25)),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Icon(icon, size: 16, color: purple),
+    ),
+  );
+
+  Widget favoritesPage() => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _sectionTitle('المفضلة', favorites.length),
+          const SizedBox(height: 10),
           if (favorites.isEmpty)
             Padding(
               padding: EdgeInsets.all(35),
