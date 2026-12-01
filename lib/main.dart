@@ -10868,7 +10868,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ));
       }
       if (!mounted) return;
-      setState(() => _ads = loaded);
+      if (_controller.hasClients) _controller.jumpToPage(0);
+      setState(() {
+        _ads = loaded;
+        _index = 0;
+      });
     } catch (_) {
       // The home page remains usable until the Supabase migration is applied.
     } finally {
