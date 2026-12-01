@@ -291,6 +291,7 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.companyId != widget.companyId ||
         oldWidget.appId != widget.appId) {
+      _loadTickerSetting();
       _load();
     }
   }
