@@ -47,7 +47,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
   final Map<String, String> _targetCodes = {};
   final Map<String, int> _durations = {};
 
-  List<String> get _adSlots => _bannerSlots;
+  List<String> get _adSlots => [..._bannerSlots, _introSlot];
 
   String _assetTypeForSlot(String slot) =>
       _bannerSlots.contains(slot) ? 'banner_ad' : 'intro_ad';
@@ -101,7 +101,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
       final records = await _repository.listAssets(appId: widget.appId!, limit: 300);
       if (!mounted) return;
       setState(() {
-        _assets = records.where((record) => record.assetType == 'banner_ad').toList();
+        _assets = records.where((record) => record.assetType == 'banner_ad' || record.assetType == 'intro_ad').toList();
         for (final record in records) {
           final key = _keyFor(record.displayName, record.activityCode);
           _targetTypes[key] = record.targetType;
@@ -642,7 +642,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('إدارة إعلانات التطبيق', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _adsPurple)),
             SizedBox(height: 4),
-            Text('بوسترات التمرير من الإعلان 1 إلى 10، مع إمكانية تفعيل أو إيقاف كل إعلان بشكل مستقل وتخصيصها حسب النشاط أو جميع الأنشطة. لا توجد إعلانات منبثقة.', style: TextStyle(color: Colors.black54, height: 1.4)),
+            Text('بوسترات التمرير من الإعلان 1 إلى 10، مع إمكانية تفعيل أو إيقاف كل إعلان بشكل مستقل. ويظل إعلان البداية منفصلًا ويظهر عند بدء التطبيق، أما خانة «إعلان منبثق» فقط فهي الملغاة.', style: TextStyle(color: Colors.black54, height: 1.4)),
           ])),
           IconButton(tooltip: 'تحديث الإعلانات', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
         ]),
