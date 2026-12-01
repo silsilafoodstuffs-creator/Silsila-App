@@ -6248,6 +6248,8 @@ class _OffersScreenState extends State<OffersScreen> {
       }
     }
 
+    String productSearch = '';
+
     // Category/brand "select all" must be saveable even when item rows were
     // never expanded, so seed every product's default price and minimum.
     for (final product in offerableProducts) {
@@ -6341,12 +6343,27 @@ class _OffersScreenState extends State<OffersScreen> {
       );
     }
 
+    bool matchesOfferProduct(Product product) {
+      final query = productSearch.trim().toLowerCase();
+      if (query.isEmpty) return true;
+      final searchable = [
+        product.name,
+        product.category,
+        product.subcategory ?? '',
+        product.brand ?? '',
+      ].join(' ').toLowerCase();
+      return searchable.contains(query);
+    }
+
     Widget offerCategoryNode(Map<String,dynamic> category, int depth, void Function(void Function()) refresh) {
       final id=(category['id']??'').toString();
-      final products=offerDescendantProducts(id);
+      final products=offerDescendantProducts(id).where(matchesOfferProduct).toList();
+      if (products.isEmpty) return const SizedBox.shrink();
       final selectedCount=products.where((product)=>selectedProductIds.contains(product.cartKey)).length;
-      final directGroups=offerBrandGroups(offerProductsForCategory(id));
-      final children=offerCategoryChildren(id);
+      final directGroups=offerBrandGroups(offerProductsForCategory(id).where(matchesOfferProduct).toList());
+      final children=offerCategoryChildren(id)
+          .where((child)=>offerDescendantProducts((child['id']??'').toString()).any(matchesOfferProduct))
+          .toList();
       return Padding(
         padding:EdgeInsetsDirectional.only(start:depth*13.0),
         child:ExpansionTile(
@@ -6371,7 +6388,8 @@ class _OffersScreenState extends State<OffersScreen> {
         title: const Text('إنشاء عرض جديد'),
         content: StatefulBuilder(builder: (context, refresh) {
           final legacyGroups = <String,List<Product>>{};
-          for (final product in offerableProducts.where((product)=>!erpItemIdByCartKey.containsKey(product.cartKey))) {
+          for (final product in offerableProducts.where((product)=>
+              !erpItemIdByCartKey.containsKey(product.cartKey) && matchesOfferProduct(product))) {
             legacyGroups.putIfAbsent(product.category, () => []).add(product);
           }
           final rootOfferCategories = offerItemCategories
@@ -6398,8 +6416,41 @@ class _OffersScreenState extends State<OffersScreen> {
               if (showProducts && offerableProducts.isEmpty)
                 const Padding(padding: EdgeInsets.all(10), child: Text('لا توجد أصناف نشطة ومتاحة للتطبيق في كتالوج المورد الحالي. راجع فئات الأصناف وإعداد «إظهار في التطبيق».')),
               if (showProducts) ...[
+                TextField(
+                  onChanged: (value) => refresh(() => productSearch = value),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded, color: purple, size: 20),
+                    hintText: 'ابحث باسم الصنف أو الفئة أو الماركة',
+                    suffixIcon: productSearch.isEmpty ? null : IconButton(
+                      tooltip: 'مسح البحث',
+                      onPressed: () => refresh(() => productSearch = ''),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF7F3FB),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: purple.withValues(alpha: .07),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: purple.withValues(alpha: .12)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.check_circle_outline_rounded, color: purple, size: 17),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('تم اختيار ${selectedProductIds.length} صنف', style: const TextStyle(color: purple, fontSize: 12, fontWeight: FontWeight.w800))),
+                    if (productSearch.isNotEmpty)
+                      Text('نتائج البحث: ${offerableProducts.where(matchesOfferProduct).length}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  ]),
+                ),
+                const SizedBox(height: 5),
                 Row(children: [
-                  const Expanded(child: Text('فئات الأصناف والأصناف', style: TextStyle(fontWeight: FontWeight.w800))),
+                  const Expanded(child: Text('اختر الفئة ثم الماركة أو الصنف', style: TextStyle(fontWeight: FontWeight.w800))),
                   TextButton(onPressed: () => refresh(() {
                     if (selectedProductIds.length == offerableProducts.length) {
                       selectedProductIds.clear();
@@ -6929,7 +6980,7 @@ class _OffersScreenState extends State<OffersScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         icon: const Icon(Icons.add_rounded, size: 19),
-                        label: const Text('إضافة عرض', style: TextStyle(fontWeight: FontWeight.w800)),
+                        label: const Text('إضافة عروض', style: TextStyle(fontWeight: FontWeight.w800)),
                       ),
                   ],
                 ),
@@ -6970,7 +7021,7 @@ class _OffersScreenState extends State<OffersScreen> {
                     OutlinedButton.icon(
                       onPressed: createOffer,
                       icon: const Icon(Icons.add),
-                      label: const Text('ابدأ بإضافة أول عرض'),
+                      label: const Text('إضافة عروض'),
                     ),
                   ],
                 ]),
