@@ -13,6 +13,9 @@ void main() {
     expect(migration.contains("SELECT company_id,'item-unit:'||item_id::text,max(right(unit_code,4)::bigint)"), isTrue);
     expect(migration.contains('ON CONFLICT (company_id,sequence_key) DO UPDATE'), isTrue);
     expect(migration.contains('erp_prevent_party_kind_with_activity_links'), isTrue);
+    expect(migration.contains("NEW.party_code:='Shp'||lpad(v_serial::text,5,'0');"), isTrue);
+    expect(migration.contains('z_erp_parties_shipping_master_code'), isTrue);
+    expect(migration.contains("'party-master:shipping-company'"), isTrue);
     expect(migration.contains("NEW.group_code:='Brg'||NEW.activity_code||lpad(v_serial::text,3,'0');"), isTrue);
     expect(migration.contains("WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{3}$'"), isTrue);
     expect(migration.contains("WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{3}[0-9]{4}$'"), isTrue);
