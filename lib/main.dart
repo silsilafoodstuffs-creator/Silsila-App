@@ -718,74 +718,149 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: purple,
       body: Container(
         width: double.infinity,
-        // Match the exact Silsila logo background purple; avoid a lighter
-        // gradient that makes the welcome screen look visually patched.
         decoration: const BoxDecoration(
-          color: Color(0xFF3E007D),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(26),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Image.asset(
-                  'assets/images/silsila_logo.png',
-                  width: 132,
-                  height: 132,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => const Icon(
-                    Icons.hub_rounded,
-                    size: 76,
-                    color: orange,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(silsilaText(silsilaText('سلسلة Silsila')),
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(silsilaText(silsilaText('بنربط السوق ببعضه')),
-                  style: TextStyle(fontSize: 21, color: orange),
-                ),
-                const SizedBox(height: 12),
-                Text(silsilaText(silsilaText('منصة تجارة تجمع الموردين والتجار والأنشطة المختلفة في مكان واحد.')),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, height: 1.7),
-                ),
-                const SizedBox(height: 34),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: orange,
-                      foregroundColor: purple,
-                      padding: const EdgeInsets.all(16),
-                    ),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const LoginScreen(),
-                      ),
-                    ),
-                    child: Text(silsilaText('ابدأ'),
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-
-              ],
-            ),
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF54209A), Color(0xFF3E007D), Color(0xFF2B0755)],
           ),
+        ),
+        child: Stack(
+          children: [
+            // A quiet warehouse/modern-hypermarket watermark, drawn as
+            // translucent vector icons so it remains light and never competes
+            // with the Silsila identity or welcome text.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.075,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Positioned(
+                        bottom: 24,
+                        child: Icon(Icons.warehouse_rounded, size: 310, color: Colors.white),
+                      ),
+                      Positioned(
+                        bottom: 66,
+                        left: 22,
+                        child: Icon(Icons.inventory_2_rounded, size: 76, color: orange.withValues(alpha: .9)),
+                      ),
+                      Positioned(
+                        bottom: 72,
+                        right: 24,
+                        child: Icon(Icons.shelves, size: 88, color: Colors.white),
+                      ),
+                      const Positioned(
+                        bottom: 38,
+                        child: Icon(Icons.shopping_cart_rounded, size: 120, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          'assets/images/silsila_logo.png',
+                          width: 158,
+                          height: 158,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) => const Icon(
+                            Icons.hub_rounded,
+                            size: 88,
+                            color: orange,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          silsilaText('سلسلة Silsila'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            shadows: [Shadow(color: Color(0x885A20A0), blurRadius: 18)],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          silsilaText('بنربط السوق ببعضه'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            color: orange,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          silsilaText('منصة تجارة تجمع الموردين والتجار والأنشطة المختلفة في مكان واحد.'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.8),
+                        ),
+                        const SizedBox(height: 36),
+                        SizedBox(
+                          width: double.infinity,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(18),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFFFFD27A), Color(0xFFFFA015), Color(0xFFFF7B24)],
+                              ),
+                              border: Border.all(color: Colors.white.withValues(alpha: .78), width: 1.2),
+                              boxShadow: [
+                                BoxShadow(color: orange.withValues(alpha: .42), blurRadius: 24, spreadRadius: 1),
+                                BoxShadow(color: pink.withValues(alpha: .20), blurRadius: 30, offset: const Offset(0, 8)),
+                                const BoxShadow(color: Color(0x55300055), blurRadius: 14, offset: Offset(0, 7)),
+                              ],
+                            ),
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: purple,
+                                shadowColor: Colors.transparent,
+                                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              ),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    silsilaText('ابدأ'),
+                                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  const Icon(Icons.arrow_back_rounded, size: 25, weight: 800),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
