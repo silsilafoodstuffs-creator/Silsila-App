@@ -188,6 +188,7 @@ class ErpAppManagementService {
               targetCode: row['target_code']?.toString(),
               durationSeconds: (row['duration_seconds'] as num?)?.toInt() ?? 5,
               activityCode: row['activity_code']?.toString(),
+              isEnabled: row['is_enabled'] != false,
             ))
         .toList(growable: false);
   }
@@ -239,7 +240,13 @@ class ErpAppManagementService {
       'target_type': asset.targetType,
       'target_code': _clean(asset.targetCode),
       'duration_seconds': asset.durationSeconds,
+      'is_enabled': asset.isEnabled,
     }).eq('id', assetId).eq('app_id', asset.appId);
+  }
+
+  Future<void> setAssetEnabled({required String assetId, required bool enabled}) async {
+    _requireId(assetId, 'معرّف الإعلان مطلوب.');
+    await _db.from('erp_app_assets').update({'is_enabled': enabled}).eq('id', assetId);
   }
 
   /// Deletes metadata only. Storage deletion is intentionally separate so
