@@ -656,12 +656,16 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
     if (_db == null || _company == null) return;
     setState(() { _saving = true; _error = null; _message = null; });
     try {
-      for (final row in _all.toList()) {
+      final rowsToSave = _all.toList()
+        ..sort((a, b) => _rowLevel(a).compareTo(_rowLevel(b)));
+      for (final row in rowsToSave) {
         final id = _s(row['id']);
         final ar = (_ar[id]?.text ?? _s(row['category_name'])).trim();
         final en = (_en[id]?.text ?? _s(row['category_name_en'])).trim();
         final selectedBytes = _imageBytes[id];
         final original = _originalCategoryRows[id];
+        final activityChanged = original != null &&
+            _normalizeActivityCode(_s(row['activity_code'])) != _s(original['activity_code']);
         final needsSave = row['_draft'] == true ||
             original == null ||
             ar != _s(original['category_name']).trim() ||
@@ -728,6 +732,34 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
               .maybeSingle();
           if (saved == null) {
             throw StateError('لم تُحدّث الفئة ${row['category_code']}؛ لم تُرجع قاعدة البيانات سجلًا مطابقًا للشركة الحالية.');
+          }
+        }
+        // Updating a main category makes the database triggers recode every
+        // descendant. Refresh those generated values before the save loop can
+        // reach child rows; otherwise their stale category_code is sent back
+        // and rejected as a manual code edit.
+        if (activityChanged && rowLevel == 0 && row['_draft'] != true) {
+          final refreshed = await _db!.from('erp_item_categories')
+              .select('id,activity_code,category_code')
+              .eq('company_id', _company!);
+          final refreshedById = <String, Map<String, dynamic>>{
+            for (final raw in (refreshed as List))
+              if (raw is Map) _s(raw['id']): Map<String, dynamic>.from(raw),
+          };
+          for (final candidate in <Map<String, dynamic>>[
+            ..._all,
+            ..._companyCategories,
+          ]) {
+            final candidateId = _s(candidate['id']);
+            final persisted = refreshedById[candidateId];
+            if (persisted == null) continue;
+            final code = _normalizeActivityCode(_s(persisted['activity_code']));
+            candidate['activity_code'] = code;
+            candidate['category_code'] = _s(persisted['category_code']);
+            final originalRow = _originalCategoryRows[candidateId];
+            if (originalRow != null) originalRow['activity_code'] = code;
+            final originalHierarchy = _originalCategoryHierarchy[candidateId];
+            if (originalHierarchy != null) originalHierarchy['activity_code'] = code;
           }
         }
         if (selectedBytes != null && selectedBytes.isNotEmpty) {
@@ -1406,7 +1438,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                         itemHeight: 40, isExpanded: true,
                                         decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
                                         items: _activities.map((a) => DropdownMenuItem<String>(value: a['code'], child: Text('${a['code']} - ${a['name']}', overflow: TextOverflow.ellipsis))).toList(),
-                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
                                       ))),
                                       if (_catalogTab == 1) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
                                         value: _parents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
@@ -1945,7 +1977,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                         itemHeight: 40, isExpanded: true,
                                         decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
                                         items: _activities.map((a) => DropdownMenuItem<String>(value: a['code'], child: Text('${a['code']} - ${a['name']}', overflow: TextOverflow.ellipsis))).toList(),
-                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
                                       ))),
                                       if (_catalogTab == 1) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
                                         value: _parents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
