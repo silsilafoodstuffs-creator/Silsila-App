@@ -1138,7 +1138,7 @@ class _HomeAdvertisementsCarouselState extends State<_HomeAdvertisementsCarousel
       for (final row in (rows as List).whereType<Map<String, dynamic>>()) {
         final slot = row['display_name']?.toString() ?? '';
         final path = row['storage_path']?.toString() ?? '';
-        final match = RegExp(r'^إعلان (\d+)).firstMatch(slot);
+        final match = RegExp(r'^إعلان (\d+)').firstMatch(slot);
         final slotNumber = int.tryParse(match?.group(1) ?? '');
         if (slotNumber == null || slotNumber < 1 || slotNumber > 10 || path.isEmpty) continue;
         final fallback = _fallbackAds[(slotNumber - 1) % _fallbackAds.length];
