@@ -348,25 +348,12 @@ class CategoryService {
     return cleaned;
   }
 
-  /// Normalize old ACTnnn and numeric activity identifiers to the
-  /// canonical 01..20 codes used by erp_item_categories.
   String? _normalizeActivityCode(String? value) {
     final clean = value?.trim();
     if (clean == null || clean.isEmpty) return null;
-    // Canonical database codes are ActNN (for example Act01).
-    // Preserve this exact form because PostgREST equality is case-sensitive.
-    final canonical = RegExp(r'^(?:ACT|Act)([0-9]{1,3})
-    const aliases = <String, String>{
-      'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
-      'BUILDING': '02', 'لوازم بناء': '02',
-      'CLOTHING': '03', 'ملابس واكسسوارات': '03',
-      'ELECTRONICS': '04', 'أجهزة وإلكترونيات': '04',
-      'VEHICLES': '05', 'سيارات ومعدات': '05',
-      'SHIPPING': '06', 'خدمات شحن ونقل': '06',
-      'FURNITURE': '07', 'أثاث وديكورات': '07',
-    };
-    return aliases[clean.toUpperCase()] ?? clean;
-  }
+
+    // Database activity_types.code values are stored as ActNN.
+    final canonical = RegExp(r'^Act([0-9]{1,3})
 
   String? _emptyToNull(String? value) {
     final cleaned = value?.trim();
@@ -408,23 +395,13 @@ class CategoryService {
     }
   }
 }
-, caseSensitive: false).firstMatch(clean);
+, caseSensitive: false)
+        .firstMatch(clean);
     if (canonical != null) {
       final number = int.tryParse(canonical.group(1)!);
       return number == null ? clean : 'Act${number.toString().padLeft(2, '0')}';
     }
     if (RegExp(r'^[0-9]{1,2}
-    const aliases = <String, String>{
-      'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
-      'BUILDING': '02', 'لوازم بناء': '02',
-      'CLOTHING': '03', 'ملابس واكسسوارات': '03',
-      'ELECTRONICS': '04', 'أجهزة وإلكترونيات': '04',
-      'VEHICLES': '05', 'سيارات ومعدات': '05',
-      'SHIPPING': '06', 'خدمات شحن ونقل': '06',
-      'FURNITURE': '07', 'أثاث وديكورات': '07',
-    };
-    return aliases[clean] ?? clean;
-  }
 
   String? _emptyToNull(String? value) {
     final cleaned = value?.trim();
@@ -469,16 +446,17 @@ class CategoryService {
 ).hasMatch(clean)) {
       return 'Act${int.parse(clean).toString().padLeft(2, '0')}';
     }
+
     const aliases = <String, String>{
-      'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
-      'BUILDING': '02', 'لوازم بناء': '02',
-      'CLOTHING': '03', 'ملابس واكسسوارات': '03',
-      'ELECTRONICS': '04', 'أجهزة وإلكترونيات': '04',
-      'VEHICLES': '05', 'سيارات ومعدات': '05',
-      'SHIPPING': '06', 'خدمات شحن ونقل': '06',
-      'FURNITURE': '07', 'أثاث وديكورات': '07',
+      'FOOD': 'Act01', 'مواد غذائية': 'Act01', 'FOODSTUFFS': 'Act01',
+      'BUILDING': 'Act02', 'لوازم بناء': 'Act02',
+      'CLOTHING': 'Act03', 'ملابس واكسسوارات': 'Act03',
+      'ELECTRONICS': 'Act04', 'أجهزة وإلكترونيات': 'Act04',
+      'VEHICLES': 'Act05', 'سيارات ومعدات': 'Act05',
+      'SHIPPING': 'Act06', 'خدمات شحن ونقل': 'Act06',
+      'FURNITURE': 'Act07', 'أثاث وديكورات': 'Act07',
     };
-    return aliases[clean] ?? clean;
+    return aliases[clean.toUpperCase()] ?? clean;
   }
 
   String? _emptyToNull(String? value) {
