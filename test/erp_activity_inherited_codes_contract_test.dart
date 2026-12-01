@@ -10,6 +10,7 @@ void main() {
 
     expect(migration.contains('CREATE TABLE IF NOT EXISTS public.erp_code_sequences'), isTrue);
     expect(migration.contains('CREATE OR REPLACE FUNCTION public.erp_next_code_serial'), isTrue);
+    expect(migration.contains("SELECT company_id,'item-unit:'||item_id::text,max(right(unit_code,4)::bigint)"), isTrue);
     expect(migration.contains('ON CONFLICT (company_id,sequence_key) DO UPDATE'), isTrue);
     expect(migration.contains('erp_prevent_party_kind_with_activity_links'), isTrue);
     expect(migration.contains("NEW.group_code:='Brg'||NEW.activity_code||lpad(v_serial::text,3,'0');"), isTrue);
@@ -40,6 +41,9 @@ void main() {
     expect(screen.contains("'classification_id':selectedLinkClassification"), isTrue);
     expect(screen.contains("select('id,name_ar,name_en,activity_code,classification_code')"), isTrue);
     expect(screen.contains('party_kind.eq.both'), isTrue);
+    expect(screen.contains("'shipping_company'"), isTrue);
+    expect(screen.contains("'بيانات شركات الشحن'"), isTrue);
+    expect(screen.contains("'silsila_shipping_companies'"), isTrue);
     expect(screen.contains('لا يمكن حفظ العميل دون تحديد'), isFalse);
     expect(screen.contains('المحافظة (اختياري)'), isTrue);
   });
