@@ -13,8 +13,7 @@ import 'erp_app_ticker_ads_tab.dart';
 
 const _adsPurple = Color(0xFF3E007D);
 const _adsOrange = Color(0xFFFFA015);
-const _bannerSlots = <String>['إعلان 1', 'إعلان 2', 'إعلان 3', 'إعلان 4', 'إعلان 5', 'إعلان 6'];
-const _introSlot = 'إعلان البداية';
+const _bannerSlots = <String>['إعلان 1', 'إعلان 2', 'إعلان 3', 'إعلان 4', 'إعلان 5', 'إعلان 6', 'إعلان 7', 'إعلان 8', 'إعلان 9', 'إعلان 10'];
 const _allActivities = 'ALL';
 
 class ErpAppAdvertisementsScreen extends StatefulWidget {
@@ -47,7 +46,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
   final Map<String, String> _targetCodes = {};
   final Map<String, int> _durations = {};
 
-  List<String> get _adSlots => [..._bannerSlots, _introSlot];
+  List<String> get _adSlots => _bannerSlots;
 
   String _assetTypeForSlot(String slot) =>
       _bannerSlots.contains(slot) ? 'banner_ad' : 'intro_ad';
@@ -101,7 +100,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
       final records = await _repository.listAssets(appId: widget.appId!, limit: 300);
       if (!mounted) return;
       setState(() {
-        _assets = records.where((record) => record.assetType == 'banner_ad' || record.assetType == 'intro_ad').toList();
+        _assets = records.where((record) => record.assetType == 'banner_ad').toList();
         for (final record in records) {
           final key = _keyFor(record.displayName, record.activityCode);
           _targetTypes[key] = record.targetType;
@@ -277,6 +276,21 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
     }
   }
 
+  Future<void> _setSlotEnabled(ErpAppAssetRecord asset, bool enabled) async {
+    if (asset.id == null || _busySlot != null) return;
+    final slot = asset.displayName;
+    setState(() { _busySlot = slot; _error = null; _message = null; });
+    try {
+      await _repository.setAssetEnabled(assetId: asset.id!, enabled: enabled);
+      if (mounted) setState(() => _message = enabled ? 'تم تفعيل $slot ليظهر في التطبيق.' : 'تم إيقاف $slot دون حذف الإعلان.');
+      await _load();
+    } catch (error) {
+      if (mounted) setState(() => _error = 'تعذر تغيير حالة $slot: $error');
+    } finally {
+      if (mounted) setState(() => _busySlot = null);
+    }
+  }
+
   Future<void> _saveMetadata(String slot, ErpAppAssetRecord asset) async {
     if (asset.id == null || _busySlot != null) return;
     setState(() { _busySlot = slot; _error = null; _message = null; });
@@ -293,6 +307,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
         fileSizeBytes: asset.fileSizeBytes, altText: asset.altText,
         targetType: type, targetCode: type == 'none' ? null : code,
         durationSeconds: duration, activityCode: asset.activityCode,
+        isEnabled: asset.isEnabled,
       ));
       if (mounted) setState(() => _message = 'تم حفظ إعدادات $slot.');
       await _load();
@@ -472,6 +487,17 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
           ),
         ]),
         const SizedBox(height: 7),
+        CheckboxListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: asset?.isEnabled ?? effectiveAsset?.isEnabled ?? true,
+          title: const Text('يظهر في التطبيق', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          subtitle: inherited ? const Text('إعداد الإعلان الموروث يُدار من نطاق كل الأنشطة') : asset == null ? const Text('ارفع الإعلان أولًا لتفعيل أو إيقاف ظهوره') : null,
+          onChanged: asset == null || asset.id == null || _busySlot != null
+              ? null
+              : (value) => _setSlotEnabled(asset, value ?? false),
+        ),
         DropdownButtonFormField<String>(
           itemHeight: 44,
           value: targetType,
@@ -615,7 +641,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('إدارة إعلانات التطبيق', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _adsPurple)),
             SizedBox(height: 4),
-            Text('بوسترات التمرير من الإعلان 1 إلى 6، وإعلان البداية المنبثق الوحيد، مع تخصيصها حسب النشاط أو جميع الأنشطة.', style: TextStyle(color: Colors.black54, height: 1.4)),
+            Text('بوسترات التمرير من الإعلان 1 إلى 10، مع إمكانية تفعيل أو إيقاف كل إعلان بشكل مستقل وتخصيصها حسب النشاط أو جميع الأنشطة. لا توجد إعلانات منبثقة.', style: TextStyle(color: Colors.black54, height: 1.4)),
           ])),
           IconButton(tooltip: 'تحديث الإعلانات', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
         ]),
@@ -639,8 +665,8 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Text(_isGlobalScope
-              ? 'هذه الإعلانات عامة لكل الأنشطة. عند اختيار نشاط محدد يمكنك رفع إعلانات خاصة به؛ وتكون لها الأولوية، ثم تُستكمل بوسترات التمرير الناقصة من النطاق العام. إعلان البداية الخاص بالنشاط يتقدم على إعلان البداية العام.'
-              : 'هذه الإعلانات مخصصة للنشاط المحدد. ما ترفعه هنا يتقدم على الإعلان العام، وأي بوسترات غير محددة ستُستكمل تلقائيًا من الإعلانات العامة. إعلان البداية أيضًا له أولوية النشاط ثم العام.',
+              ? 'هذه الإعلانات عامة لكل الأنشطة. عند اختيار نشاط محدد يمكنك رفع إعلانات خاصة به؛ وتكون لها الأولوية، ثم تُستكمل الخانات الناقصة من النطاق العام. يمكنك إيقاف أي إعلان دون حذفه.'
+              : 'هذه الإعلانات مخصصة للنشاط المحدد. ما ترفعه هنا يتقدم على الإعلان العام، وأي خانات غير محددة تُستكمل تلقائيًا من الإعلانات العامة. إعداد التفعيل مستقل لكل إعلان محفوظ في نطاقه.',
               style: const TextStyle(height: 1.6)),
           ),
         ),
