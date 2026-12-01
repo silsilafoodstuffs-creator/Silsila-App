@@ -93,8 +93,6 @@ SupabaseClient? get database {
 }
 
 List<String> activityTypes = const <String>[];
-bool _startupIntroAdvertisementAttempted = false;
-
 const egyptGovernorates = [
   'القاهرة',
   'الجيزة',
@@ -1470,9 +1468,6 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedCatalogBrands = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
-  OverlayEntry? _introAdEntry;
-  Timer? _introAdTimer;
-  VideoPlayerController? _introVideoController;
   String selectedCategory = 'الكل';
   String? adSupplierTargetId;
   String search = '';
@@ -1520,7 +1515,6 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
-    _closeStartupAdvertisement();
     searchController.dispose();
     super.dispose();
   }
@@ -1531,7 +1525,7 @@ class _MainShellState extends State<MainShell> {
     if (widget.initialActivity != null && activityTypes.contains(widget.initialActivity)) {
       activity = widget.initialActivity!;
     }
-    _loadActivityCodeAndIntroAd();
+    _loadActivityCode();
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
     _ensureBrowseEntityLoaded(selectedEntity);
@@ -1540,7 +1534,7 @@ class _MainShellState extends State<MainShell> {
     loadUnreadNotifications();
   }
 
-  Future<void> _loadActivityCodeAndIntroAd() async {
+  Future<void> _loadActivityCode() async {
     final selected = await ActivityService().findActivity(activity);
     if (!mounted) return;
     final code = selected?['code']?.toString();
@@ -1581,92 +1575,6 @@ class _MainShellState extends State<MainShell> {
         search = '';
       });
     }
-  }
-
-  Future<void> _showStartupAdvertisement(String? activityCode) async {
-    if (_startupIntroAdvertisementAttempted) return;
-    _startupIntroAdvertisementAttempted = true;
-    final client = database;
-    if (client == null) return;
-    try {
-      final rows = await client.rpc('get_silsila_public_intro_ad', params: {
-        'p_activity_code': activityCode,
-      });
-      final candidates = (rows as List).whereType<Map<String, dynamic>>();
-      if (candidates.isEmpty || !mounted) return;
-      final row = candidates.first;
-      final path = row['storage_path']?.toString() ?? '';
-      final mime = row['mime_type']?.toString() ?? '';
-      if (path.isEmpty) return;
-      final url = client.storage.from('silsila-public-ads').getPublicUrl(path);
-      final duration = ((row['duration_seconds'] as num?)?.toInt() ?? 4).clamp(1, 120).toInt();
-      VideoPlayerController? video;
-      if (mime == 'video/mp4' || path.toLowerCase().endsWith('.mp4')) {
-        video = VideoPlayerController.networkUrl(Uri.parse(url));
-        await video.initialize();
-        await video.setLooping(true);
-        await video.setVolume(0);
-        await video.play();
-        if (!mounted) { await video.dispose(); return; }
-        _introVideoController = video;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      if (!mounted) return;
-      _introAdEntry = OverlayEntry(builder: (overlayContext) => Center(
-        child: Material(
-          color: Colors.transparent,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(overlayContext).size.width * .88,
-                maxHeight: MediaQuery.of(overlayContext).size.height * .72,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (video != null)
-                      AspectRatio(
-                        aspectRatio: video.value.aspectRatio > 0 ? video.value.aspectRatio : 16 / 9,
-                        child: VideoPlayer(video),
-                      )
-                    else
-                      Image.network(url, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-                    if (video != null)
-                      Positioned(
-                        bottom: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .94), borderRadius: BorderRadius.circular(16)),
-                          child: const SilsilaWhiteLogo(height: 48),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ));
-      Overlay.of(context, rootOverlay: true).insert(_introAdEntry!);
-      _introAdTimer = Timer(Duration(seconds: duration), _closeStartupAdvertisement);
-    } catch (_) {
-      // Startup media is optional and must never block app entry.
-      _closeStartupAdvertisement();
-    }
-  }
-
-
-  void _closeStartupAdvertisement() {
-    _introAdTimer?.cancel();
-    _introAdTimer = null;
-    _introAdEntry?.remove();
-    _introAdEntry = null;
-    _introVideoController?.dispose();
-    _introVideoController = null;
   }
 
   void _ensureBrowseEntityLoaded(String entity) {
