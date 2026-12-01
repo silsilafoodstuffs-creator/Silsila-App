@@ -34,4 +34,22 @@ void main() {
       contains("'يظهر في التطبيق': master['show_in_app'] == true ? 'true' : 'false'"),
     );
   });
+  test('activity deletion checks master references before clearing workspace overlays', () {
+    final singleStart = activityScreen.indexOf('Future<void> _deleteActivityRow');
+    final bulkStart = activityScreen.indexOf('Future<void> _delete() async', singleStart);
+    expect(singleStart, greaterThanOrEqualTo(0));
+    expect(bulkStart, greaterThan(singleStart));
+    final singleDelete = activityScreen.substring(singleStart, bulkStart);
+    final bulkDelete = activityScreen.substring(bulkStart);
+
+    expect(
+      singleDelete.indexOf("from('activity_types').delete()"),
+      lessThan(singleDelete.indexOf('_service.deleteRecord')),
+    );
+    expect(
+      bulkDelete.indexOf("from('activity_types').delete()"),
+      lessThan(bulkDelete.indexOf('_service.deleteRecord')),
+    );
+  });
+
 }
