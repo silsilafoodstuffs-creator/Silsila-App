@@ -433,7 +433,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
   Widget _accountTypeButton(String label, IconData icon) {
     final selected = _accountType == label;
     return SizedBox(
-      width: 132,
+      width: 118,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
