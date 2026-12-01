@@ -62,7 +62,7 @@ void main() {
     expect(categoryScreen, contains("if (activityChanged && rowLevel == 0 && row['_draft'] != true)"));
     expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
     expect(categoryScreen, contains("RegExp('^Cat"));
-    expect(categoryScreen, contains("RegExp('^\${RegExp.escape(parentCode)}"));
+    expect(categoryScreen, contains("RegExp('^' + RegExp.escape(parentCode)"));
     expect(categoryScreen, contains('var roots = 0;'));
     expect(categoryScreen, isNot(contains(".update({'category_code': nextCode})")));
   });
