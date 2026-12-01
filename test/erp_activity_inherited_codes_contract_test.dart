@@ -10,15 +10,17 @@ void main() {
 
     expect(migration.contains('CREATE TABLE IF NOT EXISTS public.erp_code_sequences'), isTrue);
     expect(migration.contains('CREATE OR REPLACE FUNCTION public.erp_next_code_serial'), isTrue);
+    expect(migration.contains('v_code_prefix := v_prefix || right(NEW.activity_code,2) || v_category_code || v_brand_code;'), isTrue);
+    expect(migration.contains("NEW.unit_code := 'UNT'||right(v_activity,2)||lpad(v_serial::text,4,'0');"), isTrue);
     expect(migration.contains("SELECT company_id,'item-unit:'||item_id::text,max(right(unit_code,4)::bigint)"), isTrue);
     expect(migration.contains('ON CONFLICT (company_id,sequence_key) DO UPDATE'), isTrue);
     expect(migration.contains('erp_prevent_party_kind_with_activity_links'), isTrue);
     expect(migration.contains("NEW.party_code:='Shp'||lpad(v_serial::text,5,'0');"), isTrue);
     expect(migration.contains('z_erp_parties_shipping_master_code'), isTrue);
     expect(migration.contains("'party-master:shipping-company'"), isTrue);
-    expect(migration.contains("NEW.group_code:='Brg'||NEW.activity_code||lpad(v_serial::text,3,'0');"), isTrue);
-    expect(migration.contains("WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{3}$'"), isTrue);
-    expect(migration.contains("WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{3}[0-9]{4}$'"), isTrue);
+    expect(migration.contains("NEW.group_code:='Brg'||right(NEW.activity_code,2)||lpad(v_serial::text,3,'0');"), isTrue);
+    expect(migration.contains("WHERE group_code ~ '^Brg[0-9]{2}[0-9]{3}$'"), isTrue);
+    expect(migration.contains("WHERE brand_code ~ '^BraBrg[0-9]{2}[0-9]{3}[0-9]{4}$'"), isTrue);
     expect(migration.contains('DROP CONSTRAINT IF EXISTS erp_brand_groups_code_format'), isTrue);
     expect(migration.contains("SET group_code='TMP'||replace(id::text,'-','')"), isTrue);
     expect(migration.contains("SET brand_code='TMP'||replace(id::text,'-','')"), isTrue);
