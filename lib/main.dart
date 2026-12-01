@@ -322,25 +322,20 @@ class SilsilaApp extends StatelessWidget {
       ],
       // Enable native mouse/keyboard text selection throughout the customer
       // app and ERP, including tables, read-only labels, dialogs and warnings.
-      // Editable TextFields keep their normal editing and selection behavior.
-      // Keep an Overlay above SelectionArea. MaterialApp's navigator overlay
-      // is inside `child`, so SelectionArea cannot find it when placed outside
-      // the navigator unless we provide this ancestor overlay.
+      // Keep the navigator overlay and keyboard traversal stable without
+      // enabling app-wide text selection, which exposes browser selection
+      // actions (Select all / external search assistants) over the interface.
       builder: (context, child) => SizedBox.expand(
         child: Overlay(
           initialEntries: [
             OverlayEntry(
               builder: (overlayContext) => FocusTraversalGroup(
-                // Widget-order traversal avoids measuring focus nodes before
-                // their first layout during the initial browser view-focus event.
                 policy: WidgetOrderTraversalPolicy(),
-                child: SelectionArea(
-                  child: Directionality(
-                    textDirection: currentLocale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-                    child: Stack(children: [
-                      Positioned.fill(child: child ?? const SizedBox.shrink()),
-                    ]),
-                  ),
+                child: Directionality(
+                  textDirection: currentLocale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                  child: Stack(children: [
+                    Positioned.fill(child: child ?? const SizedBox.shrink()),
+                  ]),
                 ),
               ),
             ),
@@ -2256,9 +2251,19 @@ class _MainShellState extends State<MainShell> {
           actions: [
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 1, end: 1),
-              child: Material(
-                color: Colors.white.withValues(alpha: .13),
-                shape: const CircleBorder(),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFC15A), orange, Color(0xFFE88900)],
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: .72), width: 1),
+                  boxShadow: [
+                    BoxShadow(color: orange.withValues(alpha: .38), blurRadius: 9, spreadRadius: 1),
+                  ],
+                ),
                 child: IconButton(
                   tooltip: 'تغيير اللغة',
                   visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
@@ -2267,7 +2272,7 @@ class _MainShellState extends State<MainShell> {
                   onPressed: () => SilsilaLanguage.setLanguage(SilsilaLanguage.isEnglish ? 'ar' : 'en'),
                   icon: Text(
                     SilsilaLanguage.isEnglish ? 'ع' : 'EN',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11),
+                    style: const TextStyle(color: purple, fontWeight: FontWeight.w900, fontSize: 11),
                   ),
                 ),
               ),
@@ -2336,12 +2341,18 @@ class _MainShellState extends State<MainShell> {
           top: false,
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: purple,
+              border: const Border(top: BorderSide(color: Color(0xFF6B2BB2), width: 1)),
               boxShadow: [
                 BoxShadow(
-                  color: purple.withValues(alpha: .08),
-                  blurRadius: 14,
-                  offset: const Offset(0, -3),
+                  color: pink.withValues(alpha: .16),
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
+                ),
+                BoxShadow(
+                  color: purple.withValues(alpha: .22),
+                  blurRadius: 8,
+                  offset: const Offset(0, -2),
                 ),
               ],
             ),
@@ -2381,7 +2392,7 @@ class _MainShellState extends State<MainShell> {
     final selected = tab == index;
     return Expanded(
       child: Material(
-        color: selected ? purple.withValues(alpha: .07) : Colors.transparent,
+        color: selected ? orange.withValues(alpha: .18) : Colors.transparent,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
           borderRadius: BorderRadius.circular(13),
@@ -2397,7 +2408,7 @@ class _MainShellState extends State<MainShell> {
                     Icon(
                       icon,
                       size: 22,
-                      color: selected ? purple : Colors.black54,
+                      color: Colors.white,
                     ),
                     if (badgeCount > 0)
                       Positioned(
