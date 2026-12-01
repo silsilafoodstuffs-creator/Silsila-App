@@ -12,7 +12,7 @@ void main() {
     expect(migration.contains('CREATE OR REPLACE FUNCTION public.erp_next_code_serial'), isTrue);
     expect(migration.contains('v_code_prefix := v_prefix || right(NEW.activity_code,2) || v_category_code || v_brand_code;'), isTrue);
     expect(migration.contains("NEW.unit_code := 'UNT'||right(v_activity,2)||lpad(v_serial::text,4,'0');"), isTrue);
-    expect(migration.contains("SELECT company_id,'item-unit:'||item_id::text,max(right(unit_code,4)::bigint)"), isTrue);
+    expect(migration.contains("SELECT u.company_id,'item-unit:'||u.item_id::text"), isTrue);
     expect(migration.contains('ON CONFLICT (company_id,sequence_key) DO UPDATE'), isTrue);
     expect(migration.contains('erp_prevent_party_kind_with_activity_links'), isTrue);
     expect(migration.contains("NEW.party_code:='Shp'||lpad(v_serial::text,5,'0');"), isTrue);
