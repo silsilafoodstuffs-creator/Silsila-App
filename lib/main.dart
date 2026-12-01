@@ -2445,7 +2445,7 @@ class _MainShellState extends State<MainShell> {
                       fontSize: 10,
                       fontWeight:
                           selected ? FontWeight.bold : FontWeight.normal,
-                      color: selected ? purple : Colors.black54,
+                      color: Colors.white,
                     ),
                   ),
                 ),
