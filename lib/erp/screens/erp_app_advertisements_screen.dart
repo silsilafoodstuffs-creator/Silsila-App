@@ -13,8 +13,7 @@ import 'erp_app_ticker_ads_tab.dart';
 
 const _adsPurple = Color(0xFF3E007D);
 const _adsOrange = Color(0xFFFFA015);
-const _bannerSlots = <String>['إعلان 1', 'إعلان 2', 'إعلان 3', 'إعلان 4', 'إعلان 5'];
-const _popupSlot = 'إعلان منبثق';
+const _bannerSlots = <String>['إعلان 1', 'إعلان 2', 'إعلان 3', 'إعلان 4', 'إعلان 5', 'إعلان 6'];
 const _introSlot = 'إعلان البداية';
 const _allActivities = 'ALL';
 
@@ -48,10 +47,10 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
   final Map<String, String> _targetCodes = {};
   final Map<String, int> _durations = {};
 
-  List<String> get _adSlots => [..._bannerSlots, _popupSlot, _introSlot];
+  List<String> get _adSlots => [..._bannerSlots, _introSlot];
 
-  String _assetTypeForSlot(String slot) => _bannerSlots.contains(slot)
-      ? 'banner_ad' : slot == _popupSlot ? 'popup_ad' : 'intro_ad';
+  String _assetTypeForSlot(String slot) =>
+      _bannerSlots.contains(slot) ? 'banner_ad' : 'intro_ad';
 
   bool get _isGlobalScope => _selectedActivityCode == _allActivities;
 
@@ -102,7 +101,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
       final records = await _repository.listAssets(appId: widget.appId!, limit: 300);
       if (!mounted) return;
       setState(() {
-        _assets = records.where((record) => record.assetType == 'banner_ad' || record.assetType == 'popup_ad' || record.assetType == 'intro_ad').toList();
+        _assets = records.where((record) => record.assetType == 'banner_ad' || record.assetType == 'intro_ad').toList();
         for (final record in records) {
           final key = _keyFor(record.displayName, record.activityCode);
           _targetTypes[key] = record.targetType;
@@ -227,7 +226,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
         altText: 'إعلان سلسلة - $slot',
         targetType: _targetTypes[_keyFor(slot, _scopeCode)] ?? 'none',
         targetCode: (_targetCodes[_keyFor(slot, _scopeCode)] ?? '').trim().isEmpty ? null : _targetCodes[_keyFor(slot, _scopeCode)]!.trim(),
-        durationSeconds: _durations[_keyFor(slot, _scopeCode)] ?? (slot == _introSlot ? 4 : slot == _popupSlot ? 5 : 2),
+        durationSeconds: _durations[_keyFor(slot, _scopeCode)] ?? (slot == _introSlot ? 4 : 2),
       ));
       registered = true;
       // The new image is registered first. Only then remove the previous slot image.
@@ -503,7 +502,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
           ),
           onChanged: (value) => _targetCodes[key] = value,
         ),
-        if (slot == _popupSlot || slot == _introSlot) ...[
+        if (slot == _introSlot) ...[
           const SizedBox(height: 7),
           TextFormField(
       textAlignVertical: TextAlignVertical.center,
@@ -616,7 +615,7 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('إدارة إعلانات التطبيق', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _adsPurple)),
             SizedBox(height: 4),
-            Text('إعلانات الهيدر والمنبثق والبداية، مع تخصيصها حسب النشاط أو جميع الأنشطة.', style: TextStyle(color: Colors.black54, height: 1.4)),
+            Text('بوسترات التمرير من الإعلان 1 إلى 6، وإعلان البداية المنبثق الوحيد، مع تخصيصها حسب النشاط أو جميع الأنشطة.', style: TextStyle(color: Colors.black54, height: 1.4)),
           ])),
           IconButton(tooltip: 'تحديث الإعلانات', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
         ]),
@@ -640,8 +639,8 @@ class _ErpAppAdvertisementsScreenState extends State<ErpAppAdvertisementsScreen>
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Text(_isGlobalScope
-              ? 'هذه الإعلانات عامة لكل الأنشطة. عند اختيار نشاط محدد يمكنك رفع إعلانات خاصة به؛ وتكون له الأولوية، ثم تُستكمل إعلانات الهيدر الناقصة من أول إعلانات النطاق العام. إعلان البداية الخاص بالنشاط يتقدم على إعلان البداية العام.'
-              : 'هذه الإعلانات مخصصة للنشاط المحدد. ما ترفعه هنا يتقدم على الإعلان العام، وأي خانات هيدر غير محددة ستُستكمل تلقائيًا من الإعلانات العامة. إعلان البداية أيضًا له أولوية النشاط ثم العام.',
+              ? 'هذه الإعلانات عامة لكل الأنشطة. عند اختيار نشاط محدد يمكنك رفع إعلانات خاصة به؛ وتكون لها الأولوية، ثم تُستكمل بوسترات التمرير الناقصة من النطاق العام. إعلان البداية الخاص بالنشاط يتقدم على إعلان البداية العام.'
+              : 'هذه الإعلانات مخصصة للنشاط المحدد. ما ترفعه هنا يتقدم على الإعلان العام، وأي بوسترات غير محددة ستُستكمل تلقائيًا من الإعلانات العامة. إعلان البداية أيضًا له أولوية النشاط ثم العام.',
               style: const TextStyle(height: 1.6)),
           ),
         ),
