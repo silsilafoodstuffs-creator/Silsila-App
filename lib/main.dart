@@ -1099,7 +1099,7 @@ class _HomeAdvertisementsCarouselState extends State<_HomeAdvertisementsCarousel
   final PageController _controller = PageController();
   Timer? _timer;
   int _index = 0;
-  List<_AdvertisementSlide> _ads = _fallbackAds;
+  List<_AdvertisementSlide> _ads = const <_AdvertisementSlide>[];
   bool _loadingAds = false;
 
   @override
@@ -1116,7 +1116,7 @@ class _HomeAdvertisementsCarouselState extends State<_HomeAdvertisementsCarousel
     super.initState();
     _loadManagedAdvertisements();
     _timer = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (!mounted || !_controller.hasClients) return;
+      if (!mounted || !_controller.hasClients || _ads.length < 2) return;
       final next = (_index + 1) % _ads.length;
       _controller.animateToPage(
         next,
@@ -1155,6 +1155,7 @@ class _HomeAdvertisementsCarouselState extends State<_HomeAdvertisementsCarousel
 
   @override
   Widget build(BuildContext context) {
+    if (_ads.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 142,
       child: ClipRRect(
@@ -10867,7 +10868,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ));
       }
       if (!mounted) return;
-      setState(() => _ads = loaded.isEmpty ? <_AdvertisementSlide>[_fallbackAds.first] : loaded);
+      setState(() => _ads = loaded);
     } catch (_) {
       // The home page remains usable until the Supabase migration is applied.
     } finally {
