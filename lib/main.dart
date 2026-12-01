@@ -2175,6 +2175,45 @@ class _MainShellState extends State<MainShell> {
         ),
         appBar: AppBar(
           toolbarHeight: 58,
+          backgroundColor: purple,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          flexibleSpace: Container(
+            margin: const EdgeInsets.fromLTRB(5, 4, 5, 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF7130B0),
+                  Color(0xFF43008A),
+                  Color(0xFF26004F),
+                  Color(0xFF5900A8),
+                ],
+                stops: [0, .34, .72, 1],
+              ),
+              border: Border.all(color: const Color(0xFFD9B8FF), width: 1.15),
+              boxShadow: [
+                BoxShadow(color: Color(0xAAFF27C3), blurRadius: 15, spreadRadius: 1),
+                BoxShadow(color: Color(0x8847D9FF), blurRadius: 10, spreadRadius: -2),
+                BoxShadow(color: Color(0x880F0029), blurRadius: 8, offset: Offset(0, 4)),
+              ],
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.center,
+                  colors: [Color(0x66FFFFFF), Colors.transparent],
+                  stops: [0, .34],
+                ),
+              ),
+            ),
+          ),
           titleSpacing: 1,
           leadingWidth: 128,
           title: Row(
@@ -2347,22 +2386,27 @@ class _MainShellState extends State<MainShell> {
         bottomNavigationBar: SafeArea(
           top: false,
           child: Container(
+            margin: const EdgeInsets.fromLTRB(5, 4, 5, 4),
             decoration: BoxDecoration(
-              color: purple,
-              border: const Border(top: BorderSide(color: Color(0xFF6B2BB2), width: 1)),
+              borderRadius: BorderRadius.circular(26),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF6C25A8),
+                  Color(0xFF430080),
+                  Color(0xFF26004F),
+                  Color(0xFF5A079B),
+                ],
+              ),
+              border: Border.all(color: const Color(0xFFD7B7FF), width: 1.15),
               boxShadow: [
-                BoxShadow(
-                  color: pink.withValues(alpha: .16),
-                  blurRadius: 16,
-                  offset: const Offset(0, -4),
-                ),
-                BoxShadow(
-                  color: purple.withValues(alpha: .22),
-                  blurRadius: 8,
-                  offset: const Offset(0, -2),
-                ),
+                BoxShadow(color: pink.withValues(alpha: .48), blurRadius: 17, spreadRadius: 1, offset: const Offset(0, -3)),
+                BoxShadow(color: const Color(0x7747D9FF), blurRadius: 11, spreadRadius: -2),
+                BoxShadow(color: purple.withValues(alpha: .34), blurRadius: 10, offset: const Offset(0, 3)),
               ],
             ),
+            clipBehavior: Clip.antiAlias,
             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
             child: Row(
               children: [
@@ -2399,14 +2443,30 @@ class _MainShellState extends State<MainShell> {
     final selected = tab == index;
     return Expanded(
       child: Material(
-        color: selected ? orange.withValues(alpha: .18) : Colors.transparent,
-        borderRadius: BorderRadius.circular(13),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(13),
-          onTap: () => setState(() => tab = index),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 1),
-            child: Column(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(17),
+        child: Ink(
+          decoration: selected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(17),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFC15A), Color(0xFFFFA015), Color(0xFFE88900)],
+                  ),
+                  border: Border.all(color: const Color(0xFFFFE6B8), width: 1.1),
+                  boxShadow: [
+                    BoxShadow(color: orange.withValues(alpha: .58), blurRadius: 15, spreadRadius: 1),
+                    BoxShadow(color: pink.withValues(alpha: .30), blurRadius: 10, spreadRadius: -2),
+                  ],
+                )
+              : null,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(17),
+            onTap: () => setState(() => tab = index),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 1),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Stack(
@@ -2461,7 +2521,8 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget homePage() {
