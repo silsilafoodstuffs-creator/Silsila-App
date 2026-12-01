@@ -153,7 +153,21 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       for (final entry in workspaceByCode.entries) {
         mergedByCode.putIfAbsent(entry.key, () => entry.value);
       }
-      data = mergedByCode.values.toList();
+      // Final display guard: the activity master enforces unique names, but
+      // legacy workspace rows may still carry the same activity under different
+      // identifiers. Collapse those rows before they reach the grid.
+      final uniqueActivityRows = <String, Map<String, String>>{};
+      for (final row in mergedByCode.values) {
+        final normalizedName = (row['اسم النشاط عربي'] ?? '')
+            .trim()
+            .replaceAll(RegExp(r'\\s+'), ' ');
+        final normalizedCode = (row['كود النشاط'] ?? '').trim().toUpperCase();
+        final identity = normalizedName.isNotEmpty
+            ? 'NAME:$normalizedName'
+            : 'CODE:$normalizedCode';
+        uniqueActivityRows.putIfAbsent(identity, () => row);
+      }
+      data = uniqueActivityRows.values.toList();
       // Keep canonical two-digit activity identifiers aligned with category data.
       // Render the authoritative master rows immediately. Do not make screen
       // visibility depend on optional workspace writes or reseeding defaults.
