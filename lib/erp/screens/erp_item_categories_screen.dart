@@ -290,7 +290,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       _all = completeCatalog.where((row) {
         if (_selectedActivityCode == '*') return true;
         final rawCode = normalizeActivity(_s(row['activity_code']));
-        if (rawCode.isEmpty) return _selectedActivityCode == defaultActivity;
+        if (rawCode.isEmpty) return false;
         return rawCode == _selectedActivityCode;
       }).toList();
       _rebuildCategoryIndexes();
