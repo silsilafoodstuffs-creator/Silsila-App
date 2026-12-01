@@ -1026,6 +1026,7 @@ class _HomeAdvertisementsCarouselState extends State<_HomeAdvertisementsCarousel
     _AdvertisementSlide(icon: Icons.storefront_rounded, title: 'اكتشف الموردين', subtitle: 'وسّع شبكة تعاملاتك التجارية'),
     _AdvertisementSlide(icon: Icons.local_offer_rounded, title: 'عروض التجار', subtitle: 'تابع أحدث الفرص والعروض'),
     _AdvertisementSlide(icon: Icons.shopping_basket_rounded, title: 'كل احتياجات تجارتك', subtitle: 'ابدأ رحلة الشراء مع سلسلة'),
+    _AdvertisementSlide(icon: Icons.hub_rounded, title: 'سلسلة تجمع السوق', subtitle: 'كل نشاطك التجاري في مكان واحد'),
   ];
 
   final PageController _controller = PageController();
@@ -1063,14 +1064,14 @@ class _HomeAdvertisementsCarouselState extends State<_HomeAdvertisementsCarousel
     if (client == null || _loadingAds) return;
     _loadingAds = true;
     try {
-      // This read-only RPC exposes only the five public Silsila banner slots,
+      // This read-only RPC exposes the six public Silsila poster slots,
       // so customers do not need to belong to the ERP-owning company.
       final rows = await client.rpc('get_silsila_public_ads', params: {'p_activity_code': widget.activityCode});
       final bySlot = <String, Map<String, dynamic>>{};
       for (final row in (rows as List).whereType<Map<String, dynamic>>()) {
         final slot = row['display_name']?.toString() ?? '';
         final path = row['storage_path']?.toString() ?? '';
-        if (const ['إعلان 1', 'إعلان 2', 'إعلان 3', 'إعلان 4', 'إعلان 5'].contains(slot) &&
+        if (const ['إعلان 1', 'إعلان 2', 'إعلان 3', 'إعلان 4', 'إعلان 5', 'إعلان 6'].contains(slot) &&
             path.isNotEmpty && !bySlot.containsKey(slot)) {
           bySlot[slot] = {
             'url': client.storage.from('silsila-public-ads').getPublicUrl(path),
@@ -1080,7 +1081,7 @@ class _HomeAdvertisementsCarouselState extends State<_HomeAdvertisementsCarousel
         }
       }
       if (!mounted) return;
-      final loaded = List<_AdvertisementSlide>.generate(5, (i) {
+      final loaded = List<_AdvertisementSlide>.generate(6, (i) {
         final fallback = _fallbackAds[i];
         final data = bySlot['إعلان ${i + 1}'];
         return _AdvertisementSlide(
@@ -1424,9 +1425,6 @@ class _MainShellState extends State<MainShell> {
   OverlayEntry? _introAdEntry;
   Timer? _introAdTimer;
   VideoPlayerController? _introVideoController;
-  OverlayEntry? _popupAdEntry;
-  Timer? _popupAdTimer;
-  bool _popupAdvertisementAttempted = false;
   String selectedCategory = 'الكل';
   String? adSupplierTargetId;
   String search = '';
@@ -1474,8 +1472,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
-    _closeStartupAdvertisement(showPopup: false);
-    _closePopupAdvertisement();
+    _closeStartupAdvertisement();
     searchController.dispose();
     super.dispose();
   }
@@ -1501,9 +1498,6 @@ class _MainShellState extends State<MainShell> {
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
     await _showStartupAdvertisement(code);
-    if (mounted && _introAdEntry == null) {
-      await _showPopupAdvertisement(code);
-    }
   }
 
   Future<void> _handleAdDestination(String type, String? code) async {
@@ -1618,124 +1612,13 @@ class _MainShellState extends State<MainShell> {
   }
 
 
-  Future<void> _showPopupAdvertisement(String? activityCode) async {
-    if (_popupAdvertisementAttempted || !mounted) return;
-    _popupAdvertisementAttempted = true;
-    final client = database;
-    if (client == null) return;
-    try {
-      final rows = await client.rpc('get_silsila_public_popup_ads', params: {
-        'p_activity_code': activityCode,
-      });
-      final candidates = (rows as List).whereType<Map<String, dynamic>>();
-      if (candidates.isEmpty || !mounted) return;
-      final row = candidates.first;
-      final path = row['storage_path']?.toString() ?? '';
-      if (path.isEmpty) return;
-      final url = client.storage.from('silsila-public-ads').getPublicUrl(path);
-      final targetType = row['target_type']?.toString() ?? 'none';
-      final targetCode = row['target_code']?.toString();
-      final duration = ((row['duration_seconds'] as num?)?.toInt() ?? 5)
-          .clamp(1, 120).toInt();
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      if (!mounted) return;
-      _popupAdEntry = OverlayEntry(
-        builder: (overlayContext) {
-          final size = MediaQuery.of(overlayContext).size;
-          return Positioned.fill(
-            child: Material(
-              color: Colors.black54,
-              child: SafeArea(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SizedBox(
-                      width: size.width * .9,
-                      height: size.height * .78,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Container(
-                              color: Colors.white,
-                              alignment: Alignment.center,
-                              child: Image.network(
-                                url,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Center(
-                                  child: Icon(Icons.broken_image_outlined,
-                                      color: purple, size: 48),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              top: 7,
-                              right: 7,
-                              child: Material(
-                                color: Colors.white.withValues(alpha: .94),
-                                shape: const CircleBorder(),
-                                child: IconButton(
-                                  tooltip: 'إغلاق الإعلان',
-                                  onPressed: _closePopupAdvertisement,
-                                  icon: const Icon(Icons.close, color: purple),
-                                ),
-                              ),
-                            ),
-                            if (targetType != 'none')
-                              Positioned(
-                                bottom: 12,
-                                left: 12,
-                                right: 12,
-                                child: Center(
-                                  child: FilledButton(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: orange,
-                                      foregroundColor: purple,
-                                    ),
-                                    onPressed: () {
-                                      _closePopupAdvertisement();
-                                      _handleAdDestination(targetType, targetCode);
-                                    },
-                                    child: const Text('اعرف المزيد'),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      );
-      Overlay.of(context, rootOverlay: true).insert(_popupAdEntry!);
-      _popupAdTimer = Timer(Duration(seconds: duration), _closePopupAdvertisement);
-    } catch (_) {
-      _closePopupAdvertisement();
-    }
-  }
-
-  void _closePopupAdvertisement() {
-    _popupAdTimer?.cancel();
-    _popupAdTimer = null;
-    _popupAdEntry?.remove();
-    _popupAdEntry = null;
-  }
-
-  void _closeStartupAdvertisement({bool showPopup = true}) {
+  void _closeStartupAdvertisement() {
     _introAdTimer?.cancel();
     _introAdTimer = null;
     _introAdEntry?.remove();
     _introAdEntry = null;
     _introVideoController?.dispose();
     _introVideoController = null;
-    if (showPopup && mounted) {
-      _showPopupAdvertisement(currentActivityCode);
-    }
   }
 
   void _ensureBrowseEntityLoaded(String entity) {
