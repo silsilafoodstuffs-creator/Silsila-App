@@ -21,6 +21,8 @@ void main() {
     expect(migration.contains("WHERE brand_code ~ '^BraBrg[0-9]{2}[0-9]{3}[0-9]{4}$'"), isTrue);
     expect(migration.contains("CHECK (group_code ~ '^Brg[0-9]{2}[0-9]{3}$') NOT VALID"), isTrue);
     expect(migration.contains("CHECK (brand_code ~ '^BraBrg[0-9]{2}[0-9]{3}[0-9]{4}$') NOT VALID"), isTrue);
+    expect(migration.contains("CHECK (group_code ~ '^Brg[0-9]{2}[0-9]{3}$') NOT VALID"), isTrue);
+    expect(migration.contains("CHECK (brand_code ~ '^BraBrg[0-9]{2}[0-9]{3}[0-9]{4}$') NOT VALID"), isTrue);
     expect(migration.contains('BrgAct'), isFalse);
     expect(migration.contains('BraBrgAct'), isFalse);
     expect(migration.contains('UNTAct'), isFalse);
