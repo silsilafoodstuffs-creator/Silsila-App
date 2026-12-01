@@ -25,9 +25,12 @@ void main() {
         matching: find.byType(Container),
       ).first,
     );
+    final welcomeDecoration = welcomeContainer.decoration! as BoxDecoration;
+    expect(welcomeDecoration.color, isNull);
+    expect(welcomeDecoration.gradient, isA<LinearGradient>());
     expect(
-      (welcomeContainer.decoration! as BoxDecoration).color,
-      const Color(0xFF3E007D),
+      (welcomeDecoration.gradient! as LinearGradient).colors,
+      contains(const Color(0xFF3E007D)),
     );
   });
 

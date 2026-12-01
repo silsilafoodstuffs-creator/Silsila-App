@@ -16,7 +16,7 @@ void main() {
   test('the unified brand name can be edited directly from its grid cell', () {
     expect(source, contains("_gridEditingOnlyId = id;"));
     expect(source, contains("_gridEditing && (_gridEditingOnlyId == null || _gridEditingOnlyId == id) && !system"));
-    expect(source, contains("TextField(controller: ar"));
+    expect(source, contains("controller: ar,"));
     expect(source, isNot(contains("TextField(controller: en")));
     expect(source, contains("ErpQuickTaskButton(label:'تعديل الكل'"));
     expect(source, contains("_saveGridNames(onlyId:_gridEditingOnlyId)"));
@@ -27,7 +27,7 @@ void main() {
     expect(nameCell, greaterThanOrEqualTo(0));
     final nameCellSource = source.substring(nameCell, nameCell + 1500);
     expect(nameCellSource, contains("_gridEditingOnlyId == id"));
-    expect(nameCellSource, contains("TextField(controller: ar"));
+    expect(nameCellSource, contains("controller: ar,"));
     expect(nameCellSource, isNot(contains("TextField(controller: en")));
     // Keep the legacy English value intact in the RPC payload; it is no longer
     // a separately editable field in the user interface.

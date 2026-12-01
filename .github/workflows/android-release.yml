@@ -16,6 +16,16 @@ concurrency:
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/android-release.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'android/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
     inputs:
       test_login:
