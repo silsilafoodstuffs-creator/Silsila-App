@@ -128,6 +128,7 @@ class ErpAppAssetRecord {
     this.targetCode,
     this.durationSeconds = 5,
     this.activityCode,
+    this.isEnabled = true,
   });
 
   final String appId;
@@ -143,6 +144,7 @@ class ErpAppAssetRecord {
   final String? targetCode;
   final int durationSeconds;
   final String? activityCode;
+  final bool isEnabled;
 
   List<String> validate() {
     final errors = <String>[];
@@ -187,6 +189,7 @@ class ErpAppAssetRecord {
         'target_code': targetCode,
         'duration_seconds': durationSeconds,
         'activity_code': activityCode,
+        'is_enabled': isEnabled,
       };
 }
 
