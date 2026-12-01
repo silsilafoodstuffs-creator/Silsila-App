@@ -752,7 +752,7 @@ class WelcomeScreen extends StatelessWidget {
                       Positioned(
                         bottom: 72,
                         right: 24,
-                        child: Icon(Icons.shelves, size: 88, color: Colors.white),
+                        child: Icon(Icons.inventory_2_rounded, size: 88, color: Colors.white),
                       ),
                       const Positioned(
                         bottom: 38,
