@@ -68,8 +68,10 @@ void main() {
   });
 
   test('changing a root activity saves before descendants and refreshes trigger-generated codes', () {
+    expect(categoryScreen, contains('var activityAssignmentChanged = false;'));
     expect(categoryScreen, contains('final rowsToSave = _all.toList()'));
     expect(categoryScreen, contains('..sort((a, b) => _rowLevel(a).compareTo(_rowLevel(b)));'));
+    expect(categoryScreen, contains("if (activityAssignmentChanged) _selectedActivityCode = '*';"));
     expect(categoryScreen, contains('final activityChanged = original != null &&'));
     expect(categoryScreen, contains('if (activityChanged && rowLevel == 0 && row[\'_draft\'] != true)'));
     expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
