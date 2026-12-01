@@ -226,45 +226,79 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
 
 
   Future<void> _save() async {
-    if (!_editing) { setState(() => _message = 'اضغط «تعديل» أولًا قبل تغيير البيانات.'); return; }
-    if ((_companyId ?? '').isEmpty) { setState(() => _message = 'لا توجد شركة نشطة للحفظ.'); return; }
-    final rowsToSave = _rows.where((r) => (r['اسم النشاط عربي'] ?? '').trim().isNotEmpty || r['_مسودة'] == 'true').toList();
-    if (rowsToSave.isEmpty) { setState(() => _message = 'أضف صفًا وأدخل بياناته قبل الحفظ.'); return; }
+    if (!_editing) {
+      setState(() => _message = 'اضغط «تعديل» أولًا قبل تغيير البيانات.');
+      return;
+    }
+    if ((_companyId ?? '').isEmpty) {
+      setState(() => _message = 'لا توجد شركة نشطة للحفظ.');
+      return;
+    }
+    final rowsToSave = _rows
+        .where((r) => (r['اسم النشاط عربي'] ?? '').trim().isNotEmpty || r['_مسودة'] == 'true')
+        .toList();
+    if (rowsToSave.isEmpty) {
+      setState(() => _message = 'أضف صفًا وأدخل بياناته قبل الحفظ.');
+      return;
+    }
     for (final row in rowsToSave) {
       final code = (row['كود النشاط'] ?? '').trim();
       final ar = (row['اسم النشاط عربي'] ?? '').trim();
       if (ar.isEmpty) {
-        setState(() { _selected = row['كود النشاط']; _message = 'أدخل اسم النشاط العربي؛ كود النشاط يُولّد تلقائيًا ولا يمكن تعديله.'; });
+        setState(() {
+          _selected = code;
+          _message = 'أدخل اسم النشاط العربي؛ كود النشاط يُولّد تلقائيًا ولا يمكن تعديله.';
+        });
         return;
       }
-      if (code.isNotEmpty && _rows.any((r) => r['كود النشاط'] == code && !identical(r, row) && r['_مرجع داخلي'] != row['_مرجع داخلي'])) {
-        setState(() { _selected = code; _message = 'كود النشاط $code مستخدم بالفعل.'; });
+      if (code.isNotEmpty &&
+          _rows.any((r) => r['كود النشاط'] == code &&
+              !identical(r, row) &&
+              r['_مرجع داخلي'] != row['_مرجع داخلي'])) {
+        setState(() {
+          _selected = code;
+          _message = 'كود النشاط $code مستخدم بالفعل.';
+        });
         return;
       }
     }
     setState(() => _saving = true);
     try {
+      final db = Supabase.instance.client;
       for (final row in rowsToSave) {
-        final payload = Map<String,String>.from(row)
+        final payload = Map<String, String>.from(row)
           ..remove('_مسودة')
           ..remove('_مرجع داخلي');
         var activityCode = (payload['كود النشاط'] ?? '').trim();
         if (activityCode.isEmpty) {
           activityCode = await _nextActivityCode();
-          payload['كود النشاط'] = activityCode;
         }
-        if (!RegExp(r'^Act[0-9]{2}
+        if (!RegExp(r'^Act[0-9]{2}$').hasMatch(activityCode)) {
+          throw FormatException('كود النشاط غير مطابق للسياسة: $activityCode');
+        }
+        final master = await db.from('activity_types').upsert({
+          'code': activityCode,
           'name': payload['اسم النشاط عربي']!.trim(),
           'sort_order': int.tryParse(payload['ترتيب السطر'] ?? '') ?? 0,
           'is_active': (payload['نشط'] ?? 'true').toLowerCase() != 'false',
           'name_en': (payload['اسم النشاط إنجليزي'] ?? '').trim(),
-          'show_in_app': (payload['نشط'] ?? 'true').toLowerCase() != 'false' && (payload['يظهر في التطبيق'] ?? 'true').toLowerCase() != 'false',
+          'show_in_app': (payload['نشط'] ?? 'true').toLowerCase() != 'false' &&
+              (payload['يظهر في التطبيق'] ?? 'true').toLowerCase() != 'false',
         }, onConflict: 'code').select('code').single();
-        payload['كود النشاط'] = (master['code'] ?? '').toString();
-        await _service.saveRecord(companyId: _companyId!, pageKey: _pageKey, record: payload);
+        payload['كود النشاط'] = (master['code'] ?? activityCode).toString();
+        await _service.saveRecord(
+          companyId: _companyId!,
+          pageKey: _pageKey,
+          record: payload,
+        );
       }
       await _load();
-      if (mounted) setState(() { _editing = false; _message = 'تم حفظ جميع صفوف أنواع الأنشطة في قاعدة البيانات.'; });
+      if (mounted) {
+        setState(() {
+          _editing = false;
+          _message = 'تم حفظ جميع صفوف أنواع الأنشطة في قاعدة البيانات.';
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _message = 'تعذر الحفظ: ${e.toString()}');
     } finally {
