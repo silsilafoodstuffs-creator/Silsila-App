@@ -46,6 +46,17 @@ void main() {
     expect(migration.split(r'$function$').length.isOdd, isTrue);
     expect(migration.split('CREATE OR REPLACE FUNCTION public.erp_assign_brand_group_code()').length, 2);
     expect(migration.split('CREATE TABLE IF NOT EXISTS public.erp_party_activities').length, 2);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_next_code_serial(uuid,text,bigint) FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_set_item_activity_and_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_set_item_unit_activity_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_set_unit_catalog_activity_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_assign_brand_group_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_assign_brand_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_assign_party_classification_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_assign_party_activity_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_assign_party_master_code() FROM PUBLIC,anon,authenticated;'), isTrue);
+    expect(migration.contains('REVOKE ALL ON FUNCTION public.erp_preview_next_activity_unit_code(uuid,text) FROM PUBLIC,anon;'), isTrue);
+    expect(migration.contains('GRANT EXECUTE ON FUNCTION public.erp_preview_next_activity_unit_code(uuid,text) TO authenticated;'), isTrue);
   });
 
   test('party screen and navigation support customer, supplier and shipping-company activity links', () {
