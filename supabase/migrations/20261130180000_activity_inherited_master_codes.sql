@@ -309,7 +309,7 @@ BEGIN
     v_serial:=public.erp_next_code_serial(
       NEW.company_id,'brand-group:'||NEW.activity_code,999
     );
-    NEW.group_code:='Brg'||NEW.activity_code||lpad(v_serial::text,2,'0');
+    NEW.group_code:='Brg'||NEW.activity_code||lpad(v_serial::text,3,'0');
   END IF;
   RETURN NEW;
 END;
@@ -630,7 +630,7 @@ SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value
 INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
 SELECT company_id,'brand-group:'||activity_code,max(right(group_code,3)::bigint)
 FROM public.erp_brand_groups
-WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{3}
+WHERE group_code ~ '^BrgAct[0-9]{2}[0-9]{3}$'
 GROUP BY company_id,activity_code
 ON CONFLICT(company_id,sequence_key) DO UPDATE
 SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value),updated_at=now();
@@ -638,7 +638,7 @@ SET last_value=greatest(public.erp_code_sequences.last_value,excluded.last_value
 INSERT INTO public.erp_code_sequences(company_id,sequence_key,last_value)
 SELECT company_id,'brand:'||brand_group_id::text,max(right(brand_code,4)::bigint)
 FROM public.erp_brands
-WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{2}[0-9]{4}$'
+WHERE brand_code ~ '^BraBrgAct[0-9]{2}[0-9]{3}[0-9]{4}$'
   AND NOT (is_system=true AND brand_name='بدون علامة تجارية')
 GROUP BY company_id,brand_group_id
 ON CONFLICT(company_id,sequence_key) DO UPDATE
