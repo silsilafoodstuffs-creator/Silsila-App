@@ -789,3 +789,14 @@ FOR EACH ROW EXECUTE FUNCTION public.erp_assign_party_master_code();
 
 -- Geography belongs to each party/activity link, not to the shared master party row.
 DROP TRIGGER IF EXISTS a_erp_parties_geo_customer_code ON public.erp_parties;
+
+-- Trigger functions run with their owner privileges only when invoked by their
+-- table triggers. Prevent direct RPC execution by API roles.
+REVOKE ALL ON FUNCTION public.erp_set_item_activity_and_code() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.erp_set_item_unit_activity_code() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.erp_set_unit_catalog_activity_code() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.erp_assign_brand_group_code() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.erp_assign_brand_code() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.erp_assign_party_classification_code() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.erp_assign_party_activity_code() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.erp_assign_party_master_code() FROM PUBLIC,anon,authenticated;
