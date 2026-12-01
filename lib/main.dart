@@ -1492,6 +1492,7 @@ class _MainShellState extends State<MainShell> {
   String browseSubcategory = 'الكل';
   bool listViewMode = true;
   bool showProductImages = true;
+  bool enlargeCategoryImages = false;
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
@@ -2603,59 +2604,73 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
         const SizedBox(height: 7),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: purple.withValues(alpha: .10)),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 3, bottom: 5),
+            child: Text(
+              silsilaText('طريقة العرض'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: purple),
+            ),
           ),
-          child: Row(
-            children: [
-              const Icon(Icons.tune_rounded, color: purple, size: 19),
-              const SizedBox(width: 6),
-              Text(silsilaText(silsilaText('طريقة العرض')),
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-              const Spacer(),
-              _viewModeButton(
-                icon: Icons.grid_view_rounded,
-                label: 'شبكي',
-                selected: !listViewMode,
-                onTap: () => setState(() => listViewMode = false),
-              ),
-              const SizedBox(width: 5),
-              _viewModeButton(
-                icon: Icons.view_list_rounded,
-                label: 'قائمة',
-                selected: listViewMode,
-                onTap: () => setState(() => listViewMode = true),
-              ),
-              Container(
-                height: 25,
-                width: 1,
-                color: Colors.black12,
-                margin: const EdgeInsets.symmetric(horizontal: 7),
-              ),
-              IconButton(
-                tooltip: showProductImages ? 'إخفاء الصور' : 'إظهار الصور',
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                onPressed: () =>
-                    setState(() => showProductImages = !showProductImages),
-                icon: Icon(
-                  showProductImages
-                      ? Icons.image_rounded
-                      : Icons.hide_image_outlined,
-                  color: showProductImages ? purple : Colors.black45,
-                  size: 20,
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: purple.withValues(alpha: .16)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _viewModeButton(
+                  icon: Icons.grid_view_rounded,
+                  label: 'شبكي',
+                  selected: !listViewMode,
+                  onTap: () => setState(() => listViewMode = false),
                 ),
+                const SizedBox(width: 5),
+                _viewModeButton(
+                  icon: Icons.view_list_rounded,
+                  label: 'قائمة',
+                  selected: listViewMode,
+                  onTap: () => setState(() => listViewMode = true),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(9),
+            onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: enlargeCategoryImages ? purple : Colors.black45,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    enlargeCategoryImages ? 'صور مكبرة' : 'لا',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: enlargeCategoryImages ? purple : Colors.black54,
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                showProductImages ? 'بالصور' : 'بدون',
-                style: const TextStyle(fontSize: 10),
-              ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 13),
@@ -2675,12 +2690,8 @@ class _MainShellState extends State<MainShell> {
               margin: const EdgeInsets.only(bottom: 7),
               child: Column(
                 children: [
-                  ListTile(
-                    dense: true,
-                    leading: _categoryArtwork(category, size: 46),
-                    title: Text(category, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${productsInCategory.length} صنف'),
-                    trailing: Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () => setState(() {
                       if (expanded) {
                         expandedCatalogCategories.remove(category);
@@ -2688,6 +2699,30 @@ class _MainShellState extends State<MainShell> {
                         expandedCatalogCategories.add(category);
                       }
                     }),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 7),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 3),
+                                Text('${productsInCategory.length} صنف',
+                                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _categoryArtwork(category, size: enlargeCategoryImages ? 69 : 46),
+                          const SizedBox(width: 5),
+                          Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                        ],
+                      ),
+                    ),
                   ),
                   if (expanded)
                     Padding(
@@ -2712,7 +2747,7 @@ class _MainShellState extends State<MainShell> {
                 crossAxisCount: 2,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
-                childAspectRatio: 2.5,
+                childAspectRatio: enlargeCategoryImages ? 2.0 : 2.5,
               ),
               itemBuilder: (context, index) {
                 final category = categoryBrowseNames.elementAt(index);
@@ -2730,8 +2765,6 @@ class _MainShellState extends State<MainShell> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       child: Row(
                         children: [
-                          _categoryArtwork(category, size: 42),
-                          const SizedBox(width: 8),
                           Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -2745,7 +2778,8 @@ class _MainShellState extends State<MainShell> {
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_left_rounded, color: purple, size: 18),
+                          const SizedBox(width: 6),
+                          _categoryArtwork(category, size: enlargeCategoryImages ? 63 : 42),
                         ],
                       ),
                     ),
