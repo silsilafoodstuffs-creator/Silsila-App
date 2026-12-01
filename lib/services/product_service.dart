@@ -357,15 +357,85 @@ class ProductService {
   }
 
   String? _normalizeActivityCode(String? value) {
-    final clean = value?.trim().toUpperCase();
+    final clean = value?.trim();
     if (clean == null || clean.isEmpty) return null;
-    final legacy = RegExp(r'^ACT([0-9]{3})$').firstMatch(clean);
-    if (legacy != null) {
-      final number = int.tryParse(legacy.group(1)!);
-      return number == null ? clean : number.toString().padLeft(2, '0');
+    // Canonical database codes are ActNN (for example Act01).
+    // Preserve this exact form because PostgREST equality is case-sensitive.
+    final canonical = RegExp(r'^(?:ACT|Act)([0-9]{1,3})
+    const aliases = <String, String>{
+      'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
+      'BUILDING': '02', 'لوازم بناء': '02',
+      'CLOTHING': '03', 'ملابس واكسسوارات': '03',
+      'ELECTRONICS': '04', 'أجهزة وإلكترونيات': '04',
+      'VEHICLES': '05', 'سيارات ومعدات': '05',
+      'SHIPPING': '06', 'خدمات شحن ونقل': '06',
+      'FURNITURE': '07', 'أثاث وديكورات': '07',
+    };
+    return aliases[clean.toUpperCase()] ?? clean;
+  }
+
+  String? _clean(String? value) {
+    final result = value?.trim();
+
+    if (result == null || result.isEmpty) {
+      return null;
     }
-    if (RegExp(r'^[0-9]{1,2}$').hasMatch(clean)) {
-      return int.parse(clean).toString().padLeft(2, '0');
+
+    return result;
+  }
+
+  List<Map<String, dynamic>> _mapRows(dynamic response) {
+    if (response is! List) {
+      throw StateError('تعذر قراءة قائمة المنتجات.');
+    }
+
+    return response
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+}
+, caseSensitive: false).firstMatch(clean);
+    if (canonical != null) {
+      final number = int.tryParse(canonical.group(1)!);
+      return number == null ? clean : 'Act${number.toString().padLeft(2, '0')}';
+    }
+    if (RegExp(r'^[0-9]{1,2}
+    const aliases = <String, String>{
+      'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
+      'BUILDING': '02', 'لوازم بناء': '02',
+      'CLOTHING': '03', 'ملابس واكسسوارات': '03',
+      'ELECTRONICS': '04', 'أجهزة وإلكترونيات': '04',
+      'VEHICLES': '05', 'سيارات ومعدات': '05',
+      'SHIPPING': '06', 'خدمات شحن ونقل': '06',
+      'FURNITURE': '07', 'أثاث وديكورات': '07',
+    };
+    return aliases[clean] ?? clean;
+  }
+
+  String? _clean(String? value) {
+    final result = value?.trim();
+
+    if (result == null || result.isEmpty) {
+      return null;
+    }
+
+    return result;
+  }
+
+  List<Map<String, dynamic>> _mapRows(dynamic response) {
+    if (response is! List) {
+      throw StateError('تعذر قراءة قائمة المنتجات.');
+    }
+
+    return response
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+}
+).hasMatch(clean)) {
+      return 'Act${int.parse(clean).toString().padLeft(2, '0')}';
     }
     const aliases = <String, String>{
       'FOOD': '01', 'مواد غذائية': '01', 'FOODSTUFFS': '01',
