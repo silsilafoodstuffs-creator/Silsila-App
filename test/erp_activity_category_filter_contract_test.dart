@@ -76,4 +76,16 @@ void main() {
     expect(categoryScreen, contains("final secondary = ordered(rows.where((row) => _s(row['parent_id']) == subId).toList());"));
   });
 
+  test('changing a root activity saves before descendants and refreshes trigger-generated codes', () {
+    expect(categoryScreen, contains('final rowsToSave = _all.toList()'));
+    expect(categoryScreen, contains('..sort((a, b) => _rowLevel(a).compareTo(_rowLevel(b)));'));
+    expect(categoryScreen, contains('final activityChanged = original != null &&'));
+    expect(categoryScreen, contains('if (activityChanged && rowLevel == 0 && row[\'_draft\'] != true)'));
+    expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
+    expect(categoryScreen, contains("originalRow['activity_code'] = code"));
+    expect(categoryScreen, contains("originalHierarchy['activity_code'] = code"));
+    expect(categoryScreen, contains("return 'Act\$normalized';"));
+    expect(categoryScreen, isNot(contains("_hierarchyChanged = true; row['activity_code'] = value")));
+  });
+
 }
