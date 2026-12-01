@@ -15,7 +15,7 @@ void main() {
     );
     expect(
       dashboard,
-      contains("_page == 'أنواع وفئات الأنشطة'\n                        ? ErpKeyboardNavigation(child: ErpActivityTypesScreen"),
+      contains("(_page == 'أنواع وفئات الأنشطة' || _page == 'أنواع الأنشطة')\n                        ? ErpKeyboardNavigation(child: ErpActivityTypesScreen"),
     );
     expect(categories, contains('class ErpItemCategoriesScreen'));
     expect(categories, contains("title: 'فئات الأصناف'"));
