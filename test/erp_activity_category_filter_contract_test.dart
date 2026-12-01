@@ -57,23 +57,14 @@ void main() {
     expect(categoryScreen, contains('_isDescendantOf'));
   });
 
-  test('category recoding follows policy segments and keeps stable UUID relationships', () {
-    expect(categoryScreen, contains("eq('policy_key', 'code_generation_registry')"));
-    expect(categoryScreen, contains("segments['main']"));
-    expect(categoryScreen, contains("segments['sub']"));
-    expect(categoryScreen, contains("segments['secondary']"));
-    expect(categoryScreen, isNot(contains("update({'category_code': ''})")));
-    expect(categoryScreen, contains("final usedCodes = <String>{"));
-    expect(categoryScreen, contains(".update({'category_code': nextCode})"));
-    expect(categoryScreen, contains("_normalizeActivityCode(_s(row['activity_code']))"));
-    expect(categoryScreen, contains("required String parentDigits"));
-    expect(categoryScreen, contains('bool _categoryNeedsCodeRegeneration(Map<String, dynamic> row)'));
-    expect(categoryScreen, contains('_originalCategoryHierarchy[id]'));
-    expect(categoryScreen, contains("'category_code':_categoryNeedsCodeRegeneration(row) ? '' : _s(row['category_code'])"));
-    expect(categoryScreen, contains(".eq('id', _s(row['id']))"));
-    expect(categoryScreen, contains("final roots = ordered(rows.where((row) => row['parent_id'] == null).toList());"));
-    expect(categoryScreen, contains("final subs = ordered(rows.where((row) => _s(row['parent_id']) == rootId).toList());"));
-    expect(categoryScreen, contains("final secondary = ordered(rows.where((row) => _s(row['parent_id']) == subId).toList());"));
+  test('category code validation follows database-owned activity and hierarchy codes', () {
+    expect(categoryScreen, contains("return 'Act\$normalized';"));
+    expect(categoryScreen, contains("if (activityChanged && rowLevel == 0 && row['_draft'] != true)"));
+    expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
+    expect(categoryScreen, contains("RegExp('^Cat"));
+    expect(categoryScreen, contains("RegExp('^\${RegExp.escape(parentCode)}"));
+    expect(categoryScreen, contains('var roots = 0;'));
+    expect(categoryScreen, isNot(contains(".update({'category_code': nextCode})")));
   });
 
   test('changing a root activity saves before descendants and refreshes trigger-generated codes', () {
