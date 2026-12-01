@@ -340,8 +340,10 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
     if (!yes || !mounted) return;
     setState(() => _saving = true);
     try {
-      await _service.deleteRecord(companyId: _companyId!, pageKey: _pageKey, recordKey: row['_مرجع داخلي'] ?? code);
+      // Let the database's linked-record guard decide first. Do not remove
+      // the workspace overlay when the master activity is still referenced.
       await Supabase.instance.client.from('activity_types').delete().eq('code', code);
+      await _service.deleteRecord(companyId: _companyId!, pageKey: _pageKey, recordKey: row['_مرجع داخلي'] ?? code);
       await _load();
       if (mounted) setState(() => _message = 'تم حذف النشاط «$name» فقط.');
     } catch (e) {
@@ -362,8 +364,9 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
     try {
       for (final row in List<Map<String,String>>.from(_rows)) {
         final code = (row['كود النشاط'] ?? '').trim();
-        await _service.deleteRecord(companyId: _companyId!, pageKey: _pageKey, recordKey: row['_مرجع داخلي'] ?? code);
+        // Validate the master reference before deleting the company overlay.
         if (code.isNotEmpty) await Supabase.instance.client.from('activity_types').delete().eq('code', code);
+        await _service.deleteRecord(companyId: _companyId!, pageKey: _pageKey, recordKey: row['_مرجع داخلي'] ?? code);
       }
       await _load();
       if (mounted) setState(() { _editing = false; _message = 'تم حذف جميع صفوف الجريد بنجاح.'; });
