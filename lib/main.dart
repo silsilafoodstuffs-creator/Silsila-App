@@ -1285,8 +1285,8 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
     super.initState();
     _load();
     _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 24), (_) {
-      if (!mounted || _manualScrollPaused || !_scrollController.hasClients || _ads.length < 2) return;
-      final cycleExtent = _ads.length * _itemWidth;
+      if (!mounted || _manualScrollPaused || !_scrollController.hasClients || (_ads.isEmpty ? 6 : _ads.length) < 2) return;
+      final cycleExtent = (_ads.isEmpty ? 6 : _ads.length) * _itemWidth;
       final position = _scrollController.position;
       if (position.pixels >= cycleExtent) {
         _scrollController.jumpTo(position.pixels - cycleExtent);
@@ -1358,7 +1358,7 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
     final displayAds = _ads.isEmpty
         ? List<Map<String, dynamic>>.generate(6, (_) => <String, dynamic>{'brand_name': '', 'logo_data': null})
         : _ads;
-    final copies = displayAds.length > 1 && _ads.isNotEmpty
+    final copies = displayAds.length > 1
         ? (MediaQuery.of(context).size.width / (displayAds.length * _itemWidth)).ceil() + 2
         : 1;
     final repeatedCount = displayAds.length * copies;
