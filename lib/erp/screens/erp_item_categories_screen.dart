@@ -1519,7 +1519,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         if (valid) return;
         usedCodes.remove(current);
         String? nextCode;
-        for (var serial = 1; serial <= 999; serial++) {
+        for (var serial = 1; serial <= 99; serial++) {
           final candidate = parentDigits + serial.toString().padLeft(segmentDigits, '0');
           if (!usedCodes.contains(candidate)) {
             nextCode = candidate;
