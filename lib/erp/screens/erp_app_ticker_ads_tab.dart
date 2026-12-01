@@ -200,9 +200,7 @@ class _TickerAdsPreviewState extends State<_TickerAdsPreview> {
             height: 100,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(9),
-              child: widget.brands.isEmpty
-                  ? const Center(child: Text('لا توجد براندات نشطة للمعاينة.'))
-                  : SizedBox(
+              child: SizedBox(
                       width: MediaQuery.sizeOf(context).width - 64,
                       height: 94,
                       child: NotificationListener<UserScrollNotification>(
@@ -218,11 +216,11 @@ class _TickerAdsPreviewState extends State<_TickerAdsPreview> {
                           controller: _scrollController,
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
-                          itemCount: widget.brands.length,
+                          itemCount: widget.brands.isEmpty ? 6 : widget.brands.length,
                           itemBuilder: (context, index) {
-                            final brand = widget.brands[index];
+                            final brand = widget.brands.isEmpty ? <String, dynamic>{} : widget.brands[index];
                             final bytes = _bytes(brand['logo_data']);
-                            final name = (brand['brand_name'] ?? '').toString();
+                            final name = (brand['brand_name'] ?? (widget.brands.isEmpty ? 'براند' : '')).toString();
                             return SizedBox(
                               width: 78,
                               child: Column(
@@ -268,6 +266,8 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
   List<Map<String, String>> _activities = [];
   String _activityCode = 'ALL';
   bool _loading = false;
+  bool _tickerEnabled = true;
+  bool _savingTickerEnabled = false;
   String? _error;
 
   SupabaseClient get _db => Supabase.instance.client;
@@ -282,6 +282,7 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
   void initState() {
     super.initState();
     _loadActivities();
+    _loadTickerSetting();
     _load();
   }
 
@@ -313,6 +314,47 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
       });
     } catch (_) {
       // Global scope remains usable if the activity catalogue is unavailable.
+    }
+  }
+
+  Future<void> _loadTickerSetting() async {
+    if (!_ready) return;
+    try {
+      final row = await _db.from('erp_managed_apps')
+          .select('ticker_enabled')
+          .eq('id', widget.appId!.trim())
+          .eq('company_id', widget.companyId!.trim())
+          .maybeSingle();
+      if (!mounted) return;
+      setState(() => _tickerEnabled = row?['ticker_enabled'] != false);
+    } catch (error) {
+      if (mounted) setState(() => _error = 'تعذر قراءة إعداد ظهور شريط البراندات: $error');
+    }
+  }
+
+  Future<void> _setTickerEnabled(bool enabled) async {
+    if (!_ready || _savingTickerEnabled) return;
+    final previous = _tickerEnabled;
+    setState(() { _tickerEnabled = enabled; _savingTickerEnabled = true; _error = null; });
+    try {
+      final result = await _db.from('erp_managed_apps')
+          .update({'ticker_enabled': enabled})
+          .eq('id', widget.appId!.trim())
+          .eq('company_id', widget.companyId!.trim())
+          .select('ticker_enabled')
+          .maybeSingle();
+      if (result == null || result['ticker_enabled'] != enabled) {
+        throw StateError('لم يتم تأكيد حفظ إعداد الظهور.');
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _tickerEnabled = previous;
+          _error = 'تعذر حفظ إعداد ظهور شريط البراندات: $error';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _savingTickerEnabled = false);
     }
   }
 
@@ -401,6 +443,12 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
                 'إعلانات شريط التمرير',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _tickerPurple),
               )),
+              const Text('يظهر في التطبيق', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+              Switch.adaptive(
+                value: _tickerEnabled,
+                activeColor: _tickerPurple,
+                onChanged: _savingTickerEnabled ? null : _setTickerEnabled,
+              ),
               IconButton(
                 tooltip: 'تحديث',
                 onPressed: _loading ? null : _refresh,
@@ -448,10 +496,12 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Text(
-              'يتم ترتيب البراندات حسب خانة «ترتيب الظهور» في شاشة بيانات البراندات، وتظهر هنا البراندات النشطة المفعّل لها الظهور في التطبيق فقط.',
+              'يظهر شريط الدوائر مع كل نشاط حتى عند عدم وجود براندات؛ وعند عدم وجود براندات نشطة تظهر دوائر افتراضية. يمكنك إخفاء الشريط بالكامل من مفتاح «يظهر في التطبيق». ترتيب البراندات حسب شاشة بيانات البراندات.',
               style: TextStyle(color: Colors.grey.shade700, height: 1.4),
             ),
           ),
+          if (!_tickerEnabled)
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text('شريط البراندات مخفي حاليًا عن التطبيق.', style: TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w700))),
           _TickerAdsPreview(brands: _brands),
           if (_error != null)
             Padding(
