@@ -124,9 +124,26 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         // Workspace customization is optional; the shared activity master below
         // remains sufficient to render the activity list in read-only mode.
       }
-      // The shared activity master is the authoritative display source. Workspace
-      // rows remain the editable company-specific overlay, but an empty or
-      // restricted workspace query must not hide globally active activities.
+      // Only show activities linked to categories in this company.
+      // Unlinked global activities remain stored for future setup, but are not
+      // displayed as active choices in this activity grid.
+      final linkedActivityCodes = <String>{};
+      for (var offset = 0;; offset += 500) {
+        final categoryPage = await db
+            .from('erp_item_categories')
+            .select('activity_code')
+            .eq('company_id', companyId)
+            .range(offset, offset + 499);
+        final page = categoryPage as List;
+        for (final category in page) {
+          final code = _canonicalActivityCode(
+            (category['activity_code'] ?? '').toString(),
+          );
+          if (code.isNotEmpty) linkedActivityCodes.add(code);
+        }
+        if (page.length < 500) break;
+      }
+
       final masterRows = await db
           .from('activity_types')
           .select('code,name,name_en,sort_order,is_active,show_in_app')
@@ -141,14 +158,10 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       final mergedByCode = <String, Map<String, String>>{};
       for (final raw in (masterRows as List)) {
         final master = Map<String, dynamic>.from(raw as Map);
-        final rawCode = (master['code'] ?? '').toString().trim().toUpperCase();
+        final rawCode = (master['code'] ?? '').toString().trim();
         if (rawCode.isEmpty) continue;
-        final legacyNumber = rawCode.startsWith('ACT') ? rawCode.substring(3) : rawCode;
-        final parsedNumber = int.tryParse(legacyNumber);
-        // Activity identifiers are always displayed and persisted as ActNN.
-        final code = parsedNumber != null && parsedNumber >= 1 && parsedNumber <= 99
-            ? 'Act' + parsedNumber.toString().padLeft(2, '0')
-            : rawCode;
+        final code = _canonicalActivityCode(rawCode);
+        if (!linkedActivityCodes.contains(code)) continue;
         final workspace = workspaceByCode[code.toUpperCase()];
         mergedByCode[code] = <String, String>{
           'ترتيب السطر': workspace?['ترتيب السطر'] ?? (master['sort_order'] ?? '').toString(),
@@ -167,12 +180,22 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         };
       }
       for (final entry in workspaceByCode.entries) {
-        mergedByCode.putIfAbsent(entry.key, () => entry.value);
+        final code = _canonicalActivityCode(entry.key);
+        if (linkedActivityCodes.contains(code)) {
+          mergedByCode.putIfAbsent(code, () => entry.value);
+        }
       }
-      data = mergedByCode.values.toList();
-      // Keep canonical two-digit activity identifiers aligned with category data.
-      // Render the authoritative master rows immediately. Do not make screen
-      // visibility depend on optional workspace writes or reseeding defaults.
+
+      // Collapse repeated activity names from legacy workspace rows even when
+      // the Arabic spelling differs only by diacritics, alef form, or spacing.
+      final uniqueByName = <String, Map<String, String>>{};
+      for (final row in mergedByCode.values) {
+        final name = _normalizedActivityName(row['اسم النشاط عربي'] ?? '');
+        final code = _canonicalActivityCode(row['كود النشاط'] ?? '');
+        final identity = name.isNotEmpty ? 'NAME:$name' : 'CODE:$code';
+        uniqueByName.putIfAbsent(identity, () => row);
+      }
+      data = uniqueByName.values.toList();
       if (!mounted) return;
       setState(() {
         _rows
@@ -180,7 +203,9 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           ..addAll(data)
           ..sort((a, b) => (int.tryParse(a['ترتيب السطر'] ?? '') ?? 0)
               .compareTo(int.tryParse(b['ترتيب السطر'] ?? '') ?? 0));
-        _message = data.isEmpty ? 'لا توجد أنواع أنشطة محفوظة بعد؛ يمكنك إضافة أول نشاط.' : 'تم تحديث أنواع الأنشطة.';
+        _message = data.isEmpty
+            ? 'لا توجد أنشطة مرتبطة بفئات في الشركة الحالية؛ أضف الفئات أولًا لعرض النشاط هنا.'
+            : 'تم عرض الأنشطة المرتبطة بالفئات فقط، مع إزالة التكرار.';
       });
     } catch (e) {
       if (mounted) setState(() => _message = 'تعذر تحميل الأنشطة: $e');
