@@ -14,7 +14,7 @@ void main() {
     expect(find.text('سلسلة Silsila'), findsOneWidget);
     expect(find.text('بنربط السوق ببعضه'), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
-    expect(find.byType(SilsilaTransparentLogo), findsOneWidget);
+    expect(find.byType(SilsilaWhiteLogo), findsOneWidget);
     final welcomeScaffold = tester.widget<Scaffold>(
       find.ancestor(
         of: find.text('ابدأ'),
