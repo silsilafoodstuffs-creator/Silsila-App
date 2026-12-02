@@ -3376,9 +3376,9 @@ class _MainShellState extends State<MainShell> {
           ),
         const SizedBox(height: 4),
         if (visibleProducts.isEmpty)
-          const Align(alignment: Alignment.centerRight,
+          Align(alignment: Alignment.centerRight,
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 showAllSupplierOffers
                     ? 'لا توجد عروض منشورة من الموردين تحت هذه الفئة حتى الآن.'
