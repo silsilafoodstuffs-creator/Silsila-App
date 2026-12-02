@@ -69,7 +69,7 @@ class SilsilaTransparentLogo extends StatelessWidget {
 
         // Remove the purple matte from partially covered edge pixels.
         bytes[i] = ((r - bgR * (1 - coverage)) / coverage)
-            .round().clamp(0, 255);
+            .round().clamp(0, 255).toInt();
         bytes[i + 1] = (g / coverage).round().clamp(0, 255);
         bytes[i + 2] = ((b - bgB * (1 - coverage)) / coverage)
             .round().clamp(0, 255);
