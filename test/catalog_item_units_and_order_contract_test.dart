@@ -150,7 +150,9 @@ void main() {
 
   test('checkout rejects ERP master items without supplier offers and displays clean backend errors', () {
     final start = app.indexOf('Future<void> send() async {');
-    final end = app.indexOf('  }\n}', start);
+    expect(start, greaterThanOrEqualTo(0), reason: 'Checkout send handler must exist');
+    final end = app.indexOf('\n  @override\n  Widget build(BuildContext context)', start);
+    expect(end, greaterThan(start), reason: 'Checkout handler must end before the widget build method');
     final send = app.substring(start, end);
     expect(send, contains('غير مرتبط بعرض منشور من مورد معتمد'));
     expect(send, contains('on PostgrestException catch (e)'));
