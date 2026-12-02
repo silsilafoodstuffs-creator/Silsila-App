@@ -22,7 +22,7 @@ void main() {
 
   test('favorites can be removed directly and ERP master items use local persistent keys', () {
     expect(app, contains("tooltip: 'إزالة من المفضلة'"));
-    expect(app, contains('unawaited(toggleProductFavorite(match))'));
+    expect(app, contains('unawaited(_removeFavoriteKey(key))'));
     expect(app, contains('Future<void> _persistLocalFavorites()'));
     expect(app, contains(r"'erp-item:${product.id}'"));
     expect(app, contains("key.startsWith('erp-item:')"));
@@ -40,6 +40,9 @@ void main() {
     expect(app, contains("String? governorate;"));
     expect(app, contains("String method = 'نقدي';"));
     expect(app, contains("labelText: 'المحافظة'"));
+    expect(app, contains("from('erp_geographic_data')"));
+    expect(app, contains("labelText: 'المدينة / المركز / الحي'"));
+    expect(app, contains("labelText: 'المنطقة / القرية'"));
     expect(app, contains('اختر المحافظة من القائمة أولًا.'));
     expect(app, contains("DropdownMenuItem(value: 'نقدي', child: Text('نقدي'))"));
     expect(app, contains("final deliveryAddress = [governorate, address.text.trim()]"));
