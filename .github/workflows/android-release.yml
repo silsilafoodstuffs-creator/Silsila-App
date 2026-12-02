@@ -3,7 +3,7 @@ name: Build Silsila Android App
 # Independent signed Android Release APK; automatically rebuilt for relevant main changes.
 concurrency:
   group: silsila-android-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 'on':
   push:
