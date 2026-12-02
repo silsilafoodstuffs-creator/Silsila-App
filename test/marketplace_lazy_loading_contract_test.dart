@@ -17,7 +17,8 @@ void main() {
     expect(initEnd, greaterThan(initStart));
 
     final initState = source.substring(initStart, initEnd);
-    expect(initState, contains('_ensureBrowseEntityLoaded(selectedEntity)'));
+    expect(initState, contains('loadCurrentRole()'));
+    expect(initState, isNot(contains('_ensureBrowseEntityLoaded(selectedEntity)')));
     expect(initState, isNot(contains('loadLiveSuppliers()')));
     expect(initState, isNot(contains('loadLiveCustomers()')));
     expect(initState, isNot(contains('loadLiveShippingCompanies()')));
