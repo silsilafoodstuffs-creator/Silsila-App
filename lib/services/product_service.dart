@@ -179,6 +179,41 @@ class ProductService {
         .map((raw) => (raw as Map)['id'].toString())
         .where((id) => id.isNotEmpty)
         .toList(growable: false);
+    final stockByItem = <String, double>{};
+    var stockSnapshotLoaded = false;
+    if (itemIds.isNotEmpty) {
+      try {
+        final movementRows = await db.from('erp_inventory_movements')
+            .select('item_id,quantity_in,quantity_out')
+            .inFilter('item_id', itemIds);
+        for (final rawMovement in (movementRows as List)) {
+          final movement = Map<String, dynamic>.from(rawMovement as Map);
+          final itemId = (movement['item_id'] ?? '').toString();
+          final incoming = movement['quantity_in'] is num
+              ? (movement['quantity_in'] as num).toDouble()
+              : double.tryParse((movement['quantity_in'] ?? '0').toString()) ?? 0;
+          final outgoing = movement['quantity_out'] is num
+              ? (movement['quantity_out'] as num).toDouble()
+              : double.tryParse((movement['quantity_out'] ?? '0').toString()) ?? 0;
+          stockByItem[itemId] = (stockByItem[itemId] ?? 0) + incoming - outgoing;
+        }
+        final reservationRows = await db.from('erp_stock_reservations')
+            .select('item_id,quantity_base')
+            .inFilter('item_id', itemIds)
+            .eq('status', 'active');
+        for (final rawReservation in (reservationRows as List)) {
+          final reservation = Map<String, dynamic>.from(rawReservation as Map);
+          final itemId = (reservation['item_id'] ?? '').toString();
+          final reserved = reservation['quantity_base'] is num
+              ? (reservation['quantity_base'] as num).toDouble()
+              : double.tryParse((reservation['quantity_base'] ?? '0').toString()) ?? 0;
+          stockByItem[itemId] = (stockByItem[itemId] ?? 0) - reserved;
+        }
+        stockSnapshotLoaded = true;
+      } catch (_) {
+        // Unknown stock must not be mistaken for zero when inventory access fails.
+      }
+    }
     final unitsByItem = <String, List<Map<String, dynamic>>>{};
     if (itemIds.isNotEmpty) {
       final unitRows = await db.from('erp_item_units')
@@ -229,6 +264,9 @@ class ProductService {
         'package_count': 1,
         'small_unit': null,
         'offer_price': null,
+        'available_stock': stockSnapshotLoaded
+            ? (stockByItem[(item['id'] ?? '').toString()] ?? 0)
+            : null,
         'image_data': null,
         'image_mime_type': null,
         // Binary image data is fetched only for the final, visible result page.
