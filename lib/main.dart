@@ -2279,7 +2279,7 @@ class _MainShellState extends State<MainShell> {
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(26),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.center,
