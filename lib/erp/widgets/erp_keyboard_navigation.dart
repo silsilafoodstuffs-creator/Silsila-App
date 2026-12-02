@@ -29,6 +29,24 @@ class ErpKeyboardNavigation extends StatefulWidget {
 }
 
 class _ErpKeyboardNavigationState extends State<ErpKeyboardNavigation> {
+  final FocusNode _keyboardFocusNode = FocusNode(debugLabel: 'ERP keyboard shortcuts');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_keyboardFocusNode.hasFocus) {
+        _keyboardFocusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _keyboardFocusNode.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(covariant ErpKeyboardNavigation oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -44,6 +62,7 @@ class _ErpKeyboardNavigationState extends State<ErpKeyboardNavigation> {
     return FocusTraversalGroup(
       policy: WidgetOrderTraversalPolicy(),
       child: Focus(
+        focusNode: _keyboardFocusNode,
         autofocus: true,
         onKeyEvent: (node, event) {
           if (event is! KeyDownEvent) return KeyEventResult.ignored;
