@@ -76,7 +76,7 @@ Future<void> _initializeSupabase() async {
 
 Future<void> _loadActivityTypes() async {
   try {
-    final sharedActivities = await ActivityService().getActivityNames();
+    final sharedActivities = await ActivityService().getActivityNames(includeHidden: isAdmin);
     // The database is the single source of truth, including an intentionally
     // empty list when all activities are hidden or inactive.
     activityTypes = List<String>.unmodifiable(sharedActivities);
@@ -765,7 +765,7 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaTransparentLogo(
+                        const SilsilaWhiteLogo(
                           width: 158,
                           height: 158,
                           fit: BoxFit.contain,
@@ -1488,6 +1488,7 @@ class _MainShellState extends State<MainShell> {
   bool listViewMode = true;
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
+  bool hideCategoryImages = false;
   List<String> visibleActivityTypes = <String>[];
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
@@ -1567,7 +1568,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
-    final selected = await ActivityService().findActivity(activity);
+    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
@@ -1945,7 +1946,9 @@ class _MainShellState extends State<MainShell> {
     var hasErpUserRow = false;
     var hasExplicitActivityScope = false;
 
-    if (isAdmin) {
+    if (isAdmin || authId == null) {
+      // Administrators and guests can browse the complete activity catalogue.
+      // Authenticated non-admin users remain restricted to their explicit scope.
       allowedNames = List<String>.from(activityTypes);
     } else if (client != null && authId != null) {
       try {
@@ -2157,6 +2160,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _categoryArtwork(String category, {double size = 44}) {
+    if (hideCategoryImages) return const SizedBox.shrink();
     final bytes = liveCategoryImages[category];
     return ClipRRect(
       borderRadius: BorderRadius.circular(9),
@@ -2623,9 +2627,7 @@ class _MainShellState extends State<MainShell> {
             : selectedEntity == 'عملاء'
                 ? const <String>['الكل', 'منصة', 'جملة جملة', 'جملة', 'توزيع', 'تصدير', 'سلسلة محلات', 'ماركت', 'ميني ماركت', 'كشك', 'تموين', 'مسجد/كنيسة/جمعية', 'عطارة وعلافة', 'صيدلية', 'منظفات', 'جيم/بلايستيشن', 'مستشفى/صيدلية', 'جيش/شرطة']
                 : const <String>['الكل', 'شحن دولي', 'جميع المحافظات', 'قاهرة كبرى', 'شركة محدودة', 'أخرى'];
-    final categoryBrowseNames = browseSubcategory == 'الكل'
-        ? visibleCategoryNames.where((c) => c != 'الكل').toList()
-        : visibleCategoryNames.where((c) => c == browseSubcategory).toList();
+    final categoryBrowseNames = visibleCategoryNames.where((c) => c != 'الكل').toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
@@ -2780,6 +2782,20 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
             ),
+            InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () => setState(() => hideCategoryImages = !hideCategoryImages),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: hideCategoryImages ? purple : Colors.black45, size: 17),
+                  const SizedBox(width: 4),
+                  Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    color: hideCategoryImages ? purple : Colors.black54)),
+                ]),
+              ),
+            ),
           ],
         ),
         Row(
@@ -2811,10 +2827,10 @@ class _MainShellState extends State<MainShell> {
                           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                           padding: const EdgeInsets.symmetric(horizontal: 2),
-                          labelStyle: TextStyle(fontSize: 10.5, height: 1.0, color: selected ? Colors.white : purple, fontWeight: FontWeight.w700),
-                          backgroundColor: Colors.white,
-                          selectedColor: purple,
-                          side: BorderSide(color: purple.withValues(alpha: .15)),
+                          labelStyle: TextStyle(fontSize: 10.5, height: 1.0, color: selected ? Colors.white : const Color(0xFF9A1768), fontWeight: FontWeight.w700),
+                          backgroundColor: const Color(0xFFFFE4F4),
+                          selectedColor: pink,
+                          side: BorderSide(color: pink.withValues(alpha: .45)),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                           onSelected: (_) {
                             setState(() {
@@ -2832,40 +2848,6 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 5),
-        SizedBox(
-          height: 31,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: browseSubcategories.map((category) {
-              final selected = browseSubcategory == category;
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: 5),
-                child: ChoiceChip(
-                  label: Text(category, maxLines: 1),
-                  selected: selected,
-                  showCheckmark: false,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 5),
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  labelStyle: TextStyle(
-                    fontSize: 10,
-                    color: selected ? Colors.white : purple,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  backgroundColor: Colors.white,
-                  selectedColor: orange,
-                  side: BorderSide(color: purple.withValues(alpha: .12)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  onSelected: (_) => setState(() {
-                    browseSubcategory = category;
-                    if (selectedEntity == 'فئات') selectedCategory = category;
-                  }),
-                ),
-              );
-            }).toList(),
-          ),
         ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
@@ -3192,13 +3174,13 @@ class _MainShellState extends State<MainShell> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: Row(children: [
+                _categoryArtwork(name, size: enlargeCategoryImages ? 76 : 42),
+                const SizedBox(width: 6),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                   const SizedBox(height: 3),
                   Text('${products.length} صنف', style: const TextStyle(fontSize: 10, color: Colors.black54)),
                 ])),
-                const SizedBox(width: 6),
-                _categoryArtwork(name, size: enlargeCategoryImages ? 76 : 42),
                 Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
               ]),
             ),
@@ -3212,33 +3194,7 @@ class _MainShellState extends State<MainShell> {
         ]),
       );
     }).toList();
-    if (listViewMode) return Column(children: widgets);
-    return LayoutBuilder(builder: (context, constraints) {
-      final cardWidth = (constraints.maxWidth - 7) / 2;
-      return Wrap(spacing: 7, runSpacing: 7, children: children.map((child) {
-        final name = (child['name'] ?? child['category_name'] ?? '').toString();
-        final key = '$category::$name';
-        final expanded = expandedCatalogSubcategories.contains(key);
-        final products = allProducts.where((product) => product.category == category && (product.subcategory ?? '').trim() == name).toList();
-        return SizedBox(width: cardWidth, child: Card(margin: EdgeInsets.zero, child: Column(children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), child: Row(children: [
-              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                Text('${products.length} صنف', style: const TextStyle(fontSize: 9, color: Colors.black54)),
-              ])),
-              _categoryArtwork(name, size: enlargeCategoryImages ? 70 : 38),
-              Icon(expanded ? Icons.expand_less : Icons.expand_more, color: purple, size: 18),
-            ])),
-          ),
-          if (expanded) Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 7), child: products.isEmpty
-            ? const Text('لا توجد أصناف منشورة تحت هذه الفئة الفرعية بعد.', style: TextStyle(fontSize: 10, color: Colors.black54))
-            : _catalogSubcategoryTree(name, products)),
-        ])));
-      }).toList());
-    });
+    return Column(children: widgets);
   }
 
   Widget _catalogSubcategoryTree(String category, List<Product> items) {
@@ -7214,7 +7170,7 @@ class _OffersScreenState extends State<OffersScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         icon: const Icon(Icons.add_rounded, size: 19),
-                        label: const Text('إضافة عروض', style: TextStyle(fontWeight: FontWeight.w800)),
+                        label: const Text('إنشاء عرض', style: TextStyle(fontWeight: FontWeight.w800)),
                       ),
                   ],
                 ),
@@ -7255,7 +7211,7 @@ class _OffersScreenState extends State<OffersScreen> {
                     OutlinedButton.icon(
                       onPressed: createOffer,
                       icon: const Icon(Icons.add),
-                      label: const Text('إضافة عروض'),
+                      label: const Text('إنشاء عرض'),
                     ),
                   ],
                 ]),
