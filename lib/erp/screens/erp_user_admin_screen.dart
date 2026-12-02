@@ -1412,6 +1412,8 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
       if (row['allowed_activity_codes'] is List)
         ...(row['allowed_activity_codes'] as List).map((value) => value.toString()),
     };
+    final optionCodes = options.map((item) => _s(item['code'])).toSet();
+    selectedCodes.removeWhere((code) => !optionCodes.contains(code));
     var primaryCode = _s(row['primary_activity_code']);
     if (selectedCodes.isEmpty) {
       if (primaryCode.isEmpty || !options.any((item) => _s(item['code']) == primaryCode)) {
