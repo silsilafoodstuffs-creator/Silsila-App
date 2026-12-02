@@ -1,0 +1,48 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late String source;
+
+  setUpAll(() {
+    source = File('lib/main.dart').readAsStringSync();
+  });
+
+  test('browse-by chips use the pink view-mode visual language', () {
+    expect(source, contains("label: Center(child: Text(entity"));
+    expect(source, contains("selectedColor: pink"));
+    expect(source, contains("backgroundColor: const Color(0xFFFFE4F4)"));
+  });
+
+  test('expanded subcategories remain vertical lists and place artwork on RTL right', () {
+    final start = source.indexOf('Widget _catalogDatabaseSubcategories');
+    final end = source.indexOf('Widget _catalogSubcategoryTree', start);
+    final section = source.substring(start, end);
+    expect(section, contains('return Column(children: widgets);'));
+    expect(section, contains('_categoryArtwork(name'));
+    expect(section.indexOf('_categoryArtwork(name'), lessThan(section.indexOf('Expanded(child: Column')));
+    expect(section, isNot(contains('return Wrap(')));
+  });
+
+  test('category image visibility can be disabled independently of image enlargement', () {
+    expect(source, contains('bool hideCategoryImages = false;'));
+    expect(source, contains("Text('بدون صور'"));
+    expect(source, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
+  });
+
+  test('welcome screen uses the white brand mark on the purple gradient', () {
+    expect(source, contains('const SilsilaWhiteLogo('));
+  });
+
+  test('offers screen exposes the create offer action to authorized managers', () {
+    expect(source, contains('onPressed: createOffer'));
+    expect(source, contains("label: const Text('إنشاء عرض'"));
+  });
+
+  test('admin and guest activity lists are not narrowed to a single default activity', () {
+    expect(source, contains('if (isAdmin || authId == null)'));
+    expect(source, contains('getActivityNames(includeHidden: isAdmin)'));
+    expect(source, contains('findActivity(activity, includeHidden: isAdmin)'));
+  });
+}
