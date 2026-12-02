@@ -3,14 +3,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('ERP categories expose and persist consumer display order', () {
+  test('ERP categories expose app display order while ERP grid stays code ordered', () {
     final screen = File('lib/erp/screens/erp_item_categories_screen.dart').readAsStringSync();
     final service = File('lib/services/category_service.dart').readAsStringSync();
     final migration = File('supabase/migrations/20261202011000_category_app_display_order.sql').readAsStringSync();
 
     expect(screen, contains("const DataColumn(label: Text('ترتيب الظهور في التطبيق'))"));
     expect(screen, contains("'app_display_order': int.tryParse"));
-    expect(screen, contains("order != 0 ? order : _s(a['category_code']).compareTo(_s(b['category_code']))"));
+    expect(screen, contains("final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));"));
+    expect(screen, contains('The category code is the canonical ordering for every level.'));
     expect(service, contains("order('app_display_order').order('category_code')"));
     expect(migration, contains('add column if not exists app_display_order integer not null default 0'));
     expect(migration, contains('trg_erp_category_app_display_order'));
