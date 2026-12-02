@@ -211,7 +211,6 @@ class ProductService {
         if (stockItemIds.isEmpty || accessibleWarehouseIds.isEmpty) {
           throw StateError('No accessible ERP stock scope');
         }
-        stockVisibleItemIds.addAll(stockItemIds);
         for (var offset = 0;; offset += 1000) {
           final movementRows = await db.from('erp_inventory_movements')
               .select('item_id,quantity_in,quantity_out')
@@ -250,8 +249,10 @@ class ProductService {
           }
           if (batch.length < 1000) break;
         }
+        stockVisibleItemIds.addAll(stockItemIds);
       } catch (_) {
         // Unknown stock must not be mistaken for zero when inventory access fails.
+        stockVisibleItemIds.clear();
       }
     }
     final unitsByItem = <String, List<Map<String, dynamic>>>{};
