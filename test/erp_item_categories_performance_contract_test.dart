@@ -65,7 +65,14 @@ void main() {
     expect(screen, contains('final parent = _categoriesById[currentParentId]'));
     expect(screen, contains(r"RegExp(r'^[0-9]{2}"));
     expect(screen, contains("'activity_code':_databaseActivityCode("));
-    expect(screen, contains(".select('id,activity_code,category_code')"));
+    // Recode reads the existing company-scoped hierarchy once, then asks the
+    // database to regenerate only invalid codes through a scoped update.
+    expect(screen, contains(".select('category_code')"));
+    expect(screen, contains(".eq('id', _s(row['id']))"));
+    expect(screen, contains(".eq('company_id', _company!)"));
+    expect(screen, contains("final activityCode = _s(root['activity_code']);"));
+    expect(screen, contains("for (final sub in subs)"));
+    expect(screen, contains("for (final child in secondary)"));
     expect(screen, contains("candidate['category_code'] = _s(persisted['category_code']);"));
     expect(screen, contains('يُولّد عند الحفظ'));
     expect(screen, isNot(contains('lastUsedSegment')));
