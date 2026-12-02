@@ -1488,6 +1488,8 @@ class _MainShellState extends State<MainShell> {
   bool listViewMode = true;
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
+  List<String> visibleActivityTypes = <String>[];
+  bool _activityPermissionsLoaded = false;
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
@@ -1555,7 +1557,7 @@ class _MainShellState extends State<MainShell> {
     if (widget.initialActivity != null && activityTypes.contains(widget.initialActivity)) {
       activity = widget.initialActivity!;
     }
-    _loadActivityCodeAndIntroAd();
+    // Activity visibility is resolved after the account role and per-user scope load.
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
     _ensureBrowseEntityLoaded(selectedEntity);
@@ -1715,7 +1717,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _changeActivity(String nextActivity) async {
-    if (nextActivity == activity) return;
+    if (nextActivity == activity || !visibleActivityTypes.contains(nextActivity)) return;
     setState(() {
       activity = nextActivity;
       selectedCategory = 'الكل';
@@ -1910,6 +1912,7 @@ class _MainShellState extends State<MainShell> {
           }
         });
       }
+      await _loadActivityPermissions();
       return;
     }
     try {
@@ -1919,9 +1922,81 @@ class _MainShellState extends State<MainShell> {
         isApprovedSupplier = profile?['role'] == 'supplier' &&
             ['approved', 'active', 'مفعل', 'معتمد'].contains(profile?['account_status']);
       });
+      await _loadActivityPermissions();
     } catch (_) {
       if (mounted) setState(() { isAdmin = false; isApprovedSupplier = false; });
+      await _loadActivityPermissions();
     }
+  }
+
+  Future<void> _loadActivityPermissions() async {
+    final client = database;
+    final authId = client?.auth.currentUser?.id;
+    var allowedNames = <String>[];
+    var preferredCode = '';
+
+    if (isAdmin) {
+      allowedNames = List<String>.from(activityTypes);
+    } else if (client != null && authId != null) {
+      try {
+        final rows = await client.from('erp_users')
+            .select('primary_activity_code,allowed_activity_codes')
+            .eq('auth_user_id', authId)
+            .eq('is_active', true)
+            .limit(1);
+        if ((rows as List).isNotEmpty) {
+          final row = Map<String, dynamic>.from(rows.first as Map);
+          preferredCode = (row['primary_activity_code'] ?? '').toString().trim();
+          final rawAllowed = row['allowed_activity_codes'];
+          final allowedCodes = rawAllowed is List
+              ? rawAllowed.map((value) => value.toString().trim()).where((value) => value.isNotEmpty).toSet()
+              : <String>{};
+          if (allowedCodes.isEmpty && preferredCode.isNotEmpty) {
+            allowedCodes.add(preferredCode);
+          }
+          if (allowedCodes.isNotEmpty) {
+            final masters = await client.from('activity_types')
+                .select('code,name')
+                .eq('is_active', true)
+                .eq('show_in_app', true)
+                .order('sort_order');
+            for (final raw in (masters as List)) {
+              final item = Map<String, dynamic>.from(raw as Map);
+              final code = (item['code'] ?? '').toString().trim();
+              final name = (item['name'] ?? '').toString().trim();
+              if (allowedCodes.contains(code) && name.isNotEmpty) allowedNames.add(name);
+            }
+          }
+        }
+      } catch (_) {
+        // A missing per-user assignment falls back to the account's initial activity.
+      }
+    }
+
+    if (!isAdmin && allowedNames.isEmpty) {
+      final fallback = widget.initialActivity != null && activityTypes.contains(widget.initialActivity)
+          ? widget.initialActivity!
+          : (activityTypes.isNotEmpty ? activityTypes.first : '');
+      if (fallback.isNotEmpty) allowedNames = [fallback];
+    }
+    if (isAdmin && allowedNames.isEmpty) allowedNames = List<String>.from(activityTypes);
+
+    if (!mounted) return;
+    setState(() {
+      visibleActivityTypes = List<String>.unmodifiable(allowedNames);
+      final primaryMaster = preferredCode.isEmpty ? null : null;
+      if (allowedNames.contains(activity) && (isAdmin || preferredCode.isEmpty)) {
+        // Preserve the current selection when it remains allowed.
+      } else {
+        activity = allowedNames.isNotEmpty ? allowedNames.first : activity;
+      }
+      _activityPermissionsLoaded = true;
+    });
+    final selected = await ActivityService().findActivity(activity);
+    if (!mounted) return;
+    final code = selected?['code']?.toString();
+    setState(() => currentActivityCode = code);
+    await _showStartupAdvertisement(code);
   }
 
   Future<void> loadLiveSuppliers() async {
@@ -2210,7 +2285,7 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
           titleSpacing: 1,
-          leadingWidth: 128,
+          leadingWidth: 116,
           title: Row(
             mainAxisSize: MainAxisSize.max,
             children: [
@@ -2285,7 +2360,7 @@ class _MainShellState extends State<MainShell> {
                   onPressed: () => Scaffold.of(drawerContext).openDrawer(),
                 ),
                 const SizedBox(width: 7),
-                const SilsilaWhiteLogo(width: 72, height: 42),
+                const SilsilaWhiteLogo(width: 64, height: 42),
               ],
             ),
           ),
@@ -2549,22 +2624,6 @@ class _MainShellState extends State<MainShell> {
       children: [
         if (loadingLiveProducts)
           const LinearProgressIndicator(minHeight: 2),
-        _HomeAdvertisementsCarousel(activityCode: currentActivityCode, onDestinationTap: _handleAdDestination),
-        const SizedBox(height: 6),
-        _HomeTickerAdsStrip(
-          activityCode: currentActivityCode,
-          onBrandTap: (brandName) {
-            setState(() {
-              selectedEntity = 'فئات';
-              selectedCategory = 'الكل';
-              browseSubcategory = 'الكل';
-              search = brandName;
-              searchController.text = brandName;
-              expandedCatalogBrands.clear();
-            });
-          },
-        ),
-        const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -2588,7 +2647,7 @@ class _MainShellState extends State<MainShell> {
                 height: 43,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
-                  children: activityTypes.map((type) {
+                  children: visibleActivityTypes.map((type) {
                     final selected = activity == type;
                     return Padding(
                       padding: const EdgeInsetsDirectional.only(end: 7),
@@ -2626,6 +2685,23 @@ class _MainShellState extends State<MainShell> {
             ),
           ],
         ),
+        const SizedBox(height: 7),
+        _HomeAdvertisementsCarousel(activityCode: currentActivityCode, onDestinationTap: _handleAdDestination),
+        const SizedBox(height: 6),
+        _HomeTickerAdsStrip(
+          activityCode: currentActivityCode,
+          onBrandTap: (brandName) {
+            setState(() {
+              selectedEntity = 'فئات';
+              selectedCategory = 'الكل';
+              browseSubcategory = 'الكل';
+              search = brandName;
+              searchController.text = brandName;
+              expandedCatalogBrands.clear();
+            });
+          },
+        ),
+        const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -2818,7 +2894,7 @@ class _MainShellState extends State<MainShell> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          _categoryArtwork(category, size: enlargeCategoryImages ? 69 : 46),
+                          _categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46),
                           const SizedBox(width: 5),
                           Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
                         ],
@@ -2880,7 +2956,7 @@ class _MainShellState extends State<MainShell> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          _categoryArtwork(category, size: enlargeCategoryImages ? 63 : 42),
+                          _categoryArtwork(category, size: enlargeCategoryImages ? 84 : 42),
                         ],
                       ),
                     ),
