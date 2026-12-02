@@ -108,8 +108,8 @@ void main() {
   });
 
   test('catalog formats units without spaces and shows offer price with crossed original price', () {
-    expect(app, contains("'$largestUnit="), reason: 'Large unit is formatted as unit=factorSmallUnit');
-    expect(app, contains("Text('عرض ${product.name}'"));
+    expect(app, contains(r"'$largestUnit="), reason: 'Large unit is formatted as unit=factorSmallUnit');
+    expect(app, contains(r"Text('عرض ${product.name}'"));
     expect(app, contains('TextDecoration.lineThrough'));
   });
 
