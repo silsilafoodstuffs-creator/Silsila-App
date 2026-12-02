@@ -1192,8 +1192,11 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       return true;
     }).toList()
       ..sort((a, b) {
-        final order = (int.tryParse(_s(a['app_display_order'])) ?? 0).compareTo(int.tryParse(_s(b['app_display_order'])) ?? 0);
-        return order != 0 ? order : _s(a['category_code']).compareTo(_s(b['category_code']));
+        // The category code is the canonical ordering for every level.
+        // app_display_order is an app presentation setting and must not
+        // scramble the ERP category grid.
+        final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));
+        return byCode != 0 ? byCode : _s(a['id']).compareTo(_s(b['id']));
       });
     final mainFilterOptions = _all.where((row) => _rowLevel(row) == 0).toList()
       ..sort((a,b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
