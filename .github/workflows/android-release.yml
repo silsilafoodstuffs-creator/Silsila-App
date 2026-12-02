@@ -152,6 +152,7 @@ jobs:
           EOF
 
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           p = Path("android/app/build.gradle.kts")
@@ -167,8 +168,18 @@ jobs:
           if "import java.util.Properties" not in s:
               s = imports + s
 
-          if 'ndkVersion = "27.0.12077973"' not in s:
-              s = s.replace("android {", 'android {\n    ndkVersion = "27.0.12077973"', 1)
+          ndk_assignment = re.compile(r'(?m)^([ \t]*)ndkVersion\s*=\s*.*$')
+          if ndk_assignment.search(s):
+              s = ndk_assignment.sub(r'\1ndkVersion = "27.0.12077973"', s, count=1)
+          else:
+              marker = "android {"
+              if marker not in s:
+                  raise SystemExit("Android configuration not found for NDK pin")
+              s = s.replace(marker, marker + '\n    ndkVersion = "27.0.12077973"', 1)
+
+          configured_ndk = re.findall(r'(?m)^\s*ndkVersion\s*=\s*"27\.0\.12077973"\s*$', s)
+          if len(configured_ndk) != 1:
+              raise SystemExit(f"Expected exactly one NDK 27.0.12077973 assignment, found {len(configured_ndk)}")
 
           props = """
           val keystoreProperties = Properties()
