@@ -21,14 +21,17 @@ void main() {
     expect(browse, isNot(contains('ChoiceChip(')));
   });
 
-  test('expanded database subcategories remain vertical and put artwork before text in RTL', () {
+  test('database subcategories render as horizontal filter buttons, not expandable tree cards', () {
     final start = app.indexOf('Widget _catalogDatabaseSubcategories(String category)');
     final end = app.indexOf('Widget _catalogSubcategoryTree(', start);
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final subcategories = app.substring(start, end);
-    expect(subcategories, contains('return Column(children: widgets);'));
-    expect(subcategories.indexOf('_categoryArtwork(name'), lessThan(subcategories.indexOf('Expanded(child: Column')));
+    expect(subcategories, contains("categoryButton('الكل')"));
+    expect(subcategories, contains('scrollDirection: Axis.horizontal'));
+    expect(subcategories, contains('...names.map(categoryButton)'));
+    expect(subcategories, contains('_catalogSelectedSubcategoryByCategory[category] = name'));
+    expect(subcategories, isNot(contains('_categoryArtwork(name')));
   });
 
   test('no-images control hides category and product artwork', () {
