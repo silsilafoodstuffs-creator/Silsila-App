@@ -78,6 +78,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
   final Set<String> _categoryImageLoaded = <String>{};
   final Map<String,TextEditingController> _ar = {};
   final Map<String,TextEditingController> _en = {};
+  final Map<String,TextEditingController> _displayOrder = {};
   final Map<String,Uint8List?> _imageBytes = {};
   final Map<String,String> _imageNames = {};
   final Set<String> _expandedIds = <String>{};
@@ -98,6 +99,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
   void dispose() {
     for (final c in _ar.values) { c.dispose(); }
     for (final c in _en.values) { c.dispose(); }
+    for (final c in _displayOrder.values) { c.dispose(); }
     _searchController.dispose();
     _categoryPageJumpController.dispose();
     _categoryVerticalScrollController.dispose();
@@ -160,7 +162,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
 
       // Read the canonical catalog once. Activity metadata is optional and
       // must never prevent the actual categories from loading.
-      const categoryColumns = 'id,company_id,activity_code,category_code,category_name,category_name_en,parent_id,is_active,show_in_app,image_url,image_mime_type,image_source_url,image_attribution,created_at';
+      const categoryColumns = 'id,company_id,activity_code,category_code,category_name,category_name_en,parent_id,is_active,show_in_app,app_display_order,image_url,image_mime_type,image_source_url,image_attribution,created_at';
       final rawRows = <dynamic>[];
       const catalogPageSize = 500;
       for (var offset = 0; ; offset += catalogPageSize) {
@@ -671,6 +673,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
             _normalizeActivityCode(_s(row['activity_code'])) != _s(original['activity_code']) ||
             (row['is_active'] == true) != (original['is_active'] == true) ||
             (row['show_in_app'] == true) != (original['show_in_app'] == true) ||
+            (int.tryParse(_s(row['app_display_order'])) ?? 0) != (int.tryParse(_s(original['app_display_order'])) ?? 0) ||
             selectedBytes != null ||
             row['_remove_image'] == true ||
             _categoryNeedsCodeRegeneration(row);
@@ -701,6 +704,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
           'company_id':_company, 'activity_code':_databaseActivityCode(_s(row['activity_code']).isEmpty ? _selectedActivityCode : _s(row['activity_code'])), 'category_code':_categoryNeedsCodeRegeneration(row) ? '' : _s(row['category_code']), 'category_name':ar,
           'category_name_en':en, 'parent_id':row['parent_id'], 'is_active':row['is_active'] == true,
           'show_in_app':row['show_in_app'] == true,
+          'app_display_order': int.tryParse(_s(row['app_display_order'])) ?? 0,
           'image_url':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_url'],
           'image_source_url':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_source_url'],
           'image_attribution':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_attribution'],
@@ -1361,6 +1365,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                   const DataColumn(label: Text('م')),
                                   DataColumn(label: Text('كود فئة $levelName')),
                                   const DataColumn(label: Text('اسم الفئة')),
+                                  const DataColumn(label: Text('ترتيب الظهور في التطبيق')),
                                   const DataColumn(label: Text('النشاط التابع له')),
                                   if (_catalogTab == 1) const DataColumn(label: Text('فئة رئيسية')),
                                   if (_catalogTab == 2) const DataColumn(label: Text('فئة فرعية')),
@@ -1402,6 +1407,14 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                           ),
                                         )),
                                       )),
+                                      DataCell(SizedBox(width: 92, child: TextField(
+                                        controller: _displayOrder.putIfAbsent(id, () => TextEditingController(text: _s(row['app_display_order']).isEmpty ? '0' : _s(row['app_display_order']))),
+                                        enabled: _editing,
+                                        keyboardType: TextInputType.number,
+                                        textAlign: TextAlign.center,
+                                        onChanged: (value) => row['app_display_order'] = int.tryParse(value) ?? 0,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 6)),
+                                      ))),
                                       if (_catalogTab == 0) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
                                         value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code']))) ? _normalizeActivityCode(_s(row['activity_code'])) : _selectedActivityCode,
                                         itemHeight: 40, isExpanded: true,
