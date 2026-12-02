@@ -35,9 +35,10 @@ void main() {
     expect(source, contains('showProductImages = true;'));
   });
 
-  test('welcome screen uses the transparent brand mark on the purple gradient', () {
-    expect(source, contains('const SilsilaTransparentLogo('));
-    expect(source, contains('images.unsplash.com/photo-1754398006469-d0c3ee80749a'));
+  test('welcome and entry screens show the official Silsila logo', () {
+    expect(source, contains('const SilsilaWhiteLogo('));
+    expect(source, contains('width: 220,'));
+    expect(source, contains('width: 210,'));
     expect(source, isNot(contains('Icons.warehouse_rounded')));
   });
 
