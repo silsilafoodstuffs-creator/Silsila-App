@@ -14,9 +14,11 @@ import 'package:printing/printing.dart';
 
 String _canonicalActivityCode(String value) {
   final raw = value.trim().toUpperCase();
-  final match = RegExp(r'^(?:ACT)?0*(\d{1,2})$').firstMatch(raw);
-  final number = match == null ? null : int.tryParse(match.group(1)!);
-  if (number == null || number < 1 || number > 99) return raw;
+  final digits = raw.startsWith('ACT') ? raw.substring(3) : raw;
+  final number = int.tryParse(digits);
+  if (number == null || number < 1 || number > 99 || digits.length > 2) {
+    return raw;
+  }
   return 'Act' + number.toString().padLeft(2, '0');
 }
 
@@ -126,7 +128,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       }
       // Only show activities linked to categories in this company.
       // Unlinked global activities remain stored for future setup, but are not
-      // displayed as active choices in this activity grid.
+      // displayed in this activity grid.
       final linkedActivityCodes = <String>{};
       for (var offset = 0;; offset += 500) {
         final categoryPage = await db
@@ -185,17 +187,22 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           mergedByCode.putIfAbsent(code, () => entry.value);
         }
       }
-
-      // Collapse repeated activity names from legacy workspace rows even when
-      // the Arabic spelling differs only by diacritics, alef form, or spacing.
-      final uniqueByName = <String, Map<String, String>>{};
+      // Final display guard: the activity master enforces unique names, but
+      // legacy workspace rows may still carry the same activity under different
+      // identifiers. Collapse those rows before they reach the grid.
+      final uniqueActivityRows = <String, Map<String, String>>{};
       for (final row in mergedByCode.values) {
-        final name = _normalizedActivityName(row['اسم النشاط عربي'] ?? '');
-        final code = _canonicalActivityCode(row['كود النشاط'] ?? '');
-        final identity = name.isNotEmpty ? 'NAME:$name' : 'CODE:$code';
-        uniqueByName.putIfAbsent(identity, () => row);
+        final normalizedName = _normalizedActivityName(row['اسم النشاط عربي'] ?? '');
+        final normalizedCode = (row['كود النشاط'] ?? '').trim().toUpperCase();
+        final identity = normalizedName.isNotEmpty
+            ? 'NAME:$normalizedName'
+            : 'CODE:$normalizedCode';
+        uniqueActivityRows.putIfAbsent(identity, () => row);
       }
-      data = uniqueByName.values.toList();
+      data = uniqueActivityRows.values.toList();
+      // Keep canonical two-digit activity identifiers aligned with category data.
+      // Render the authoritative master rows immediately. Do not make screen
+      // visibility depend on optional workspace writes or reseeding defaults.
       if (!mounted) return;
       setState(() {
         _rows
