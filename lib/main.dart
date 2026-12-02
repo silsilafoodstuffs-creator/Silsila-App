@@ -11727,6 +11727,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
+  Map<String, dynamic>? _findGeoRow(
+    Iterable<Map<String, dynamic>> rows,
+    String field,
+    String? value,
+  ) {
+    if (value == null) return null;
+    for (final row in rows) {
+      if ((row[field] ?? '').toString() == value) return row;
+    }
+    return null;
+  }
+
   Future<void> _loadGeoDistricts(String parentId, {String? preferredName}) async {
     final client = database;
     if (client == null || parentId.isEmpty) return;
@@ -11741,8 +11753,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final options = (rows as List)
           .map((row) => Map<String, dynamic>.from(row as Map))
           .toList(growable: false);
-      final match = options.where((row) =>
-        (row['name_ar'] ?? '').toString() == preferredName).firstOrNull;
+      final match = _findGeoRow(options, 'name_ar', preferredName);
       if (!mounted) return;
       setState(() {
         geoDistricts = options;
@@ -11769,8 +11780,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final options = (rows as List)
           .map((row) => Map<String, dynamic>.from(row as Map))
           .toList(growable: false);
-      final match = options.where((row) =>
-        (row['name_ar'] ?? '').toString() == preferredName).firstOrNull;
+      final match = _findGeoRow(options, 'name_ar', preferredName);
       if (!mounted) return;
       setState(() {
         geoAreas = options;
@@ -11869,7 +11879,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('سجّل الدخول أولًا لإتمام الطلب.')))));
       return;
     }
-    if (governorate == null || !egyptGovernorates.contains(governorate)) {
+    final validGovernorate = egyptGovernorates.contains(governorate) ||
+        geoGovernorates.any((row) => (row['name_ar'] ?? '').toString() == governorate);
+    if (governorate == null || !validGovernorate) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('اختر المحافظة من القائمة أولًا.')),
       );
@@ -11974,8 +11986,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             return DropdownMenuItem<String>(value: name, child: Text(name));
           }).toList(),
       onChanged: (value) async {
-        final match = geoGovernorates.where((row) =>
-          (row['name_ar'] ?? '').toString() == value).firstOrNull;
+        final match = _findGeoRow(geoGovernorates, 'name_ar', value);
         setState(() {
           governorate = value;
           governorateId = match?['id']?.toString();
@@ -12002,7 +12013,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
         )).toList(),
         onChanged: (value) async {
-          final match = geoDistricts.where((row) => row['id']?.toString() == value).firstOrNull;
+          final match = _findGeoRow(geoDistricts, 'id', value);
           setState(() {
             districtId = value;
             district = match?['name_ar']?.toString();
@@ -12027,7 +12038,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
         )).toList(),
         onChanged: (value) {
-          final match = geoAreas.where((row) => row['id']?.toString() == value).firstOrNull;
+          final match = _findGeoRow(geoAreas, 'id', value);
           setState(() {
             areaId = value;
             area = match?['name_ar']?.toString();
