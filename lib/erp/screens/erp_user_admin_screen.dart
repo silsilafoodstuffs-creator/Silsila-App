@@ -1424,7 +1424,7 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text('أنشطة المستخدم: \${_s(row['name_ar'])}'),
+          title: Text('أنشطة المستخدم: ${_s(row['name_ar'])}'),
           content: SizedBox(
             width: 430,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1507,7 +1507,7 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
         if(_isUser)DataCell(SizedBox(width:135,child:OutlinedButton.icon(
           onPressed:_editMode?()=>_openUserActivities(row):null,
           icon:const Icon(Icons.tune_rounded,size:16),
-          label:Text('\${(row['allowed_activity_codes'] is List ? (row['allowed_activity_codes'] as List).length : 0)} نشاط'),
+          label:Text('${(row['allowed_activity_codes'] is List ? (row['allowed_activity_codes'] as List).length : 0)} نشاط'),
         ))),
         if(_isType)DataCell(Checkbox(shape:const CircleBorder(),value:row['show_at_login']==true,onChanged:_editMode?(v)=>setState(()=>row['show_at_login']=v==true):null,visualDensity:VisualDensity.compact,activeColor:_userAdminPurple)),
         if(!_isUser&&!_isType)DataCell(_imageCell(row)),DataCell(Checkbox(shape:const CircleBorder(),value:row['is_active']==true,onChanged:_editMode?(v)=>setState(()=>row['is_active']=v==true):null,visualDensity:VisualDensity.compact,activeColor:_userAdminPurple)),
