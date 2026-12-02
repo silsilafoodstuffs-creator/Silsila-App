@@ -170,7 +170,7 @@ class ProductService {
     // IN filter based on the category query: category visibility and pagination can
     // differ, and that filter silently drops otherwise valid item rows.
     var itemQuery = db.from('erp_items')
-        .select('id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description,image_url')
+        .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description,image_url')
         .eq('is_active', true)
         .eq('show_in_app', true);
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
@@ -180,13 +180,31 @@ class ProductService {
         .where((id) => id.isNotEmpty)
         .toList(growable: false);
     final stockByItem = <String, double>{};
-    var stockSnapshotLoaded = false;
+    final stockVisibleItemIds = <String>{};
     if (itemIds.isNotEmpty) {
       try {
+        final companyIds = (itemRows as List)
+            .map((raw) => (raw as Map)['company_id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toSet()
+            .toList(growable: false);
+        final accessibleCompanyRows = companyIds.isEmpty
+            ? const <dynamic>[]
+            : await db.from('erp_companies').select('id').inFilter('id', companyIds);
+        final accessibleCompanyIds = (accessibleCompanyRows as List)
+            .map((row) => (row as Map)['id'].toString())
+            .toSet();
+        final stockItemIds = (itemRows as List)
+            .where((raw) => accessibleCompanyIds.contains((raw as Map)['company_id']?.toString()))
+            .map((raw) => (raw as Map)['id'].toString())
+            .where((id) => id.isNotEmpty)
+            .toList(growable: false);
+        stockVisibleItemIds.addAll(stockItemIds);
+        if (stockItemIds.isEmpty) throw StateError('No accessible ERP stock scope');
         for (var offset = 0;; offset += 1000) {
           final movementRows = await db.from('erp_inventory_movements')
               .select('item_id,quantity_in,quantity_out')
-              .inFilter('item_id', itemIds)
+              .inFilter('item_id', stockItemIds)
               .range(offset, offset + 999);
           final batch = movementRows as List;
           for (final rawMovement in batch) {
@@ -205,7 +223,7 @@ class ProductService {
         for (var offset = 0;; offset += 1000) {
           final reservationRows = await db.from('erp_stock_reservations')
               .select('item_id,quantity_base')
-              .inFilter('item_id', itemIds)
+              .inFilter('item_id', stockItemIds)
               .eq('status', 'active')
               .range(offset, offset + 999);
           final batch = reservationRows as List;
@@ -219,7 +237,6 @@ class ProductService {
           }
           if (batch.length < 1000) break;
         }
-        stockSnapshotLoaded = true;
       } catch (_) {
         // Unknown stock must not be mistaken for zero when inventory access fails.
       }
@@ -274,7 +291,7 @@ class ProductService {
         'package_count': 1,
         'small_unit': null,
         'offer_price': null,
-        'available_stock': stockSnapshotLoaded
+        'available_stock': stockVisibleItemIds.contains((item['id'] ?? '').toString())
             ? (stockByItem[(item['id'] ?? '').toString()] ?? 0)
             : null,
         'image_data': null,
