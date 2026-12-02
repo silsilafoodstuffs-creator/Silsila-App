@@ -793,9 +793,9 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaWhiteLogo(
+                        const SilsilaTransparentLogo(
                           width: 220,
-                          height: 155,
+                          height: 170,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 20),
@@ -924,7 +924,7 @@ class EntryOptionsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           children: [
             const SizedBox(height: 12),
-            const SilsilaWhiteLogo(width: 210, height: 145, fit: BoxFit.contain),
+            const SilsilaTransparentLogo(width: 210, height: 155, fit: BoxFit.contain),
             const SizedBox(height: 12),
             Text(silsilaText(silsilaText('اختار طريقة دخولك')),
               textAlign: TextAlign.center,
