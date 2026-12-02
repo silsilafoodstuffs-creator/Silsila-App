@@ -64,6 +64,17 @@ void main() {
     expect(loader, contains('allowedCodes.contains(code)'));
   });
 
+  test('supplier, customer and shipping classifications expand as vertical groups with artwork on the right', () {
+    expect(app, contains('Widget _directoryClassificationGroups('));
+    expect(app, contains('final Set<String> expandedBrowseClassifications'));
+    expect(app, contains('leading: CircleAvatar('));
+    expect(app, contains('expandedBrowseClassifications.add(key)'));
+    expect(app, contains("entityKey: 'suppliers'"));
+    expect(app, contains("entityKey: 'customers'"));
+    expect(app, contains("entityKey: 'shipping'"));
+    expect(app, contains('Column(children: members.map(itemBuilder).toList())'));
+  });
+
   test('supplier, customer and shipping directory rows keep their image leading the text in RTL', () {
     expect(app, contains('leading: const CircleAvatar('));
     expect(app, contains('Icon(Icons.person_outline, color: purple)'));
