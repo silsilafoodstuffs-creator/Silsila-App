@@ -3513,7 +3513,7 @@ class _MainShellState extends State<MainShell> {
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         tooltip: 'إضافة للسلة',
-                        onPressed: () => addToCart(product),
+                        onPressed: () => addToCart(displayProduct),
                         icon: const Icon(Icons.add_shopping_cart, color: orange, size: 21),
                       ),
                       IconButton(
