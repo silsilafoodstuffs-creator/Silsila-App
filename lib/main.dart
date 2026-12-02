@@ -11678,18 +11678,120 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final address = TextEditingController();
   final notes = TextEditingController();
+  final districtFallback = TextEditingController();
+  final areaFallback = TextEditingController();
   final service = CheckoutService();
   final addressService = AddressService();
   List<Map<String, dynamic>> savedAddresses = [];
+  List<Map<String, dynamic>> geoGovernorates = [];
+  List<Map<String, dynamic>> geoDistricts = [];
+  List<Map<String, dynamic>> geoAreas = [];
   String? selectedAddressId;
   String? governorate;
+  String? governorateId;
+  String? district;
+  String? districtId;
+  String? area;
+  String? areaId;
   String method = 'نقدي';
   bool busy = false;
 
   @override
   void initState() {
     super.initState();
-    loadSavedAddresses();
+    unawaited(_initializeCheckoutData());
+  }
+
+  Future<void> _initializeCheckoutData() async {
+    await _loadGeoGovernorates();
+    await loadSavedAddresses();
+  }
+
+  Future<void> _loadGeoGovernorates() async {
+    final client = database;
+    if (client == null) return;
+    try {
+      final rows = await client.from('erp_geographic_data')
+          .select('id,name_ar')
+          .eq('level', 'governorate')
+          .eq('is_active', true)
+          .order('name_ar', ascending: true)
+          .limit(50);
+      if (!mounted) return;
+      setState(() => geoGovernorates = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .where((row) => (row['name_ar'] ?? '').toString().trim().isNotEmpty)
+          .toList(growable: false));
+    } catch (_) {
+      // The built-in governorate list remains a safe offline fallback.
+    }
+  }
+
+  Future<void> _loadGeoDistricts(String parentId, {String? preferredName}) async {
+    final client = database;
+    if (client == null || parentId.isEmpty) return;
+    try {
+      final rows = await client.from('erp_geographic_data')
+          .select('id,name_ar')
+          .eq('parent_id', parentId)
+          .eq('level', 'district')
+          .eq('is_active', true)
+          .order('name_ar', ascending: true)
+          .limit(500);
+      final options = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+      final match = options.where((row) =>
+        (row['name_ar'] ?? '').toString() == preferredName).firstOrNull;
+      if (!mounted) return;
+      setState(() {
+        geoDistricts = options;
+        districtId = match?['id']?.toString();
+        district = match?['name_ar']?.toString() ?? preferredName;
+      });
+      if (districtId != null) await _loadGeoAreas(districtId!, preferredName: area);
+    } catch (_) {
+      if (mounted) setState(() => geoDistricts = []);
+    }
+  }
+
+  Future<void> _loadGeoAreas(String parentId, {String? preferredName}) async {
+    final client = database;
+    if (client == null || parentId.isEmpty) return;
+    try {
+      final rows = await client.from('erp_geographic_data')
+          .select('id,name_ar')
+          .eq('parent_id', parentId)
+          .eq('level', 'area')
+          .eq('is_active', true)
+          .order('name_ar', ascending: true)
+          .limit(1000);
+      final options = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+      final match = options.where((row) =>
+        (row['name_ar'] ?? '').toString() == preferredName).firstOrNull;
+      if (!mounted) return;
+      setState(() {
+        geoAreas = options;
+        areaId = match?['id']?.toString();
+        area = match?['name_ar']?.toString() ?? preferredName;
+      });
+    } catch (_) {
+      if (mounted) setState(() => geoAreas = []);
+    }
+  }
+
+  Future<void> _restoreSavedGeoHierarchy() async {
+    final selectedGovernorate = governorate;
+    if (selectedGovernorate == null) return;
+    final govMatches = geoGovernorates.where((row) =>
+      (row['name_ar'] ?? '').toString() == selectedGovernorate);
+    if (govMatches.isEmpty) return;
+    final id = (govMatches.first['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    if (mounted) setState(() => governorateId = id);
+    await _loadGeoDistricts(id, preferredName: district);
   }
 
   Future<void> loadSavedAddresses() async {
@@ -11708,16 +11810,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }
         if (preferred != null) {
           selectedAddressId = preferred['id']?.toString();
-          final savedGovernorate = preferred['governorate']?.toString();
-          governorate = egyptGovernorates.contains(savedGovernorate) ? savedGovernorate : null;
+          governorate = preferred['governorate']?.toString();
+          district = preferred['district']?.toString();
+          area = preferred['village']?.toString();
+          districtFallback.text = district ?? '';
+          areaFallback.text = area ?? '';
           address.text = formatAddress(preferred);
         } else if (rows.isNotEmpty && address.text.trim().isEmpty) {
           selectedAddressId = rows.first['id']?.toString();
-          final savedGovernorate = rows.first['governorate']?.toString();
-          governorate = egyptGovernorates.contains(savedGovernorate) ? savedGovernorate : null;
+          governorate = rows.first['governorate']?.toString();
+          district = rows.first['district']?.toString();
+          area = rows.first['village']?.toString();
+          districtFallback.text = district ?? '';
+          areaFallback.text = area ?? '';
           address.text = formatAddress(rows.first);
         }
       });
+      await _restoreSavedGeoHierarchy();
     } catch (_) {
       // Manual address entry remains available if saved addresses cannot be loaded.
     }
@@ -11748,7 +11857,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     await loadSavedAddresses();
   }
   @override
-  void dispose() { address.dispose(); notes.dispose(); super.dispose(); }
+  void dispose() {
+    address.dispose();
+    notes.dispose();
+    districtFallback.dispose();
+    areaFallback.dispose();
+    super.dispose();
+  }
   Future<void> send() async {
     if (database?.auth.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('سجّل الدخول أولًا لإتمام الطلب.')))));
@@ -11780,7 +11895,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() => busy = true);
     try {
       final code = {'نقدي':'cash','آجل مورد':'supplier_credit','محفظة كاش':'wallet','تحويل بنكي':'bank_transfer','من الرصيد':'account_balance'}[method]!;
-      final deliveryAddress = [governorate, address.text.trim()].where((value) => value != null && value.toString().isNotEmpty).join('، ');
+      final deliveryAddress = [
+        governorate,
+        district ?? districtFallback.text.trim(),
+        area ?? areaFallback.text.trim(),
+        address.text.trim(),
+      ].where((value) => value != null && value.toString().isNotEmpty).join('، ');
       final created = await service.checkout(items: items, paymentMethod: code, deliveryAddress: deliveryAddress, notes: notes.text);
       if (!mounted) return;
       widget.onSuccess();
@@ -11826,26 +11946,98 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           setState(() {
             selectedAddressId = value;
             final savedGovernorate = selected!['governorate']?.toString();
-            governorate = egyptGovernorates.contains(savedGovernorate) ? savedGovernorate : null;
-            address.text = formatAddress(selected!);
+            governorate = savedGovernorate;
+            district = selected['district']?.toString();
+            area = selected['village']?.toString();
+            districtFallback.text = district ?? '';
+            areaFallback.text = area ?? '';
+            address.text = formatAddress(selected);
+          });
+          unawaited(_restoreSavedGeoHierarchy());
           });
         },
       ),
     DropdownButtonFormField<String>(
-      value: egyptGovernorates.contains(governorate) ? governorate : null,
+      value: (geoGovernorates.isEmpty ? egyptGovernorates : geoGovernorates
+          .map((row) => (row['name_ar'] ?? '').toString()).toList())
+          .contains(governorate) ? governorate : null,
       isExpanded: true,
       decoration: const InputDecoration(
         labelText: 'المحافظة',
         prefixIcon: Icon(Icons.location_city_outlined),
       ),
-      items: egyptGovernorates.map((value) => DropdownMenuItem<String>(
-        value: value,
-        child: Text(value),
-      )).toList(),
-      onChanged: (value) => setState(() => governorate = value),
+      items: (geoGovernorates.isEmpty
+          ? egyptGovernorates.map((name) => <String, dynamic>{'name_ar': name, 'id': null}).toList()
+          : geoGovernorates)
+          .map((row) {
+            final name = (row['name_ar'] ?? '').toString();
+            return DropdownMenuItem<String>(value: name, child: Text(name));
+          }).toList(),
+      onChanged: (value) async {
+        final match = geoGovernorates.where((row) =>
+          (row['name_ar'] ?? '').toString() == value).firstOrNull;
+        setState(() {
+          governorate = value;
+          governorateId = match?['id']?.toString();
+          district = null;
+          districtId = null;
+          area = null;
+          areaId = null;
+          geoDistricts = [];
+          geoAreas = [];
+          districtFallback.clear();
+          areaFallback.clear();
+        });
+        if (governorateId != null) await _loadGeoDistricts(governorateId!);
+      },
     ),
     const SizedBox(height: 10),
-    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'الحي / المنطقة / الشارع والعنوان بالتفصيل')),
+    if (geoDistricts.isNotEmpty)
+      DropdownButtonFormField<String>(
+        value: geoDistricts.any((row) => row['id']?.toString() == districtId) ? districtId : null,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'المدينة / المركز / الحي'),
+        items: geoDistricts.map((row) => DropdownMenuItem<String>(
+          value: row['id'].toString(),
+          child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (value) async {
+          final match = geoDistricts.where((row) => row['id']?.toString() == value).firstOrNull;
+          setState(() {
+            districtId = value;
+            district = match?['name_ar']?.toString();
+            area = null;
+            areaId = null;
+            geoAreas = [];
+            areaFallback.clear();
+          });
+          if (value != null) await _loadGeoAreas(value);
+        },
+      )
+    else
+      TextField(controller: districtFallback, decoration: const InputDecoration(labelText: 'المدينة / المركز / الحي')),
+    const SizedBox(height: 10),
+    if (geoAreas.isNotEmpty)
+      DropdownButtonFormField<String>(
+        value: geoAreas.any((row) => row['id']?.toString() == areaId) ? areaId : null,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'المنطقة / القرية'),
+        items: geoAreas.map((row) => DropdownMenuItem<String>(
+          value: row['id'].toString(),
+          child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (value) {
+          final match = geoAreas.where((row) => row['id']?.toString() == value).firstOrNull;
+          setState(() {
+            areaId = value;
+            area = match?['name_ar']?.toString();
+          });
+        },
+      )
+    else
+      TextField(controller: areaFallback, decoration: const InputDecoration(labelText: 'المنطقة / القرية (اختياري)')),
+    const SizedBox(height: 10),
+    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'الشارع / رقم المبنى / تفاصيل العنوان')),
     Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(
