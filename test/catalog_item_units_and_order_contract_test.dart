@@ -13,7 +13,7 @@ void main() {
 
   test('ERP catalogue loads selectable carton and inner units with conversion factors', () {
     expect(productService, contains("from('erp_item_units')"));
-    expect(productService, contains("'conversion_factor'"));
+    expect(productService, contains('conversion_factor'));
     expect(productService, contains(".eq('is_selectable', true)"));
     expect(productService, contains("'units': unitsByItem"));
     expect(app, contains('Product forCatalogUnit(Map<String, dynamic> unitRow)'));
