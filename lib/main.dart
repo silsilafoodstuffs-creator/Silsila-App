@@ -11573,7 +11573,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
     } catch (e) {
       if (mounted) {
-        final message = e.toString().replaceFirst(RegExp(r'^(Exception|StateError|ArgumentError):\\s*'), '').trim();
+        final message = e.toString().replaceFirst(RegExp(r'^(Exception|StateError|ArgumentError):\s*'), '').trim();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $message')));
       }
     } finally {
