@@ -1488,8 +1488,6 @@ class _MainShellState extends State<MainShell> {
   bool listViewMode = true;
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
-  List<String> visibleActivityTypes = <String>[];
-  bool _activityPermissionsLoaded = false;
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
@@ -1931,6 +1929,11 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _loadActivityPermissions() async {
     final client = database;
+    if (activityTypes.isEmpty && client != null) {
+      try {
+        activityTypes = List<String>.unmodifiable(await ActivityService().getActivityNames());
+      } catch (_) {}
+    }
     final authId = client?.auth.currentUser?.id;
     var allowedNames = <String>[];
     var preferredCode = '';
@@ -1993,7 +1996,6 @@ class _MainShellState extends State<MainShell> {
             ? preferredName
             : allowedNames.isNotEmpty ? allowedNames.first : activity;
       }
-      _activityPermissionsLoaded = true;
     });
     final selected = await ActivityService().findActivity(activity);
     if (!mounted) return;
