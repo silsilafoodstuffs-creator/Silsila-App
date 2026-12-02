@@ -1566,7 +1566,6 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
-    if (activity.isNotEmpty) _ensureBrowseEntityLoaded(selectedEntity);
     final selected = await ActivityService().findActivity(activity);
     if (!mounted) return;
     final code = selected?['code']?.toString();
@@ -2003,6 +2002,7 @@ class _MainShellState extends State<MainShell> {
             : allowedNames.isNotEmpty ? allowedNames.first : (hasErpUserRow && hasExplicitActivityScope ? '' : activity);
       }
     });
+    if (activity.isNotEmpty) _ensureBrowseEntityLoaded(selectedEntity);
     final selected = await ActivityService().findActivity(activity);
     if (!mounted) return;
     final code = selected?['code']?.toString();
