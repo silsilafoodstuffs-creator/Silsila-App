@@ -11959,14 +11959,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             selectedAddressId = value;
             final savedGovernorate = selected!['governorate']?.toString();
             governorate = savedGovernorate;
-            district = selected['district']?.toString();
-            area = selected['village']?.toString();
+            district = selected!['district']?.toString();
+            area = selected!['village']?.toString();
             districtFallback.text = district ?? '';
             areaFallback.text = area ?? '';
-            address.text = formatAddress(selected);
+            address.text = formatAddress(selected!);
           });
           unawaited(_restoreSavedGeoHierarchy());
-          });
         },
       ),
     DropdownButtonFormField<String>(
