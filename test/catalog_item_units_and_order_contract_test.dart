@@ -124,6 +124,37 @@ void main() {
     expect(app, contains('ColorFilter.matrix'));
   });
 
+  test('image and supplier selectors are mutually exclusive with Silsila as default', () {
+    expect(app, contains('bool enlargeCategoryImages = true;'));
+    expect(app, contains('bool showAllSupplierOffers = false;'));
+    expect(app, contains("_catalogChoice('صور مكبرة'"));
+    expect(app, contains("_catalogChoice('بدون صور'"));
+    expect(app, contains("_catalogChoice('مورد سلسلة'"));
+    expect(app, contains("_catalogChoice('كل الموردين'"));
+    expect(app, contains('textDirection: TextDirection.ltr'));
+  });
+
+  test('all supplier offers are grouped by product and sorted by effective price', () {
+    expect(app, contains('Widget _catalogAllSupplierProductGroup(List<Product> offers)'));
+    expect(app, contains('offers.sort((a, b) => _effectiveCatalogPrice(a).compareTo(_effectiveCatalogPrice(b)))'));
+    expect(app, contains('supplier_public_details'));
+    expect(app, contains("supplier?['logo_url']"));
+    expect(app, contains('displayOffer.offerPrice'));
+  });
+
+  test('supplier browse expands into supplier-specific category chips and product rows', () {
+    expect(app, contains('expandedSupplierIds.contains(id)'));
+    expect(app, contains('_supplierSelectedSubcategoryById[id]'));
+    expect(app, contains('filteredProducts.map(_catalogListProduct)'));
+    expect(app, contains('supplierProducts.isEmpty'));
+  });
+
+  test('checkout rejects ERP master items without supplier offers and displays clean backend errors', () {
+    expect(app, contains('لا يملك عرضًا منشورًا من مورد معتمد'));
+    expect(app, contains('on PostgrestException catch (e)'));
+    expect(app, contains('e.message.trim()'));
+  });
+
   test('cart renders ERP product images instead of an icon-only leading widget', () {
     final start = app.indexOf('Widget cartPage()');
     final end = app.indexOf('Widget morePage()', start);
