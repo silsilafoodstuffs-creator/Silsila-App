@@ -73,7 +73,7 @@ void main() {
     expect(screen, contains("final activityCode = _s(root['activity_code']);"));
     expect(screen, contains("for (final sub in subs)"));
     expect(screen, contains("for (final child in secondary)"));
-    expect(screen, contains("candidate['category_code'] = _s(persisted['category_code']);"));
+    expect(screen, contains("row['category_code'] = _s(updated['category_code']);"));
     expect(screen, contains('يُولّد عند الحفظ'));
     expect(screen, isNot(contains('lastUsedSegment')));
     expect(screen, isNot(contains('final next = lastUsedSegment + 1')));
