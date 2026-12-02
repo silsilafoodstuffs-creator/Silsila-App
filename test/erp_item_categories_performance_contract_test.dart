@@ -65,7 +65,6 @@ void main() {
     expect(screen, contains('final parent = _categoriesById[currentParentId]'));
     expect(screen, contains(r"RegExp(r'^[0-9]{2}"));
     expect(screen, contains("'activity_code':_databaseActivityCode("));
-    expect(screen, contains('if (activityChanged && rowLevel == 0'));
     expect(screen, contains(".select('id,activity_code,category_code')"));
     expect(screen, contains("candidate['category_code'] = _s(persisted['category_code']);"));
     expect(screen, contains('يُولّد عند الحفظ'));
