@@ -753,8 +753,7 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Image.asset(
-                          'assets/images/silsila_logo.png',
+                        const SilsilaWhiteLogo(
                           width: 158,
                           height: 158,
                           fit: BoxFit.contain,
@@ -1923,12 +1922,19 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _loadActivityPermissions() async {
     final client = database;
-    if (activityTypes.isEmpty && client != null) {
+    final authId = client?.auth.currentUser?.id;
+    // Load the full master catalogue for administrators and guests. A regular
+    // signed-in user still starts from the public catalogue and is narrowed
+    // below to the activity codes explicitly assigned to that account.
+    if (client != null && (activityTypes.isEmpty || isAdmin || authId == null)) {
       try {
-        activityTypes = List<String>.unmodifiable(await ActivityService().getActivityNames());
+        activityTypes = List<String>.unmodifiable(
+          await ActivityService().getActivityNames(
+            includeHidden: isAdmin || authId == null,
+          ),
+        );
       } catch (_) {}
     }
-    final authId = client?.auth.currentUser?.id;
     var allowedNames = <String>[];
     var preferredCode = '';
     var preferredName = '';
@@ -2809,19 +2815,9 @@ class _MainShellState extends State<MainShell> {
                     return Expanded(
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(end: 5),
-                        child: ChoiceChip(
-                          label: Center(child: Text(entity, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          selected: selected,
-                          showCheckmark: false,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          labelStyle: TextStyle(fontSize: 10.5, height: 1.0, color: selected ? Colors.white : const Color(0xFF9A1768), fontWeight: FontWeight.w700),
-                          backgroundColor: const Color(0xFFFFE4F4),
-                          selectedColor: pink,
-                          side: BorderSide(color: pink.withValues(alpha: .45)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                          onSelected: (_) {
+                        InkWell(
+                          borderRadius: BorderRadius.circular(9),
+                          onTap: () {
                             setState(() {
                               selectedEntity = entity;
                               selectedCategory = 'الكل';
@@ -2829,6 +2825,28 @@ class _MainShellState extends State<MainShell> {
                             });
                             _ensureBrowseEntityLoaded(entity);
                           },
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: selected ? pink : const Color(0xFFFFE4F4),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: pink.withValues(alpha: .55), width: 1),
+                            ),
+                            child: Center(
+                              child: Text(
+                                entity,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.0,
+                                  color: selected ? Colors.white : const Color(0xFF9A1768),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     );
