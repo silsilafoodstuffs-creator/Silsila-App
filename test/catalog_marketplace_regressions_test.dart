@@ -40,6 +40,7 @@ void main() {
     expect(app, contains("String? governorate;"));
     expect(app, contains("String method = 'نقدي';"));
     expect(app, contains("labelText: 'المحافظة'"));
+    expect(app, contains("from('erp_geo_areas')"));
     expect(app, contains("from('erp_geographic_data')"));
     expect(app, contains("labelText: 'المدينة / المركز / الحي'"));
     expect(app, contains("labelText: 'المنطقة / القرية'"));
