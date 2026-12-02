@@ -31,7 +31,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'geo_code.district','category':'تكويدية','ar':'تكويد حي/مركز ( يرث ك محافظة )','en':'District/center coding policy','value':'{"prefix":"Dis","digits":2,"parent_digits":4}','mandatory':true,'all':true},
     {'key':'geo_code.area','category':'تكويدية','ar':'تكويد منطقة ( يرث ك حي/مركز )','en':'Area/village coding policy','value':'{"prefix":"Rig","digits":2,"parent_digits":6}','mandatory':true,'all':true},
     {'key':'customer_code','category':'تكويدية','ar':'تكويد العملاء ( يرث ك منطقة )','en':'Customer coding policy','value':'{"prefix":"Cus","geo_digits":8,"serial_digits":4,"required":true,"apply_to_all":true}','mandatory':true,'all':true},
-    {'key':'category_code.main','category':'تكويدية','ar':'تكويد فئات أصناف رئيسية','en':'Main item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":2}','mandatory':true,'all':true},
+    {'key':'category_code.main','category':'تكويدية','ar':'تكويد فئات أصناف رئيسية (ترث كود النشاط)','en':'Main item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":2}','mandatory':true,'all':true},
     {'key':'category_code.sub','category':'تكويدية','ar':'تكويد فئات فرعية ( يرث ك ف رئيسية )','en':'Sub item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":4}','mandatory':true,'all':true},
     {'key':'category_code.secondary','category':'تكويدية','ar':'تكويد فئات ثانوية ( يرث ك ف فرعية )','en':'Secondary item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":6}','mandatory':true,'all':true},
     {'key':'brand_code','category':'تكويدية','ar':'تكويد البراند','en':'Brand coding policy','value':'{"prefix":"Bra","digits":4,"parent_digits":0}','mandatory':true,'all':true},
@@ -853,7 +853,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       SizedBox(width:300,height:32,child:Row(children:[
       SizedBox(width:66,height:32,child:TextFormField(
         key:ValueKey('geo-prefix-${policy['key']}'),controller:_geoCodePrefixController(policy),
-        readOnly:!_isEditing,
+        readOnly:!_isEditing || key.startsWith('category_code.'),
         textAlign:TextAlign.center,
         textAlignVertical:TextAlignVertical.center,maxLength:3,
         inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
