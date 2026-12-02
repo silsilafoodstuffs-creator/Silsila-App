@@ -7,7 +7,6 @@ void main() {
     'lib/core/app_theme.dart',
     'lib/erp/widgets/erp_screen_frame.dart',
     'lib/erp/erp_dashboard_screen.dart',
-    'lib/erp/services/studio_renderer.dart',
     'lib/erp/screens/erp_brands_tab.dart',
     'lib/erp/screens/erp_app_ticker_ads_tab.dart',
     'lib/erp/screens/erp_item_data_import_download_screen.dart',
