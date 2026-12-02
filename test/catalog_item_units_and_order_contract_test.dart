@@ -101,10 +101,10 @@ void main() {
     expect(app, contains('SilsilaTransparentLogo('));
     expect(app, isNot(contains("silsilaText('طريقة العرض')")));
     expect(app, isNot(contains("_viewModeButton(\n")));
-    final browse = app.indexOf("'تصفح حسب'");
-    final imageOptions = app.indexOf("'صور مكبرة'");
-    expect(browse, greaterThanOrEqualTo(0));
-    expect(imageOptions, greaterThan(browse));
+    final browse = app.indexOf('تصفح حسب');
+    final imageOptions = app.indexOf('صور مكبرة');
+    expect(browse, greaterThanOrEqualTo(0), reason: 'Catalog entity browsing control must exist');
+    expect(imageOptions, greaterThan(browse), reason: 'Image enlargement option must appear after entity browsing');
   });
 
   test('catalog formats units without spaces and shows offer price with crossed original price', () {
