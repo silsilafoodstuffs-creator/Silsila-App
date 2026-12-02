@@ -1598,7 +1598,6 @@ class _MainShellState extends State<MainShell> {
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
     loadCurrentRole();
-    unawaited(loadLiveSuppliers());
     loadFavoriteKeys();
     loadUnreadNotifications();
   }
@@ -2938,9 +2937,11 @@ class _MainShellState extends State<MainShell> {
                     children: [
                       _catalogChoice('مورد سلسلة', !showAllSupplierOffers, () {
                         setState(() => showAllSupplierOffers = false);
+                        if (!_suppliersLoaded && !loadingLiveSuppliers) unawaited(loadLiveSuppliers());
                       }),
                       _catalogChoice('كل الموردين', showAllSupplierOffers, () {
                         setState(() => showAllSupplierOffers = true);
+                        if (!_suppliersLoaded && !loadingLiveSuppliers) unawaited(loadLiveSuppliers());
                       }),
                     ],
                   ),
