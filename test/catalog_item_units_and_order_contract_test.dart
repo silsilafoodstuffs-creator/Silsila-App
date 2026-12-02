@@ -102,7 +102,7 @@ void main() {
     expect(app, isNot(contains("silsilaText('طريقة العرض')")));
     expect(app, isNot(contains("_viewModeButton(\n")));
     final browse = app.indexOf("'تصفح حسب'");
-    final imageOptions = app.indexOf("_catalogChoice('صور مكبرة'");
+    final imageOptions = app.indexOf("'صور مكبرة'");
     expect(browse, greaterThanOrEqualTo(0));
     expect(imageOptions, greaterThan(browse));
   });
@@ -149,9 +149,12 @@ void main() {
   });
 
   test('checkout rejects ERP master items without supplier offers and displays clean backend errors', () {
-    expect(app, contains('لا يملك عرضًا منشورًا من مورد معتمد'));
-    expect(app, contains('on PostgrestException catch (e)'));
-    expect(app, contains('e.message.trim()'));
+    final start = app.indexOf('Future<void> send() async {');
+    final end = app.indexOf('  }\n}', start);
+    final send = app.substring(start, end);
+    expect(send, contains('غير مرتبط بعرض منشور من مورد معتمد'));
+    expect(send, contains('on PostgrestException catch (e)'));
+    expect(send, contains('e.message.trim()'));
   });
 
   test('cart renders ERP product images instead of an icon-only leading widget', () {
