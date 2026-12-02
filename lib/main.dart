@@ -3438,14 +3438,23 @@ class _MainShellState extends State<MainShell> {
                 const SizedBox(width: 5),
                 Expanded(flex: 3, child: Text(supplierName, maxLines: 1,
                   overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700))),
-                Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  if (hasOffer)
-                    Text('${displayOffer.price.toStringAsFixed(2)}', style: const TextStyle(fontSize: 8,
-                      color: Colors.black45, decoration: TextDecoration.lineThrough)),
-                  Text('${displayOffer.offerPrice != null && hasOffer ? displayOffer.offerPrice!.toStringAsFixed(2) : displayOffer.price.toStringAsFixed(2)} ج.م',
-                    maxLines: 1, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
-                      color: hasOffer ? pink : purple)),
-                ])),
+                Expanded(flex: 3, child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (hasOffer) ...[
+                      const Text('عرض ', style: TextStyle(fontSize: 9, color: pink, fontWeight: FontWeight.w800)),
+                      Text('${displayOffer.offerPrice!.toStringAsFixed(2)} ج.م',
+                        style: const TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w900)),
+                      const SizedBox(width: 3),
+                      Text('${displayOffer.price.toStringAsFixed(2)}',
+                        style: const TextStyle(fontSize: 8, color: Colors.black45,
+                          decoration: TextDecoration.lineThrough)),
+                    ] else
+                      Text('${displayOffer.price.toStringAsFixed(2)} ج.م',
+                        style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w800)),
+                  ]),
+                )),
                 const SizedBox(width: 3),
                 _quantityControl(Icons.add, () {
                   if (quantity == 0) addToCart(displayOffer);
