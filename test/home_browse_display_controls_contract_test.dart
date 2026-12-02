@@ -10,9 +10,9 @@ void main() {
   });
 
   test('browse-by chips use the pink view-mode visual language', () {
-    expect(source, contains("label: Center(child: Text(entity"));
-    expect(source, contains("selectedColor: pink"));
-    expect(source, contains("backgroundColor: const Color(0xFFFFE4F4)"));
+    expect(source, contains('Center(\n                              child: Text('));
+    expect(source, contains('color: selected ? pink : const Color(0xFFFFE4F4)'));
+    expect(source, contains('color: selected ? Colors.white : const Color(0xFF9A1768)'));
   });
 
   test('expanded subcategories remain vertical lists and place artwork on RTL right', () {
@@ -32,7 +32,7 @@ void main() {
   });
 
   test('welcome screen uses the white brand mark on the purple gradient', () {
-    expect(source, contains("Image.asset(\n                          'assets/images/silsila_logo.png'"));
+    expect(source, contains('const SilsilaWhiteLogo('));
     expect(source, contains('images.unsplash.com/photo-1754398006469-d0c3ee80749a'));
     expect(source, isNot(contains('Icons.warehouse_rounded')));
   });
