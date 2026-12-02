@@ -11849,8 +11849,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String formatAddress(Map<String, dynamic> item) {
     return [
-      item['district'],
-      item['village'],
       item['address'],
       if ((item['landmark'] ?? '').toString().trim().isNotEmpty) 'علامة مميزة: ${item['landmark']}',
     ].where((value) => value != null && value.toString().trim().isNotEmpty).join('، ');
