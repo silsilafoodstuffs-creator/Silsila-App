@@ -10,7 +10,6 @@ import '../widgets/erp_catalog_tree_card.dart';
 import '../widgets/erp_standard_data_table.dart';
 import '../widgets/erp_screen_frame.dart';
 import '../services/erp_workspace_records_service.dart';
-import '../services/erp_screen_layout_profiles.dart';
 import '../services/erp_excel_export_service.dart';
 import 'erp_brands_tab.dart';
 
@@ -539,7 +538,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
     } catch (_) { return null; }
   }
 
-  bool get _showCategoryImages => ErpScreenLayoutProfiles.forScreen('فئات الأصناف')['showImages'] as bool? ?? true;
+  bool get _showCategoryImages => true;
 
   Uint8List? _categoryImageBytes(Map<String,dynamic> row) =>
       _imageBytes[_s(row['id'])] ?? _decodeBytea(row['image_data']);
