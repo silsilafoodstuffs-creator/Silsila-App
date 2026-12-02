@@ -1870,6 +1870,35 @@ class _MainShellState extends State<MainShell> {
     return key;
   }
 
+  Future<void> _removeFavoriteKey(String key) async {
+    if (key.startsWith('supplier:')) {
+      await toggleSupplierFavorite(key.substring('supplier:'.length));
+      return;
+    }
+    if (key.startsWith('product:')) {
+      final id = key.substring('product:'.length);
+      Product? match;
+      for (final product in allProducts) {
+        if (product.id == id) { match = product; break; }
+      }
+      if (match != null) {
+        await toggleProductFavorite(match);
+        return;
+      }
+      try {
+        await favoriteService.setProductFavorite(productId: id, favorite: false);
+        if (mounted) setState(() => favorites.remove(key));
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إزالة المنتج من المفضلة: $e')),
+        );
+      }
+      return;
+    }
+    if (mounted) setState(() => favorites.remove(key));
+    await _persistLocalFavorites();
+  }
+
   Future<void> toggleProductFavorite(Product product) async {
     final isMarketplaceProduct = product.id != null &&
         (product.supplierId ?? '').trim().isNotEmpty;
@@ -3900,26 +3929,7 @@ class _MainShellState extends State<MainShell> {
                 trailing: IconButton(
                   tooltip: 'إزالة من المفضلة',
                   icon: const Icon(Icons.favorite, color: pink),
-                  onPressed: () {
-                    if (key.startsWith('supplier:')) {
-                      unawaited(toggleSupplierFavorite(key.substring('supplier:'.length)));
-                    } else if (key.startsWith('product:') || key.startsWith('erp-item:')) {
-                      final id = key.substring(key.indexOf(':') + 1);
-                      Product? match;
-                      for (final product in allProducts) {
-                        if (product.id == id) { match = product; break; }
-                      }
-                      if (match != null) {
-                        unawaited(toggleProductFavorite(match));
-                      } else {
-                        setState(() => favorites.remove(key));
-                        unawaited(_persistLocalFavorites());
-                      }
-                    } else {
-                      setState(() => favorites.remove(key));
-                      unawaited(_persistLocalFavorites());
-                    }
-                  },
+                  onPressed: () => unawaited(_removeFavoriteKey(key)),
                 ),
               )),
         ],
