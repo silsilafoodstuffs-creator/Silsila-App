@@ -124,11 +124,10 @@ void main() {
     expect(app, contains('ColorFilter.matrix'));
   });
 
-  test('image and supplier selectors are mutually exclusive with Silsila as default', () {
-    expect(app, contains('bool enlargeCategoryImages = true;'));
+  test('image enlargement is an optional checkbox and supplier mode defaults to Silsila', () {
+    expect(app, contains('bool enlargeCategoryImages = false;'));
     expect(app, contains('bool showAllSupplierOffers = false;'));
-    expect(app, contains("_catalogChoice('صور مكبرة'"));
-    expect(app, contains("_catalogChoice('بدون صور'"));
+    expect(app, contains('value: enlargeCategoryImages,'));
     expect(app, contains("_catalogChoice('مورد سلسلة'"));
     expect(app, contains("_catalogChoice('كل الموردين'"));
     expect(app, contains('textDirection: TextDirection.ltr'));
