@@ -76,7 +76,9 @@ Future<void> _initializeSupabase() async {
 
 Future<void> _loadActivityTypes() async {
   try {
-    final sharedActivities = await ActivityService().getActivityNames(includeHidden: isAdmin);
+    // The login/guest entry point has no resolved role yet. Load the full master
+    // list here; MainShell applies each authenticated user's assigned scope.
+    final sharedActivities = await ActivityService().getActivityNames(includeHidden: true);
     // The database is the single source of truth, including an intentionally
     // empty list when all activities are hidden or inactive.
     activityTypes = List<String>.unmodifiable(sharedActivities);
@@ -1556,7 +1558,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
-    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin);
+    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
@@ -1851,7 +1853,7 @@ class _MainShellState extends State<MainShell> {
   Future<void> loadLiveCategories() async {
     if (database == null) return;
     try {
-      final selectedActivity = await ActivityService().findActivity(activity);
+      final selectedActivity = await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
       final activityCode = selectedActivity?['code']?.toString();
       final rows = await categoryService.getCategories(
         activityType: activity,
