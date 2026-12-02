@@ -48,11 +48,11 @@ void main() {
     expect(app, contains("label: const Text('إنشاء عرض'"));
   });
 
-  test('welcome screen renders the blended white Silsila logo variant', () {
+  test('welcome screen renders the transparent Silsila logo variant', () {
     final start = app.indexOf('class WelcomeScreen');
     final end = app.indexOf('class ', start + 20);
     final welcome = app.substring(start, end);
-    expect(welcome, contains('const SilsilaWhiteLogo('));
+    expect(welcome, contains('const SilsilaTransparentLogo('));
     expect(welcome, isNot(contains("Image.asset(\n                          'assets/images/silsila_logo.png'")));
   });
 
