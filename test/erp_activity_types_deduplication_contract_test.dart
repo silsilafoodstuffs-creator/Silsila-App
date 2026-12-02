@@ -20,7 +20,7 @@ void main() {
   test('activity grid canonicalizes codes and collapses duplicate Arabic names', () {
     expect(activityScreen, contains('String _canonicalActivityCode(String value)'));
     expect(activityScreen, contains('String _normalizedActivityName(String value)'));
-    expect(activityScreen, contains('final uniqueByName = <String, Map<String, String>>{};'));
-    expect(activityScreen, contains('uniqueByName.putIfAbsent(identity, () => row)'));
+    expect(activityScreen, contains('uniqueActivityRows.putIfAbsent(identity, () => row)'));
+    expect(activityScreen, contains("replaceAll(RegExp(r'[أإآٱ]'), 'ا')"));
   });
 }
