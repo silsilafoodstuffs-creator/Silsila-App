@@ -1484,6 +1484,7 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
+  final Set<String> expandedBrowseClassifications = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -2974,95 +2975,108 @@ class _MainShellState extends State<MainShell> {
             'الموردون',
             database == null
                 ? suppliers.where((name) => search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).length
-                : liveSuppliers.where((supplier) {
-                    final name = (supplier['full_name'] ?? '').toString().toLowerCase();
-                    return search.isEmpty || name.contains(search.toLowerCase());
-                  }).length,
+                : _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true).length,
           ),
           if (database == null)
             Padding(
-              padding: EdgeInsets.only(top: 4, bottom: 8),
-              child: Text(silsilaText(silsilaText('وضع عرض تجريبي: الأسماء التالية أمثلة للواجهة وليست حسابات موردين مسجلة.')),
-                style: TextStyle(color: Colors.black54, fontSize: 12),
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                silsilaText('وضع عرض تجريبي: الأسماء التالية أمثلة للواجهة وليست حسابات موردين مسجلة.'),
+                style: const TextStyle(color: Colors.black54, fontSize: 12),
               ),
             ),
-          if (loadingLiveSuppliers)
-            const LinearProgressIndicator(minHeight: 2),
+          if (loadingLiveSuppliers) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
           if (liveSuppliers.isNotEmpty)
-            ...(liveSuppliers.where((supplier) {
-              final name = (supplier['full_name'] ?? '').toString().toLowerCase();
-              final classification = (supplier['supplier_type'] ??
-                  supplier['classification_name'] ?? supplier['classification'] ?? '').toString();
-              final classificationMatch = browseSubcategory == 'الكل' ||
-                  classification == browseSubcategory;
-              final targetMatch = adSupplierTargetId == null ||
-                  (supplier['id'] ?? '').toString() == adSupplierTargetId;
-              return classificationMatch && targetMatch &&
-                  (search.isEmpty || name.contains(search.toLowerCase()));
-            }).toList()
-              ..sort((a, b) => (a['full_name'] ?? '').toString().toLowerCase()
-                  .compareTo((b['full_name'] ?? '').toString().toLowerCase())))
-                .map(supplierDirectoryTile)
+            _directoryClassificationGroups(
+              entityKey: 'suppliers',
+              records: _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true),
+              classificationOf: (supplier) => (supplier['supplier_type'] ??
+                  supplier['classification_name'] ?? supplier['classification'] ?? '').toString(),
+              icon: Icons.store_outlined,
+              countLabel: 'مورد',
+              itemBuilder: supplierDirectoryTile,
+            )
           else if (database == null)
             ...(suppliers.where((name) =>
-                search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())))
+                search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).toList()
+              ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())))
                 .map(supplierTile)
           else if (!loadingLiveSuppliers)
-            Padding(
+            const Padding(
               padding: EdgeInsets.all(24),
-              child: Center(
-                child: Text(silsilaText(silsilaText('لا توجد حسابات موردين معتمدة منشورة حاليًا.')),
-                  textAlign: TextAlign.center,
-                ),
-              ),
+              child: Center(child: Text('لا توجد حسابات موردين معتمدة منشورة حاليًا.', textAlign: TextAlign.center)),
             ),
         ] else if (selectedEntity == 'عملاء') ...[
-          _sectionTitle('العملاء', liveCustomers.where((customer) {
-            final name = (customer['full_name'] ?? '').toString().toLowerCase();
-            final type = (customer['customer_type'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).length),
+          _sectionTitle(
+            'العملاء',
+            _matchingDirectoryRecords(liveCustomers, nameField: 'full_name').length,
+          ),
           if (loadingLiveCustomers) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
-          ...liveCustomers.where((customer) {
-            final name = (customer['full_name'] ?? '').toString().toLowerCase();
-            final type = (customer['customer_type'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).map((customer) {
-            final location = [customer['governorate'], customer['district']]
-                .where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ');
-            return Card(color: Colors.white, child: ListTile(
-              leading: const CircleAvatar(backgroundColor: Color(0xFFEFE6F8), child: Icon(Icons.person_outline, color: purple)),
-              title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
-              subtitle: Text([customer['customer_type'], location].where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ')),
-            ));
-          }),
-          if (!loadingLiveCustomers && liveCustomers.isEmpty)
-            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(silsilaText('لا توجد حسابات عملاء معتمدة منشورة حاليًا.')))),
+          if (liveCustomers.isNotEmpty)
+            _directoryClassificationGroups(
+              entityKey: 'customers',
+              records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
+              classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
+              icon: Icons.person_outline,
+              countLabel: 'عميل',
+              itemBuilder: (customer) {
+                final location = [customer['governorate'], customer['district']]
+                    .where((value) => value != null && value.toString().trim().isNotEmpty)
+                    .join(' • ');
+                return Card(
+                  color: Colors.white,
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFEFE6F8),
+                      child: Icon(Icons.person_outline, color: purple),
+                    ),
+                    title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
+                    subtitle: Text([
+                      customer['customer_type'],
+                      location,
+                    ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')),
+                  ),
+                );
+              },
+            )
+          else if (!loadingLiveCustomers)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('لا توجد حسابات عملاء معتمدة منشورة حاليًا.')),
+            ),
         ] else ...[
-          _sectionTitle('شركات الشحن', liveShippingCompanies.where((company) {
-            final name = (company['name'] ?? '').toString().toLowerCase();
-            final type = (company['category'] ?? company['classification'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).length),
+          _sectionTitle(
+            'شركات الشحن',
+            _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name').length,
+          ),
           if (loadingLiveShippingCompanies) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
-          ...liveShippingCompanies.where((company) {
-            final name = (company['name'] ?? '').toString().toLowerCase();
-            final type = (company['category'] ?? company['classification'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).map((company) => Card(color: Colors.white, child: ListTile(
-            leading: const CircleAvatar(backgroundColor: Color(0xFFEFE6F8), child: Icon(Icons.local_shipping_outlined, color: purple)),
-            title: Text((company['name'] ?? 'شركة شحن').toString()),
-            subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
-          ))),
-          if (!loadingLiveShippingCompanies && liveShippingCompanies.isEmpty)
-            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(silsilaText('لا توجد شركات شحن نشطة مسجلة حاليًا.')))),
+          if (liveShippingCompanies.isNotEmpty)
+            _directoryClassificationGroups(
+              entityKey: 'shipping',
+              records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
+              classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
+              icon: Icons.local_shipping_outlined,
+              countLabel: 'شركة شحن',
+              itemBuilder: (company) => Card(
+                color: Colors.white,
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFEFE6F8),
+                    child: Icon(Icons.local_shipping_outlined, color: purple),
+                  ),
+                  title: Text((company['name'] ?? 'شركة شحن').toString()),
+                  subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                ),
+              ),
+            )
+          else if (!loadingLiveShippingCompanies)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('لا توجد شركات شحن نشطة مسجلة حاليًا.')),
+            ),
         ],
       ],
     );
@@ -3532,6 +3546,78 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
       ),
+    );
+  }
+
+  List<Map<String, dynamic>> _matchingDirectoryRecords(
+    List<Map<String, dynamic>> records, {
+    required String nameField,
+    bool matchSupplierTarget = false,
+  }) {
+    final filtered = records.where((record) {
+      final name = (record[nameField] ?? '').toString().toLowerCase();
+      final targetMatches = !matchSupplierTarget ||
+          adSupplierTargetId == null ||
+          (record['id'] ?? '').toString() == adSupplierTargetId;
+      return targetMatches && (search.isEmpty || name.contains(search.toLowerCase()));
+    }).toList();
+    filtered.sort((a, b) => (a[nameField] ?? '').toString().toLowerCase()
+        .compareTo((b[nameField] ?? '').toString().toLowerCase()));
+    return filtered;
+  }
+
+  Widget _directoryClassificationGroups({
+    required String entityKey,
+    required List<Map<String, dynamic>> records,
+    required String Function(Map<String, dynamic>) classificationOf,
+    required IconData icon,
+    required String countLabel,
+    required Widget Function(Map<String, dynamic>) itemBuilder,
+  }) {
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final record in records) {
+      final rawName = classificationOf(record).trim();
+      final groupName = rawName.isEmpty ? 'غير مصنف' : rawName;
+      grouped.putIfAbsent(groupName, () => <Map<String, dynamic>>[]).add(record);
+    }
+    final groupNames = grouped.keys.toList()..sort();
+    return Column(
+      children: groupNames.map((groupName) {
+        final key = '$entityKey::$groupName';
+        final expanded = expandedBrowseClassifications.contains(key);
+        final members = grouped[groupName]!;
+        return Card(
+          margin: const EdgeInsets.only(bottom: 7),
+          color: Colors.white,
+          child: Column(
+            children: [
+              ListTile(
+                dense: true,
+                minLeadingWidth: 40,
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xFFEFE6F8),
+                  child: Icon(icon, color: purple, size: 20),
+                ),
+                title: Text(groupName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                subtitle: Text('${members.length} $countLabel', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                trailing: Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                onTap: () => setState(() {
+                  if (expanded) {
+                    expandedBrowseClassifications.remove(key);
+                  } else {
+                    expandedBrowseClassifications.add(key);
+                  }
+                }),
+              ),
+              if (expanded)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 8),
+                  child: Column(children: members.map(itemBuilder).toList()),
+                ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 
