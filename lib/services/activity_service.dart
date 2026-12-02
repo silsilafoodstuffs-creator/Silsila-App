@@ -44,13 +44,16 @@ class ActivityService {
   /// لأن ذلك قد يُظهر نشاطًا أخفاه مسؤول النظام.
   Future<List<Map<String, dynamic>>> getActivities({bool includeHidden = false}) async {
     try {
-      final response = await _requireClient
+      var query = _requireClient
           .from('activity_types')
           .select('id,code,name,name_en,sort_order,is_active,show_in_app');
-      final visibleQuery = includeHidden ? response : response.where((row) => row['is_active'] == true && row['show_in_app'] == true).toList();
-      final sorted = List<Map<String, dynamic>>.from(visibleQuery)
-        ..sort((a, b) => ((a['sort_order'] ?? 0) as num).compareTo((b['sort_order'] ?? 0) as num));
-      return sorted;
+      // Keep non-admin and guest reads server-filtered. Only administrators
+      // receive the complete master list, including hidden/inactive entries.
+      if (!includeHidden) {
+        query = query.eq('is_active', true).eq('show_in_app', true);
+      }
+      final response = await query.order('sort_order', ascending: true);
+      return List<Map<String, dynamic>>.from(response);
     } catch (_) {
       return <Map<String, dynamic>>[];
     }
