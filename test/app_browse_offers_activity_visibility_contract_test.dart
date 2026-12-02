@@ -42,11 +42,11 @@ void main() {
     expect(app, contains('showProductImages = true;'));
   });
 
-  test('offers screen exposes a real create-offer action for managers', () {
-    expect(app, contains('if (widget.canManage)'));
+  test('offers screen shows add-offer action with an authorization guard', () {
+    expect(app, contains('onPressed: widget.canManage'));
     expect(app, contains('FilledButton.icon('));
-    expect(app, contains('onPressed: createOffer'));
-    expect(app, contains("label: const Text('إنشاء عرض'"));
+    expect(app, contains("label: const Text('إضافة عرض'"));
+    expect(app, contains('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.'));
   });
 
   test('welcome screen renders the transparent Silsila logo variant', () {
