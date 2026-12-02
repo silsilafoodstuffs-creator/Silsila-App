@@ -3168,7 +3168,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   List<Map<String, dynamic>> _liveSubcategoriesFor(String category) {
-    final parent = liveCategoryRows.where((row) => row['parent_id'] == null && (row['name'] ?? '').toString() == category).firstOrNull;
+    Map<String, dynamic>? parent;
+    for (final row in liveCategoryRows) {
+      if (row['parent_id'] == null && (row['name'] ?? row['category_name'] ?? '').toString() == category) {
+        parent = row;
+        break;
+      }
+    }
     if (parent == null) return <Map<String, dynamic>>[];
     final parentId = (parent['id'] ?? '').toString();
     return liveCategoryRows.where((row) => (row['parent_id'] ?? '').toString() == parentId).toList()
