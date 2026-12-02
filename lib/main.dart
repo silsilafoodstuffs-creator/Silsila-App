@@ -3339,13 +3339,13 @@ class _MainShellState extends State<MainShell> {
                     if (product.offerPrice != null && product.offerPrice! < product.price) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(5)),
+                        decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(5)),
                         child: Text(silsilaText(silsilaText('عرض')), style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 5),
                       Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 11, color: Colors.black54, decoration: TextDecoration.lineThrough)),
                       const SizedBox(width: 5),
-                      Text('${product.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: orange, fontWeight: FontWeight.bold)),
+                      Text('${product.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: pink, fontWeight: FontWeight.bold)),
                     ] else
                       Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600)),
                   ]),
@@ -3353,6 +3353,21 @@ class _MainShellState extends State<MainShell> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Checkbox(
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        value: quantity > 0,
+                        onChanged: (checked) {
+                          if (checked == true) {
+                            if (quantity == 0) addToCart(product);
+                          } else {
+                            setState(() {
+                              cart.remove(key);
+                              cartProducts.remove(key);
+                            });
+                          }
+                        },
+                      ),
                       _quantityControl(Icons.remove, () {
                         if (quantity <= 1) {
                           setState(() { cart.remove(key); cartProducts.remove(key); });
