@@ -27,9 +27,12 @@ void main() {
     expect(section, isNot(contains('_categoryArtwork(name')));
   });
 
-  test('category image visibility can be disabled independently of image enlargement', () {
+  test('image enlargement and no-image choices are mutually exclusive', () {
     expect(source, contains('bool hideCategoryImages = false;'));
-    expect(source, contains("Text('بدون صور'"));
+    expect(source, contains("_catalogChoice('بدون صور'"));
+    expect(source, contains('hideCategoryImages = true;'));
+    expect(source, contains('enlargeCategoryImages = false;'));
+    expect(source, contains('showProductImages = false;'));
     expect(source, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
   });
 
