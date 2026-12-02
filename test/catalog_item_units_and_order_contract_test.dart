@@ -64,14 +64,37 @@ void main() {
     expect(tree, isNot(contains('expandedCatalogBrands')));
   });
 
-  test('catalog quantity controls are vertically stacked beside the quantity', () {
+  test('catalog subcategories are horizontal filters beginning with All', () {
+    final start = app.indexOf('Widget _catalogDatabaseSubcategories(String category)');
+    final end = app.indexOf('Widget _catalogSubcategoryTree(', start);
+    final filters = app.substring(start, end);
+    expect(filters, contains("categoryButton('الكل')"));
+    expect(filters, contains('SingleChildScrollView('));
+    expect(filters, contains('scrollDirection: Axis.horizontal'));
+    expect(filters, contains('_catalogSelectedSubcategoryByCategory[category] = name'));
+    expect(filters, isNot(contains('expandedCatalogSubcategories')));
+  });
+
+  test('catalog product name stays on one line and favorite sits below checkbox', () {
     final start = app.indexOf('Widget _catalogListProduct(Product product)');
     final end = app.indexOf('Widget _quantityControl(', start);
     final row = app.substring(start, end);
-    expect(row, contains('Column('));
-    expect(row.indexOf('_quantityControl(Icons.add'), lessThan(row.indexOf('_quantityControl(Icons.remove')));
-    expect(row, contains("Text('\$quantity'"));
-    expect(row, contains('final unitSummary'));
+    expect(row, contains('maxLines: 1, softWrap: false'));
+    expect(row.indexOf('Checkbox('), lessThan(row.indexOf('toggleProductFavorite(product)')));
+    expect(row, contains('width: 30'));
+  });
+
+  test('catalog quantity controls are horizontal, borderless, and flank a wider field', () {
+    final start = app.indexOf('Widget _catalogListProduct(Product product)');
+    final end = app.indexOf('Widget _quantityControl(', start);
+    final row = app.substring(start, end);
+    expect(row.indexOf('_quantityControl(Icons.add'), lessThan(row.indexOf("Text('\$quantity'")));
+    expect(row.indexOf("Text('\$quantity'"), lessThan(row.indexOf('_quantityControl(Icons.remove')));
+    expect(row, contains('width: 42'));
+    final controlStart = app.indexOf('Widget _quantityControl(');
+    final controlEnd = app.indexOf('Widget favoritesPage(', controlStart);
+    final control = app.substring(controlStart, controlEnd);
+    expect(control, isNot(contains('Border.all')));
   });
 
   test('cart renders ERP product images instead of an icon-only leading widget', () {
