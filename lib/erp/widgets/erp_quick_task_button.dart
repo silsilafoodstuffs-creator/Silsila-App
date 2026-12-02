@@ -212,7 +212,7 @@ class ErpQuickTaskButton extends StatelessWidget {
             if (confirmed != true || !context.mounted) return;
           }
           try {
-            await Future<void>.sync(onPressed!);
+            await onPressed!();
             if (!context.mounted) return;
             final successMessage = kind == ErpQuickTaskKind.save || (kind == null && isSave)
                 ? 'تم الحفظ'
