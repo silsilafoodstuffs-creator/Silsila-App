@@ -924,7 +924,7 @@ class EntryOptionsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           children: [
             const SizedBox(height: 12),
-            const Icon(Icons.hub_rounded, size: 76, color: purple),
+            const SilsilaTransparentLogo(width: 178, height: 132, fit: BoxFit.contain),
             const SizedBox(height: 12),
             Text(silsilaText(silsilaText('اختار طريقة دخولك')),
               textAlign: TextAlign.center,
@@ -2162,9 +2162,11 @@ class _MainShellState extends State<MainShell> {
               (row['offer_price'] is num
                   ? (row['offer_price'] as num).toDouble()
                   : double.tryParse((row['offer_price'] ?? '').toString())),
-          hasStock: row['track_inventory'] == true
-              ? ((row['stock_quantity'] is num ? (row['stock_quantity'] as num).toDouble() : double.tryParse((row['stock_quantity'] ?? '').toString()) ?? 0) > 0)
-              : null,
+          hasStock: row['available_stock'] is num
+              ? (row['available_stock'] as num).toDouble() > 0
+              : row['track_inventory'] == true
+                  ? ((row['stock_quantity'] is num ? (row['stock_quantity'] as num).toDouble() : double.tryParse((row['stock_quantity'] ?? '').toString()) ?? 0) > 0)
+                  : null,
           units: (row['units'] as List? ?? const <dynamic>[])
               .whereType<Map>()
               .map((unit) => Map<String, dynamic>.from(unit))
@@ -2820,15 +2822,18 @@ class _MainShellState extends State<MainShell> {
                               border: Border.all(color: pink.withValues(alpha: .55), width: 1),
                             ),
                             child: Center(
-                              child: Text(
-                                entity,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  entity,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
                                   fontSize: 10.5,
                                   height: 1.0,
                                   color: selected ? Colors.white : const Color(0xFF9A1768),
                                   fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
