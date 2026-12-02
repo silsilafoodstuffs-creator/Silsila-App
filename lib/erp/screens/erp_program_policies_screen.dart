@@ -947,7 +947,10 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         final serial = int.tryParse((config['serial_digits'] ?? 3).toString()) ?? 3;
         return '$categories أرقام فئات + $brand للبراند + $serial للتسلسل';
       }
-      if (key.startsWith('geo_code.') || key.startsWith('category_code.') || key == 'brand_code') {
+      if (key == 'category_code.main') return 'يرث رقمَي كود النشاط + رقمَي تسلسل للفئة الرئيسية';
+      if (key == 'category_code.sub') return 'يرث كود الفئة الرئيسية كاملًا + رقمَي تسلسل';
+      if (key == 'category_code.secondary') return 'يرث كود الفئة الفرعية كاملًا + رقمَي تسلسل';
+      if (key.startsWith('geo_code.') || key == 'brand_code') {
         final config = _geoCodeConfig(policy);
         final own = int.tryParse((config['digits'] ?? (key == 'brand_code' ? 4 : 2)).toString()) ?? (key == 'brand_code' ? 4 : 2);
         final parent = int.tryParse((config['parent_digits'] ?? 0).toString()) ?? 0;
@@ -982,7 +985,9 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       if (key.startsWith('category_code.')) {
         final config = _geoCodeConfig(policy);
         final parent = int.tryParse((config['parent_digits'] ?? 2).toString()) ?? 2;
-        return List.filled((parent ~/ 2) + 1, '01').join();
+        final own = int.tryParse((config['digits'] ?? 2).toString()) ?? 2;
+        final segments = List.filled((parent ~/ 2), '01')..add('01'.padLeft(own, '0'));
+        return '${config['prefix'] ?? 'Cat'}${segments.join()}';
       }
       if (key.startsWith('geo_code.') || key == 'brand_code') {
         final config = _geoCodeConfig(policy);
