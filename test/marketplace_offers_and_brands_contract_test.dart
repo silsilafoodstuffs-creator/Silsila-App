@@ -31,7 +31,7 @@ void main() {
   });
 
   test('Customer shell restores visible brand, accessible navigation and concise More menu', () {
-    expect(mainSource, contains('SilsilaWhiteLogo(width: 72, height: 42)'));
+    expect(mainSource, contains('SilsilaWhiteLogo(width: 64, height: 42)'));
     expect(mainSource, contains("tooltip: 'المزيد'"));
     expect(mainSource, contains("tooltip: 'المزيد',\n                  visualDensity: VisualDensity.compact"));
     expect(mainSource, contains('icon: const Icon(Icons.menu_rounded, size: 23)'));
