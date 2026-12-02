@@ -3431,7 +3431,7 @@ class _MainShellState extends State<MainShell> {
                         maxLines: 1, style: const TextStyle(fontSize: 10,
                           color: Colors.black87, fontWeight: FontWeight.w700)),
                   ]),
-                  if (product.offerPrice != null && product.offerPrice! > 0 && product.offerPrice! < product.price)
+                  if (displayProduct.offerPrice != null && displayProduct.offerPrice! > 0 && displayProduct.offerPrice! < displayProduct.price)
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
                       child: Container(
@@ -3448,10 +3448,10 @@ class _MainShellState extends State<MainShell> {
                           Expanded(child: Text('عرض ${product.name}',
                             maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800))),
-                          Text('${product.offerPrice!.toStringAsFixed(2)} ج.م',
+                          Text('${displayProduct.offerPrice!.toStringAsFixed(2)} ج.م',
                             style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
                           const SizedBox(width: 5),
-                          Text('${product.price.toStringAsFixed(2)}',
+                          Text('${displayProduct.price.toStringAsFixed(2)}',
                             style: const TextStyle(color: Colors.white70, fontSize: 9,
                               decoration: TextDecoration.lineThrough, decorationColor: Colors.white)),
                         ]),
