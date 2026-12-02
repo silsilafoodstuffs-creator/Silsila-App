@@ -14,7 +14,6 @@ import '../services/erp_item_unit_conversion.dart';
 import '../services/erp_operational_accounting_repository.dart';
 import 'erp_operational_account_mappings_screen.dart';
 import '../widgets/erp_screen_frame.dart';
-import '../services/erp_screen_layout_profiles.dart';
 import '../services/erp_inventory_master_repository.dart';
 
 class ErpOperationalDocumentsScreen extends StatefulWidget {
@@ -813,7 +812,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       if (mounted) setState(() => _error = 'تعذر التحقق من سياسة نواقص العملاء؛ أوقف الجلب احتياطيًا: $e');
       return;
     }
-    final shortageLayout = ErpScreenLayoutProfiles.forScreen(_title);
+    final shortageLayout = const <String, dynamic>{};
     final shortageGridStyle = shortageLayout['gridStyle'] as String? ?? 'compact';
     final shortagePrimary = Theme.of(context).colorScheme.primary;
     DateTime from = DateTime(DateTime.now().year, DateTime.now().month, 1);
@@ -1956,7 +1955,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   );
 
   Widget _invoiceCard(String title, IconData icon, Widget child, {Key? key}) {
-    final profile = ErpScreenLayoutProfiles.forScreen(_title);
+    final profile = const <String, dynamic>{};
     final primary = Color((profile['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
     final accent = Color((profile['accent'] as int?) ?? const Color(0xFFFF27C3).toARGB32());
     final radius = (profile['cornerRadius'] as num?)?.toDouble() ?? 12;
@@ -2009,7 +2008,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   }
 
   IconData _salesActionIcon(String action) {
-    final preset = ErpScreenLayoutProfiles.forScreen(_title)['iconPreset'] as String? ?? 'rounded';
+    final preset = const <String, dynamic>{}['iconPreset'] as String? ?? 'rounded';
     final rounded = preset == 'rounded';
     switch (action) {
       case 'تحديث': return rounded ? Icons.refresh_rounded : Icons.refresh;
@@ -2041,7 +2040,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     Map<String, Widget> widgets,
     String orderKey,
   ) {
-    final saved = ErpScreenLayoutProfiles.forScreen(_title)[orderKey];
+    final saved = const <String, dynamic>{}[orderKey];
     final requested = saved is List ? saved.map((value) => value.toString()).toList() : <String>[];
     final keys = <String>[
       ...requested.where(widgets.containsKey),
@@ -2051,7 +2050,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   }
 
   List<Widget> _orderedSalesActionWidgets(BuildContext context, String status) {
-    final saved = ErpScreenLayoutProfiles.forScreen(_title)['salesActionOrder'];
+    final saved = const <String, dynamic>{}['salesActionOrder'];
     final requested = saved is List ? saved.map((value) => value.toString()).toList() : <String>[];
     final actions = <String, Widget>{
       'تحديث': FilledButton.icon(
@@ -2131,7 +2130,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
 
   Widget _salesImagePanel(BuildContext context) {
     final rows = _pendingLines.isNotEmpty ? _pendingLines : _lines;
-    final primary = Color((ErpScreenLayoutProfiles.forScreen(_title)['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
+    final primary = Color((const <String, dynamic>{}['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 150, maxWidth: 340),
       child: Wrap(
@@ -2176,7 +2175,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   Widget _salesSummarySidebar(BuildContext context) {
     final rows = _pendingLines.isNotEmpty ? _pendingLines : _lines;
     final gross = rows.fold<double>(0, (sum, row) => sum + _n(row['quantity']) * _n(row['unit_price']));
-    final primary = Color((ErpScreenLayoutProfiles.forScreen(_title)['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
+    final primary = Color((const <String, dynamic>{}['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
     return SizedBox(
       width: 170,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2192,7 +2191,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   Widget _salesDateFilter(BuildContext context) {
     final dateText = _documentDate.day.toString().padLeft(2, '0') + '/' +
         _documentDate.month.toString().padLeft(2, '0') + '/' + _documentDate.year.toString();
-    final primary = Color((ErpScreenLayoutProfiles.forScreen(_title)['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
+    final primary = Color((const <String, dynamic>{}['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 190, maxWidth: 260),
       child: InkWell(
@@ -2338,7 +2337,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     final screenTheme = Theme.of(context);
     final screenPrimary = screenTheme.colorScheme.primary;
     final screenAccent = screenTheme.colorScheme.secondary;
-    final layoutProfile = ErpScreenLayoutProfiles.forScreen(_title);
+    final layoutProfile = const <String, dynamic>{};
     final invoiceGridStyle = layoutProfile['gridStyle'] as String? ?? 'compact';
     final invoiceSpacing = (layoutProfile['spacing'] as num?)?.toDouble() ?? 5.0;
     final matches = _rows.where((row) => _s(row['id']) == _selectedDocumentId);
