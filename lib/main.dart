@@ -1940,6 +1940,8 @@ class _MainShellState extends State<MainShell> {
     var allowedNames = <String>[];
     var preferredCode = '';
     var preferredName = '';
+    var hasErpUserRow = false;
+    var hasExplicitActivityScope = false;
 
     if (isAdmin) {
       allowedNames = List<String>.from(activityTypes);
@@ -1951,6 +1953,7 @@ class _MainShellState extends State<MainShell> {
             .eq('is_active', true)
             .limit(1);
         if ((rows as List).isNotEmpty) {
+          hasErpUserRow = true;
           final row = Map<String, dynamic>.from(rows.first as Map);
           preferredCode = (row['primary_activity_code'] ?? '').toString().trim();
           final rawAllowed = row['allowed_activity_codes'];
@@ -1960,6 +1963,7 @@ class _MainShellState extends State<MainShell> {
           if (allowedCodes.isEmpty && preferredCode.isNotEmpty) {
             allowedCodes.add(preferredCode);
           }
+          hasExplicitActivityScope = allowedCodes.isNotEmpty;
           if (allowedCodes.isNotEmpty) {
             final masters = await client.from('activity_types')
                 .select('code,name')
@@ -1980,7 +1984,7 @@ class _MainShellState extends State<MainShell> {
       }
     }
 
-    if (!isAdmin && allowedNames.isEmpty) {
+    if (!isAdmin && allowedNames.isEmpty && (!hasErpUserRow || !hasExplicitActivityScope)) {
       final fallback = widget.initialActivity != null && activityTypes.contains(widget.initialActivity)
           ? widget.initialActivity!
           : (activityTypes.isNotEmpty ? activityTypes.first : '');
@@ -1996,7 +2000,7 @@ class _MainShellState extends State<MainShell> {
       } else {
         activity = preferredName.isNotEmpty && allowedNames.contains(preferredName)
             ? preferredName
-            : allowedNames.isNotEmpty ? allowedNames.first : activity;
+            : allowedNames.isNotEmpty ? allowedNames.first : (hasErpUserRow && hasExplicitActivityScope ? '' : activity);
       }
     });
     final selected = await ActivityService().findActivity(activity);
