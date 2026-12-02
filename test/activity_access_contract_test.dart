@@ -6,7 +6,7 @@ void main() {
   final home = File('lib/main.dart').readAsStringSync();
   final users = File('lib/erp/screens/erp_user_admin_screen.dart').readAsStringSync();
   final activities = File('lib/erp/screens/erp_activity_types_screen.dart').readAsStringSync();
-  final migration = File('supabase/migrations/20261202033000_erp_user_activity_scope.sql').readAsStringSync();
+  final migration = File('supabase/migrations/20261202003900_erp_user_activity_scope.sql').readAsStringSync();
 
   test('home activity selector appears directly before the advertisement carousel', () {
     expect(home.indexOf("'نوع نشاط'"), lessThan(home.indexOf('_HomeAdvertisementsCarousel(activityCode: currentActivityCode')));
