@@ -1934,6 +1934,7 @@ class _MainShellState extends State<MainShell> {
     final authId = client?.auth.currentUser?.id;
     var allowedNames = <String>[];
     var preferredCode = '';
+    var preferredName = '';
 
     if (isAdmin) {
       allowedNames = List<String>.from(activityTypes);
@@ -1965,6 +1966,7 @@ class _MainShellState extends State<MainShell> {
               final code = (item['code'] ?? '').toString().trim();
               final name = (item['name'] ?? '').toString().trim();
               if (allowedCodes.contains(code) && name.isNotEmpty) allowedNames.add(name);
+              if (code == preferredCode) preferredName = name;
             }
           }
         }
@@ -1984,11 +1986,12 @@ class _MainShellState extends State<MainShell> {
     if (!mounted) return;
     setState(() {
       visibleActivityTypes = List<String>.unmodifiable(allowedNames);
-      final primaryMaster = preferredCode.isEmpty ? null : null;
-      if (allowedNames.contains(activity) && (isAdmin || preferredCode.isEmpty)) {
+      if (isAdmin && allowedNames.contains(activity)) {
         // Preserve the current selection when it remains allowed.
       } else {
-        activity = allowedNames.isNotEmpty ? allowedNames.first : activity;
+        activity = preferredName.isNotEmpty && allowedNames.contains(preferredName)
+            ? preferredName
+            : allowedNames.isNotEmpty ? allowedNames.first : activity;
       }
       _activityPermissionsLoaded = true;
     });
