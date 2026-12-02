@@ -73,6 +73,7 @@ void main() {
     expect(app, contains("entityKey: 'customers'"));
     expect(app, contains("entityKey: 'shipping'"));
     expect(app, contains('Column(children: members.map(itemBuilder).toList())'));
+    expect(app, contains("title: Text(groupName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))"));
   });
 
   test('supplier, customer and shipping directory rows keep their image leading the text in RTL', () {
