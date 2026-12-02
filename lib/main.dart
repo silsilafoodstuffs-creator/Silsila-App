@@ -723,35 +723,23 @@ class WelcomeScreen extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            // A quiet warehouse/modern-hypermarket watermark, drawn as
-            // translucent vector icons so it remains light and never competes
-            // with the Silsila identity or welcome text.
+            // Photographic hypermarket watermark. Photo by Haberdoedas via Unsplash,
+            // used under the Unsplash License (photo page linked in project notes).
             Positioned.fill(
               child: IgnorePointer(
                 child: Opacity(
-                  opacity: 0.075,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Positioned(
-                        bottom: 24,
-                        child: Icon(Icons.warehouse_rounded, size: 310, color: Colors.white),
-                      ),
-                      Positioned(
-                        bottom: 66,
-                        left: 22,
-                        child: Icon(Icons.inventory_2_rounded, size: 76, color: orange.withValues(alpha: .9)),
-                      ),
-                      Positioned(
-                        bottom: 72,
-                        right: 24,
-                        child: Icon(Icons.inventory_2_rounded, size: 88, color: Colors.white),
-                      ),
-                      const Positioned(
-                        bottom: 38,
-                        child: Icon(Icons.shopping_cart_rounded, size: 120, color: Colors.white),
-                      ),
-                    ],
+                  opacity: 0.16,
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      purple.withValues(alpha: .30),
+                      BlendMode.multiply,
+                    ),
+                    child: Image.network(
+                      'https://images.unsplash.com/photo-1754398006469-d0c3ee80749a?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),
@@ -765,7 +753,8 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaWhiteLogo(
+                        Image.asset(
+                          'assets/images/silsila_logo.png',
                           width: 158,
                           height: 158,
                           fit: BoxFit.contain,
