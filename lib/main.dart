@@ -2063,7 +2063,14 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
     try {
-      final rows = await supplierService.getSuppliers(activityType: activity, limit: 100);
+      final selectedActivity = await ActivityService().findActivity(activity);
+      final activityCode = (selectedActivity?['code'] ?? currentActivityCode ?? '').toString().trim();
+      final allRows = await supplierService.getSuppliers(limit: 100);
+      final rows = allRows.where((row) {
+        final supplierActivity = (row['activity_type'] ?? '').toString().trim();
+        return supplierActivity.isEmpty || supplierActivity == activity ||
+            (activityCode.isNotEmpty && supplierActivity == activityCode);
+      }).toList(growable: false);
       if (!mounted) return;
       List<Map<String, dynamic>> enriched = rows;
       if (rows.isNotEmpty) {
