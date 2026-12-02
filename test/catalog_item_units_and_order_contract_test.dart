@@ -33,6 +33,14 @@ void main() {
     expect(app, contains('Image.network(product.imageUrl!'));
   });
 
+  test('catalog product artwork is placed on the right before product details in RTL', () {
+    final start = app.indexOf('Widget _catalogListProduct(Product product)');
+    final end = app.indexOf('Widget _quantityControl(', start);
+    final card = app.substring(start, end);
+    expect(card.indexOf('if (showProductImages)'), lessThan(card.indexOf('Expanded(')));
+    expect(card, contains('Image.network(product.imageUrl!'));
+  });
+
   test('Queen pasta shapes keep the approved catalog order', () {
     final start = app.indexOf('const pastaShapeOrder');
     expect(start, greaterThanOrEqualTo(0));
