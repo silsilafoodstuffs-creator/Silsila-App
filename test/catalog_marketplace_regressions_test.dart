@@ -45,7 +45,8 @@ void main() {
     expect(app, contains("labelText: 'المنطقة / القرية'"));
     expect(app, contains('اختر المحافظة من القائمة أولًا.'));
     expect(app, contains("DropdownMenuItem(value: 'نقدي', child: Text('نقدي'))"));
-    expect(app, contains("final deliveryAddress = [governorate, address.text.trim()]"));
+    expect(app, contains("final deliveryAddress = ["));
+    expect(app, contains("district ?? districtFallback.text.trim()"));
   });
 
   test('marketplace offers match activity names and canonical activity codes', () {
