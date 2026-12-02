@@ -63,7 +63,39 @@ void main() {
     expect(screen, contains('_originalCategoryHierarchy[id]'));
     expect(screen, contains(r"if (original['parent_id'] != currentParentId"));
     expect(screen, contains('final parent = _categoriesById[currentParentId]'));
-    expect(screen, contains(r"RegExp(r'^[0-9]{2}$').hasMatch(activity)"));
+    expect(screen, contains(r"RegExp(r'^[0-9]{2}"));
+    expect(screen, contains("'activity_code':_databaseActivityCode("));
+    expect(screen, contains('if (activityChanged && rowLevel == 0'));
+    expect(screen, contains(".select('id,activity_code,category_code')"));
+    expect(screen, contains("candidate['category_code'] = _s(persisted['category_code']);"));
+    expect(screen, contains('يُولّد عند الحفظ'));
+    expect(screen, isNot(contains('lastUsedSegment')));
+    expect(screen, isNot(contains('final next = lastUsedSegment + 1')));
+  });
+
+  test('app category service converts stored PostgreSQL bytea to image bytes', () {
+    expect(appCategoryService, contains("'image_data': _decodePostgresBytea(row['image_data'])"));
+    expect(appCategoryService, contains('Uint8List? _decodePostgresBytea(dynamic value)'));
+    expect(appCategoryService, contains(r"return r'\x' + hex;"));
+    expect(appMainSource, contains('if (value is Uint8List) return value;'));
+    expect(appMainSource, contains('if (value is List<int>) return Uint8List.fromList(value);'));
+    expect(appMainSource, contains('liveCategoryImageMimes'));
+    expect(appMainSource, contains("SvgPicture.memory(bytes, fit: BoxFit.contain, width: size, height: size)"));
+  });
+
+  test('category table renders a bounded page instead of every row at once', () {
+    expect(screen, contains('static const int _categoryPageSize = 100;'));
+    expect(screen, contains('final pageRows = visibleRows'));
+    expect(screen, contains('rows: pageRows.asMap().entries.map'));
+    expect(screen, contains('الصفحة التالية'));
+    expect(screen, contains('الصفحة السابقة'));
+    expect(screen, contains('final ScrollController _categoryVerticalScrollController = ScrollController();'));
+    expect(screen, contains('thumbVisibility: true'));
+    expect(screen, contains('scrollDirection: Axis.vertical'));
+    expect(screen, contains('controller: _categoryVerticalScrollController'));
+  });
+}
+).hasMatch(normalized)"));
     expect(screen, contains("'activity_code':_databaseActivityCode("));
     expect(screen, contains('if (activityChanged && rowLevel == 0'));
     expect(screen, contains(".select('id,activity_code,category_code')"));
