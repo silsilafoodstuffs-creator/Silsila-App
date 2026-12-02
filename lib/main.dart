@@ -2133,7 +2133,12 @@ class _MainShellState extends State<MainShell> {
     try {
       final selectedActivity = await ActivityService().findActivity(activity);
       final activityCode = (selectedActivity?['code'] ?? currentActivityCode ?? '').toString().trim();
-      final allRows = await supplierService.getSuppliers(limit: 100);
+      List<Map<String, dynamic>> allRows = <Map<String, dynamic>>[];
+      try {
+        allRows = await supplierService.getSuppliers(limit: 100);
+      } catch (_) {
+        // ERP supplier records can still be shown when the public directory is unavailable.
+      }
       final rows = allRows.where((row) {
         final supplierActivity = (row['activity_type'] ?? '').toString().trim();
         return supplierActivity.isEmpty || supplierActivity == activity ||
