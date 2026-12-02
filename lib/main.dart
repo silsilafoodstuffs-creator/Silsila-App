@@ -11716,15 +11716,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final client = database;
     if (client == null) return;
     try {
-      final rows = await client.from('erp_geographic_data')
-          .select('id,name_ar')
-          .eq('level', 'governorate')
+      // Governorates are shared reference data and readable by every
+      // authenticated customer. More granular ERP geography remains company-scoped.
+      final rows = await client.from('erp_geo_areas')
+          .select('id,governorate')
+          .eq('area_kind', 'governorate')
           .eq('is_active', true)
-          .order('name_ar', ascending: true)
+          .order('governorate', ascending: true)
           .limit(50);
       if (!mounted) return;
       setState(() => geoGovernorates = (rows as List)
-          .map((row) => Map<String, dynamic>.from(row as Map))
+          .map((row) {
+            final item = Map<String, dynamic>.from(row as Map);
+            return <String, dynamic>{
+              'id': item['id'],
+              'name_ar': item['governorate'],
+            };
+          })
           .where((row) => (row['name_ar'] ?? '').toString().trim().isNotEmpty)
           .toList(growable: false));
     } catch (_) {
