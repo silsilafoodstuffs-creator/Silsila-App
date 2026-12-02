@@ -3217,6 +3217,14 @@ class _MainShellState extends State<MainShell> {
           final bytes = _decodeDatabaseBytea(raw);
           return bytes == null ? product : product.copyWith(imageBytes: bytes);
         }).toList(growable: false);
+        // Keep already-added cart entries in sync with asynchronously loaded ERP artwork.
+        for (final entry in cartProducts.entries.toList(growable: false)) {
+          final product = entry.value;
+          final raw = product.id == null ? null : imageRows[product.id];
+          if (raw == null || product.imageBytes != null) continue;
+          final bytes = _decodeDatabaseBytea(raw);
+          if (bytes != null) cartProducts[entry.key] = product.copyWith(imageBytes: bytes);
+        }
       });
     } catch (_) {
       // Product text, pricing, and ordering remain usable without images.
