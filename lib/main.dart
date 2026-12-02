@@ -3348,9 +3348,36 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  List<Map<String, dynamic>> _catalogUnitsForProduct(Product product) {
+    if (product.units.isNotEmpty) return product.units;
+    return <Map<String, dynamic>>[
+      <String, dynamic>{
+        'unit_name': product.unit,
+        'conversion_factor': 1,
+        'is_base_unit': true,
+        'inner_quantity': product.packageCount,
+      },
+    ];
+  }
+
+  Map<String, dynamic> _catalogUnitForProduct(Product product) {
+    final options = _catalogUnitsForProduct(product);
+    final selectedName = _catalogSelectedUnitNames[product.cartKey];
+    return options.firstWhere(
+      (unit) => (unit['unit_name'] ?? '').toString() == selectedName,
+      orElse: () => options.firstWhere(
+        (unit) => unit['is_base_unit'] == true,
+        orElse: () => options.first,
+      ),
+    );
+  }
+
   Widget _catalogListProduct(Product product) {
     final key = product.cartKey;
     final quantity = cart[key] ?? 0;
+    final unitOptions = _catalogUnitsForProduct(product);
+    final selectedUnitRow = _catalogUnitForProduct(product);
+    final displayProduct = product.forCatalogUnit(selectedUnitRow);
     final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final favorite = favorites.contains(favoriteKey);
     return Card(
@@ -3369,24 +3396,65 @@ class _MainShellState extends State<MainShell> {
                   if (product.brand != null)
                     Text('الماركة: ${product.brand}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
                   Text(
-                    '${product.unit}${product.packageCount > 1 ? ' • ${product.packageCount} ${product.smallUnit ?? 'كبري'}' : ''}',
+                    '${displayProduct.unit}${displayProduct.packageCount > 1 ? ' • ${displayProduct.packageCount} ${displayProduct.smallUnit ?? 'كبري'}' : ''}',
                     style: const TextStyle(fontSize: 11, color: Colors.black54),
                   ),
                   Row(children: [
-                    if (product.offerPrice != null && product.offerPrice! < product.price) ...[
+                    if (displayProduct.offerPrice != null && displayProduct.offerPrice! < displayProduct.price) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                         decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(5)),
                         child: Text(silsilaText(silsilaText('عرض')), style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 5),
-                      Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 11, color: Colors.black54, decoration: TextDecoration.lineThrough)),
+                      Text('${displayProduct.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 11, color: Colors.black54, decoration: TextDecoration.lineThrough)),
                       const SizedBox(width: 5),
-                      Text('${product.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: pink, fontWeight: FontWeight.bold)),
+                      Text('${displayProduct.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: pink, fontWeight: FontWeight.bold)),
                     ] else
                       Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600)),
                   ]),
                   const SizedBox(height: 5),
+                  if (unitOptions.length > 1)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 4, end: 4, top: 3),
+                      child: DropdownButtonFormField<String>(
+                        value: (selectedUnitRow['unit_name'] ?? product.unit).toString(),
+                        isExpanded: true,
+                        isDense: true,
+                        decoration: const InputDecoration(
+                          labelText: 'الوحدة',
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                          border: OutlineInputBorder(),
+                        ),
+                        items: unitOptions.map((unitRow) {
+                          final name = (unitRow['unit_name'] ?? 'وحدة').toString();
+                          final factor = unitRow['conversion_factor'] is num
+                              ? (unitRow['conversion_factor'] as num).toDouble()
+                              : double.tryParse((unitRow['conversion_factor'] ?? '1').toString()) ?? 1;
+                          return DropdownMenuItem<String>(
+                            value: name,
+                            child: Text(
+                              factor < 1 ? '$name • ${(product.price * factor).toStringAsFixed(2)} ج.م' : name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(growable: false),
+                        onChanged: (value) {
+                          if (value == null) return;
+                          final chosen = unitOptions.firstWhere(
+                            (unitRow) => (unitRow['unit_name'] ?? '').toString() == value,
+                            orElse: () => unitOptions.first,
+                          );
+                          setState(() {
+                            _catalogSelectedUnitNames[key] = value;
+                            if (cart.containsKey(key)) {
+                              cartProducts[key] = product.forCatalogUnit(chosen);
+                            }
+                          });
+                        },
+                      ),
+                    ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -3396,7 +3464,7 @@ class _MainShellState extends State<MainShell> {
                         value: quantity > 0,
                         onChanged: (checked) {
                           if (checked == true) {
-                            if (quantity == 0) addToCart(product);
+                            if (quantity == 0) addToCart(displayProduct);
                           } else {
                             setState(() {
                               cart.remove(key);
@@ -3454,7 +3522,10 @@ class _MainShellState extends State<MainShell> {
                 child: product.imageBytes != null
                     ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
-                    : Icon(product.icon, size: 31, color: purple),
+                    : product.imageUrl != null
+                        ? Image.network(product.imageUrl!, fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
+                        : Icon(product.icon, size: 31, color: purple),
               ),
           ],
         ),
