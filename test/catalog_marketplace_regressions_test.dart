@@ -31,7 +31,7 @@ void main() {
   test('company ERP supplier parties appear separately from public marketplace accounts', () {
     expect(app, contains("from('erp_parties')"));
     expect(app, contains("'_erp_party_id': partyId"));
-    expect(app, contains("'id': 'erp:$partyId'"));
+    expect(app, contains(r"'id': 'erp:$partyId'"));
     expect(app, contains('هذا سجل مورد داخل ERP فقط.'));
     expect(app, contains('supplierProducts.isEmpty'));
   });
