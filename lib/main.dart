@@ -3272,10 +3272,11 @@ class _MainShellState extends State<MainShell> {
             borderRadius: BorderRadius.circular(18),
             onTap: () {
               setState(() => _catalogSelectedSubcategoryByCategory[category] = name);
-              _loadProductImagesForProducts(name == 'الكل'
-                  ? visibleProducts
-                  : allProducts.where((product) => product.category == category &&
-                      (product.subcategory ?? '').trim() == name).toList(growable: false));
+              final selectedProducts = allProducts.where((product) =>
+                  product.category == category &&
+                  (name == 'الكل' || (product.subcategory ?? '').trim() == name))
+                  .toList(growable: false);
+              _loadProductImagesForProducts(selectedProducts);
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
