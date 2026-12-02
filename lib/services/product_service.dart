@@ -262,6 +262,10 @@ class ProductService {
         if ((master['category'] ?? '').toString().isNotEmpty) existing['category'] = master['category'];
         if ((master['brand'] ?? '').toString().isNotEmpty) existing['brand'] = master['brand'];
         if ((master['subcategory'] ?? '').toString().isNotEmpty) existing['subcategory'] = master['subcategory'];
+        if ((master['image_url'] ?? '').toString().isNotEmpty) existing['image_url'] = master['image_url'];
+        if (master['units'] is List && (master['units'] as List).isNotEmpty) {
+          existing['units'] = master['units'];
+        }
         continue;
       }
       marketplaceByName[key] = merged.length;
