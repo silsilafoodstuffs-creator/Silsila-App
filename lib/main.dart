@@ -3652,7 +3652,11 @@ class _MainShellState extends State<MainShell> {
     final unitOptions = _catalogUnitsForProduct(product);
     final selectedUnitRow = _catalogUnitForProduct(product);
     final displayProduct = product.forCatalogUnit(selectedUnitRow);
-    final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
+    final favoriteKey = product.id == null
+        ? 'local:${product.name}'
+        : (product.supplierId?.trim().isNotEmpty == true
+            ? 'product:${product.id}'
+            : 'erp-item:${product.id}');
     final favorite = favorites.contains(favoriteKey);
 
     double factorOf(Map<String, dynamic> row) {
@@ -3922,7 +3926,11 @@ class _MainShellState extends State<MainShell> {
       );
 
   Widget productCard(Product product) {
-    final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
+    final favoriteKey = product.id == null
+        ? 'local:${product.name}'
+        : (product.supplierId?.trim().isNotEmpty == true
+            ? 'product:${product.id}'
+            : 'erp-item:${product.id}');
     final favorite = favorites.contains(favoriteKey);
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -11809,7 +11817,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             selectedAddressId = value;
             final savedGovernorate = selected!['governorate']?.toString();
             governorate = egyptGovernorates.contains(savedGovernorate) ? savedGovernorate : null;
-            address.text = formatAddress(selected);
+            address.text = formatAddress(selected!);
           });
         },
       ),
