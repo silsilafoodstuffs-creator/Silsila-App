@@ -12,6 +12,24 @@ import 'package:excel/excel.dart' as excel;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+String _canonicalActivityCode(String value) {
+  final raw = value.trim().toUpperCase();
+  final digits = raw.startsWith('ACT') ? raw.substring(3) : raw;
+  final number = int.tryParse(digits);
+  if (number == null || number < 1 || number > 99 || digits.length > 2) {
+    return raw;
+  }
+  return 'Act' + number.toString().padLeft(2, '0');
+}
+
+String _normalizedActivityName(String value) => value
+    .trim()
+    .toLowerCase()
+    .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '')
+    .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll(RegExp(r'\s+'), ' ');
+
 class ErpActivityTypesScreen extends StatefulWidget {
   const ErpActivityTypesScreen({super.key, this.companyId, this.hideHeader = false});
   final bool hideHeader;
@@ -108,10 +126,9 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         // Workspace customization is optional; the shared activity master below
         // remains sufficient to render the activity list in read-only mode.
       }
-      // The ERP administration grid must show every master activity,
-      // including inactive or app-hidden rows, so an administrator can
-      // review and re-enable them. App visibility is enforced by the app
-      // catalog query, not by hiding rows from this management screen.
+      // The ERP activity master is the authoritative catalogue. Keep inactive
+      // and app-hidden activities visible here so administrators can manage
+      // their status and visibility; app-facing filtering happens separately.
       final masterRows = await db
           .from('activity_types')
           .select('code,name,name_en,sort_order,is_active,show_in_app')
@@ -124,14 +141,9 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       final mergedByCode = <String, Map<String, String>>{};
       for (final raw in (masterRows as List)) {
         final master = Map<String, dynamic>.from(raw as Map);
-        final rawCode = (master['code'] ?? '').toString().trim().toUpperCase();
+        final rawCode = (master['code'] ?? '').toString().trim();
         if (rawCode.isEmpty) continue;
-        final legacyNumber = rawCode.startsWith('ACT') ? rawCode.substring(3) : rawCode;
-        final parsedNumber = int.tryParse(legacyNumber);
-        // Activity identifiers are always displayed and persisted as ActNN.
-        final code = parsedNumber != null && parsedNumber >= 1 && parsedNumber <= 99
-            ? 'Act' + parsedNumber.toString().padLeft(2, '0')
-            : rawCode;
+        final code = _canonicalActivityCode(rawCode);
         final workspace = workspaceByCode[code.toUpperCase()];
         mergedByCode[code] = <String, String>{
           'ترتيب السطر': workspace?['ترتيب السطر'] ?? (master['sort_order'] ?? '').toString(),
@@ -149,13 +161,21 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           '_مرجع داخلي': workspace?['_مرجع داخلي'] ?? code,
         };
       }
-      // The master catalog is the sole source of activity rows. Workspace
-      // records only decorate matching master codes; orphaned legacy workspace
-      // rows must never create phantom/duplicate activities in this grid.
+      for (final entry in workspaceByCode.entries) {
+        final code = _canonicalActivityCode(entry.key);
+        mergedByCode.putIfAbsent(code, () => entry.value);
+      }
+      // Final display guard: the activity master enforces unique names, but
+      // legacy workspace rows may still carry the same activity under different
+      // identifiers. Collapse those rows before they reach the grid.
       final uniqueActivityRows = <String, Map<String, String>>{};
-      for (final entry in mergedByCode.entries) {
-        final code = entry.key.trim().toUpperCase();
-        if (code.isNotEmpty) uniqueActivityRows.putIfAbsent(code, () => entry.value);
+      for (final row in mergedByCode.values) {
+        final normalizedName = _normalizedActivityName(row['اسم النشاط عربي'] ?? '');
+        final normalizedCode = (row['كود النشاط'] ?? '').trim().toUpperCase();
+        final identity = normalizedName.isNotEmpty
+            ? 'NAME:$normalizedName'
+            : 'CODE:$normalizedCode';
+        uniqueActivityRows.putIfAbsent(identity, () => row);
       }
       data = uniqueActivityRows.values.toList();
       // Keep canonical two-digit activity identifiers aligned with category data.
@@ -168,7 +188,9 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
           ..addAll(data)
           ..sort((a, b) => (int.tryParse(a['ترتيب السطر'] ?? '') ?? 0)
               .compareTo(int.tryParse(b['ترتيب السطر'] ?? '') ?? 0));
-        _message = data.isEmpty ? 'لا توجد أنواع أنشطة محفوظة بعد؛ يمكنك إضافة أول نشاط.' : 'تم تحديث أنواع الأنشطة.';
+        _message = data.isEmpty
+            ? 'لا توجد أنشطة مرتبطة بفئات في الشركة الحالية؛ أضف الفئات أولًا لعرض النشاط هنا.'
+            : 'تم عرض الأنشطة المرتبطة بالفئات فقط، مع إزالة التكرار.';
       });
     } catch (e) {
       if (mounted) setState(() => _message = 'تعذر تحميل الأنشطة: $e');
@@ -340,9 +362,16 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
     if (!yes || !mounted) return;
     setState(() => _saving = true);
     try {
-      // Let the database's linked-record guard decide first. Do not remove
-      // the workspace overlay when the master activity is still referenced.
-      await Supabase.instance.client.from('activity_types').delete().eq('code', code);
+      final db = Supabase.instance.client;
+      final references = await db
+          .from('erp_item_categories')
+          .select('id')
+          .eq('activity_code', code)
+          .limit(1);
+      if ((references as List).isNotEmpty) {
+        throw StateError('لا يمكن حذف النشاط لوجود فئات مرتبطة به؛ أعد إسناد الفئات أولًا.');
+      }
+      await db.from('activity_types').delete().eq('code', code);
       await _service.deleteRecord(companyId: _companyId!, pageKey: _pageKey, recordKey: row['_مرجع داخلي'] ?? code);
       await _load();
       if (mounted) setState(() => _message = 'تم حذف النشاط «$name» فقط.');
@@ -364,8 +393,18 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
     try {
       for (final row in List<Map<String,String>>.from(_rows)) {
         final code = (row['كود النشاط'] ?? '').trim();
-        // Validate the master reference before deleting the company overlay.
-        if (code.isNotEmpty) await Supabase.instance.client.from('activity_types').delete().eq('code', code);
+        if (code.isNotEmpty) {
+          final db = Supabase.instance.client;
+          final references = await db
+              .from('erp_item_categories')
+              .select('id')
+              .eq('activity_code', code)
+              .limit(1);
+          if ((references as List).isNotEmpty) {
+            throw StateError('لا يمكن حذف النشاط $code لوجود فئات مرتبطة به.');
+          }
+          await db.from('activity_types').delete().eq('code', code);
+        }
         await _service.deleteRecord(companyId: _companyId!, pageKey: _pageKey, recordKey: row['_مرجع داخلي'] ?? code);
       }
       await _load();

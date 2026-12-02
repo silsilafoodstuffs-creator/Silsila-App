@@ -41,7 +41,7 @@ void main() {
 
 
   test('public category loading resolves and filters the selected activity code', () {
-    expect(homeSource, contains('final selectedActivity = await ActivityService().findActivity(activity)'));
+    expect(homeSource, contains('final selectedActivity = await ActivityService().findActivity(activity, includeHidden:'));
     expect(homeSource, contains('activityCode: activityCode'));
     expect(categoryServiceSource, contains('Never query the entire cross-activity catalogue'));
     expect(categoryServiceSource, contains("eq('activity_code', resolvedActivityCode)"));

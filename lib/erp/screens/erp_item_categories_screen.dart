@@ -37,10 +37,11 @@ String _normalizeActivityCode(String value) {
 String _databaseActivityCode(String value) {
   final normalized = _normalizeActivityCode(value);
   if (!RegExp(r'^[0-9]{2}$').hasMatch(normalized)) {
-    throw StateError('كود النشاط غير صالح؛ اختر نشاطًا صحيحًا قبل الحفظ.');
+    throw StateError('كود النشاط غير صالح؛ يجب أن يكون Act متبوعًا برقمين.');
   }
   return 'Act$normalized';
 }
+
 class ErpItemCategoriesScreen extends StatefulWidget {
   const ErpItemCategoriesScreen({super.key, this.companyId, this.initialCatalogTab = 0, this.hideHeaderAndTabs = false});
   final int initialCatalogTab;
@@ -77,7 +78,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
   final Set<String> _categoryImageLoaded = <String>{};
   final Map<String,TextEditingController> _ar = {};
   final Map<String,TextEditingController> _en = {};
-  final Map<String,TextEditingController> _appDisplayOrder = {};
+  final Map<String,TextEditingController> _displayOrder = {};
   final Map<String,Uint8List?> _imageBytes = {};
   final Map<String,String> _imageNames = {};
   final Set<String> _expandedIds = <String>{};
@@ -98,7 +99,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
   void dispose() {
     for (final c in _ar.values) { c.dispose(); }
     for (final c in _en.values) { c.dispose(); }
-    for (final c in _appDisplayOrder.values) { c.dispose(); }
+    for (final c in _displayOrder.values) { c.dispose(); }
     _searchController.dispose();
     _categoryPageJumpController.dispose();
     _categoryVerticalScrollController.dispose();
@@ -658,17 +659,12 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
     if (_db == null || _company == null) return;
     setState(() { _saving = true; _error = null; _message = null; });
     try {
-      var activityAssignmentChanged = false;
-      final rowsToSave = _all.toList()
-        ..sort((a, b) => _rowLevel(a).compareTo(_rowLevel(b)));
-      for (final row in rowsToSave) {
+      for (final row in _all.toList()) {
         final id = _s(row['id']);
         final ar = (_ar[id]?.text ?? _s(row['category_name'])).trim();
         final en = (_en[id]?.text ?? _s(row['category_name_en'])).trim();
         final selectedBytes = _imageBytes[id];
         final original = _originalCategoryRows[id];
-        final activityChanged = original != null &&
-            _normalizeActivityCode(_s(row['activity_code'])) != _s(original['activity_code']);
         final needsSave = row['_draft'] == true ||
             original == null ||
             ar != _s(original['category_name']).trim() ||
@@ -677,7 +673,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
             _normalizeActivityCode(_s(row['activity_code'])) != _s(original['activity_code']) ||
             (row['is_active'] == true) != (original['is_active'] == true) ||
             (row['show_in_app'] == true) != (original['show_in_app'] == true) ||
-            (int.tryParse(_appDisplayOrder[id]?.text ?? _s(row['app_display_order'])) ?? 0) != (int.tryParse(_s(original['app_display_order'])) ?? 0) ||
+            (int.tryParse(_s(row['app_display_order'])) ?? 0) != (int.tryParse(_s(original['app_display_order'])) ?? 0) ||
             selectedBytes != null ||
             row['_remove_image'] == true ||
             _categoryNeedsCodeRegeneration(row);
@@ -705,16 +701,10 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         }
         final selectedMime = selectedBytes == null ? null : _imageMime(row, selectedBytes: selectedBytes);
         final payload = <String,dynamic>{
-          'company_id':_company,
-          'activity_code':_databaseActivityCode(_s(row['activity_code']).isEmpty || _s(row['activity_code']) == '*' ? (_selectedActivityCode == '*' ? defaultActivity : _selectedActivityCode) : _s(row['activity_code'])),
-          // Keep the existing unique code during the category update. Clearing
-          // multiple codes to '' violates UNIQUE(company_id, category_code).
-          // The deterministic recoder assigns each final code afterward.
-          'category_code':_s(row['category_code']),
-          'category_name':ar,
+          'company_id':_company, 'activity_code':_databaseActivityCode(_s(row['activity_code']).isEmpty ? _selectedActivityCode : _s(row['activity_code'])), 'category_code':_categoryNeedsCodeRegeneration(row) ? '' : _s(row['category_code']), 'category_name':ar,
           'category_name_en':en, 'parent_id':row['parent_id'], 'is_active':row['is_active'] == true,
           'show_in_app':row['show_in_app'] == true,
-          'app_display_order': int.tryParse(_appDisplayOrder[id]?.text ?? _s(row['app_display_order'])) ?? 0,
+          'app_display_order': int.tryParse(_s(row['app_display_order'])) ?? 0,
           'image_url':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_url'],
           'image_source_url':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_source_url'],
           'image_attribution':(selectedBytes != null || row['_remove_image'] == true) ? null : row['image_attribution'],
@@ -737,42 +727,6 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
               .maybeSingle();
           if (saved == null) {
             throw StateError('لم تُحدّث الفئة ${row['category_code']}؛ لم تُرجع قاعدة البيانات سجلًا مطابقًا للشركة الحالية.');
-          }
-        }
-        // Updating a main category makes the database triggers recode every
-        // descendant. Refresh those generated values before the save loop can
-        // reach child rows; otherwise their stale category_code is sent back
-        // and rejected as a manual code edit.
-        if (activityChanged && rowLevel == 0 && row['_draft'] != true) {
-          activityAssignmentChanged = true;
-          final refreshed = await _db!.from('erp_item_categories')
-              .select('id,activity_code,category_code')
-              .eq('company_id', _company!);
-          final refreshedById = <String, Map<String, dynamic>>{
-            for (final raw in (refreshed as List))
-              if (raw is Map) _s(raw['id']): Map<String, dynamic>.from(raw),
-          };
-          final affectedIds = <String>{
-            id,
-            ..._all
-                .where((candidate) => _isDescendantOf(candidate, id))
-                .map((candidate) => _s(candidate['id'])),
-          };
-          for (final candidate in <Map<String, dynamic>>[
-            ..._all,
-            ..._companyCategories,
-          ]) {
-            final candidateId = _s(candidate['id']);
-            if (!affectedIds.contains(candidateId)) continue;
-            final persisted = refreshedById[candidateId];
-            if (persisted == null) continue;
-            final code = _normalizeActivityCode(_s(persisted['activity_code']));
-            candidate['activity_code'] = code;
-            candidate['category_code'] = _s(persisted['category_code']);
-            final originalRow = _originalCategoryRows[candidateId];
-            if (originalRow != null) originalRow['activity_code'] = code;
-            final originalHierarchy = _originalCategoryHierarchy[candidateId];
-            if (originalHierarchy != null) originalHierarchy['activity_code'] = code;
           }
         }
         if (selectedBytes != null && selectedBytes.isNotEmpty) {
@@ -806,7 +760,6 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
         }
       }
       final shouldRecode = _hierarchyChanged;
-      if (activityAssignmentChanged) _selectedActivityCode = '*';
       await _load();
       if (mounted) setState(() { _editing = false; _hierarchyChanged = false; _message = 'تم حفظ فئات الأصناف في قاعدة البيانات.'; });
       if (shouldRecode) {
@@ -1004,67 +957,102 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       return;
     }
     if (_editing || _saving) {
-      setState(() => _error = 'احفظ التعديلات الحالية أو ألغِها قبل مراجعة التكويد.');
+      setState(() => _error = 'احفظ التعديلات الحالية أو ألغِها قبل إعادة التكويد.');
       return;
     }
-    setState(() {
-      _saving = true;
-      _error = null;
-      _message = 'جارٍ مراجعة أكواد الفئات وربطها بالأنشطة…';
-    });
+    if (_all.any((row) => row['_draft'] == true)) {
+      setState(() => _error = 'احفظ الفئات الجديدة أولًا قبل إعادة التكويد.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; _message = 'جارٍ توحيد أكواد الفئات حسب كود النشاط والتسلسل الهرمي…'; });
     try {
-      final response = await _db!.from('erp_item_categories')
-          .select('id,parent_id,activity_code,category_code')
-          .eq('company_id', _company!);
-      final rows = (response as List)
-          .whereType<Map>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList(growable: false);
-      final byId = <String, Map<String, dynamic>>{
-        for (final row in rows) _s(row['id']): row,
+      final policyRow = await _db!.from('erp_program_policies')
+          .select('policy_value')
+          .eq('company_id', _company!)
+          .eq('policy_key', 'code_generation_registry')
+          .maybeSingle();
+      final rawPolicy = policyRow?['policy_value'];
+      final policy = rawPolicy is String ? jsonDecode(rawPolicy) : rawPolicy;
+      final segments = policy is Map ? policy['category_segments'] : null;
+      final mainDigits = int.tryParse('${segments is Map ? segments['main'] : ''}') ?? 2;
+      final subDigits = int.tryParse('${segments is Map ? segments['sub'] : ''}') ?? 2;
+      final secondaryDigits = int.tryParse('${segments is Map ? segments['secondary'] : ''}') ?? 2;
+      if (mainDigits != 2 || subDigits != 2 || secondaryDigits != 2) {
+        throw StateError('سياسة الفئات الفعلية تتطلب مقطعين من رقمين لكل مستوى.');
+      }
+
+      final rowsById = <String, Map<String, dynamic>>{
+        for (final row in _companyCategories)
+          if (_s(row['id']).isNotEmpty) _s(row['id']): row,
       };
-      var invalid = 0;
-      var roots = 0;
-      var subs = 0;
-      var secondary = 0;
-      for (final row in rows) {
-        final code = _s(row['category_code']);
-        final activity = _normalizeActivityCode(_s(row['activity_code']));
-        final parentId = _s(row['parent_id']);
-        if (parentId.isEmpty) {
-          roots++;
-          if (!RegExp(r'^[0-9]{2}$').hasMatch(activity) ||
-              !RegExp('^Cat' + activity + r'[0-9]{2}$').hasMatch(code)) {
-            invalid++;
+      for (final row in _all) {
+        if (_s(row['id']).isNotEmpty) rowsById[_s(row['id'])] = row;
+      }
+      final rows = rowsById.values.where((row) => row['_draft'] != true).toList();
+      List<Map<String, dynamic>> ordered(List<Map<String, dynamic>> source) {
+        final result = source.toList();
+        result.sort((a, b) {
+          final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));
+          return byCode != 0 ? byCode : _s(a['id']).compareTo(_s(b['id']));
+        });
+        return result;
+      }
+      String digitsOf(Map<String, dynamic> row) =>
+          _s(row['category_code']).replaceAll(RegExp(r'[^0-9]'), '');
+      Future<void> ensureCode(
+        Map<String, dynamic> row, {
+        required String parentDigits,
+        required int segmentDigits,
+      }) async {
+        final current = _s(row['category_code']);
+        final valid = RegExp(r'^[0-9]+$').hasMatch(current) &&
+            current.length == parentDigits.length + segmentDigits &&
+            current.startsWith(parentDigits);
+        if (valid) return;
+        final updated = await _db!.from('erp_item_categories')
+            .update({'category_code': ''})
+            .eq('id', _s(row['id']))
+            .eq('company_id', _company!)
+            .select('category_code')
+            .single();
+        row['category_code'] = _s(updated['category_code']);
+      }
+
+      final roots = ordered(rows.where((row) => row['parent_id'] == null).toList());
+      var subCount = 0;
+      var secondaryCount = 0;
+      for (final root in roots) {
+        final activityCode = _s(root['activity_code']);
+        if (!RegExp(r'^[0-9]{2}$').hasMatch(activityCode)) {
+          throw StateError('كود النشاط للفئة الرئيسية يجب أن يتكون من رقمين: $activityCode');
+        }
+        await ensureCode(root, parentDigits: activityCode, segmentDigits: mainDigits);
+        final rootId = _s(root['id']);
+        final rootDigits = digitsOf(root);
+        final subs = ordered(rows.where((row) => _s(row['parent_id']) == rootId).toList());
+        for (final sub in subs) {
+          await ensureCode(sub, parentDigits: rootDigits, segmentDigits: subDigits);
+          subCount++;
+          final subId = _s(sub['id']);
+          final subDigitsValue = digitsOf(sub);
+          final secondary = ordered(rows.where((row) => _s(row['parent_id']) == subId).toList());
+          for (final child in secondary) {
+            await ensureCode(child, parentDigits: subDigitsValue, segmentDigits: secondaryDigits);
+            secondaryCount++;
           }
-          continue;
-        }
-        final parent = byId[parentId];
-        if (parent == null ||
-            _normalizeActivityCode(_s(parent['activity_code'])) != activity) {
-          invalid++;
-          continue;
-        }
-        final parentCode = _s(parent['category_code']);
-        if (!RegExp('^' + RegExp.escape(parentCode) + r'[0-9]{2}$').hasMatch(code)) {
-          invalid++;
-        }
-        if (_s(parent['parent_id']).isEmpty) {
-          subs++;
-        } else {
-          secondary++;
         }
       }
       await _load();
       if (mounted) {
         setState(() {
-          _message = invalid == 0
-              ? 'اكتملت مراجعة التكويد: ${roots} فئة رئيسية، ${subs} فرعية، ${secondary} ثانوية. الأكواد وربط النشاط متوافقان مع قواعد قاعدة البيانات.'
-              : 'اكتملت المراجعة، لكن توجد ${invalid} فئة تحتاج تصحيحًا. لم يتم تغيير أي كود يدويًا؛ التكويد يتم من خلال قواعد قاعدة البيانات.';
+          _editing = false;
+          _hierarchyChanged = false;
+          _message = 'اكتمل توحيد التكويد دون حذف أي سجل: ${roots.length} رئيسية، ${subCount} فرعية، ${secondaryCount} ثانوية. الصيغة كود النشاط + 2+2+2.';
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _error = 'تعذرت مراجعة أكواد الفئات: $error');
+      if (mounted) setState(() => _error = 'تعذر توحيد تكويد الفئات: $error');
+      await _load();
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1158,26 +1146,6 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
     );
   }
 
-  int _defaultAppDisplayOrder(Map<String, dynamic> row) {
-    final stored = int.tryParse(_s(row['app_display_order'])) ?? 0;
-    if (stored > 0) return stored;
-
-    // The default is the category's position among siblings, not its
-    // position on the current page or in the currently filtered grid.
-    final parentId = _s(row['parent_id']);
-    final activityCode = _normalizeActivityCode(_s(row['activity_code']));
-    final siblings = _all.where((candidate) =>
-      _s(candidate['parent_id']) == parentId &&
-      _normalizeActivityCode(_s(candidate['activity_code'])) == activityCode
-    ).toList()
-      ..sort((a, b) {
-        final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));
-        return byCode != 0 ? byCode : _s(a['id']).compareTo(_s(b['id']));
-      });
-    final index = siblings.indexWhere((candidate) => _s(candidate['id']) == _s(row['id']));
-    return index < 0 ? 1 : index + 1;
-  }
-
   Widget build(BuildContext context) {
     ErpKeyboardNavigation.registerActions(add: _add, save: _save);
     final activityFieldWidth = (MediaQuery.sizeOf(context).width * 0.25)
@@ -1191,13 +1159,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       if (_catalogTab == 2 && _subCategoryFilter != null && _s(row['parent_id']) != _subCategoryFilter) return false;
       return true;
     }).toList()
-      ..sort((a, b) {
-        // The category code is the canonical ordering for every level.
-        // app_display_order is an app presentation setting and must not
-        // scramble the ERP category grid.
-        final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));
-        return byCode != 0 ? byCode : _s(a['id']).compareTo(_s(b['id']));
-      });
+      ..sort((a, b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
     final mainFilterOptions = _all.where((row) => _rowLevel(row) == 0).toList()
       ..sort((a,b) => _s(a['category_code']).compareTo(_s(b['category_code'])));
     final subFilterOptions = _all.where((row) => _rowLevel(row) == 1 &&
@@ -1227,7 +1189,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
       _task('تعديل', Icons.edit_outlined, _saving || _editing || _all.isEmpty ? null : () => setState(() => _editing = true)),
       _task('حذف', Icons.delete_outline_rounded, _saving || !_editing ? null : _delete),
       _task('معاينة', Icons.preview_outlined, previewRow == null ? null : () => _showCategoryPreview(previewRow)),
-      _task('مراجعة التكويد', Icons.numbers_rounded, _saving || _editing ? null : _recodeCategories),
+      _task('إعادة تكويد', Icons.numbers_rounded, _saving || _editing ? null : _recodeCategories),
       _task('تصدير Excel', Icons.file_download_outlined, _saving ? null : _exportCategoriesExcel),
       _task('نقل الصور للقاعدة', Icons.cloud_download_outlined, _saving || _loading ? null : _migrateImages),
       _task('صور حقيقية', Icons.photo_library_outlined, _saving || _loading ? null : _importRealCategoryImages),
@@ -1403,14 +1365,14 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                   const DataColumn(label: Text('م')),
                                   DataColumn(label: Text('كود فئة $levelName')),
                                   const DataColumn(label: Text('اسم الفئة')),
-                                  if (_catalogTab == 0) const DataColumn(label: Text('نوع النشاط')),
+                                  const DataColumn(label: Text('ترتيب الظهور في التطبيق')),
+                                  const DataColumn(label: Text('النشاط التابع له')),
                                   if (_catalogTab == 1) const DataColumn(label: Text('فئة رئيسية')),
                                   if (_catalogTab == 2) const DataColumn(label: Text('فئة فرعية')),
                                   const DataColumn(label: Text('معاينة')),
                                   const DataColumn(label: Text('صورة الفئة')),
                                   const DataColumn(label: Text('نشط')),
                                   const DataColumn(label: Text('يظهر في التطبيق')),
-                                  const DataColumn(label: Text('ترتيب الظهور في التطبيق')),
                                   const DataColumn(label: Text('حذف')),
                                 ],
                                 rows: pageRows.asMap().entries.map((entry) {
@@ -1445,14 +1407,28 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                           ),
                                         )),
                                       )),
+                                      DataCell(SizedBox(width: 92, child: TextField(
+                                        controller: _displayOrder.putIfAbsent(id, () => TextEditingController(text: _s(row['app_display_order']).isEmpty ? '0' : _s(row['app_display_order']))),
+                                        enabled: _editing,
+                                        keyboardType: TextInputType.number,
+                                        textAlign: TextAlign.center,
+                                        onChanged: (value) => row['app_display_order'] = int.tryParse(value) ?? 0,
+                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 6)),
+                                      ))),
                                       if (_catalogTab == 0) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
-                                        value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code'])))
-                                            ? _normalizeActivityCode(_s(row['activity_code']))
-                                            : null,
+                                        value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code']))) ? _normalizeActivityCode(_s(row['activity_code'])) : _selectedActivityCode,
                                         itemHeight: 40, isExpanded: true,
                                         decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 3)),
                                         items: _activities.map((a) => DropdownMenuItem<String>(value: a['code'], child: Text('${a['code']} - ${a['name']}', overflow: TextOverflow.ellipsis))).toList(),
-                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
+                                        onChanged: _editing ? (value) { if (value == null) return; setState(() { _hierarchyChanged = true; row['activity_code'] = value; for (final child in _all.where((r) => _isDescendantOf(r, id))) { child['activity_code'] = value; } }); } : null,
+                                      ))),
+                                      if (_catalogTab != 0) DataCell(SizedBox(width: 190, child: Text(
+                                        (() {
+                                          final code = _normalizeActivityCode(_s(row['activity_code']));
+                                          final matches = _activities.where((a) => a['code'] == code);
+                                          return matches.isEmpty ? code : '$code - ${matches.first['name']}';
+                                        })(),
+                                        maxLines: 1, overflow: TextOverflow.ellipsis,
                                       ))),
                                       if (_catalogTab == 1) DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
                                         value: _parents.any((p) => _s(p['id']) == _s(row['parent_id'])) ? _s(row['parent_id']) : null,
@@ -1514,13 +1490,6 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                             ? (value) => setState(() => row['show_in_app'] = value == true)
                                             : null,
                                       )),
-                                      DataCell(SizedBox(width: 92, child: TextField(
-                                        controller: _appDisplayOrder.putIfAbsent(id, () => TextEditingController(text: '${_defaultAppDisplayOrder(row)}')),
-                                        enabled: _editing && row['is_active'] == true && row['show_in_app'] == true,
-                                        keyboardType: TextInputType.number,
-                                        textAlign: TextAlign.center,
-                                        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 5, vertical: 5)),
-                                      ))),
                                       DataCell(IconButton(
                                         tooltip: 'حذف الفئة',
                                         visualDensity: VisualDensity.compact,

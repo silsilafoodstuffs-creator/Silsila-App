@@ -11,7 +11,7 @@ void main() {
     expect(screen, contains("const DataColumn(label: Text('ترتيب الظهور في التطبيق'))"));
     expect(screen, contains("'app_display_order': int.tryParse"));
     expect(screen, contains("final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));"));
-    expect(screen, contains('The category code is the canonical ordering for every level.'));
+    expect(screen, contains(".order('category_code')"));
     expect(service, contains("order('app_display_order').order('category_code')"));
     expect(migration, contains('add column if not exists app_display_order integer not null default 0'));
     expect(migration, contains('trg_erp_category_app_display_order'));

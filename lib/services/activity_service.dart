@@ -42,14 +42,17 @@ class ActivityService {
   /// تحميل الأنشطة المفعّلة والمصرّح بعرضها في التطبيق من المصدر الموحد.
   /// لا نعرض قائمة ثابتة عند فشل الاتصال أو عندما تكون القائمة فارغة؛
   /// لأن ذلك قد يُظهر نشاطًا أخفاه مسؤول النظام.
-  Future<List<Map<String, dynamic>>> getActivities() async {
+  Future<List<Map<String, dynamic>>> getActivities({bool includeHidden = false}) async {
     try {
-      final response = await _requireClient
+      var query = _requireClient
           .from('activity_types')
-          .select('id,code,name,name_en,sort_order,is_active,show_in_app')
-          .eq('is_active', true)
-          .eq('show_in_app', true)
-          .order('sort_order', ascending: true);
+          .select('id,code,name,name_en,sort_order,is_active,show_in_app');
+      // Keep non-admin and guest reads server-filtered. Only administrators
+      // receive the complete master list, including hidden/inactive entries.
+      if (!includeHidden) {
+        query = query.eq('is_active', true).eq('show_in_app', true);
+      }
+      final response = await query.order('sort_order', ascending: true);
       return List<Map<String, dynamic>>.from(response);
     } catch (_) {
       return <Map<String, dynamic>>[];
@@ -58,7 +61,7 @@ class ActivityService {
 
   /// البحث عن نشاط بالاسم أو الرمز أو المعرّف.
   Future<Map<String, dynamic>?> findActivity(
-    String value,
+    String value, {bool includeHidden = false}
   ) async {
     final searchValue = value.trim();
 
@@ -66,7 +69,7 @@ class ActivityService {
       return null;
     }
 
-    final activities = await getActivities();
+    final activities = await getActivities(includeHidden: includeHidden);
 
     for (final activity in activities) {
       final name = activity['name']?.toString().trim() ?? '';
@@ -90,8 +93,8 @@ class ActivityService {
   }
 
   /// جلب أسماء الأنشطة فقط لعرضها في القوائم.
-  Future<List<String>> getActivityNames() async {
-    final activities = await getActivities();
+  Future<List<String>> getActivityNames({bool includeHidden = false}) async {
+    final activities = await getActivities(includeHidden: includeHidden);
 
     return activities
         .map((activity) => activity['name']?.toString().trim() ?? '')

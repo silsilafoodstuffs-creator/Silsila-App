@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:silsila_app/main.dart';
 import 'package:silsila_app/services/app_language.dart';
 import 'package:silsila_app/widgets/silsila_white_logo.dart';
-import 'package:silsila_app/widgets/silsila_transparent_logo.dart';
 
 void main() {
   testWidgets('welcome screen displays Silsila branding and primary action',
@@ -14,7 +13,7 @@ void main() {
     expect(find.text('سلسلة Silsila'), findsOneWidget);
     expect(find.text('بنربط السوق ببعضه'), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
-    expect(find.byType(SilsilaTransparentLogo), findsOneWidget);
+    expect(find.byType(SilsilaWhiteLogo), findsOneWidget);
     final welcomeScaffold = tester.widget<Scaffold>(
       find.ancestor(
         of: find.text('ابدأ'),

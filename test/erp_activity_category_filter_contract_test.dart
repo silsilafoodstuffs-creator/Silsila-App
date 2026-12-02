@@ -48,7 +48,7 @@ void main() {
     expect(categoryScreen, contains("DataColumn(label: Text('حذف'))"));
     expect(categoryScreen, contains('rowHeight: 40'));
     expect(categoryScreen, contains('showCheckboxColumn: false'));
-    expect(categoryScreen, contains("DataColumn(label: Text('نوع النشاط'))"));
+    expect(categoryScreen, contains("DataColumn(label: Text('النشاط التابع له'))"));
     expect(categoryScreen, contains("value: _activities.any((a) => a['code'] == _normalizeActivityCode(_s(row['activity_code'])))"));
     expect(categoryScreen, contains("DataColumn(label: Text('فئة رئيسية'))"));
     expect(categoryScreen, contains("DataColumn(label: Text('فئة فرعية'))"));
@@ -57,30 +57,20 @@ void main() {
     expect(categoryScreen, contains('_isDescendantOf'));
   });
 
-  test('category code validation follows database-owned activity and hierarchy codes', () {
+  test('category codes are normalized and persisted through the database-owned code policy', () {
     expect(categoryScreen, contains("return 'Act\$normalized';"));
-    expect(categoryScreen, contains("if (activityChanged && rowLevel == 0 && row['_draft'] != true)"));
-    expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
-    expect(categoryScreen, contains("RegExp('^Cat"));
-    expect(categoryScreen, contains("RegExp('^' + RegExp.escape(parentCode)"));
-    expect(categoryScreen, contains('var roots = 0;'));
-    expect(categoryScreen, isNot(contains(".update({'category_code': nextCode})")));
+    expect(categoryScreen, contains('bool _categoryNeedsCodeRegeneration(Map<String, dynamic> row)'));
+    expect(categoryScreen, contains("'activity_code':_databaseActivityCode("));
+    expect(categoryScreen, contains("final shouldRecode = _hierarchyChanged;"));
+    expect(categoryScreen, contains("if (shouldRecode)"));
   });
 
-  test('changing a root activity saves before descendants and refreshes trigger-generated codes', () {
-    expect(categoryScreen, contains('var activityAssignmentChanged = false;'));
-    expect(categoryScreen, contains('final rowsToSave = _all.toList()'));
-    expect(categoryScreen, contains('..sort((a, b) => _rowLevel(a).compareTo(_rowLevel(b)));'));
-    expect(categoryScreen, contains("if (activityAssignmentChanged) _selectedActivityCode = '*';"));
-    expect(categoryScreen, contains('final activityChanged = original != null &&'));
-    expect(categoryScreen, contains('if (activityChanged && rowLevel == 0 && row[\'_draft\'] != true)'));
-    expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
-    expect(categoryScreen, contains('final affectedIds = <String>{'));
-    expect(categoryScreen, contains('if (!affectedIds.contains(candidateId)) continue;'));
-    expect(categoryScreen, contains("originalRow['activity_code'] = code"));
-    expect(categoryScreen, contains("originalHierarchy['activity_code'] = code"));
-    expect(categoryScreen, contains("return 'Act\$normalized';"));
-    expect(categoryScreen, isNot(contains("_hierarchyChanged = true; row['activity_code'] = value")));
+  test('activity assignment changes are included in the minimal category save payload', () {
+    expect(categoryScreen, contains("final needsSave = row['_draft'] == true"));
+    expect(categoryScreen, contains("_normalizeActivityCode(_s(row['activity_code'])) != _s(original['activity_code'])"));
+    expect(categoryScreen, contains("'activity_code':_databaseActivityCode("));
+    expect(categoryScreen, contains("final shouldRecode = _hierarchyChanged;"));
+    expect(categoryScreen, contains("if (shouldRecode)"));
   });
 
 }

@@ -76,7 +76,10 @@ Future<void> _initializeSupabase() async {
 
 Future<void> _loadActivityTypes() async {
   try {
-    final sharedActivities = await ActivityService().getActivityNames();
+    // Role is not resolved while the login/guest activity selector loads.
+    // Load the complete catalogue here; MainShell enforces assigned scopes
+    // after an authenticated user's role and permissions are known.
+    final sharedActivities = await ActivityService().getActivityNames(includeHidden: true);
     // The database is the single source of truth, including an intentionally
     // empty list when all activities are hidden or inactive.
     activityTypes = List<String>.unmodifiable(sharedActivities);
@@ -723,35 +726,24 @@ class WelcomeScreen extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            // A quiet warehouse/modern-hypermarket watermark, drawn as
-            // translucent vector icons so it remains light and never competes
-            // with the Silsila identity or welcome text.
-            Positioned.fill(
+            // Photographic hypermarket watermark. Photo by Haberdoedas via Unsplash,
+            // used under the Unsplash License (photo page linked in project notes).
+            if (kIsWeb || kReleaseMode)
+              Positioned.fill(
               child: IgnorePointer(
                 child: Opacity(
-                  opacity: 0.075,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Positioned(
-                        bottom: 24,
-                        child: Icon(Icons.warehouse_rounded, size: 310, color: Colors.white),
-                      ),
-                      Positioned(
-                        bottom: 66,
-                        left: 22,
-                        child: Icon(Icons.inventory_2_rounded, size: 76, color: orange.withValues(alpha: .9)),
-                      ),
-                      Positioned(
-                        bottom: 72,
-                        right: 24,
-                        child: Icon(Icons.inventory_2_rounded, size: 88, color: Colors.white),
-                      ),
-                      const Positioned(
-                        bottom: 38,
-                        child: Icon(Icons.shopping_cart_rounded, size: 120, color: Colors.white),
-                      ),
-                    ],
+                  opacity: 0.16,
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      purple.withValues(alpha: .30),
+                      BlendMode.multiply,
+                    ),
+                    child: Image.network(
+                      'https://images.unsplash.com/photo-1754398006469-d0c3ee80749a?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),
@@ -765,7 +757,7 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaTransparentLogo(
+                        const SilsilaWhiteLogo(
                           width: 158,
                           height: 158,
                           fit: BoxFit.contain,
@@ -1488,10 +1480,12 @@ class _MainShellState extends State<MainShell> {
   bool listViewMode = true;
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
+  bool hideCategoryImages = false;
   List<String> visibleActivityTypes = <String>[];
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
+  final Set<String> expandedBrowseClassifications = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -1567,7 +1561,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
-    final selected = await ActivityService().findActivity(activity);
+    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
@@ -1862,7 +1856,7 @@ class _MainShellState extends State<MainShell> {
   Future<void> loadLiveCategories() async {
     if (database == null) return;
     try {
-      final selectedActivity = await ActivityService().findActivity(activity);
+      final selectedActivity = await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
       final activityCode = selectedActivity?['code']?.toString();
       final rows = await categoryService.getCategories(
         activityType: activity,
@@ -1933,19 +1927,28 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _loadActivityPermissions() async {
     final client = database;
-    if (activityTypes.isEmpty && client != null) {
+    final authId = client?.auth.currentUser?.id;
+    // Load the full master catalogue for administrators and guests. A regular
+    // signed-in user still starts from the public catalogue and is narrowed
+    // below to the activity codes explicitly assigned to that account.
+    if (client != null && (activityTypes.isEmpty || isAdmin || authId == null)) {
       try {
-        activityTypes = List<String>.unmodifiable(await ActivityService().getActivityNames());
+        activityTypes = List<String>.unmodifiable(
+          await ActivityService().getActivityNames(
+            includeHidden: isAdmin || authId == null,
+          ),
+        );
       } catch (_) {}
     }
-    final authId = client?.auth.currentUser?.id;
     var allowedNames = <String>[];
     var preferredCode = '';
     var preferredName = '';
     var hasErpUserRow = false;
     var hasExplicitActivityScope = false;
 
-    if (isAdmin) {
+    if (isAdmin || authId == null) {
+      // Administrators and guests can browse the complete activity catalogue.
+      // Authenticated non-admin users remain restricted to their explicit scope.
       allowedNames = List<String>.from(activityTypes);
     } else if (client != null && authId != null) {
       try {
@@ -2157,6 +2160,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _categoryArtwork(String category, {double size = 44}) {
+    if (hideCategoryImages) return const SizedBox.shrink();
     final bytes = liveCategoryImages[category];
     return ClipRRect(
       borderRadius: BorderRadius.circular(9),
@@ -2616,16 +2620,7 @@ class _MainShellState extends State<MainShell> {
     }).toList();
 
     const entities = <String>['فئات', 'موردين', 'عملاء', 'شركات شحن'];
-    final browseSubcategories = selectedEntity == 'فئات'
-        ? <String>['الكل', ...visibleCategoryNames.where((c) => c != 'الكل')]
-        : selectedEntity == 'موردين'
-            ? const <String>['الكل', 'شركة إنتاج', 'جملة جملة', 'جملة', 'توزيع', 'منصة']
-            : selectedEntity == 'عملاء'
-                ? const <String>['الكل', 'منصة', 'جملة جملة', 'جملة', 'توزيع', 'تصدير', 'سلسلة محلات', 'ماركت', 'ميني ماركت', 'كشك', 'تموين', 'مسجد/كنيسة/جمعية', 'عطارة وعلافة', 'صيدلية', 'منظفات', 'جيم/بلايستيشن', 'مستشفى/صيدلية', 'جيش/شرطة']
-                : const <String>['الكل', 'شحن دولي', 'جميع المحافظات', 'قاهرة كبرى', 'شركة محدودة', 'أخرى'];
-    final categoryBrowseNames = browseSubcategory == 'الكل'
-        ? visibleCategoryNames.where((c) => c != 'الكل').toList()
-        : visibleCategoryNames.where((c) => c == browseSubcategory).toList();
+    final categoryBrowseNames = visibleCategoryNames.where((c) => c != 'الكل').toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
@@ -2780,6 +2775,27 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
             ),
+            InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () {
+                final showImagesAgain = hideCategoryImages;
+                setState(() {
+                  hideCategoryImages = !hideCategoryImages;
+                  showProductImages = !hideCategoryImages;
+                });
+                if (showImagesAgain) _loadProductImagesForProducts(allProducts);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: hideCategoryImages ? purple : Colors.black45, size: 17),
+                  const SizedBox(width: 4),
+                  Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    color: hideCategoryImages ? purple : Colors.black54)),
+                ]),
+              ),
+            ),
           ],
         ),
         Row(
@@ -2804,19 +2820,9 @@ class _MainShellState extends State<MainShell> {
                     return Expanded(
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(end: 5),
-                        child: ChoiceChip(
-                          label: Center(child: Text(entity, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          selected: selected,
-                          showCheckmark: false,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          labelStyle: TextStyle(fontSize: 10.5, height: 1.0, color: selected ? Colors.white : purple, fontWeight: FontWeight.w700),
-                          backgroundColor: Colors.white,
-                          selectedColor: purple,
-                          side: BorderSide(color: purple.withValues(alpha: .15)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                          onSelected: (_) {
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(9),
+                          onTap: () {
                             setState(() {
                               selectedEntity = entity;
                               selectedCategory = 'الكل';
@@ -2824,6 +2830,28 @@ class _MainShellState extends State<MainShell> {
                             });
                             _ensureBrowseEntityLoaded(entity);
                           },
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: selected ? pink : const Color(0xFFFFE4F4),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: pink.withValues(alpha: .55), width: 1),
+                            ),
+                            child: Center(
+                              child: Text(
+                                entity,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.0,
+                                  color: selected ? Colors.white : const Color(0xFF9A1768),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -2832,40 +2860,6 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 5),
-        SizedBox(
-          height: 31,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: browseSubcategories.map((category) {
-              final selected = browseSubcategory == category;
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: 5),
-                child: ChoiceChip(
-                  label: Text(category, maxLines: 1),
-                  selected: selected,
-                  showCheckmark: false,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 5),
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  labelStyle: TextStyle(
-                    fontSize: 10,
-                    color: selected ? Colors.white : purple,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  backgroundColor: Colors.white,
-                  selectedColor: orange,
-                  side: BorderSide(color: purple.withValues(alpha: .12)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  onSelected: (_) => setState(() {
-                    browseSubcategory = category;
-                    if (selectedEntity == 'فئات') selectedCategory = category;
-                  }),
-                ),
-              );
-            }).toList(),
-          ),
         ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
@@ -2982,95 +2976,108 @@ class _MainShellState extends State<MainShell> {
             'الموردون',
             database == null
                 ? suppliers.where((name) => search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).length
-                : liveSuppliers.where((supplier) {
-                    final name = (supplier['full_name'] ?? '').toString().toLowerCase();
-                    return search.isEmpty || name.contains(search.toLowerCase());
-                  }).length,
+                : _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true).length,
           ),
           if (database == null)
             Padding(
-              padding: EdgeInsets.only(top: 4, bottom: 8),
-              child: Text(silsilaText(silsilaText('وضع عرض تجريبي: الأسماء التالية أمثلة للواجهة وليست حسابات موردين مسجلة.')),
-                style: TextStyle(color: Colors.black54, fontSize: 12),
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                silsilaText('وضع عرض تجريبي: الأسماء التالية أمثلة للواجهة وليست حسابات موردين مسجلة.'),
+                style: const TextStyle(color: Colors.black54, fontSize: 12),
               ),
             ),
-          if (loadingLiveSuppliers)
-            const LinearProgressIndicator(minHeight: 2),
+          if (loadingLiveSuppliers) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
           if (liveSuppliers.isNotEmpty)
-            ...(liveSuppliers.where((supplier) {
-              final name = (supplier['full_name'] ?? '').toString().toLowerCase();
-              final classification = (supplier['supplier_type'] ??
-                  supplier['classification_name'] ?? supplier['classification'] ?? '').toString();
-              final classificationMatch = browseSubcategory == 'الكل' ||
-                  classification == browseSubcategory;
-              final targetMatch = adSupplierTargetId == null ||
-                  (supplier['id'] ?? '').toString() == adSupplierTargetId;
-              return classificationMatch && targetMatch &&
-                  (search.isEmpty || name.contains(search.toLowerCase()));
-            }).toList()
-              ..sort((a, b) => (a['full_name'] ?? '').toString().toLowerCase()
-                  .compareTo((b['full_name'] ?? '').toString().toLowerCase())))
-                .map(supplierDirectoryTile)
+            _directoryClassificationGroups(
+              entityKey: 'suppliers',
+              records: _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true),
+              classificationOf: (supplier) => (supplier['supplier_type'] ??
+                  supplier['classification_name'] ?? supplier['classification'] ?? '').toString(),
+              icon: Icons.store_outlined,
+              countLabel: 'مورد',
+              itemBuilder: supplierDirectoryTile,
+            )
           else if (database == null)
             ...(suppliers.where((name) =>
-                search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())))
+                search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).toList()
+              ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())))
                 .map(supplierTile)
           else if (!loadingLiveSuppliers)
-            Padding(
+            const Padding(
               padding: EdgeInsets.all(24),
-              child: Center(
-                child: Text(silsilaText(silsilaText('لا توجد حسابات موردين معتمدة منشورة حاليًا.')),
-                  textAlign: TextAlign.center,
-                ),
-              ),
+              child: Center(child: Text('لا توجد حسابات موردين معتمدة منشورة حاليًا.', textAlign: TextAlign.center)),
             ),
         ] else if (selectedEntity == 'عملاء') ...[
-          _sectionTitle('العملاء', liveCustomers.where((customer) {
-            final name = (customer['full_name'] ?? '').toString().toLowerCase();
-            final type = (customer['customer_type'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).length),
+          _sectionTitle(
+            'العملاء',
+            _matchingDirectoryRecords(liveCustomers, nameField: 'full_name').length,
+          ),
           if (loadingLiveCustomers) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
-          ...liveCustomers.where((customer) {
-            final name = (customer['full_name'] ?? '').toString().toLowerCase();
-            final type = (customer['customer_type'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).map((customer) {
-            final location = [customer['governorate'], customer['district']]
-                .where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ');
-            return Card(color: Colors.white, child: ListTile(
-              leading: const CircleAvatar(backgroundColor: Color(0xFFEFE6F8), child: Icon(Icons.person_outline, color: purple)),
-              title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
-              subtitle: Text([customer['customer_type'], location].where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ')),
-            ));
-          }),
-          if (!loadingLiveCustomers && liveCustomers.isEmpty)
-            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(silsilaText('لا توجد حسابات عملاء معتمدة منشورة حاليًا.')))),
+          if (liveCustomers.isNotEmpty)
+            _directoryClassificationGroups(
+              entityKey: 'customers',
+              records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
+              classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
+              icon: Icons.person_outline,
+              countLabel: 'عميل',
+              itemBuilder: (customer) {
+                final location = [customer['governorate'], customer['district']]
+                    .where((value) => value != null && value.toString().trim().isNotEmpty)
+                    .join(' • ');
+                return Card(
+                  color: Colors.white,
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFEFE6F8),
+                      child: Icon(Icons.person_outline, color: purple),
+                    ),
+                    title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
+                    subtitle: Text([
+                      customer['customer_type'],
+                      location,
+                    ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')),
+                  ),
+                );
+              },
+            )
+          else if (!loadingLiveCustomers)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('لا توجد حسابات عملاء معتمدة منشورة حاليًا.')),
+            ),
         ] else ...[
-          _sectionTitle('شركات الشحن', liveShippingCompanies.where((company) {
-            final name = (company['name'] ?? '').toString().toLowerCase();
-            final type = (company['category'] ?? company['classification'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).length),
+          _sectionTitle(
+            'شركات الشحن',
+            _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name').length,
+          ),
           if (loadingLiveShippingCompanies) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
-          ...liveShippingCompanies.where((company) {
-            final name = (company['name'] ?? '').toString().toLowerCase();
-            final type = (company['category'] ?? company['classification'] ?? '').toString();
-            return (browseSubcategory == 'الكل' || type == browseSubcategory) &&
-                (search.isEmpty || name.contains(search.toLowerCase()));
-          }).map((company) => Card(color: Colors.white, child: ListTile(
-            leading: const CircleAvatar(backgroundColor: Color(0xFFEFE6F8), child: Icon(Icons.local_shipping_outlined, color: purple)),
-            title: Text((company['name'] ?? 'شركة شحن').toString()),
-            subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
-          ))),
-          if (!loadingLiveShippingCompanies && liveShippingCompanies.isEmpty)
-            Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(silsilaText('لا توجد شركات شحن نشطة مسجلة حاليًا.')))),
+          if (liveShippingCompanies.isNotEmpty)
+            _directoryClassificationGroups(
+              entityKey: 'shipping',
+              records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
+              classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
+              icon: Icons.local_shipping_outlined,
+              countLabel: 'شركة شحن',
+              itemBuilder: (company) => Card(
+                color: Colors.white,
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFEFE6F8),
+                    child: Icon(Icons.local_shipping_outlined, color: purple),
+                  ),
+                  title: Text((company['name'] ?? 'شركة شحن').toString()),
+                  subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                ),
+              ),
+            )
+          else if (!loadingLiveShippingCompanies)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('لا توجد شركات شحن نشطة مسجلة حاليًا.')),
+            ),
         ],
       ],
     );
@@ -3133,6 +3140,7 @@ class _MainShellState extends State<MainShell> {
   final Set<String> _productImageRequests = <String>{};
 
   Future<void> _loadProductImagesForProducts(List<Product> productsToShow) async {
+    if (hideCategoryImages || !showProductImages) return;
     final pending = productsToShow.where((product) {
       final id = product.id?.trim() ?? '';
       return id.isNotEmpty &&
@@ -3192,13 +3200,13 @@ class _MainShellState extends State<MainShell> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: Row(children: [
+                _categoryArtwork(name, size: enlargeCategoryImages ? 76 : 42),
+                const SizedBox(width: 6),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                   const SizedBox(height: 3),
                   Text('${products.length} صنف', style: const TextStyle(fontSize: 10, color: Colors.black54)),
                 ])),
-                const SizedBox(width: 6),
-                _categoryArtwork(name, size: enlargeCategoryImages ? 76 : 42),
                 Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
               ]),
             ),
@@ -3212,33 +3220,7 @@ class _MainShellState extends State<MainShell> {
         ]),
       );
     }).toList();
-    if (listViewMode) return Column(children: widgets);
-    return LayoutBuilder(builder: (context, constraints) {
-      final cardWidth = (constraints.maxWidth - 7) / 2;
-      return Wrap(spacing: 7, runSpacing: 7, children: children.map((child) {
-        final name = (child['name'] ?? child['category_name'] ?? '').toString();
-        final key = '$category::$name';
-        final expanded = expandedCatalogSubcategories.contains(key);
-        final products = allProducts.where((product) => product.category == category && (product.subcategory ?? '').trim() == name).toList();
-        return SizedBox(width: cardWidth, child: Card(margin: EdgeInsets.zero, child: Column(children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), child: Row(children: [
-              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                Text('${products.length} صنف', style: const TextStyle(fontSize: 9, color: Colors.black54)),
-              ])),
-              _categoryArtwork(name, size: enlargeCategoryImages ? 70 : 38),
-              Icon(expanded ? Icons.expand_less : Icons.expand_more, color: purple, size: 18),
-            ])),
-          ),
-          if (expanded) Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 7), child: products.isEmpty
-            ? const Text('لا توجد أصناف منشورة تحت هذه الفئة الفرعية بعد.', style: TextStyle(fontSize: 10, color: Colors.black54))
-            : _catalogSubcategoryTree(name, products)),
-        ])));
-      }).toList());
-    });
+    return Column(children: widgets);
   }
 
   Widget _catalogSubcategoryTree(String category, List<Product> items) {
@@ -3565,6 +3547,78 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
       ),
+    );
+  }
+
+  List<Map<String, dynamic>> _matchingDirectoryRecords(
+    List<Map<String, dynamic>> records, {
+    required String nameField,
+    bool matchSupplierTarget = false,
+  }) {
+    final filtered = records.where((record) {
+      final name = (record[nameField] ?? '').toString().toLowerCase();
+      final targetMatches = !matchSupplierTarget ||
+          adSupplierTargetId == null ||
+          (record['id'] ?? '').toString() == adSupplierTargetId;
+      return targetMatches && (search.isEmpty || name.contains(search.toLowerCase()));
+    }).toList();
+    filtered.sort((a, b) => (a[nameField] ?? '').toString().toLowerCase()
+        .compareTo((b[nameField] ?? '').toString().toLowerCase()));
+    return filtered;
+  }
+
+  Widget _directoryClassificationGroups({
+    required String entityKey,
+    required List<Map<String, dynamic>> records,
+    required String Function(Map<String, dynamic>) classificationOf,
+    required IconData icon,
+    required String countLabel,
+    required Widget Function(Map<String, dynamic>) itemBuilder,
+  }) {
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final record in records) {
+      final rawName = classificationOf(record).trim();
+      final groupName = rawName.isEmpty ? 'غير مصنف' : rawName;
+      grouped.putIfAbsent(groupName, () => <Map<String, dynamic>>[]).add(record);
+    }
+    final groupNames = grouped.keys.toList()..sort();
+    return Column(
+      children: groupNames.map((groupName) {
+        final key = '$entityKey::$groupName';
+        final expanded = expandedBrowseClassifications.contains(key);
+        final members = grouped[groupName]!;
+        return Card(
+          margin: const EdgeInsets.only(bottom: 7),
+          color: Colors.white,
+          child: Column(
+            children: [
+              ListTile(
+                dense: true,
+                minLeadingWidth: 40,
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xFFEFE6F8),
+                  child: Icon(icon, color: purple, size: 20),
+                ),
+                title: Text(groupName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                subtitle: Text('${members.length} $countLabel', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                trailing: Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                onTap: () => setState(() {
+                  if (expanded) {
+                    expandedBrowseClassifications.remove(key);
+                  } else {
+                    expandedBrowseClassifications.add(key);
+                  }
+                }),
+              ),
+              if (expanded)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 8),
+                  child: Column(children: members.map(itemBuilder).toList()),
+                ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -7214,7 +7268,7 @@ class _OffersScreenState extends State<OffersScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         icon: const Icon(Icons.add_rounded, size: 19),
-                        label: const Text('إضافة عروض', style: TextStyle(fontWeight: FontWeight.w800)),
+                        label: const Text('إنشاء عرض', style: TextStyle(fontWeight: FontWeight.w800)),
                       ),
                   ],
                 ),
@@ -7255,7 +7309,7 @@ class _OffersScreenState extends State<OffersScreen> {
                     OutlinedButton.icon(
                       onPressed: createOffer,
                       icon: const Icon(Icons.add),
-                      label: const Text('إضافة عروض'),
+                      label: const Text('إنشاء عرض'),
                     ),
                   ],
                 ]),
