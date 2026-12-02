@@ -49,12 +49,12 @@ void main() {
     expect(app, contains('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.'));
   });
 
-  test('welcome screen renders the transparent Silsila logo variant', () {
+  test('welcome screen renders the official white Silsila logo', () {
     final start = app.indexOf('class WelcomeScreen');
     final end = app.indexOf('class ', start + 20);
     final welcome = app.substring(start, end);
-    expect(welcome, contains('const SilsilaTransparentLogo('));
-    expect(welcome, isNot(contains("Image.asset(\n                          'assets/images/silsila_logo.png'")));
+    expect(welcome, contains('const SilsilaWhiteLogo('));
+    expect(welcome, contains('width: 220,'));
   });
 
   test('admin and guest activity catalogues include hidden master activities', () {
