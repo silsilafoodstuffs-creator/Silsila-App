@@ -17,14 +17,15 @@ void main() {
     expect(migration, contains('trg_erp_category_app_display_order'));
   });
 
-  test('home view mode selector appears before browse-by controls and is pink', () {
+  test('home catalog is fixed to list mode and browse controls remain fully visible', () {
     final source = File('lib/main.dart').readAsStringSync();
-    final viewMode = source.indexOf("silsilaText('طريقة العرض')");
     final browseBy = source.indexOf("'تصفح حسب'");
-    expect(viewMode, greaterThanOrEqualTo(0));
-    expect(browseBy, greaterThan(viewMode));
-    expect(source, contains('color: const Color(0xFFFFE4F4)'));
-    expect(source, contains('color: selected ? pink : Colors.transparent'));
-    expect(source, contains('Color(0xFF6C25A8)'));
+    final imageOptions = source.indexOf("Text('صور مكبرة'");
+    expect(source, contains('bool listViewMode = true;'));
+    expect(source, isNot(contains("silsilaText('طريقة العرض')")));
+    expect(source, isNot(contains('_viewModeButton(\\n')));
+    expect(browseBy, greaterThanOrEqualTo(0));
+    expect(imageOptions, greaterThan(browseBy));
+    expect(source, contains('height: 40,'));
   });
 }
