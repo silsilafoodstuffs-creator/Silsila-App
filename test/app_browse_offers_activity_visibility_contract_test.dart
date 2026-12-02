@@ -54,6 +54,8 @@ void main() {
   });
 
   test('admin and guest activity catalogues include hidden master activities', () {
+    expect(app, contains('getActivityNames(includeHidden: true)'));
+    expect(app, contains('findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null)'));
     final start = app.indexOf('Future<void> _loadActivityPermissions()');
     final end = app.indexOf('Future<void> loadLiveSuppliers()', start);
     final loader = app.substring(start, end);
