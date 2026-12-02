@@ -3252,7 +3252,16 @@ class _MainShellState extends State<MainShell> {
         child: Column(children: [
           InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
+            onTap: () {
+              setState(() {
+                if (expanded) {
+                  expandedCatalogSubcategories.remove(key);
+                } else {
+                  expandedCatalogSubcategories.add(key);
+                }
+              });
+              if (!expanded) _loadProductImagesForProducts(products);
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: Row(children: [
@@ -3280,90 +3289,9 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _catalogSubcategoryTree(String category, List<Product> items) {
-    final subcategories = <String, List<Product>>{};
-    for (final product in items) {
-      final name = (product.subcategory ?? '').trim().isEmpty
-          ? 'أصناف عامة'
-          : product.subcategory!.trim();
-      subcategories.putIfAbsent(name, () => <Product>[]).add(product);
-    }
-
+    // فتح الفئة الفرعية يعرض كل صنف مباشرة دون طبقة وسيطة للماركة.
     return Column(
-      children: subcategories.entries.map((subcategoryEntry) {
-        final subcategory = subcategoryEntry.key;
-        final subKey = '$category::$subcategory';
-        final subExpanded = expandedCatalogSubcategories.contains(subKey);
-        final brands = <String, List<Product>>{};
-        for (final product in subcategoryEntry.value) {
-          final brand = (product.brand ?? '').trim().isEmpty
-              ? 'بدون ماركة'
-              : product.brand!.trim();
-          brands.putIfAbsent(brand, () => <Product>[]).add(product);
-        }
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 6),
-          decoration: BoxDecoration(
-            color: canvas,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: purple.withValues(alpha: .10)),
-          ),
-          child: Column(
-            children: [
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.account_tree_outlined, color: purple, size: 19),
-                title: Text(subcategory, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                subtitle: Text('فئة فرعية • ${subcategoryEntry.value.length} صنف'),
-                trailing: Icon(subExpanded ? Icons.expand_less : Icons.expand_more, color: purple),
-                onTap: () => setState(() {
-                  if (subExpanded) {
-                    expandedCatalogSubcategories.remove(subKey);
-                  } else {
-                    expandedCatalogSubcategories.add(subKey);
-                  }
-                }),
-              ),
-              if (subExpanded)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
-                  child: Column(
-                    children: brands.entries.map((brandEntry) {
-                      final brandKey = '$subKey::${brandEntry.key}';
-                      final brandExpanded = expandedCatalogBrands.contains(brandKey);
-                      return Column(
-                        children: [
-                          ListTile(
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            leading: const Icon(Icons.sell_outlined, color: orange, size: 18),
-                            title: Text(brandEntry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                            subtitle: Text('${brandEntry.value.length} صنف'),
-                            trailing: Icon(brandExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: orange, size: 19),
-                            onTap: () {
-                              setState(() {
-                                if (brandExpanded) {
-                                  expandedCatalogBrands.remove(brandKey);
-                                } else {
-                                  expandedCatalogBrands.add(brandKey);
-                                }
-                              });
-                              if (!brandExpanded) {
-                                _loadProductImagesForProducts(brandEntry.value);
-                              }
-                            },
-                          ),
-                          if (brandExpanded)
-                            ...brandEntry.value.map(_catalogListProduct),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ),
-            ],
-          ),
-        );
-      }).toList(),
+      children: items.map(_catalogListProduct).toList(growable: false),
     );
   }
 
@@ -3399,128 +3327,125 @@ class _MainShellState extends State<MainShell> {
     final displayProduct = product.forCatalogUnit(selectedUnitRow);
     final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final favorite = favorites.contains(favoriteKey);
+
+    double factorOf(Map<String, dynamic> row) {
+      final value = row['conversion_factor'];
+      return value is num ? value.toDouble() : double.tryParse((value ?? '1').toString()) ?? 1;
+    }
+    final orderedUnits = [...unitOptions]..sort((a, b) => factorOf(a).compareTo(factorOf(b)));
+    final smallestUnit = (orderedUnits.first['unit_name'] ?? product.unit).toString();
+    final largestRow = orderedUnits.last;
+    final largestUnit = (largestRow['unit_name'] ?? '').toString();
+    final sameUnit = largestUnit.isEmpty || largestUnit == smallestUnit;
+    final innerCountRaw = largestRow['inner_quantity'];
+    final innerCount = innerCountRaw is num
+        ? innerCountRaw.toInt()
+        : int.tryParse((innerCountRaw ?? '').toString()) ??
+            (factorOf(largestRow) / (factorOf(orderedUnits.first) == 0 ? 1 : factorOf(orderedUnits.first))).round();
+    final unitSummary = sameUnit ? smallestUnit : '$smallestUnit  $largestUnit=${innerCount > 0 ? innerCount : 1}$smallestUnit';
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 7),
+      margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
-        padding: const EdgeInsets.all(9),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            Checkbox(
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              value: quantity > 0,
+              onChanged: (checked) {
+                if (checked == true) {
+                  if (quantity == 0) addToCart(displayProduct);
+                } else {
+                  setState(() {
+                    cart.remove(key);
+                    cartProducts.remove(key);
+                  });
+                }
+              },
+            ),
             if (showProductImages)
               Container(
-                width: 64,
-                height: 64,
-                margin: const EdgeInsetsDirectional.only(start: 9),
+                width: 52,
+                height: 52,
+                margin: const EdgeInsetsDirectional.only(end: 6),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: orange.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(10),
+                  color: orange.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: product.imageBytes != null
                     ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
-                    : product.imageUrl != null
+                        errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 27))
+                    : (product.imageUrl ?? '').trim().isNotEmpty
                         ? Image.network(product.imageUrl!, fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
-                        : Icon(product.icon, size: 31, color: purple),
+                            errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 27))
+                        : Icon(product.icon, color: purple, size: 27),
               ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  const SizedBox(height: 3),
-                  if (product.brand != null)
-                    Text('الماركة: ${product.brand}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  const SizedBox(height: 2),
+                  Text(unitSummary, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, color: Colors.black54)),
                   Text(
-                    '${displayProduct.unit}${displayProduct.packageCount > 1 ? ' • ${displayProduct.packageCount} ${displayProduct.smallUnit ?? 'كبري'}' : ''}',
-                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    '${displayProduct.price.toStringAsFixed(2)} ج.م',
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.w700),
                   ),
-                  Row(children: [
-                    if (displayProduct.offerPrice != null && displayProduct.offerPrice! < displayProduct.price) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(5)),
-                        child: Text(silsilaText(silsilaText('عرض')), style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                      ),
-                      const SizedBox(width: 5),
-                      Text('${displayProduct.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 11, color: Colors.black54, decoration: TextDecoration.lineThrough)),
-                      const SizedBox(width: 5),
-                      Text('${displayProduct.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: pink, fontWeight: FontWeight.bold)),
-                    ] else
-                      Text('${displayProduct.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600)),
-                  ]),
-                  const SizedBox(height: 5),
                   if (unitOptions.length > 1)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 4, end: 4, top: 3),
-                      child: DropdownButtonFormField<String>(
-                        value: (selectedUnitRow['unit_name'] ?? product.unit).toString(),
-                        isExpanded: true,
-                        isDense: true,
-                        decoration: const InputDecoration(
-                          labelText: 'الوحدة',
+                    SizedBox(
+                      height: 29,
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: (selectedUnitRow['unit_name'] ?? product.unit).toString(),
+                          isExpanded: true,
                           isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                          border: OutlineInputBorder(),
+                          iconSize: 17,
+                          style: const TextStyle(fontSize: 10, color: purple),
+                          items: unitOptions.map((unitRow) {
+                            final name = (unitRow['unit_name'] ?? 'وحدة').toString();
+                            return DropdownMenuItem<String>(value: name, child: Text(name, overflow: TextOverflow.ellipsis));
+                          }).toList(growable: false),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            final chosen = unitOptions.firstWhere(
+                              (unitRow) => (unitRow['unit_name'] ?? '').toString() == value,
+                              orElse: () => unitOptions.first,
+                            );
+                            setState(() {
+                              _catalogSelectedUnitNames[key] = value;
+                              if (cart.containsKey(key)) cartProducts[key] = product.forCatalogUnit(chosen);
+                            });
+                          },
                         ),
-                        items: unitOptions.map((unitRow) {
-                          final name = (unitRow['unit_name'] ?? 'وحدة').toString();
-                          final factor = unitRow['conversion_factor'] is num
-                              ? (unitRow['conversion_factor'] as num).toDouble()
-                              : double.tryParse((unitRow['conversion_factor'] ?? '1').toString()) ?? 1;
-                          return DropdownMenuItem<String>(
-                            value: name,
-                            child: Text(
-                              factor < 1 ? '$name • ${(product.price * factor).toStringAsFixed(2)} ج.م' : name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(growable: false),
-                        onChanged: (value) {
-                          if (value == null) return;
-                          final chosen = unitOptions.firstWhere(
-                            (unitRow) => (unitRow['unit_name'] ?? '').toString() == value,
-                            orElse: () => unitOptions.first,
-                          );
-                          setState(() {
-                            _catalogSelectedUnitNames[key] = value;
-                            if (cart.containsKey(key)) {
-                              cartProducts[key] = product.forCatalogUnit(chosen);
-                            }
-                          });
-                        },
                       ),
                     ),
-                  Row(
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              decoration: BoxDecoration(
+                color: canvas,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: purple.withValues(alpha: .18)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('$quantity', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  const SizedBox(width: 3),
+                  Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Checkbox(
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        value: quantity > 0,
-                        onChanged: (checked) {
-                          if (checked == true) {
-                            if (quantity == 0) addToCart(displayProduct);
-                          } else {
-                            setState(() {
-                              cart.remove(key);
-                              cartProducts.remove(key);
-                            });
-                          }
-                        },
-                      ),
-                      _quantityControl(Icons.remove, () {
-                        if (quantity <= 1) {
-                          setState(() { cart.remove(key); cartProducts.remove(key); });
-                        } else {
-                          setState(() => cart[key] = quantity - 1);
-                        }
-                      }),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text('$quantity', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      ),
                       _quantityControl(Icons.add, () {
                         if (quantity == 0) {
                           addToCart(displayProduct);
@@ -3528,23 +3453,27 @@ class _MainShellState extends State<MainShell> {
                           setState(() => cart[key] = quantity + 1);
                         }
                       }),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: 'إضافة للسلة',
-                        onPressed: () => addToCart(displayProduct),
-                        icon: const Icon(Icons.add_shopping_cart, color: orange, size: 21),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: 'المفضلة',
-                        onPressed: () => toggleProductFavorite(product),
-                        icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-                          color: favorite ? pink : purple, size: 19),
-                      ),
+                      const SizedBox(height: 3),
+                      _quantityControl(Icons.remove, () {
+                        if (quantity <= 1) {
+                          setState(() { cart.remove(key); cartProducts.remove(key); });
+                        } else {
+                          setState(() => cart[key] = quantity - 1);
+                        }
+                      }),
                     ],
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 30, height: 38),
+              padding: EdgeInsets.zero,
+              tooltip: 'المفضلة',
+              onPressed: () => toggleProductFavorite(product),
+              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                color: favorite ? pink : purple, size: 17),
             ),
           ],
         ),
@@ -3907,7 +3836,23 @@ class _MainShellState extends State<MainShell> {
           return Card(
             color: Colors.white,
             child: ListTile(
-              leading: Icon(product.icon, color: purple),
+              leading: SizedBox(
+                width: 58,
+                height: 58,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: product.imageBytes != null
+                      ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 29))
+                      : (product.imageUrl ?? '').trim().isNotEmpty
+                          ? Image.network(product.imageUrl!, fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 29))
+                          : Container(
+                              color: canvas,
+                              child: Icon(product.icon, color: purple, size: 29),
+                            ),
+                ),
+              ),
               title: Text(product.name),
               subtitle: Text(
                 '${product.price.toStringAsFixed(0)} ج.م × ${entry.value}',
