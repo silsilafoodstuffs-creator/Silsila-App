@@ -27,13 +27,12 @@ void main() {
     expect(section, isNot(contains('_categoryArtwork(name')));
   });
 
-  test('image enlargement and no-image choices are mutually exclusive', () {
-    expect(source, contains('bool hideCategoryImages = false;'));
-    expect(source, contains("_catalogChoice('بدون صور'"));
-    expect(source, contains('hideCategoryImages = true;'));
-    expect(source, contains('enlargeCategoryImages = false;'));
-    expect(source, contains('showProductImages = false;'));
-    expect(source, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
+  test('image enlargement is an optional checkbox and is off by default', () {
+    expect(source, contains('bool enlargeCategoryImages = false;'));
+    expect(source, contains('value: enlargeCategoryImages,'));
+    expect(source, contains('enlargeCategoryImages = checked ?? false;'));
+    expect(source, isNot(contains("_catalogChoice('بدون صور'")));
+    expect(source, contains('showProductImages = true;'));
   });
 
   test('welcome screen uses the transparent brand mark on the purple gradient', () {
