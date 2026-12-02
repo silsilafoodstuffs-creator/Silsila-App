@@ -2163,6 +2163,25 @@ class _MainShellState extends State<MainShell> {
               .toList(growable: false),
         );
       }).where((p) => p.id != null && p.name.trim().isNotEmpty).toList();
+      const pastaShapeOrder = <String>[
+        'اسباكتي', 'قلم', 'مرمرية', 'شعرية', 'خواتم',
+        'هلالية', 'ودع', 'قواقع', 'شريط', 'باقي الأشكال',
+      ];
+      int pastaRank(Product product) {
+        for (var index = 0; index < pastaShapeOrder.length; index++) {
+          if (product.name.contains(pastaShapeOrder[index])) return index;
+        }
+        return pastaShapeOrder.length;
+      }
+      mapped.sort((a, b) {
+        final samePastaGroup = a.category == 'مكرونات' &&
+            b.category == 'مكرونات' &&
+            a.subcategory == b.subcategory &&
+            a.brand == 'الملكة' &&
+            b.brand == 'الملكة';
+        if (samePastaGroup) return pastaRank(a).compareTo(pastaRank(b));
+        return a.name.compareTo(b.name);
+      });
       if (!mounted) return;
       setState(() {
         _productsLoaded = true;
@@ -3411,7 +3430,7 @@ class _MainShellState extends State<MainShell> {
                       const SizedBox(width: 5),
                       Text('${displayProduct.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: pink, fontWeight: FontWeight.bold)),
                     ] else
-                      Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600)),
+                      Text('${displayProduct.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600)),
                   ]),
                   const SizedBox(height: 5),
                   if (unitOptions.length > 1)
@@ -3486,7 +3505,7 @@ class _MainShellState extends State<MainShell> {
                       ),
                       _quantityControl(Icons.add, () {
                         if (quantity == 0) {
-                          addToCart(product);
+                          addToCart(displayProduct);
                         } else if (quantity < CartService.maxQuantityPerProduct) {
                           setState(() => cart[key] = quantity + 1);
                         }
