@@ -1556,6 +1556,7 @@ class _MainShellState extends State<MainShell> {
     if (widget.initialActivity != null && activityTypes.contains(widget.initialActivity)) {
       activity = widget.initialActivity!;
     }
+    visibleActivityTypes = activity.isNotEmpty ? <String>[activity] : <String>[];
     // Activity visibility is resolved after the account role and per-user scope load.
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
