@@ -2711,12 +2711,16 @@ class _MainShellState extends State<MainShell> {
     final visible = allProducts.where((p) {
       final categoryMatch =
           selectedCategory == 'الكل' || p.category == selectedCategory;
+      final supplierId = (p.supplierId ?? '').trim();
+      final supplierMatch = showAllSupplierOffers
+          ? supplierId.isNotEmpty
+          : supplierId.isEmpty || silsilaSupplierId == null || supplierId == silsilaSupplierId;
       final q = search.trim().toLowerCase();
       final searchMatch = q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
           p.category.toLowerCase().contains(q) ||
           (p.brand ?? '').toLowerCase().contains(q);
-      return categoryMatch && searchMatch;
+      return categoryMatch && supplierMatch && searchMatch;
     }).toList();
 
     const entities = <String>['فئات', 'موردين', 'عملاء', 'شركات شحن'];
@@ -3407,7 +3411,6 @@ class _MainShellState extends State<MainShell> {
             final supplier = _supplierDirectoryRecord(offer.supplierId);
             final supplierName = (supplier?['business_name'] ?? supplier?['full_name'] ?? 'مورد').toString();
             final logo = (supplier?['logo_url'] ?? '').toString().trim();
-            final offerPrice = _effectiveCatalogPrice(offer);
             final hasOffer = offer.offerPrice != null && offer.offerPrice! > 0 && offer.offerPrice! < offer.price;
             final key = offer.cartKey;
             final quantity = cart[key] ?? 0;
@@ -3795,7 +3798,7 @@ class _MainShellState extends State<MainShell> {
 
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
     final id = (supplier['id'] ?? '').toString();
-    final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
+    final name = (supplier['business_name'] ?? supplier['full_name'] ?? 'مورد سلسلة').toString();
     final location = [
       supplier['governorate'],
       supplier['district'],
@@ -3803,29 +3806,80 @@ class _MainShellState extends State<MainShell> {
       .join(' • ');
     final favoriteKey = 'supplier:$id';
     final favorite = favorites.contains(favoriteKey);
+    final expanded = expandedSupplierIds.contains(id);
+    final supplierProducts = allProducts.where((product) => product.supplierId == id).toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+    final classifications = supplierProducts
+        .map((product) => (product.subcategory ?? product.category).trim())
+        .where((value) => value.isNotEmpty)
+        .toSet().toList()..sort();
+    final selectedClassification = _supplierSelectedSubcategoryById[id] ?? 'الكل';
+    final filteredProducts = supplierProducts.where((product) =>
+      selectedClassification == 'الكل' ||
+      (product.subcategory ?? product.category).trim() == selectedClassification).toList();
+    final logo = (supplier['logo_url'] ?? '').toString().trim();
     return Card(
       color: Colors.white,
-      child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFEFE6F8),
-          child: Icon(Icons.store, color: purple),
-        ),
-        title: Text(name),
-        subtitle: Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location),
-        trailing: IconButton(
-          icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-            color: favorite ? pink : purple),
-          onPressed: () => toggleSupplierFavorite(id),
-        ),
-        onTap: () => openPage(
-          name,
-          SupplierDetailScreen(
-            supplierId: id,
-            fallbackName: name,
-            onAddToCart: addToCart,
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Column(children: [
+        ListTile(
+          leading: CircleAvatar(
+            backgroundColor: const Color(0xFFEFE6F8),
+            backgroundImage: logo.isEmpty ? null : NetworkImage(logo),
+            child: logo.isEmpty ? const Icon(Icons.store, color: purple) : null,
           ),
+          title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: favorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                color: favorite ? pink : purple),
+              onPressed: () => toggleSupplierFavorite(id),
+            ),
+            Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+          ]),
+          onTap: () => setState(() {
+            if (expanded) expandedSupplierIds.remove(id);
+            else expandedSupplierIds.add(id);
+          }),
         ),
-      ),
+        if (expanded)
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 9),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (classifications.isNotEmpty)
+                SizedBox(
+                  height: 34,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      _catalogChoice('الكل', selectedClassification == 'الكل', () =>
+                        setState(() => _supplierSelectedSubcategoryById[id] = 'الكل')),
+                      ...classifications.map((classification) => Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 5),
+                        child: _catalogChoice(classification, selectedClassification == classification, () =>
+                          setState(() => _supplierSelectedSubcategoryById[id] = classification)),
+                      )),
+                    ]),
+                  ),
+                ),
+              if (filteredProducts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Text(
+                    supplierProducts.isEmpty
+                        ? 'لا توجد أصناف منشورة لهذا المورد حتى الآن.'
+                        : 'لا توجد أصناف في هذا التصنيف.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  ),
+                )
+              else
+                ...filteredProducts.map(_catalogListProduct),
+            ]),
+          ),
+      ]),
     );
   }
 
