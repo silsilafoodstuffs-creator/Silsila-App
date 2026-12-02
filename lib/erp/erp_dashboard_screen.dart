@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'services/erp_screen_layout_profiles.dart';
-import 'services/erp_studio_repository.dart';
 import 'services/erp_print_support.dart';
 import 'widgets/erp_center_toast.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -22,8 +21,6 @@ import 'screens/erp_app_assets_screen.dart';
 import 'screens/erp_app_advertisements_screen.dart';
 import 'screens/erp_program_policies_screen.dart';
 import 'screens/erp_maintenance_center_screen.dart';
-import 'screens/erp_studio_published_designs_screen.dart';
-import 'screens/erp_screen_layout_studio_screen.dart';
 import 'screens/erp_supplier_deferred_commissions_screen.dart';
 import 'screens/erp_delegate_allocation_screen.dart';
 import 'screens/erp_company_profile_screen.dart';
@@ -65,7 +62,6 @@ import 'screens/erp_fiscal_periods_screen.dart';
 import 'screens/erp_parties_screen.dart';
 import 'screens/erp_customer_credit_screen.dart';
 import 'screens/erp_inventory_master_screen.dart';
-import 'screens/erp_studio_screen.dart';
 import 'screens/erp_cashboxes_screen.dart';
 import 'screens/erp_price_lists_screen.dart';
 import 'screens/erp_sales_targets_commissions_screen.dart';
@@ -269,7 +265,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(ErpScreenLayoutProfiles.load(companyId: _appManagementCompanyId).catchError((Object _) {}));
     if (widget.initialPage == 'بيانات الشركة') {
       _module = 'إعدادات عامة';
       _group = 'بيانات أساسية';
@@ -278,15 +273,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
     _loadManagedAppsFromCloud();
   }
 
-  Future<void> _loadRemoteScreenLayoutProfiles(String companyId) async {
-    try {
-      await ErpScreenLayoutProfiles.load(companyId: companyId);
-      final remote = await ErpStudioRepository().loadLayoutProfiles(companyId);
-      await ErpScreenLayoutProfiles.mergeRemote(remote, companyId: companyId);
-    } catch (_) {
-      // Local profiles remain available if the central layout table is offline.
-    }
-  }
 
   Future<void> _loadManagedAppsFromCloud() async {
     if (!mounted) return;
@@ -326,7 +312,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       if (!mounted) return;
       setState(() {
         _appManagementCompanyId = companyId;
-        unawaited(_loadRemoteScreenLayoutProfiles(companyId));
         _managedAppIds
           ..clear()
           ..addAll(registryRows);
@@ -1723,9 +1708,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
                       _page == 'صلاحيات المستخدمين' ||
                       _page == 'مركز الصيانة والتطوير' ||
                       _page == 'سياسات البرنامج' ||
-                      _page == 'سلسلة ستوديو' ||
-                      _page == 'شاشات الاستوديو المنشورة' ||
-                      _page == 'استحضار وتخصيص الشاشات' ||
                       _page == 'بيانات المخازن' ||
                       _page == 'دليل المخازن والفروع' ||
                       _page == 'دليل المخازن' ||
@@ -1754,12 +1736,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
                                       ? ErpActivityCustomersScreen(companyId: _appManagementCompanyId)
                                       : (_page == 'مراكز التكلفة' || _page == 'الفروع ومراكز التكلفة')
                                       ? ErpCostCentersScreen(companyId: _appManagementCompanyId)
-                                       : _page == 'سلسلة ستوديو'
-                                      ? SilsilaStudioScreen(companyId: _appManagementCompanyId, availableScreens: (_modules.values.expand((module) => module.values.expand((items) => items)).toSet().toList()..sort()))
-                                      : _page == 'استحضار وتخصيص الشاشات'
-                                      ? ErpScreenLayoutStudioScreen(companyId: _appManagementCompanyId, availableScreens: (_modules.values.expand((module) => module.values.expand((items) => items)).toSet().toList()..sort()))
-                                      : _page == 'شاشات الاستوديو المنشورة'
-                                      ? ErpStudioPublishedDesignsScreen(companyId: _appManagementCompanyId)
                                       : _page == 'مركز الصيانة والتطوير'
                                       ? const ErpMaintenanceCenterScreen()
                                       : _page == 'سياسات البرنامج'
@@ -4476,7 +4452,7 @@ class _ExecutiveChartPainter extends CustomPainter {
       oldDelegate.textDirection != textDirection;
 }
 
-/// Applies saved Studio visual tokens and density to every ERP page subtree.
+/// Keeps the ERP subtree intact using the application's fixed theme.
 class ErpScreenLayoutRuntime extends StatelessWidget {
   const ErpScreenLayoutRuntime({super.key, required this.screen, required this.child});
 
@@ -4484,127 +4460,6 @@ class ErpScreenLayoutRuntime extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<Map<String, dynamic>>(
-      valueListenable: ErpScreenLayoutProfiles.profiles,
-      builder: (context, profiles, _) {
-        final raw = profiles[screen] is Map
-            ? profiles[screen] as Map
-            : profiles['*'] is Map ? profiles['*'] as Map : const {};
-        final profile = Map<String, dynamic>.from(raw);
-        final themePreset = profile['themePreset'] as String? ?? 'glossy_neon_luxury';
-        final buttonStyle = profile['buttonStyle'] as String? ?? 'glossy';
-        final tableStyle = profile['tableStyle'] as String? ?? 'glass';
-        final treeStyle = profile['treeStyle'] as String? ?? 'neon';
-        final gridStyle = profile['gridStyle'] as String? ?? 'compact';
-        final headerStyle = profile['headerStyle'] as String? ?? 'glossy';
-        final primary = Color((profile['primary'] as int?) ?? const Color(0xFF3E007D).toARGB32());
-        final accent = Color((profile['accent'] as int?) ?? const Color(0xFFFF27C3).toARGB32());
-        const rowHeight = 36.0;
-        final fontFamily = profile['fontFamily'] as String?;
-        final spacing = ((profile['spacing'] as num?)?.toDouble() ?? 5).clamp(0, 30).toDouble();
-        final radius = ((profile['cornerRadius'] as num?)?.toDouble() ?? 12).clamp(0, 30).toDouble();
-        final buttonRadius = buttonStyle == 'pill' ? 28.0 : radius;
-        final buttonFill = buttonStyle == 'glass' ? primary.withValues(alpha: .10) : buttonStyle == 'outline' ? Colors.transparent : primary;
-        final buttonForeground = buttonStyle == 'glass' || buttonStyle == 'outline' ? primary : Colors.white;
-        final base = Theme.of(context);
-        final border = OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: BorderSide(color: primary.withValues(alpha: .18)),
-        );
-        final theme = base.copyWith(
-          colorScheme: base.colorScheme.copyWith(primary: primary, secondary: accent),
-          textTheme: fontFamily == null || fontFamily.isEmpty ? base.textTheme : base.textTheme.apply(fontFamily: fontFamily),
-          visualDensity: gridStyle == 'comfortable' ? VisualDensity.standard : VisualDensity.compact,
-          dividerTheme: DividerThemeData(
-            color: primary.withValues(alpha: gridStyle == 'outlined' ? .34 : .14),
-            thickness: gridStyle == 'outlined' ? 1.2 : .7,
-            space: spacing * 2 + 1,
-          ),
-          chipTheme: base.chipTheme.copyWith(
-            backgroundColor: primary.withValues(alpha: gridStyle == 'striped' ? .12 : .07),
-            side: BorderSide(color: accent.withValues(alpha: gridStyle == 'outlined' ? .7 : .28)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-            labelStyle: base.textTheme.labelMedium?.copyWith(color: primary, fontWeight: FontWeight.w700),
-          ),
-          cardTheme: CardThemeData(
-            color: themePreset == 'platinum' ? const Color(0xFFF8F9FC) : Colors.white,
-            elevation: themePreset == 'classic' ? 1 : 5,
-            shadowColor: accent.withValues(alpha: .22),
-            surfaceTintColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radius + (themePreset == 'classic' ? 0 : 3)),
-              side: BorderSide(color: accent.withValues(alpha: .20)),
-            ),
-          ),
-          elevatedButtonTheme: ElevatedButtonThemeData(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: buttonFill, foregroundColor: buttonForeground,
-              elevation: buttonStyle == 'outline' || buttonStyle == 'glass' ? 0 : buttonStyle == 'neon' ? 9 : 5,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
-              side: buttonStyle == 'neon' ? BorderSide(color: accent.withValues(alpha: .9), width: 1.2) : buttonStyle == 'outline' ? BorderSide(color: primary.withValues(alpha: .8), width: 1.1) : BorderSide.none,
-              shadowColor: accent.withValues(alpha: buttonStyle == 'neon' ? .55 : .30),
-            ),
-          ),
-          filledButtonTheme: FilledButtonThemeData(
-            style: FilledButton.styleFrom(
-              backgroundColor: buttonFill, foregroundColor: buttonForeground,
-              elevation: buttonStyle == 'outline' || buttonStyle == 'glass' ? 0 : buttonStyle == 'neon' ? 8 : 4,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
-              side: buttonStyle == 'neon' ? BorderSide(color: accent.withValues(alpha: .9), width: 1.2) : BorderSide.none,
-            ),
-          ),
-          outlinedButtonTheme: OutlinedButtonThemeData(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: primary, side: BorderSide(color: accent.withValues(alpha: .75)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
-            ),
-          ),
-          textButtonTheme: TextButtonThemeData(
-            style: TextButton.styleFrom(foregroundColor: primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius))),
-          ),
-          dataTableTheme: base.dataTableTheme.copyWith(
-            dataRowMinHeight: 36,
-            dataRowMaxHeight: 36,
-            headingRowHeight: 36,
-            columnSpacing: 2,
-            headingTextStyle: TextStyle(color: primary, fontWeight: FontWeight.w900, fontSize: 12),
-            dividerThickness: tableStyle == 'minimal' ? .4 : tableStyle == 'outlined' ? 1.6 : 1,
-            decoration: BoxDecoration(
-              color: tableStyle == 'glass' ? Colors.white.withValues(alpha: .94) : Colors.white,
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: tableStyle == 'neon' ? accent.withValues(alpha: .75) : primary.withValues(alpha: tableStyle == 'outlined' ? .55 : .16), width: tableStyle == 'outlined' ? 1.5 : 1),
-              boxShadow: tableStyle == 'neon' ? [BoxShadow(color: accent.withValues(alpha: .14), blurRadius: 14)] : const [],
-            ),
-          ),
-          inputDecorationTheme: base.inputDecorationTheme.copyWith(
-            filled: true,
-            fillColor: themePreset == 'classic' ? Colors.white : const Color(0xFFFCF9FF),
-            border: border,
-            enabledBorder: border,
-            focusedBorder: border.copyWith(borderSide: BorderSide(color: accent, width: 1.6)),
-            constraints: BoxConstraints(minHeight: rowHeight, maxHeight: rowHeight + 4),
-          ),
-          appBarTheme: base.appBarTheme.copyWith(
-            backgroundColor: headerStyle == 'minimal' || headerStyle == 'glass' ? Colors.white : primary,
-            foregroundColor: headerStyle == 'minimal' || headerStyle == 'glass' ? primary : Colors.white,
-            elevation: headerStyle == 'minimal' ? 0 : 5,
-            shadowColor: accent.withValues(alpha: .24),
-          ),
-          expansionTileTheme: base.expansionTileTheme.copyWith(
-            tilePadding: EdgeInsets.symmetric(horizontal: treeStyle == 'compact' ? 6 : 12),
-            childrenPadding: EdgeInsetsDirectional.only(start: treeStyle == 'nested_cards' ? 18 : 12, end: 8, bottom: 4),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: BorderSide(color: accent.withValues(alpha: .45))),
-            iconColor: primary, collapsedIconColor: primary,
-          ),
-          listTileTheme: base.listTileTheme.copyWith(
-            dense: treeStyle == 'compact',
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-            minVerticalPadding: spacing,
-          ),
-        );
-        return ErpScreenLayoutScope(screen: screen, profile: profile, child: Theme(data: theme, child: child));
-      },
-    );
-  }
+  Widget build(BuildContext context) => child;
+
 }
