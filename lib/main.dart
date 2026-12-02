@@ -2766,10 +2766,14 @@ class _MainShellState extends State<MainShell> {
             ),
             InkWell(
               borderRadius: BorderRadius.circular(9),
-              onTap: () => setState(() {
-                hideCategoryImages = !hideCategoryImages;
-                showProductImages = !hideCategoryImages;
-              }),
+              onTap: () {
+                final showImagesAgain = hideCategoryImages;
+                setState(() {
+                  hideCategoryImages = !hideCategoryImages;
+                  showProductImages = !hideCategoryImages;
+                });
+                if (showImagesAgain) _loadProductImagesForProducts(allProducts);
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
