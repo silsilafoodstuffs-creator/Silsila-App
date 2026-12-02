@@ -2820,7 +2820,7 @@ class _MainShellState extends State<MainShell> {
                     return Expanded(
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(end: 5),
-                        InkWell(
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(9),
                           onTap: () {
                             setState(() {
