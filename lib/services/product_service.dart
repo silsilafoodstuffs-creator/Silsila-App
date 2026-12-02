@@ -183,31 +183,41 @@ class ProductService {
     var stockSnapshotLoaded = false;
     if (itemIds.isNotEmpty) {
       try {
-        final movementRows = await db.from('erp_inventory_movements')
-            .select('item_id,quantity_in,quantity_out')
-            .inFilter('item_id', itemIds);
-        for (final rawMovement in (movementRows as List)) {
-          final movement = Map<String, dynamic>.from(rawMovement as Map);
-          final itemId = (movement['item_id'] ?? '').toString();
-          final incoming = movement['quantity_in'] is num
-              ? (movement['quantity_in'] as num).toDouble()
-              : double.tryParse((movement['quantity_in'] ?? '0').toString()) ?? 0;
-          final outgoing = movement['quantity_out'] is num
-              ? (movement['quantity_out'] as num).toDouble()
-              : double.tryParse((movement['quantity_out'] ?? '0').toString()) ?? 0;
-          stockByItem[itemId] = (stockByItem[itemId] ?? 0) + incoming - outgoing;
+        for (var offset = 0;; offset += 1000) {
+          final movementRows = await db.from('erp_inventory_movements')
+              .select('item_id,quantity_in,quantity_out')
+              .inFilter('item_id', itemIds)
+              .range(offset, offset + 999);
+          final batch = movementRows as List;
+          for (final rawMovement in batch) {
+            final movement = Map<String, dynamic>.from(rawMovement as Map);
+            final itemId = (movement['item_id'] ?? '').toString();
+            final incoming = movement['quantity_in'] is num
+                ? (movement['quantity_in'] as num).toDouble()
+                : double.tryParse((movement['quantity_in'] ?? '0').toString()) ?? 0;
+            final outgoing = movement['quantity_out'] is num
+                ? (movement['quantity_out'] as num).toDouble()
+                : double.tryParse((movement['quantity_out'] ?? '0').toString()) ?? 0;
+            stockByItem[itemId] = (stockByItem[itemId] ?? 0) + incoming - outgoing;
+          }
+          if (batch.length < 1000) break;
         }
-        final reservationRows = await db.from('erp_stock_reservations')
-            .select('item_id,quantity_base')
-            .inFilter('item_id', itemIds)
-            .eq('status', 'active');
-        for (final rawReservation in (reservationRows as List)) {
-          final reservation = Map<String, dynamic>.from(rawReservation as Map);
-          final itemId = (reservation['item_id'] ?? '').toString();
-          final reserved = reservation['quantity_base'] is num
-              ? (reservation['quantity_base'] as num).toDouble()
-              : double.tryParse((reservation['quantity_base'] ?? '0').toString()) ?? 0;
-          stockByItem[itemId] = (stockByItem[itemId] ?? 0) - reserved;
+        for (var offset = 0;; offset += 1000) {
+          final reservationRows = await db.from('erp_stock_reservations')
+              .select('item_id,quantity_base')
+              .inFilter('item_id', itemIds)
+              .eq('status', 'active')
+              .range(offset, offset + 999);
+          final batch = reservationRows as List;
+          for (final rawReservation in batch) {
+            final reservation = Map<String, dynamic>.from(rawReservation as Map);
+            final itemId = (reservation['item_id'] ?? '').toString();
+            final reserved = reservation['quantity_base'] is num
+                ? (reservation['quantity_base'] as num).toDouble()
+                : double.tryParse((reservation['quantity_base'] ?? '0').toString()) ?? 0;
+            stockByItem[itemId] = (stockByItem[itemId] ?? 0) - reserved;
+          }
+          if (batch.length < 1000) break;
         }
         stockSnapshotLoaded = true;
       } catch (_) {
