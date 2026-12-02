@@ -2932,55 +2932,49 @@ class _MainShellState extends State<MainShell> {
             );
           }),
           ] else ...[
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: categoryBrowseNames.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: enlargeCategoryImages ? 2.0 : 2.5,
-              ),
-              itemBuilder: (context, index) {
-                final category = categoryBrowseNames.elementAt(index);
-                final productsInCategory = visible.where((p) => p.category == category).toList();
-                final expanded = expandedCatalogCategories.contains(category);
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => setState(() => expanded ? expandedCatalogCategories.remove(category) : expandedCatalogCategories.add(category)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 3),
-                                Text('${productsInCategory.length} صنف',
-                                  style: const TextStyle(fontSize: 10, color: Colors.black54)),
-                              ],
-                            ),
+            LayoutBuilder(builder: (context, constraints) {
+              final cardWidth = (constraints.maxWidth - 8) / 2;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: categoryBrowseNames.map((category) {
+                  final productsInCategory = visible.where((p) => p.category == category).toList();
+                  final expanded = expandedCatalogCategories.contains(category);
+                  return SizedBox(
+                    width: cardWidth,
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      child: Column(children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => setState(() => expanded ? expandedCatalogCategories.remove(category) : expandedCatalogCategories.add(category)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            child: Row(children: [
+                              Expanded(child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 3),
+                                  Text('${productsInCategory.length} صنف',
+                                    style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                                ],
+                              )),
+                              const SizedBox(width: 6),
+                              _categoryArtwork(category, size: enlargeCategoryImages ? 84 : 42),
+                            ]),
                           ),
-                          const SizedBox(width: 6),
-                          _categoryArtwork(category, size: enlargeCategoryImages ? 84 : 42),
-                        ],
-                      ),
+                        ),
+                        if (expanded && _liveSubcategoriesFor(category).isNotEmpty)
+                          Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 8), child: _catalogDatabaseSubcategories(category)),
+                      ]),
                     ),
-                  ),
-                  if (expanded && _liveSubcategoriesFor(category).isNotEmpty)
-                    Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 8), child: _catalogDatabaseSubcategories(category)),
-                  ]),
-                );
-              },
-            ),
+                  );
+                }).toList(),
+              );
+            }),
           ],
 
         ] else if (selectedEntity == 'موردين') ...[
@@ -3219,29 +3213,32 @@ class _MainShellState extends State<MainShell> {
       );
     }).toList();
     if (listViewMode) return Column(children: widgets);
-    return GridView.count(
-      crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 7, mainAxisSpacing: 7,
-      childAspectRatio: enlargeCategoryImages ? 1.9 : 2.35,
-      children: children.map((child) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final cardWidth = (constraints.maxWidth - 7) / 2;
+      return Wrap(spacing: 7, runSpacing: 7, children: children.map((child) {
         final name = (child['name'] ?? child['category_name'] ?? '').toString();
         final key = '$category::$name';
         final expanded = expandedCatalogSubcategories.contains(key);
         final products = allProducts.where((product) => product.category == category && (product.subcategory ?? '').trim() == name).toList();
-        return Card(margin: EdgeInsets.zero, child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), child: Row(children: [
-            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-              Text('${products.length} صنف', style: const TextStyle(fontSize: 9, color: Colors.black54)),
+        return SizedBox(width: cardWidth, child: Card(margin: EdgeInsets.zero, child: Column(children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), child: Row(children: [
+              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                Text('${products.length} صنف', style: const TextStyle(fontSize: 9, color: Colors.black54)),
+              ])),
+              _categoryArtwork(name, size: enlargeCategoryImages ? 70 : 38),
+              Icon(expanded ? Icons.expand_less : Icons.expand_more, color: purple, size: 18),
             ])),
-            _categoryArtwork(name, size: enlargeCategoryImages ? 70 : 38),
-            Icon(expanded ? Icons.expand_less : Icons.expand_more, color: purple, size: 18),
-          ])),
-        ));
-      }).toList(),
-    );
+          ),
+          if (expanded) Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 7), child: products.isEmpty
+            ? const Text('لا توجد أصناف منشورة تحت هذه الفئة الفرعية بعد.', style: TextStyle(fontSize: 10, color: Colors.black54))
+            : _catalogSubcategoryTree(name, products)),
+        ])));
+      }).toList());
+    });
   }
 
   Widget _catalogSubcategoryTree(String category, List<Product> items) {
