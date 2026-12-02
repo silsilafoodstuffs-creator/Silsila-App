@@ -728,7 +728,8 @@ class WelcomeScreen extends StatelessWidget {
           children: [
             // Photographic hypermarket watermark. Photo by Haberdoedas via Unsplash,
             // used under the Unsplash License (photo page linked in project notes).
-            Positioned.fill(
+            if (kIsWeb || kReleaseMode)
+              Positioned.fill(
               child: IgnorePointer(
                 child: Opacity(
                   opacity: 0.16,
