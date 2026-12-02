@@ -2766,7 +2766,10 @@ class _MainShellState extends State<MainShell> {
             ),
             InkWell(
               borderRadius: BorderRadius.circular(9),
-              onTap: () => setState(() => hideCategoryImages = !hideCategoryImages),
+              onTap: () => setState(() {
+                hideCategoryImages = !hideCategoryImages;
+                showProductImages = !hideCategoryImages;
+              }),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -3097,6 +3100,7 @@ class _MainShellState extends State<MainShell> {
   final Set<String> _productImageRequests = <String>{};
 
   Future<void> _loadProductImagesForProducts(List<Product> productsToShow) async {
+    if (hideCategoryImages || !showProductImages) return;
     final pending = productsToShow.where((product) {
       final id = product.id?.trim() ?? '';
       return id.isNotEmpty &&
