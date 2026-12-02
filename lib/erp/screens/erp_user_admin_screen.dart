@@ -38,7 +38,7 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
   bool _loading = false, _saving = false, _editMode = false;
   String? _error, _message, _selectedId, _selectedUserId;
   List<Map<String,dynamic>> _rows = [], _types = [], _users = [], _templates = [], _rules = [];
-  List<Map<String,dynamic>> _branches = [], _warehouses = [], _employees = [], _classifications = [];
+  List<Map<String,dynamic>> _branches = [], _warehouses = [], _employees = [], _classifications = [], _activityOptions = [];
   bool _permissionAllUsers = true;
   String _permissionMode = 'template';
   final Set<String> _permissionSelectedUserIds = <String>{};
@@ -140,6 +140,17 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
       }
       if (_company.isEmpty) {
         throw StateError('لم يتم العثور على شركة نشطة مرتبطة بالمستخدم الحالي.');
+      }
+      if (_isUser || _isHierarchy) {
+        final activityRows = await _db!.from('activity_types')
+            .select('code,name,is_active,show_in_app,sort_order')
+            .eq('is_active', true)
+            .eq('show_in_app', true)
+            .order('sort_order');
+        _activityOptions = (activityRows as List)
+            .map((item) => Map<String, dynamic>.from(item as Map))
+            .where((item) => _s(item['code']).isNotEmpty && _s(item['name']).isNotEmpty)
+            .toList();
       }
       String? loadWarning;
       List<Map<String, dynamic>> typeList = [];
@@ -399,6 +410,8 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
           'parent_user_id': parent['id'],
           'is_active': true,
           'has_sub_warehouse': false,
+          'primary_activity_code': _activityOptions.isEmpty ? null : _s(_activityOptions.first['code']),
+          'allowed_activity_codes': _activityOptions.isEmpty ? <String>[] : [_s(_activityOptions.first['code'])],
         }).select().single();
         final row = Map<String, dynamic>.from(result);
         setState(() {
@@ -423,6 +436,8 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
           'parent_user_id': null,
           'is_active': true,
           'has_sub_warehouse': false,
+          'primary_activity_code': _activityOptions.isEmpty ? null : _s(_activityOptions.first['code']),
+          'allowed_activity_codes': _activityOptions.isEmpty ? <String>[] : [_s(_activityOptions.first['code'])],
         }).select().single();
         final row = Map<String, dynamic>.from(result);
         setState(() {
@@ -510,6 +525,10 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
           'user_type_id': user['user_type_id'],
           'parent_user_id': _s(user['parent_user_id']).isEmpty ? null : user['parent_user_id'],
           'has_sub_warehouse': user['has_sub_warehouse'] == true,
+          'primary_activity_code': _s(user['primary_activity_code']).isEmpty ? (_activityOptions.isEmpty ? null : _s(_activityOptions.first['code'])) : user['primary_activity_code'],
+          'allowed_activity_codes': user['allowed_activity_codes'] is List && (user['allowed_activity_codes'] as List).isNotEmpty
+              ? user['allowed_activity_codes']
+              : (_s(user['primary_activity_code']).isNotEmpty ? [_s(user['primary_activity_code'])] : (_activityOptions.isEmpty ? <String>[] : [_s(_activityOptions.first['code'])])),
         }).eq('company_id', _company).eq('id', id);
         final password = _s(user['_password_draft']);
         if (password.isNotEmpty) {
@@ -931,7 +950,7 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
             if(classificationId.isNotEmpty&&!_classifications.any((x)=>_s(x['id'])==classificationId&&_s(x['user_type_id'])==_s(row['user_type_id'])&&x['is_active']==true))throw StateError('اختر تصنيفًا نشطًا تابعًا لنوع المستخدم المحدد.');
             final password=_s(row['_password_draft']),confirm=_s(row['_password_confirmation_draft']);
             if(password.isNotEmpty||confirm.isNotEmpty){if(password.isEmpty||password!=confirm)throw StateError('كلمتا المرور غير متطابقتين للمستخدم ${_s(row['name_ar'])}.');}
-            payload.addAll({'name_ar':_s(row['name_ar']).trim(),'name_en':_s(row['name_en']).trim(),'employee_id':row['employee_id'],'classification_id':row['classification_id'],'image_data':row['image_data'],'is_active':row['is_active']==true,'user_type_id':row['user_type_id'],'has_sub_warehouse':row['has_sub_warehouse']==true});
+            payload.addAll({'name_ar':_s(row['name_ar']).trim(),'name_en':_s(row['name_en']).trim(),'employee_id':row['employee_id'],'classification_id':row['classification_id'],'image_data':row['image_data'],'is_active':row['is_active']==true,'user_type_id':row['user_type_id'],'has_sub_warehouse':row['has_sub_warehouse']==true,'primary_activity_code':_s(row['primary_activity_code']).isEmpty?(_activityOptions.isEmpty?null:_s(_activityOptions.first['code'])):row['primary_activity_code'],'allowed_activity_codes':row['allowed_activity_codes'] is List&&(row['allowed_activity_codes'] as List).isNotEmpty?row['allowed_activity_codes']:_s(row['primary_activity_code']).isNotEmpty?[_s(row['primary_activity_code'])]:(_activityOptions.isEmpty?<String>[]:[_s(_activityOptions.first['code'])])});
           }
           if(_isTemplate)payload.addAll({'name_ar':_s(row['name_ar']).trim(),'name_en':_s(row['name_en']).trim(),'image_data':row['image_data'],'is_active':row['is_active']==true});
           await _db!.from(_table).update(payload).eq('company_id',_company).eq('id',id);
@@ -1382,6 +1401,83 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
     final picked=await _pickEmployee();if(picked==null||!mounted)return;
     setState(() { row['employee_id']=picked['id']; row['name_ar']=picked['full_name']; row['name_en']=_s(picked['full_name_en']).isNotEmpty?picked['full_name_en']:picked['full_name']; _message='تم ربط المستخدم بموظف ${_s(picked['employee_code'])}. احفظ التعديلات لتثبيت الربط.'; _error=null; });
   }
+  Future<void> _openUserActivities(Map<String, dynamic> row) async {
+    if (!_editMode) return;
+    final options = _activityOptions;
+    if (options.isEmpty) {
+      setState(() => _error = 'لا توجد أنشطة نشطة ومسموح بظهورها في التطبيق لتخصيصها.');
+      return;
+    }
+    final selectedCodes = <String>{
+      if (row['allowed_activity_codes'] is List)
+        ...(row['allowed_activity_codes'] as List).map((value) => value.toString()),
+    };
+    var primaryCode = _s(row['primary_activity_code']);
+    if (selectedCodes.isEmpty) {
+      if (primaryCode.isEmpty || !options.any((item) => _s(item['code']) == primaryCode)) {
+        primaryCode = _s(options.first['code']);
+      }
+      selectedCodes.add(primaryCode);
+    }
+    if (!selectedCodes.contains(primaryCode)) primaryCode = selectedCodes.first;
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text('أنشطة المستخدم: \${_s(row['name_ar'])}'),
+          content: SizedBox(
+            width: 430,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Align(alignment: Alignment.centerRight, child: Text('حدد الأنشطة المسموح بها، واختر النشاط الأساسي الذي يبدأ به المستخدم.')),
+              const SizedBox(height: 8),
+              Flexible(child: SingleChildScrollView(child: Column(children: options.map((item) {
+                final code = _s(item['code']);
+                final checked = selectedCodes.contains(code);
+                return Row(children: [
+                  Expanded(child: CheckboxListTile(
+                    dense: true, contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(_s(item['name'])), value: checked,
+                    onChanged: (value) => setDialogState(() {
+                      if (value == true) {
+                        selectedCodes.add(code);
+                        if (primaryCode.isEmpty) primaryCode = code;
+                      } else if (selectedCodes.length > 1) {
+                        selectedCodes.remove(code);
+                        if (primaryCode == code) primaryCode = selectedCodes.first;
+                      }
+                    }),
+                  )),
+                  Tooltip(message: 'النشاط الأساسي عند الدخول', child: Radio<String>(
+                    value: code, groupValue: primaryCode, activeColor: _userAdminPurple,
+                    onChanged: checked ? (value) => setDialogState(() => primaryCode = value ?? primaryCode) : null,
+                  )),
+                ]);
+              }).toList()))),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: selectedCodes.isEmpty || !selectedCodes.contains(primaryCode) ? null : () => Navigator.pop(dialogContext, {
+                'allowed_activity_codes': options.map((item) => _s(item['code'])).where(selectedCodes.contains).toList(),
+                'primary_activity_code': primaryCode,
+              }),
+              child: const Text('حفظ الاختيارات'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      row['allowed_activity_codes'] = result['allowed_activity_codes'];
+      row['primary_activity_code'] = result['primary_activity_code'];
+      _error = null;
+      _message = 'تم تحديث أنشطة المستخدم. اضغط حفظ لتثبيت التغييرات.';
+    });
+  }
+
   Widget _masterGrid(){
     final codeField=_isType?'type_code_display':_isUser?'user_code':'template_code_display';
     return SingleChildScrollView(scrollDirection:Axis.horizontal,child:DataTable(
@@ -1390,7 +1486,7 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
         const DataColumn(label:Text('م')),DataColumn(label:Text(_isType?'كود النوع':_isUser?'كود المستخدم':'كود القالب')),
         if(!_isUser)const DataColumn(label:Text('اسم عربي')),if(!_isUser)const DataColumn(label:Text('اسم إنجليزي')),
         if(_isUser)const DataColumn(label:Text('اسم عربي')),if(_isUser)const DataColumn(label:Text('اسم إنجليزي')),if(_isUser)const DataColumn(label:Text('كود الموظف (F1)')),if(_isUser)const DataColumn(label:Text('تصنيف المستخدم')),
-        if(_isUser)const DataColumn(label:Text('كلمة المرور')),if(_isUser)const DataColumn(label:Text('تأكيد كلمة المرور')),if(_isUser)const DataColumn(label:Text('نوع المستخدم')),
+        if(_isUser)const DataColumn(label:Text('كلمة المرور')),if(_isUser)const DataColumn(label:Text('تأكيد كلمة المرور')),if(_isUser)const DataColumn(label:Text('نوع المستخدم')),if(_isUser)const DataColumn(label:Text('الأنشطة المسموح بها')),
         if(_isType)const DataColumn(label:Text('يظهر في التطبيق')),if(!_isUser&&!_isType)const DataColumn(label:Text('الصورة')),
         const DataColumn(label:Text('نشط')),if(_isType)const DataColumn(label:Text('وصف مختصر (10 كلمات)')),
         if(_isUser)const DataColumn(label:Text('له خزينة فرعية')),if(_isUser)const DataColumn(label:Text('الفروع والمخازن')),if(_isUser)const DataColumn(label:Text('المشروعات')),if(_isTemplate)const DataColumn(label:Text('قوائم وصلاحيات')),
@@ -1408,6 +1504,11 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
         if(_isUser)DataCell(SizedBox(width:155,child:TextFormField(
       textAlignVertical: TextAlignVertical.center,initialValue:_s(row['_password_confirmation_draft']),obscureText:row['_password_visible']!=true,enabled:_editMode,decoration:const InputDecoration(hintText:'تأكيد كلمة المرور',isDense:true,contentPadding:EdgeInsets.symmetric(horizontal:6,vertical:7),border:OutlineInputBorder()),onChanged:(v)=>row['_password_confirmation_draft']=v))),
         if(_isUser)DataCell(SizedBox(width:120,child:DropdownButtonFormField<String>(itemHeight: 48, key:ValueKey('${id}-type-${row['user_type_id']}-${_editMode}'),value:_types.any((t)=>_s(t['id'])==_s(row['user_type_id'])&&t['is_active']==true)?_s(row['user_type_id']):null,isExpanded:true,decoration:const InputDecoration(isDense:true,contentPadding:EdgeInsets.symmetric(horizontal:6,vertical:5),border:OutlineInputBorder()),items:_types.where((t)=>t['is_active']==true).map((t)=>DropdownMenuItem(value:_s(t['id']),child:Text(_s(t['name_ar']),overflow:TextOverflow.ellipsis))).toList(),onChanged:_editMode?(v){setState(() { row['user_type_id']=v; row['classification_id']=null; });}:null))),
+        if(_isUser)DataCell(SizedBox(width:135,child:OutlinedButton.icon(
+          onPressed:_editMode?()=>_openUserActivities(row):null,
+          icon:const Icon(Icons.tune_rounded,size:16),
+          label:Text('\${(row['allowed_activity_codes'] is List ? (row['allowed_activity_codes'] as List).length : 0)} نشاط'),
+        ))),
         if(_isType)DataCell(Checkbox(shape:const CircleBorder(),value:row['show_at_login']==true,onChanged:_editMode?(v)=>setState(()=>row['show_at_login']=v==true):null,visualDensity:VisualDensity.compact,activeColor:_userAdminPurple)),
         if(!_isUser&&!_isType)DataCell(_imageCell(row)),DataCell(Checkbox(shape:const CircleBorder(),value:row['is_active']==true,onChanged:_editMode?(v)=>setState(()=>row['is_active']=v==true):null,visualDensity:VisualDensity.compact,activeColor:_userAdminPurple)),
         if(_isType)DataCell(_textCell(row,'description',width:220)),if(_isUser)DataCell(Checkbox(shape:const CircleBorder(),value:row['has_sub_warehouse']==true,onChanged:_editMode?(v)=>setState(()=>row['has_sub_warehouse']=v==true):null,visualDensity:VisualDensity.compact,activeColor:_userAdminPurple)),
