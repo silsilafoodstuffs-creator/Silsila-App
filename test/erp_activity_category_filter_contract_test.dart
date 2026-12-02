@@ -57,13 +57,12 @@ void main() {
     expect(categoryScreen, contains('_isDescendantOf'));
   });
 
-  test('category code validation follows database-owned activity and hierarchy codes', () {
+  test('category codes are normalized and persisted through the database-owned code policy', () {
     expect(categoryScreen, contains("return 'Act\$normalized';"));
-    expect(categoryScreen, contains(".select('id,activity_code,category_code')"));
-    expect(categoryScreen, contains("RegExp('^Cat"));
-    expect(categoryScreen, contains("RegExp('^' + RegExp.escape(parentCode)"));
-    expect(categoryScreen, contains('var roots = 0;'));
-    expect(categoryScreen, isNot(contains(".update({'category_code': nextCode})")));
+    expect(categoryScreen, contains('bool _categoryNeedsCodeRegeneration(Map<String, dynamic> row)'));
+    expect(categoryScreen, contains("'activity_code':_databaseActivityCode("));
+    expect(categoryScreen, contains("final shouldRecode = _hierarchyChanged;"));
+    expect(categoryScreen, contains("if (shouldRecode)"));
   });
 
   test('activity assignment changes are included in the minimal category save payload', () {
