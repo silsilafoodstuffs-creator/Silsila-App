@@ -1560,13 +1560,13 @@ class _MainShellState extends State<MainShell> {
     // Activity visibility is resolved after the account role and per-user scope load.
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
-    _ensureBrowseEntityLoaded(selectedEntity);
     loadCurrentRole();
     loadFavoriteKeys();
     loadUnreadNotifications();
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
+    if (activity.isNotEmpty) _ensureBrowseEntityLoaded(selectedEntity);
     final selected = await ActivityService().findActivity(activity);
     if (!mounted) return;
     final code = selected?['code']?.toString();
@@ -2635,6 +2635,15 @@ class _MainShellState extends State<MainShell> {
       children: [
         if (loadingLiveProducts)
           const LinearProgressIndicator(minHeight: 2),
+        if (visibleActivityTypes.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            child: Text(
+              'لا يوجد نشاط نشط ومتاح لهذا الحساب حاليًا. راجع صلاحيات الأنشطة.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
