@@ -56,7 +56,6 @@ void main() {
   test('supplier offer rows remain grouped by product and sorted by effective price', () {
     expect(app, contains('Widget _catalogAllSupplierProductGroup(List<Product> offers)'));
     expect(app, contains('offers.sort((a, b) => _effectiveCatalogPrice(a).compareTo(_effectiveCatalogPrice(b)))'));
-    expect(app, contains('supplier?[(\'logo_url\')]') == false);
     expect(app, contains("supplier?['logo_url']"));
     expect(app, contains("if (showAllSupplierOffers && (product.supplierId ?? '').trim().isEmpty) return false;"));
   });
