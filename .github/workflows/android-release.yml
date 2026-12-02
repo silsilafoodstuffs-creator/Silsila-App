@@ -224,6 +224,51 @@ jobs:
           print("Permanent signing configuration prepared")
           PY
 
+      - name: Install pinned Android NDK with clean retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ERROR: Android SDK root is not configured"
+            exit 1
+          fi
+
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f -print 2>/dev/null | sort | tail -n 1)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager was not found"
+            exit 1
+          fi
+
+          NDK_VERSION="27.0.12077973"
+          NDK_PATH="$SDK_ROOT/ndk/$NDK_VERSION"
+          if [ ! -f "$NDK_PATH/source.properties" ] || ! grep -Fq "Pkg.Revision = $NDK_VERSION" "$NDK_PATH/source.properties"; then
+            rm -rf "$NDK_PATH" "$SDK_ROOT/.temp" "$HOME/.android/cache"
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+            installed=false
+            for attempt in 1 2 3; do
+              echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+              if "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "ndk;$NDK_VERSION" &&
+                 [ -f "$NDK_PATH/source.properties" ] &&
+                 grep -Fq "Pkg.Revision = $NDK_VERSION" "$NDK_PATH/source.properties"; then
+                installed=true
+                break
+              fi
+              rm -rf "$NDK_PATH" "$SDK_ROOT/.temp" "$HOME/.android/cache"
+              sleep $((attempt * 10))
+            done
+            if [ "$installed" != true ]; then
+              echo "ERROR: Could not install a valid Android NDK $NDK_VERSION after three attempts"
+              exit 1
+            fi
+          fi
+
+          cat "$NDK_PATH/source.properties"
+          echo "SUCCESS: Android NDK $NDK_VERSION is installed and verified"
+
       - name: Test catalog image matching
         run: python3 -m unittest tools/catalog_import/test_import_real_product_images.py -v
 
