@@ -34,12 +34,12 @@ void main() {
     expect(subcategories, isNot(contains('_categoryArtwork(name')));
   });
 
-  test('no-images control hides category and product artwork', () {
-    expect(app, contains("_catalogChoice('بدون صور'"));
-    expect(app, contains('hideCategoryImages = true;'));
-    expect(app, contains('enlargeCategoryImages = false;'));
-    expect(app, contains('showProductImages = false;'));
-    expect(app, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
+  test('image enlargement checkbox is optional and starts unchecked', () {
+    expect(app, contains('bool enlargeCategoryImages = false;'));
+    expect(app, contains('value: enlargeCategoryImages,'));
+    expect(app, contains('enlargeCategoryImages = checked ?? false;'));
+    expect(app, isNot(contains("_catalogChoice('بدون صور'")));
+    expect(app, contains('showProductImages = true;'));
   });
 
   test('offers screen exposes a real create-offer action for managers', () {
