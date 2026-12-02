@@ -8095,7 +8095,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: purple,
                           ),
                         ),
-                        const SizedBox(height: 10),
                         const SizedBox(height: 14),
                         TextField(
                           controller: email,
