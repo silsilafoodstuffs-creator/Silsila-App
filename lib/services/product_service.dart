@@ -198,7 +198,7 @@ class ProductService {
             ? const <dynamic>[]
             : await db.from('erp_warehouses')
                 .select('id')
-                .inFilter('company_id', accessibleCompanyIds)
+                .inFilter('company_id', accessibleCompanyIds.toList(growable: false))
                 .eq('is_active', true);
         final accessibleWarehouseIds = (warehouseRows as List)
             .map((row) => (row as Map)['id'].toString())
@@ -216,7 +216,7 @@ class ProductService {
           final movementRows = await db.from('erp_inventory_movements')
               .select('item_id,quantity_in,quantity_out')
               .inFilter('item_id', stockItemIds)
-              .inFilter('warehouse_id', accessibleWarehouseIds)
+              .inFilter('warehouse_id', accessibleWarehouseIds.toList(growable: false))
               .range(offset, offset + 999);
           final batch = movementRows as List;
           for (final rawMovement in batch) {
@@ -236,7 +236,7 @@ class ProductService {
           final reservationRows = await db.from('erp_stock_reservations')
               .select('item_id,quantity_base')
               .inFilter('item_id', stockItemIds)
-              .inFilter('warehouse_id', accessibleWarehouseIds)
+              .inFilter('warehouse_id', accessibleWarehouseIds.toList(growable: false))
               .eq('status', 'active')
               .range(offset, offset + 999);
           final batch = reservationRows as List;
