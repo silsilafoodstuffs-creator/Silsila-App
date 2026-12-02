@@ -2264,23 +2264,17 @@ class _MainShellState extends State<MainShell> {
           flexibleSpace: Container(
             margin: const EdgeInsets.fromLTRB(5, 4, 5, 4),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(26),
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF7130B0),
-                  Color(0xFF43008A),
-                  Color(0xFF26004F),
-                  Color(0xFF5900A8),
-                ],
-                stops: [0, .34, .72, 1],
+                colors: [Color(0xFF6C25A8), Color(0xFF430080), Color(0xFF26004F), Color(0xFF5A079B)],
               ),
-              border: Border.all(color: const Color(0xFFD9B8FF), width: 1.15),
+              border: Border.all(color: const Color(0xFFD7B7FF), width: 1.15),
               boxShadow: [
-                BoxShadow(color: Color(0xAAFF27C3), blurRadius: 15, spreadRadius: 1),
-                BoxShadow(color: Color(0x8847D9FF), blurRadius: 10, spreadRadius: -2),
-                BoxShadow(color: Color(0x880F0029), blurRadius: 8, offset: Offset(0, 4)),
+                BoxShadow(color: pink.withValues(alpha: .48), blurRadius: 17, spreadRadius: 1, offset: const Offset(0, -3)),
+                BoxShadow(color: const Color(0x7747D9FF), blurRadius: 11, spreadRadius: -2),
+                BoxShadow(color: purple.withValues(alpha: .34), blurRadius: 10, offset: const Offset(0, 3)),
               ],
             ),
             child: DecoratedBox(
@@ -2722,6 +2716,69 @@ class _MainShellState extends State<MainShell> {
           },
         ),
         const SizedBox(height: 12),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            Text(
+              silsilaText('طريقة العرض'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: purple),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE4F4),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: pink.withValues(alpha: .65), width: 1.1),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _viewModeButton(
+                    icon: Icons.grid_view_rounded,
+                    label: 'شبكي',
+                    selected: !listViewMode,
+                    onTap: () => setState(() => listViewMode = false),
+                  ),
+                  const SizedBox(width: 3),
+                  _viewModeButton(
+                    icon: Icons.view_list_rounded,
+                    label: 'قائمة',
+                    selected: listViewMode,
+                    onTap: () => setState(() => listViewMode = true),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      color: enlargeCategoryImages ? purple : Colors.black45,
+                      size: 17,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'صور مكبرة',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: enlargeCategoryImages ? purple : Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -2806,69 +2863,6 @@ class _MainShellState extends State<MainShell> {
               );
             }).toList(),
           ),
-        ),
-        const SizedBox(height: 7),
-        Row(
-          children: [
-            Text(
-              silsilaText('طريقة العرض'),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: purple),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: purple.withValues(alpha: .18)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _viewModeButton(
-                    icon: Icons.grid_view_rounded,
-                    label: 'شبكي',
-                    selected: !listViewMode,
-                    onTap: () => setState(() => listViewMode = false),
-                  ),
-                  const SizedBox(width: 3),
-                  _viewModeButton(
-                    icon: Icons.view_list_rounded,
-                    label: 'قائمة',
-                    selected: listViewMode,
-                    onTap: () => setState(() => listViewMode = true),
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                      color: enlargeCategoryImages ? purple : Colors.black45,
-                      size: 17,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'صور مكبرة',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: enlargeCategoryImages ? purple : Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
@@ -3097,7 +3091,7 @@ class _MainShellState extends State<MainShell> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? purple : Colors.transparent,
+          color: selected ? pink : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
         ),
         child: Row(
@@ -3109,7 +3103,7 @@ class _MainShellState extends State<MainShell> {
               label,
               style: TextStyle(
                 fontSize: 11,
-                color: selected ? Colors.white : purple,
+                color: selected ? Colors.white : const Color(0xFF9A1768),
                 fontWeight: FontWeight.w600,
               ),
             ),
