@@ -228,6 +228,7 @@ class Product {
     this.packageCount = 1,
     this.smallUnit,
     this.offerPrice,
+    this.hasStock,
     this.units = const <Map<String, dynamic>>[],
   });
 
@@ -246,6 +247,7 @@ class Product {
   final int packageCount;
   final String? smallUnit;
   final double? offerPrice;
+  final bool? hasStock;
   final List<Map<String, dynamic>> units;
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
@@ -266,6 +268,7 @@ class Product {
     packageCount: packageCount,
     smallUnit: smallUnit,
     offerPrice: offerPrice,
+    hasStock: hasStock,
     units: units,
   );
 
@@ -294,6 +297,7 @@ class Product {
       packageCount: factor >= 1 ? baseInnerCount.round() : 1,
       smallUnit: factor >= 1 ? smallerName : null,
       offerPrice: offerPrice == null ? null : offerPrice! * factor,
+      hasStock: hasStock,
       units: units,
     );
   }
@@ -789,9 +793,9 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaWhiteLogo(
-                          width: 158,
-                          height: 158,
+                        const SilsilaTransparentLogo(
+                          width: 190,
+                          height: 150,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 20),
@@ -2158,6 +2162,9 @@ class _MainShellState extends State<MainShell> {
               (row['offer_price'] is num
                   ? (row['offer_price'] as num).toDouble()
                   : double.tryParse((row['offer_price'] ?? '').toString())),
+          hasStock: row['track_inventory'] == true
+              ? ((row['stock_quantity'] is num ? (row['stock_quantity'] as num).toDouble() : double.tryParse((row['stock_quantity'] ?? '').toString()) ?? 0) > 0)
+              : null,
           units: (row['units'] as List? ?? const <dynamic>[])
               .whereType<Map>()
               .map((unit) => Map<String, dynamic>.from(unit))
@@ -2773,104 +2780,21 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 12),
         const SizedBox(height: 7),
         Row(
-          children: [
-            Text(
-              silsilaText('طريقة العرض'),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: purple),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFE4F4),
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: pink.withValues(alpha: .65), width: 1.1),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _viewModeButton(
-                    icon: Icons.grid_view_rounded,
-                    label: 'شبكي',
-                    selected: !listViewMode,
-                    onTap: () => setState(() => listViewMode = false),
-                  ),
-                  const SizedBox(width: 3),
-                  _viewModeButton(
-                    icon: Icons.view_list_rounded,
-                    label: 'قائمة',
-                    selected: listViewMode,
-                    onTap: () => setState(() => listViewMode = true),
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                      color: enlargeCategoryImages ? purple : Colors.black45,
-                      size: 17,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'صور مكبرة',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: enlargeCategoryImages ? purple : Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () {
-                final showImagesAgain = hideCategoryImages;
-                setState(() {
-                  hideCategoryImages = !hideCategoryImages;
-                  showProductImages = !hideCategoryImages;
-                });
-                if (showImagesAgain) _loadProductImagesForProducts(allProducts);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: hideCategoryImages ? purple : Colors.black45, size: 17),
-                  const SizedBox(width: 4),
-                  Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                    color: hideCategoryImages ? purple : Colors.black54)),
-                ]),
-              ),
-            ),
-          ],
-        ),
-        Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const SizedBox(
-              width: 58,
+              width: 72,
               child: Text(
                 'تصفح حسب',
                 textAlign: TextAlign.right,
                 maxLines: 1,
-                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: purple),
+                style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: purple),
               ),
             ),
             const SizedBox(width: 5),
             Expanded(
               child: SizedBox(
-                height: 34,
+                height: 40,
                 child: Row(
                   children: entities.map((entity) {
                     final selected = selectedEntity == entity;
@@ -2889,7 +2813,7 @@ class _MainShellState extends State<MainShell> {
                           },
                           child: Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+                            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
                             decoration: BoxDecoration(
                               color: selected ? pink : const Color(0xFFFFE4F4),
                               borderRadius: BorderRadius.circular(9),
@@ -2914,6 +2838,48 @@ class _MainShellState extends State<MainShell> {
                     );
                   }).toList(),
                 ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: enlargeCategoryImages ? purple : Colors.black45, size: 19),
+                  const SizedBox(width: 4),
+                  Text('صور مكبرة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                    color: enlargeCategoryImages ? purple : Colors.black54)),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () {
+                final showImagesAgain = hideCategoryImages;
+                setState(() {
+                  hideCategoryImages = !hideCategoryImages;
+                  showProductImages = !hideCategoryImages;
+                });
+                if (showImagesAgain) _loadProductImagesForProducts(allProducts);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: hideCategoryImages ? purple : Colors.black45, size: 19),
+                  const SizedBox(width: 4),
+                  Text('بدون صور', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                    color: hideCategoryImages ? purple : Colors.black54)),
+                ]),
               ),
             ),
           ],
@@ -3369,7 +3335,10 @@ class _MainShellState extends State<MainShell> {
         ? innerCountRaw.toInt()
         : int.tryParse((innerCountRaw ?? '').toString()) ??
             (factorOf(largestRow) / (factorOf(orderedUnits.first) == 0 ? 1 : factorOf(orderedUnits.first))).round();
-    final unitSummary = sameUnit ? smallestUnit : '$smallestUnit$largestUnit=${innerCount > 0 ? innerCount : 1}$smallestUnit';
+    final selectedFactor = factorOf(selectedUnitRow);
+    final unitSummary = selectedFactor <= factorOf(orderedUnits.first)
+        ? smallestUnit
+        : (sameUnit ? smallestUnit : '$largestUnit=${innerCount > 0 ? innerCount : 1}$smallestUnit');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 3),
@@ -3419,22 +3388,33 @@ class _MainShellState extends State<MainShell> {
                   color: orange.withValues(alpha: .10),
                   borderRadius: BorderRadius.circular(7),
                 ),
-                child: product.imageBytes != null
-                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 23))
-                    : (product.imageUrl ?? '').trim().isNotEmpty
-                        ? Image.network(product.imageUrl!, fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 23))
-                        : Icon(product.icon, color: purple, size: 23),
+                child: ColorFiltered(
+                  colorFilter: product.hasStock == false
+                      ? const ColorFilter.matrix(<double>[.2126,.7152,.0722,0,0,.2126,.7152,.0722,0,0,.2126,.7152,.0722,0,0,0,0,0,1,0])
+                      : const ColorFilter.mode(Colors.transparent, BlendMode.srcOver),
+                  child: product.imageBytes != null
+                      ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 23))
+                      : (product.imageUrl ?? '').trim().isNotEmpty
+                          ? Image.network(product.imageUrl!, fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Icon(product.icon, color: purple, size: 23))
+                          : Icon(product.icon, color: purple, size: 23),
+                ),
               ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(product.name, maxLines: 1, softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(product.name, maxLines: 1, softWrap: false,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    ),
+                  ),
                   const SizedBox(height: 1),
                   Row(children: [
                     Expanded(child: Text(unitSummary, maxLines: 1, softWrap: false,
@@ -3445,6 +3425,32 @@ class _MainShellState extends State<MainShell> {
                       maxLines: 1, style: const TextStyle(fontSize: 10,
                         color: Colors.black87, fontWeight: FontWeight.w700)),
                   ]),
+                  if (product.offerPrice != null && product.offerPrice! > 0 && product.offerPrice! < product.price)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: pink,
+                          borderRadius: BorderRadius.circular(6),
+                          boxShadow: [BoxShadow(color: pink.withValues(alpha: .20), blurRadius: 5)],
+                        ),
+                        child: Row(children: [
+                          const Icon(Icons.local_offer_rounded, color: Colors.white, size: 12),
+                          const SizedBox(width: 4),
+                          Expanded(child: Text('عرض ${product.name}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800))),
+                          Text('${product.offerPrice!.toStringAsFixed(2)} ج.م',
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                          const SizedBox(width: 5),
+                          Text('${product.price.toStringAsFixed(2)}',
+                            style: const TextStyle(color: Colors.white70, fontSize: 9,
+                              decoration: TextDecoration.lineThrough, decorationColor: Colors.white)),
+                        ]),
+                      ),
+                    ),
                   if (unitOptions.length > 1)
                     SizedBox(
                       height: 22,
