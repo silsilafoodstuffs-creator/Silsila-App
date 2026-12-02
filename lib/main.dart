@@ -3350,7 +3350,7 @@ class _MainShellState extends State<MainShell> {
         ? innerCountRaw.toInt()
         : int.tryParse((innerCountRaw ?? '').toString()) ??
             (factorOf(largestRow) / (factorOf(orderedUnits.first) == 0 ? 1 : factorOf(orderedUnits.first))).round();
-    final unitSummary = sameUnit ? smallestUnit : '$smallestUnit  $largestUnit=${innerCount > 0 ? innerCount : 1}$smallestUnit';
+    final unitSummary = sameUnit ? smallestUnit : '$smallestUnit$largestUnit=${innerCount > 0 ? innerCount : 1}$smallestUnit';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
