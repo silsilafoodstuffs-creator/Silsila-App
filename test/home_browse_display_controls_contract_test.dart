@@ -32,7 +32,9 @@ void main() {
   });
 
   test('welcome screen uses the white brand mark on the purple gradient', () {
-    expect(source, contains('const SilsilaWhiteLogo('));
+    expect(source, contains("Image.asset(\n                          'assets/images/silsila_logo.png'"));
+    expect(source, contains('images.unsplash.com/photo-1754398006469-d0c3ee80749a'));
+    expect(source, isNot(contains('Icons.warehouse_rounded')));
   });
 
   test('offers screen exposes the create offer action to authorized managers', () {
