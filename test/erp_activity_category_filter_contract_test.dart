@@ -18,7 +18,7 @@ void main() {
   });
 
   test('company category catalog is fetched once in bounded pages without duplicate activity requests', () {
-    expect(categoryScreen, contains("const categoryColumns = 'id,company_id,activity_code,category_code,category_name,category_name_en,parent_id,is_active,show_in_app,image_url,image_mime_type,image_source_url,image_attribution,app_display_order,created_at';"));
+    expect(categoryScreen, contains("const categoryColumns = 'id,company_id,activity_code,category_code,category_name,category_name_en,parent_id,is_active,show_in_app,app_display_order,image_url,image_mime_type,image_source_url,image_attribution,created_at';"));
     expect(categoryScreen, contains(".eq('company_id', company)"));
     expect(categoryScreen, contains(".range(offset, offset + catalogPageSize - 1)"));
     expect(categoryScreen, contains("final completeCatalog = catalog;"));
