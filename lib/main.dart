@@ -2620,13 +2620,6 @@ class _MainShellState extends State<MainShell> {
     }).toList();
 
     const entities = <String>['فئات', 'موردين', 'عملاء', 'شركات شحن'];
-    final browseSubcategories = selectedEntity == 'فئات'
-        ? <String>['الكل', ...visibleCategoryNames.where((c) => c != 'الكل')]
-        : selectedEntity == 'موردين'
-            ? const <String>['الكل', 'شركة إنتاج', 'جملة جملة', 'جملة', 'توزيع', 'منصة']
-            : selectedEntity == 'عملاء'
-                ? const <String>['الكل', 'منصة', 'جملة جملة', 'جملة', 'توزيع', 'تصدير', 'سلسلة محلات', 'ماركت', 'ميني ماركت', 'كشك', 'تموين', 'مسجد/كنيسة/جمعية', 'عطارة وعلافة', 'صيدلية', 'منظفات', 'جيم/بلايستيشن', 'مستشفى/صيدلية', 'جيش/شرطة']
-                : const <String>['الكل', 'شحن دولي', 'جميع المحافظات', 'قاهرة كبرى', 'شركة محدودة', 'أخرى'];
     final categoryBrowseNames = visibleCategoryNames.where((c) => c != 'الكل').toList();
 
     return ListView(
