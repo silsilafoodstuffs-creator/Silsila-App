@@ -1515,8 +1515,12 @@ class _MainShellState extends State<MainShell> {
   String browseSubcategory = 'الكل';
   bool listViewMode = true;
   bool showProductImages = true;
-  bool enlargeCategoryImages = false;
+  bool enlargeCategoryImages = true;
   bool hideCategoryImages = false;
+  bool showAllSupplierOffers = false;
+  String? silsilaSupplierId;
+  final Set<String> expandedSupplierIds = <String>{};
+  final Map<String, String> _supplierSelectedSubcategoryById = <String, String>{};
   List<String> visibleActivityTypes = <String>[];
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
@@ -1594,6 +1598,7 @@ class _MainShellState extends State<MainShell> {
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
     loadCurrentRole();
+    unawaited(loadLiveSuppliers());
     loadFavoriteKeys();
     loadUnreadNotifications();
   }
@@ -2060,9 +2065,38 @@ class _MainShellState extends State<MainShell> {
     try {
       final rows = await supplierService.getSuppliers(activityType: activity, limit: 100);
       if (!mounted) return;
+      List<Map<String, dynamic>> enriched = rows;
+      if (rows.isNotEmpty) {
+        try {
+          final ids = rows.map((row) => (row['id'] ?? '').toString())
+              .where((id) => id.isNotEmpty).toList(growable: false);
+          if (ids.isNotEmpty) {
+            final detailRows = await database!.from('supplier_public_details')
+                .select('supplier_id,business_name,logo_url')
+                .inFilter('supplier_id', ids);
+            final detailsById = <String, Map<String, dynamic>>{
+              for (final raw in (detailRows as List))
+                (raw['supplier_id'] ?? '').toString(): Map<String, dynamic>.from(raw as Map),
+            };
+            enriched = rows.map((row) {
+              final detail = detailsById[(row['id'] ?? '').toString()];
+              return <String, dynamic>{
+                ...row,
+                if (detail != null) ...detail,
+              };
+            }).toList(growable: false);
+          }
+        } catch (_) {
+          // Supplier directory remains usable without optional logo details.
+        }
+      }
+      if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
-        liveSuppliers = rows;
+        liveSuppliers = enriched;
+        final silsila = enriched.where((row) =>
+          ((row['business_name'] ?? row['full_name'] ?? '').toString()).contains('سلسلة'));
+        silsilaSupplierId = silsila.isEmpty ? null : (silsila.first['id'] ?? '').toString();
       });
     } catch (_) {
       if (!mounted) return;
@@ -2848,46 +2882,55 @@ class _MainShellState extends State<MainShell> {
           ],
         ),
         const SizedBox(height: 7),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: enlargeCategoryImages ? purple : Colors.black45, size: 19),
-                  const SizedBox(width: 4),
-                  Text('صور مكبرة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                    color: enlargeCategoryImages ? purple : Colors.black54)),
-                ]),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            children: [
+              Expanded(
+                child: Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    children: [
+                      _catalogChoice('صور مكبرة', enlargeCategoryImages, () {
+                        setState(() {
+                          enlargeCategoryImages = true;
+                          hideCategoryImages = false;
+                          showProductImages = true;
+                        });
+                        _loadProductImagesForProducts(allProducts);
+                      }),
+                      _catalogChoice('بدون صور', hideCategoryImages, () {
+                        setState(() {
+                          hideCategoryImages = true;
+                          enlargeCategoryImages = false;
+                          showProductImages = false;
+                        });
+                      }),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () {
-                final showImagesAgain = hideCategoryImages;
-                setState(() {
-                  hideCategoryImages = !hideCategoryImages;
-                  showProductImages = !hideCategoryImages;
-                });
-                if (showImagesAgain) _loadProductImagesForProducts(allProducts);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: hideCategoryImages ? purple : Colors.black45, size: 19),
-                  const SizedBox(width: 4),
-                  Text('بدون صور', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                    color: hideCategoryImages ? purple : Colors.black54)),
-                ]),
+              Expanded(
+                child: Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    children: [
+                      _catalogChoice('مورد سلسلة', !showAllSupplierOffers, () {
+                        setState(() => showAllSupplierOffers = false);
+                      }),
+                      _catalogChoice('كل الموردين', showAllSupplierOffers, () {
+                        setState(() => showAllSupplierOffers = true);
+                      }),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
@@ -3111,6 +3154,21 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _catalogChoice(String label, bool selected, VoidCallback onTap) => InkWell(
+    borderRadius: BorderRadius.circular(8),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+          color: selected ? purple : Colors.black45, size: 17),
+        const SizedBox(width: 3),
+        Text(label, maxLines: 1, style: TextStyle(fontSize: 10,
+          fontWeight: FontWeight.w700, color: selected ? purple : Colors.black54)),
+      ]),
+    ),
+  );
+
   Widget _viewModeButton({
     required IconData icon,
     required String label,
@@ -3229,6 +3287,9 @@ class _MainShellState extends State<MainShell> {
         .toList(growable: false);
     final visibleProducts = allProducts.where((product) {
       if (product.category != category) return false;
+      if (showAllSupplierOffers && (product.supplierId ?? '').trim().isEmpty) return false;
+      if (!showAllSupplierOffers && silsilaSupplierId != null &&
+          (product.supplierId ?? '').trim().isNotEmpty && product.supplierId != silsilaSupplierId) return false;
       return selected == 'الكل' || (product.subcategory ?? '').trim() == selected;
     }).toList(growable: false);
 
@@ -3281,9 +3342,110 @@ class _MainShellState extends State<MainShell> {
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text('لا توجد أصناف تحت هذه الفئة.', style: TextStyle(color: Colors.black54, fontSize: 11)),
             ))
+        else if (showAllSupplierOffers)
+          ..._catalogSupplierOfferGroups(visibleProducts)
         else
           ...visibleProducts.map(_catalogListProduct),
       ],
+    );
+  }
+
+  List<Widget> _catalogSupplierOfferGroups(List<Product> items) {
+    final grouped = <String, List<Product>>{};
+    for (final product in items) {
+      final key = product.name.trim().toLowerCase();
+      if (key.isEmpty || (product.supplierId ?? '').trim().isEmpty) continue;
+      grouped.putIfAbsent(key, () => <Product>[]).add(product);
+    }
+    final groups = grouped.values.toList()
+      ..sort((a, b) => a.first.name.compareTo(b.first.name));
+    return groups.map((offers) {
+      offers.sort((a, b) => _effectiveCatalogPrice(a).compareTo(_effectiveCatalogPrice(b)));
+      return _catalogAllSupplierProductGroup(offers);
+    }).toList(growable: false);
+  }
+
+  double _effectiveCatalogPrice(Product product) {
+    final offer = product.offerPrice;
+    return offer != null && offer > 0 && offer < product.price ? offer : product.price;
+  }
+
+  Map<String, dynamic>? _supplierDirectoryRecord(String? supplierId) {
+    if (supplierId == null) return null;
+    for (final supplier in liveSuppliers) {
+      if ((supplier['id'] ?? '').toString() == supplierId) return supplier;
+    }
+    return null;
+  }
+
+  Widget _catalogAllSupplierProductGroup(List<Product> offers) {
+    final representative = offers.first;
+    _loadProductImagesForProducts(offers);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            if (showProductImages)
+              ClipRRect(borderRadius: BorderRadius.circular(7), child: SizedBox(
+                width: 42, height: 42,
+                child: representative.imageBytes != null
+                    ? Image.memory(representative.imageBytes!, fit: BoxFit.contain)
+                    : (representative.imageUrl ?? '').isNotEmpty
+                        ? Image.network(representative.imageUrl!, fit: BoxFit.contain)
+                        : Icon(representative.icon, color: purple),
+              )),
+            const SizedBox(width: 7),
+            Expanded(child: Text(representative.name, maxLines: 1, softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            Text('${offers.length} مورد', style: const TextStyle(fontSize: 9, color: Colors.black54)),
+          ]),
+          const Divider(height: 8),
+          ...offers.map((offer) {
+            final supplier = _supplierDirectoryRecord(offer.supplierId);
+            final supplierName = (supplier?['business_name'] ?? supplier?['full_name'] ?? 'مورد').toString();
+            final logo = (supplier?['logo_url'] ?? '').toString().trim();
+            final offerPrice = _effectiveCatalogPrice(offer);
+            final hasOffer = offer.offerPrice != null && offer.offerPrice! > 0 && offer.offerPrice! < offer.price;
+            final key = offer.cartKey;
+            final quantity = cart[key] ?? 0;
+            final selectedUnit = _catalogUnitForProduct(offer);
+            final displayOffer = offer.forCatalogUnit(selectedUnit);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                CircleAvatar(radius: 15, backgroundColor: const Color(0xFFEFE6F8),
+                  backgroundImage: logo.isEmpty ? null : NetworkImage(logo),
+                  child: logo.isEmpty ? const Icon(Icons.store_outlined, size: 16, color: purple) : null),
+                const SizedBox(width: 5),
+                Expanded(flex: 3, child: Text(supplierName, maxLines: 1,
+                  overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700))),
+                Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  if (hasOffer)
+                    Text('${displayOffer.price.toStringAsFixed(2)}', style: const TextStyle(fontSize: 8,
+                      color: Colors.black45, decoration: TextDecoration.lineThrough)),
+                  Text('${displayOffer.offerPrice != null && hasOffer ? displayOffer.offerPrice!.toStringAsFixed(2) : displayOffer.price.toStringAsFixed(2)} ج.م',
+                    maxLines: 1, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
+                      color: hasOffer ? pink : purple)),
+                ])),
+                const SizedBox(width: 3),
+                _quantityControl(Icons.add, () {
+                  if (quantity == 0) addToCart(displayOffer);
+                  else if (quantity < CartService.maxQuantityPerProduct) setState(() => cart[key] = quantity + 1);
+                }),
+                SizedBox(width: 22, child: Text('$quantity', textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
+                _quantityControl(Icons.remove, () {
+                  if (quantity <= 1) setState(() { cart.remove(key); cartProducts.remove(key); });
+                  else setState(() => cart[key] = quantity - 1);
+                }),
+              ]),
+            );
+          }),
+        ]),
+      ),
     );
   }
 
