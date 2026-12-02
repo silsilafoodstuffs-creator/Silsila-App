@@ -1514,6 +1514,7 @@ class _MainShellState extends State<MainShell> {
   final supplierService = SupplierService();
   final categoryService = CategoryService();
   List<String> liveCategoryNames = [];
+  List<Map<String, dynamic>> liveCategoryRows = <Map<String, dynamic>>[];
   final Map<String, Uint8List> liveCategoryImages = <String, Uint8List>{};
   final Map<String, String> liveCategoryImageMimes = <String, String>{};
   List<Product> liveProducts = [];
@@ -1871,7 +1872,9 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       setState(() {
         _categoriesLoaded = true;
-        final rootRows = rows.where((row) => row['parent_id'] == null).toList();
+        final allRows = rows.where((row) => row['id'] != null).toList();
+        final rootRows = allRows.where((row) => row['parent_id'] == null).toList();
+        liveCategoryRows = allRows;
         liveCategoryNames = rootRows
             .map((row) => (row['name'] ?? '').toString())
             .where((name) => name.trim().isNotEmpty)
@@ -1879,13 +1882,13 @@ class _MainShellState extends State<MainShell> {
             .toList();
         liveCategoryImages
           ..clear()
-          ..addEntries(rootRows.map((row) => MapEntry(
+          ..addEntries(allRows.map((row) => MapEntry(
               (row['name'] ?? '').toString(),
               _decodeDatabaseBytea(row['image_data']),
             )).where((entry) => entry.value != null).map((entry) => MapEntry(entry.key, entry.value!)));
         liveCategoryImageMimes
           ..clear()
-          ..addEntries(rootRows
+          ..addEntries(allRows
               .where((row) => (row['image_mime_type'] ?? '').toString().isNotEmpty)
               .map((row) => MapEntry(
                     (row['name'] ?? '').toString(),
@@ -2918,12 +2921,11 @@ class _MainShellState extends State<MainShell> {
                   if (expanded)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(start: 12, end: 12, bottom: 10),
-                      child: productsInCategory.isEmpty
-                          ? Align(
-                              alignment: Alignment.centerRight,
-                              child: Text(silsilaText(silsilaText('لا توجد أصناف منشورة تحت هذه الفئة بعد.')), style: TextStyle(color: Colors.black54, fontSize: 12)),
-                            )
-: _catalogSubcategoryTree(category, productsInCategory),
+                      child: _liveSubcategoriesFor(category).isNotEmpty
+                          ? _catalogDatabaseSubcategories(category)
+                          : productsInCategory.isEmpty
+                              ? Align(alignment: Alignment.centerRight, child: Text(silsilaText(silsilaText('لا توجد أصناف منشورة تحت هذه الفئة بعد.')), style: TextStyle(color: Colors.black54, fontSize: 12)))
+                              : _catalogSubcategoryTree(category, productsInCategory),
                     ),
                 ],
               ),
@@ -2943,15 +2945,13 @@ class _MainShellState extends State<MainShell> {
               itemBuilder: (context, index) {
                 final category = categoryBrowseNames.elementAt(index);
                 final productsInCategory = visible.where((p) => p.category == category).toList();
+                final expanded = expandedCatalogCategories.contains(category);
                 return Card(
                   margin: EdgeInsets.zero,
-                  child: InkWell(
+                  child: Column(children: [
+                  InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => setState(() {
-                      selectedEntity = 'فئات';
-                      selectedCategory = category;
-                      browseSubcategory = category;
-                    }),
+                    onTap: () => setState(() => expanded ? expandedCatalogCategories.remove(category) : expandedCatalogCategories.add(category)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       child: Row(
@@ -2975,6 +2975,9 @@ class _MainShellState extends State<MainShell> {
                       ),
                     ),
                   ),
+                  if (expanded && _liveSubcategoriesFor(category).isNotEmpty)
+                    Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 8), child: _catalogDatabaseSubcategories(category)),
+                  ]),
                 );
               },
             ),
@@ -3162,6 +3165,77 @@ class _MainShellState extends State<MainShell> {
     } finally {
       _productImageRequests.removeAll(ids);
     }
+  }
+
+  List<Map<String, dynamic>> _liveSubcategoriesFor(String category) {
+    final parent = liveCategoryRows.where((row) => row['parent_id'] == null && (row['name'] ?? '').toString() == category).firstOrNull;
+    if (parent == null) return <Map<String, dynamic>>[];
+    final parentId = (parent['id'] ?? '').toString();
+    return liveCategoryRows.where((row) => (row['parent_id'] ?? '').toString() == parentId).toList()
+      ..sort((a, b) => ((a['sort_order'] ?? a['app_display_order'] ?? 0) as num).compareTo((b['sort_order'] ?? b['app_display_order'] ?? 0) as num));
+  }
+
+  Widget _catalogDatabaseSubcategories(String category) {
+    final children = _liveSubcategoriesFor(category);
+    if (children.isEmpty) return const SizedBox.shrink();
+    final widgets = children.map((child) {
+      final name = (child['name'] ?? child['category_name'] ?? '').toString();
+      final key = '$category::$name';
+      final expanded = expandedCatalogSubcategories.contains(key);
+      final products = allProducts.where((product) => product.category == category && (product.subcategory ?? '').trim() == name).toList();
+      return Card(
+        margin: const EdgeInsets.only(bottom: 6),
+        child: Column(children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                  const SizedBox(height: 3),
+                  Text('${products.length} صنف', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                ])),
+                const SizedBox(width: 6),
+                _categoryArtwork(name, size: enlargeCategoryImages ? 76 : 42),
+                Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+              ]),
+            ),
+          ),
+          if (expanded) Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 10, 8),
+            child: products.isEmpty
+              ? const Align(alignment: Alignment.centerRight, child: Text('لا توجد أصناف منشورة تحت هذه الفئة الفرعية بعد.', style: TextStyle(color: Colors.black54, fontSize: 11)))
+              : _catalogSubcategoryTree(name, products),
+          ),
+        ]),
+      );
+    }).toList();
+    if (listViewMode) return Column(children: widgets);
+    return GridView.count(
+      crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 7, mainAxisSpacing: 7,
+      childAspectRatio: enlargeCategoryImages ? 1.9 : 2.35,
+      children: children.map((child) {
+        final name = (child['name'] ?? child['category_name'] ?? '').toString();
+        final key = '$category::$name';
+        final expanded = expandedCatalogSubcategories.contains(key);
+        final products = allProducts.where((product) => product.category == category && (product.subcategory ?? '').trim() == name).toList();
+        return Card(margin: EdgeInsets.zero, child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), child: Row(children: [
+            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+              Text('${products.length} صنف', style: const TextStyle(fontSize: 9, color: Colors.black54)),
+            ])),
+            _categoryArtwork(name, size: enlargeCategoryImages ? 70 : 38),
+            Icon(expanded ? Icons.expand_less : Icons.expand_more, color: purple, size: 18),
+          ])),
+        ));
+      }).toList(),
+    );
   }
 
   Widget _catalogSubcategoryTree(String category, List<Product> items) {
