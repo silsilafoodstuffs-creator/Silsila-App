@@ -228,6 +228,7 @@ class Product {
     this.packageCount = 1,
     this.smallUnit,
     this.offerPrice,
+    this.units = const <Map<String, dynamic>>[],
   });
 
   final String name;
@@ -245,6 +246,7 @@ class Product {
   final int packageCount;
   final String? smallUnit;
   final double? offerPrice;
+  final List<Map<String, dynamic>> units;
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
 
@@ -264,7 +266,37 @@ class Product {
     packageCount: packageCount,
     smallUnit: smallUnit,
     offerPrice: offerPrice,
+    units: units,
   );
+
+  Product forCatalogUnit(Map<String, dynamic> unitRow) {
+    double number(dynamic value, [double fallback = 1]) =>
+        value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '') ?? fallback;
+    final factor = number(unitRow['conversion_factor']);
+    final selectedUnit = (unitRow['unit_name'] ?? unit).toString();
+    final baseRow = units.cast<Map<String, dynamic>>().where((row) => row['is_base_unit'] == true).toList();
+    final baseInnerCount = baseRow.isEmpty ? packageCount.toDouble() : number(baseRow.first['inner_quantity'], packageCount.toDouble());
+    final smallerRows = units.where((row) => number(row['conversion_factor']) < 1).toList();
+    final smallerName = smallerRows.isEmpty ? smallUnit : (smallerRows.first['unit_name'] ?? smallUnit).toString();
+    return Product(
+      name,
+      category,
+      price * factor,
+      selectedUnit,
+      icon,
+      id: id,
+      supplierId: supplierId,
+      minQuantity: minQuantity,
+      imageUrl: imageUrl,
+      imageBytes: imageBytes,
+      subcategory: subcategory,
+      brand: brand,
+      packageCount: factor >= 1 ? baseInnerCount.round() : 1,
+      smallUnit: factor >= 1 ? smallerName : null,
+      offerPrice: offerPrice == null ? null : offerPrice! * factor,
+      units: units,
+    );
+  }
 }
 
 const products = [
@@ -1501,6 +1533,7 @@ class _MainShellState extends State<MainShell> {
   final favoriteService = FavoriteService();
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
+  final Map<String, String> _catalogSelectedUnitNames = <String, String>{};
   final searchController = TextEditingController();
   final GlobalKey<_MarketPostsSectionState> marketPostsKey =
       GlobalKey<_MarketPostsSectionState>();
@@ -2113,7 +2146,7 @@ class _MainShellState extends State<MainShell> {
           id: (id == null || id.isEmpty) ? null : id,
           supplierId: row['supplier_id']?.toString(),
           minQuantity: minQuantity < 1 ? 1 : minQuantity,
-          imageUrl: null,
+          imageUrl: (row['image_url'] ?? '').toString().trim().isEmpty ? null : row['image_url'].toString(),
           // Full-size image bytes are fetched lazily when the product group is opened.
           imageBytes: null,
           subcategory: (row['subcategory'] ?? '').toString().trim().isEmpty ? null : row['subcategory'].toString(),
@@ -2124,6 +2157,10 @@ class _MainShellState extends State<MainShell> {
               (row['offer_price'] is num
                   ? (row['offer_price'] as num).toDouble()
                   : double.tryParse((row['offer_price'] ?? '').toString())),
+          units: (row['units'] as List? ?? const <dynamic>[])
+              .whereType<Map>()
+              .map((unit) => Map<String, dynamic>.from(unit))
+              .toList(growable: false),
         );
       }).where((p) => p.id != null && p.name.trim().isNotEmpty).toList();
       if (!mounted) return;
