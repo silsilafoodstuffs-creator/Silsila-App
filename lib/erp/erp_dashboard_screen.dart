@@ -4452,7 +4452,7 @@ class _ExecutiveChartPainter extends CustomPainter {
       oldDelegate.textDirection != textDirection;
 }
 
-/// Applies saved Studio visual tokens and density to every ERP page subtree.
+/// Keeps the ERP subtree intact using the application's fixed theme.
 class ErpScreenLayoutRuntime extends StatelessWidget {
   const ErpScreenLayoutRuntime({super.key, required this.screen, required this.child});
 
@@ -4460,7 +4460,10 @@ class ErpScreenLayoutRuntime extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => child;
+
+  /*
+  Widget _legacyBuild(BuildContext context) {
     return ValueListenableBuilder<Map<String, dynamic>>(
       valueListenable: ErpScreenLayoutProfiles.profiles,
       builder: (context, profiles, _) {
@@ -4583,4 +4586,5 @@ class ErpScreenLayoutRuntime extends StatelessWidget {
       },
     );
   }
+  */
 }
