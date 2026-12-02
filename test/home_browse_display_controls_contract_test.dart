@@ -10,7 +10,7 @@ void main() {
   });
 
   test('browse-by chips use the pink view-mode visual language', () {
-    expect(source, contains('Center(\n                              child: Text('));
+    expect(source, contains('Center(\n                              child: FittedBox('));
     expect(source, contains('color: selected ? pink : const Color(0xFFFFE4F4)'));
     expect(source, contains('color: selected ? Colors.white : const Color(0xFF9A1768)'));
   });
@@ -33,8 +33,8 @@ void main() {
     expect(source, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
   });
 
-  test('welcome screen uses the white brand mark on the purple gradient', () {
-    expect(source, contains('const SilsilaWhiteLogo('));
+  test('welcome screen uses the transparent brand mark on the purple gradient', () {
+    expect(source, contains('const SilsilaTransparentLogo('));
     expect(source, contains('images.unsplash.com/photo-1754398006469-d0c3ee80749a'));
     expect(source, isNot(contains('Icons.warehouse_rounded')));
   });
