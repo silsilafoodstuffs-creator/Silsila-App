@@ -3405,6 +3405,24 @@ class _MainShellState extends State<MainShell> {
         padding: const EdgeInsets.all(9),
         child: Row(
           children: [
+            if (showProductImages)
+              Container(
+                width: 64,
+                height: 64,
+                margin: const EdgeInsetsDirectional.only(start: 9),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: orange.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: product.imageBytes != null
+                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
+                    : product.imageUrl != null
+                        ? Image.network(product.imageUrl!, fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
+                        : Icon(product.icon, size: 31, color: purple),
+              ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -3528,24 +3546,6 @@ class _MainShellState extends State<MainShell> {
                 ],
               ),
             ),
-            if (showProductImages)
-              Container(
-                width: 64,
-                height: 64,
-                margin: const EdgeInsetsDirectional.only(start: 9),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: orange.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: product.imageBytes != null
-                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
-                    : product.imageUrl != null
-                        ? Image.network(product.imageUrl!, fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Icon(product.icon, size: 31, color: purple))
-                        : Icon(product.icon, size: 31, color: purple),
-              ),
           ],
         ),
       ),
