@@ -21,7 +21,7 @@ void main() {
   });
 
   test('catalog unit selection updates the item stored in the cart', () {
-    expect(app, contains('DropdownButtonFormField<String>('));
+    expect(app, contains('DropdownButton<String>('));
     expect(app, contains("_catalogSelectedUnitNames[key] = value"));
     expect(app, contains('cartProducts[key] = product.forCatalogUnit(chosen)'));
     expect(app, contains('addToCart(displayProduct)'));
