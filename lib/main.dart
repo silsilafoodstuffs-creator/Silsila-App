@@ -76,7 +76,10 @@ Future<void> _initializeSupabase() async {
 
 Future<void> _loadActivityTypes() async {
   try {
-    final sharedActivities = await ActivityService().getActivityNames(includeHidden: isAdmin);
+    // Role is not resolved while the login/guest activity selector loads.
+    // Load the complete catalogue here; MainShell enforces assigned scopes
+    // after an authenticated user's role and permissions are known.
+    final sharedActivities = await ActivityService().getActivityNames(includeHidden: true);
     // The database is the single source of truth, including an intentionally
     // empty list when all activities are hidden or inactive.
     activityTypes = List<String>.unmodifiable(sharedActivities);
