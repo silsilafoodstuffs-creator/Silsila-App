@@ -70,7 +70,7 @@ void main() {
     final row = app.substring(start, end);
     expect(row, contains('Column('));
     expect(row.indexOf('_quantityControl(Icons.add'), lessThan(row.indexOf('_quantityControl(Icons.remove')));
-    expect(row, contains("Text('\\$quantity'"));
+    expect(row, contains("Text('\$quantity'"));
     expect(row, contains('final unitSummary'));
   });
 
