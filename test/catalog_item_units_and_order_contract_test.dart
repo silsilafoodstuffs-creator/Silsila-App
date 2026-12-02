@@ -102,7 +102,7 @@ void main() {
     expect(app, isNot(contains("silsilaText('طريقة العرض')")));
     expect(app, isNot(contains("_viewModeButton(\n")));
     final browse = app.indexOf("'تصفح حسب'");
-    final imageOptions = app.indexOf("Text('صور مكبرة'");
+    final imageOptions = app.indexOf("_catalogChoice('صور مكبرة'");
     expect(browse, greaterThanOrEqualTo(0));
     expect(imageOptions, greaterThan(browse));
   });
