@@ -116,7 +116,10 @@ void main() {
   test('zero ERP balance is derived from movements less active reservations and shown grayscale', () {
     expect(productService, contains("from('erp_inventory_movements')"));
     expect(productService, contains("from('erp_stock_reservations')"));
+    expect(productService, contains("from('erp_companies')"));
+    expect(productService, contains("from('erp_warehouses')"));
     expect(productService, contains(".eq('status', 'active')"));
+    expect(productService, contains('stockVisibleItemIds.contains'));
     expect(app, contains('product.hasStock == false'));
     expect(app, contains('ColorFilter.matrix'));
   });
