@@ -56,4 +56,32 @@ void main() {
       previous = position;
     }
   });
+  test('expanded subcategories display products directly without brand accordion', () {
+    final start = app.indexOf('Widget _catalogSubcategoryTree(String category, List<Product> items)');
+    final end = app.indexOf('List<Map<String, dynamic>> _catalogUnitsForProduct', start);
+    final tree = app.substring(start, end);
+    expect(tree, contains('items.map(_catalogListProduct)'));
+    expect(tree, isNot(contains('expandedCatalogBrands')));
+  });
+
+  test('catalog quantity controls are vertically stacked beside the quantity', () {
+    final start = app.indexOf('Widget _catalogListProduct(Product product)');
+    final end = app.indexOf('Widget _quantityControl(', start);
+    final row = app.substring(start, end);
+    expect(row, contains('Column('));
+    expect(row.indexOf('_quantityControl(Icons.add'), lessThan(row.indexOf('_quantityControl(Icons.remove')));
+    expect(row, contains("Text('$quantity'"));
+    expect(row, contains('final unitSummary'));
+  });
+
+  test('cart renders ERP product images instead of an icon-only leading widget', () {
+    final start = app.indexOf('Widget cartPage()');
+    final end = app.indexOf('Widget morePage()', start);
+    final cart = app.substring(start, end);
+    expect(cart, contains('product.imageBytes'));
+    expect(cart, contains('Image.memory(product.imageBytes!'));
+    expect(cart, contains('Image.network(product.imageUrl!'));
+    expect(app, contains('cartProducts[entry.key] = product.copyWith(imageBytes: bytes)'));
+  });
+
 }
