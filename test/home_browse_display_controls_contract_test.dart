@@ -42,9 +42,10 @@ void main() {
     expect(source, isNot(contains('Icons.warehouse_rounded')));
   });
 
-  test('offers screen exposes the create offer action to authorized managers', () {
-    expect(source, contains('onPressed: createOffer'));
-    expect(source, contains("label: const Text('إنشاء عرض'"));
+  test('offers screen always shows add offer action and guards unauthorized users', () {
+    expect(source, contains('onPressed: widget.canManage'));
+    expect(source, contains("label: const Text('إضافة عرض'"));
+    expect(source, contains('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.'));
   });
 
   test('admin and guest activity lists are not narrowed to a single default activity', () {
