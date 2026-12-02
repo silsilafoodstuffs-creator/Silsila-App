@@ -194,17 +194,29 @@ class ProductService {
         final accessibleCompanyIds = (accessibleCompanyRows as List)
             .map((row) => (row as Map)['id'].toString())
             .toSet();
+        final warehouseRows = accessibleCompanyIds.isEmpty
+            ? const <dynamic>[]
+            : await db.from('erp_warehouses')
+                .select('id')
+                .inFilter('company_id', accessibleCompanyIds)
+                .eq('is_active', true);
+        final accessibleWarehouseIds = (warehouseRows as List)
+            .map((row) => (row as Map)['id'].toString())
+            .toSet();
         final stockItemIds = (itemRows as List)
             .where((raw) => accessibleCompanyIds.contains((raw as Map)['company_id']?.toString()))
             .map((raw) => (raw as Map)['id'].toString())
             .where((id) => id.isNotEmpty)
             .toList(growable: false);
+        if (stockItemIds.isEmpty || accessibleWarehouseIds.isEmpty) {
+          throw StateError('No accessible ERP stock scope');
+        }
         stockVisibleItemIds.addAll(stockItemIds);
-        if (stockItemIds.isEmpty) throw StateError('No accessible ERP stock scope');
         for (var offset = 0;; offset += 1000) {
           final movementRows = await db.from('erp_inventory_movements')
               .select('item_id,quantity_in,quantity_out')
               .inFilter('item_id', stockItemIds)
+              .inFilter('warehouse_id', accessibleWarehouseIds)
               .range(offset, offset + 999);
           final batch = movementRows as List;
           for (final rawMovement in batch) {
@@ -224,6 +236,7 @@ class ProductService {
           final reservationRows = await db.from('erp_stock_reservations')
               .select('item_id,quantity_base')
               .inFilter('item_id', stockItemIds)
+              .inFilter('warehouse_id', accessibleWarehouseIds)
               .eq('status', 'active')
               .range(offset, offset + 999);
           final batch = reservationRows as List;
