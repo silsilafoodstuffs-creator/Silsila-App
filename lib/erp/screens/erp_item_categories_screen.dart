@@ -1158,6 +1158,26 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
     );
   }
 
+  int _defaultAppDisplayOrder(Map<String, dynamic> row) {
+    final stored = int.tryParse(_s(row['app_display_order'])) ?? 0;
+    if (stored > 0) return stored;
+
+    // The default is the category's position among siblings, not its
+    // position on the current page or in the currently filtered grid.
+    final parentId = _s(row['parent_id']);
+    final activityCode = _normalizeActivityCode(_s(row['activity_code']));
+    final siblings = _all.where((candidate) =>
+      _s(candidate['parent_id']) == parentId &&
+      _normalizeActivityCode(_s(candidate['activity_code'])) == activityCode
+    ).toList()
+      ..sort((a, b) {
+        final byCode = _s(a['category_code']).compareTo(_s(b['category_code']));
+        return byCode != 0 ? byCode : _s(a['id']).compareTo(_s(b['id']));
+      });
+    final index = siblings.indexWhere((candidate) => _s(candidate['id']) == _s(row['id']));
+    return index < 0 ? 1 : index + 1;
+  }
+
   Widget build(BuildContext context) {
     ErpKeyboardNavigation.registerActions(add: _add, save: _save);
     final activityFieldWidth = (MediaQuery.sizeOf(context).width * 0.25)
@@ -1492,7 +1512,7 @@ class _ErpItemCategoriesScreenState extends State<ErpItemCategoriesScreen> {
                                             : null,
                                       )),
                                       DataCell(SizedBox(width: 92, child: TextField(
-                                        controller: _appDisplayOrder.putIfAbsent(id, () => TextEditingController(text: _s(row['app_display_order']).isEmpty || _s(row['app_display_order']) == '0' ? '${i + 1 + currentPage * _categoryPageSize}' : _s(row['app_display_order']))),
+                                        controller: _appDisplayOrder.putIfAbsent(id, () => TextEditingController(text: '${_defaultAppDisplayOrder(row)}')),
                                         enabled: _editing && row['is_active'] == true && row['show_in_app'] == true,
                                         keyboardType: TextInputType.number,
                                         textAlign: TextAlign.center,
