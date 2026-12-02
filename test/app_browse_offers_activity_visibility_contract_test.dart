@@ -49,11 +49,11 @@ void main() {
     expect(app, contains('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.'));
   });
 
-  test('welcome screen renders the official white Silsila logo', () {
+  test('welcome screen renders the transparent Silsila logo on the purple gradient', () {
     final start = app.indexOf('class WelcomeScreen');
     final end = app.indexOf('class ', start + 20);
     final welcome = app.substring(start, end);
-    expect(welcome, contains('const SilsilaWhiteLogo('));
+    expect(welcome, contains('const SilsilaTransparentLogo('));
     expect(welcome, contains('width: 220,'));
   });
 
