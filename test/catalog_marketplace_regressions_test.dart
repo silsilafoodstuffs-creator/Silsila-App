@@ -24,7 +24,7 @@ void main() {
     expect(app, contains("tooltip: 'إزالة من المفضلة'"));
     expect(app, contains('unawaited(toggleProductFavorite(match))'));
     expect(app, contains('Future<void> _persistLocalFavorites()'));
-    expect(app, contains("'erp-item:${product.id}'"));
+    expect(app, contains(r"'erp-item:${product.id}'"));
     expect(app, contains("key.startsWith('erp-item:')"));
   });
 
