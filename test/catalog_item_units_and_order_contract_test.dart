@@ -97,6 +97,30 @@ void main() {
     expect(control, isNot(contains('Border.all')));
   });
 
+  test('browse stays in list mode with transparent Silsila logo and controls below brand browsing', () {
+    expect(app, contains('SilsilaTransparentLogo('));
+    expect(app, isNot(contains("silsilaText('طريقة العرض')")));
+    expect(app, isNot(contains("_viewModeButton(\n")));
+    final browse = app.indexOf("'تصفح حسب'");
+    final imageOptions = app.indexOf("Text('صور مكبرة'");
+    expect(browse, greaterThanOrEqualTo(0));
+    expect(imageOptions, greaterThan(browse));
+  });
+
+  test('catalog formats units without spaces and shows offer price with crossed original price', () {
+    expect(app, contains("'$largestUnit="), reason: 'Large unit is formatted as unit=factorSmallUnit');
+    expect(app, contains("Text('عرض ${product.name}'"));
+    expect(app, contains('TextDecoration.lineThrough'));
+  });
+
+  test('zero ERP balance is derived from movements less active reservations and shown grayscale', () {
+    expect(productService, contains("from('erp_inventory_movements')"));
+    expect(productService, contains("from('erp_stock_reservations')"));
+    expect(productService, contains(".eq('status', 'active')"));
+    expect(app, contains('product.hasStock == false'));
+    expect(app, contains('ColorFilter.matrix'));
+  });
+
   test('cart renders ERP product images instead of an icon-only leading widget', () {
     final start = app.indexOf('Widget cartPage()');
     final end = app.indexOf('Widget morePage()', start);
