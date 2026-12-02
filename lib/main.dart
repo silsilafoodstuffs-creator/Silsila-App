@@ -3421,9 +3421,10 @@ class _MainShellState extends State<MainShell> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 9, color: Colors.black54))),
                     const SizedBox(width: 4),
-                    Text('${displayProduct.price.toStringAsFixed(2)} ج.م',
-                      maxLines: 1, style: const TextStyle(fontSize: 10,
-                        color: Colors.black87, fontWeight: FontWeight.w700)),
+                    if (!(product.offerPrice != null && product.offerPrice! > 0 && product.offerPrice! < product.price))
+                      Text('${displayProduct.price.toStringAsFixed(2)} ج.م',
+                        maxLines: 1, style: const TextStyle(fontSize: 10,
+                          color: Colors.black87, fontWeight: FontWeight.w700)),
                   ]),
                   if (product.offerPrice != null && product.offerPrice! > 0 && product.offerPrice! < product.price)
                     Padding(
@@ -3484,32 +3485,41 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
             const SizedBox(width: 3),
-            _quantityControl(Icons.add, () {
-              if (quantity == 0) {
-                addToCart(displayProduct);
-              } else if (quantity < CartService.maxQuantityPerProduct) {
-                setState(() => cart[key] = quantity + 1);
-              }
-            }),
-            Container(
-              width: 42,
-              height: 27,
-              alignment: Alignment.center,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              decoration: BoxDecoration(
-                color: canvas,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: purple.withValues(alpha: .16)),
-              ),
-              child: Text('$quantity', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _quantityControl(Icons.add, () {
+                if (quantity == 0) {
+                  addToCart(displayProduct);
+                } else if (quantity < CartService.maxQuantityPerProduct) {
+                  setState(() => cart[key] = quantity + 1);
+                }
+              }),
             ),
-            _quantityControl(Icons.remove, () {
-              if (quantity <= 1) {
-                setState(() { cart.remove(key); cartProducts.remove(key); });
-              } else {
-                setState(() => cart[key] = quantity - 1);
-              }
-            }),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Container(
+                width: 42,
+                height: 27,
+                alignment: Alignment.center,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: canvas,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: purple.withValues(alpha: .16)),
+                ),
+                child: Text('$quantity', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _quantityControl(Icons.remove, () {
+                if (quantity <= 1) {
+                  setState(() { cart.remove(key); cartProducts.remove(key); });
+                } else {
+                  setState(() => cart[key] = quantity - 1);
+                }
+              }),
+            ),
           ],
         ),
       ),
