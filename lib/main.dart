@@ -37,6 +37,7 @@ import 'services/cart_service.dart';
 import 'services/activity_service.dart';
 import 'services/app_language.dart';
 import 'widgets/silsila_white_logo.dart';
+import 'widgets/silsila_transparent_logo.dart';
 import 'core/app_theme.dart' show SilsilaThemePresets, SilsilaThemeController;
 
 const purple = Color(0xFF3E007D);
@@ -764,16 +765,10 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Image.asset(
-                          'assets/images/silsila_logo.png',
+                        const SilsilaTransparentLogo(
                           width: 158,
                           height: 158,
                           fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) => const Icon(
-                            Icons.hub_rounded,
-                            size: 88,
-                            color: orange,
-                          ),
                         ),
                         const SizedBox(height: 20),
                         Text(
