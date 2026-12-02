@@ -3373,7 +3373,12 @@ class _MainShellState extends State<MainShell> {
           const Align(alignment: Alignment.centerRight,
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('لا توجد أصناف تحت هذه الفئة.', style: TextStyle(color: Colors.black54, fontSize: 11)),
+              child: Text(
+                showAllSupplierOffers
+                    ? 'لا توجد عروض منشورة من الموردين تحت هذه الفئة حتى الآن.'
+                    : 'لا توجد أصناف تحت هذه الفئة.',
+                style: const TextStyle(color: Colors.black54, fontSize: 11),
+              ),
             ))
         else if (showAllSupplierOffers)
           ..._catalogSupplierOfferGroups(visibleProducts)
