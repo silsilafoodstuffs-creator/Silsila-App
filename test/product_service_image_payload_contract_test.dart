@@ -39,7 +39,7 @@ void main() {
 
     expect(main, contains('_loadProductImagesForProducts'));
     expect(main, contains('productService.getProductImageRowsByIds(ids)'));
-    expect(main, contains('if (!brandExpanded)'));
+    expect(main, contains('if (!expanded) _loadProductImagesForProducts(products);'));
     expect(main, contains('imageBytes: null'));
   });
 }
