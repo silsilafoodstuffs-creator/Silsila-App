@@ -16,7 +16,7 @@ void main() {
   });
 
   test('category catalog excludes binary image payloads and reads in bounded pages', () {
-    expect(screen, contains("const categoryColumns = 'id,company_id,activity_code,category_code,category_name,category_name_en,parent_id,is_active,show_in_app,image_url,image_mime_type,image_source_url,image_attribution,created_at';"));
+    expect(screen, contains("const categoryColumns = 'id,company_id,activity_code,category_code,category_name,category_name_en,parent_id,is_active,show_in_app,image_url,image_mime_type,image_source_url,image_attribution,app_display_order,created_at';"));
     expect(screen, contains('const catalogPageSize = 500;'));
     expect(screen, contains('.range(offset, offset + catalogPageSize - 1)'));
     expect(screen, isNot(contains(".select('*')")));
