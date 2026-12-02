@@ -20,7 +20,7 @@ void main() {
   test('home catalog is fixed to list mode and browse controls remain fully visible', () {
     final source = File('lib/main.dart').readAsStringSync();
     final browseBy = source.indexOf("'تصفح حسب'");
-    final imageOptions = source.indexOf("_catalogChoice('صور مكبرة'");
+    final imageOptions = source.indexOf('value: enlargeCategoryImages,');
     expect(source, contains('bool listViewMode = true;'));
     expect(source, isNot(contains("silsilaText('طريقة العرض')")));
     expect(source, isNot(contains('_viewModeButton(\\n')));
