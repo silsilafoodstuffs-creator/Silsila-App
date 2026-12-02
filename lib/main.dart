@@ -7819,7 +7819,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool rememberEmail = false;
   String activity = activityTypes.isNotEmpty ? activityTypes.first : '';
   String accountType = 'عميل';
-  String activityUserType = 'مستخدم رئيسي للنشاط';
 
   static const _emailKey = 'silsila_login_email';
   static const _legacyPasswordKey = 'silsila_login_password';
@@ -7979,7 +7978,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onTap: () => setState(() => accountType = label),
             child: Container(
               constraints: const BoxConstraints(minHeight: 58),
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 6),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: selected ? purple : const Color(0xFFE5DDED)),
@@ -7988,16 +7987,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(icon, color: orange, size: 17),
-                  const SizedBox(width: 3),
+                  const SizedBox(width: 2),
                   Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: selected ? Colors.white : purple,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: selected ? Colors.white : purple,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
@@ -8094,25 +8096,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        SegmentedButton<String>(
-                          segments: [
-                            ButtonSegment<String>(
-                              value: 'مستخدم رئيسي للنشاط',
-                              label: Text(silsilaText(silsilaText('مستخدم رئيسي'))),
-                              icon: Icon(Icons.admin_panel_settings_outlined),
-                            ),
-                            ButtonSegment<String>(
-                              value: 'مستخدم فرعي للنشاط',
-                              label: Text(silsilaText(silsilaText('مستخدم فرعي'))),
-                              icon: Icon(Icons.person_outline),
-                            ),
-                          ],
-                          selected: {activityUserType},
-                          showSelectedIcon: false,
-                          onSelectionChanged: (values) {
-                            setState(() => activityUserType = values.first);
-                          },
-                        ),
                         const SizedBox(height: 14),
                         TextField(
                           controller: email,
@@ -8164,59 +8147,94 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        FilledButton(
-                          onPressed: busy ? null : login,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          child: Text(
-                            testLoginEnabled
-                                ? 'دخول تجريبي'
-                                : (busy ? 'جارٍ الدخول...' : 'دخول'),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: SizedBox(
+                                height: 46,
+                                child: FilledButton(
+                                  onPressed: busy ? null : login,
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                  ),
+                                  child: Text(
+                                    testLoginEnabled
+                                        ? 'دخول تجريبي'
+                                        : (busy ? 'جارٍ الدخول...' : 'دخول'),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _sendPasswordReset,
-                          child: Text(silsilaText(silsilaText('نسيت كلمة المرور؟'))),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              flex: 4,
+                              child: TextButton(
+                                onPressed: _sendPasswordReset,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                                  minimumSize: const Size(0, 42),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(silsilaText(silsilaText('نسيت كلمة المرور؟'))),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => _openPage(
-                      RegisterScreen(initialAccountType: accountType, initialActivity: activity),
-                      'إنشاء مستخدم جديد',
-                    ),
-                    icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: Text(silsilaText(silsilaText('إنشاء مستخدم جديد'))),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: () => _openPage(
-                      RegisterScreen(initialAccountType: 'إدارة نشاط', initialActivity: activity),
-                      'إنشاء نشاط جديد',
-                    ),
-                    icon: const Icon(Icons.add_business_rounded),
-                    label: Text(silsilaText(silsilaText('إنشاء نشاط جديد'))),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: orange,
-                      foregroundColor: purple,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MainShell()),
-                      (route) => false,
-                    ),
-                    icon: const Icon(Icons.storefront_outlined),
-                    label: Text(silsilaText(silsilaText('استكشاف التطبيق كزائر'))),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openPage(
+                            RegisterScreen(initialAccountType: accountType, initialActivity: activity),
+                            'إنشاء مستخدم جديد',
+                          ),
+                          icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(silsilaText(silsilaText('إنشاء مستخدم جديد'))),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+                            minimumSize: const Size(0, 42),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (_) => const MainShell()),
+                            (route) => false,
+                          ),
+                          icon: const Icon(Icons.storefront_outlined, size: 17),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(silsilaText(silsilaText('معاينة كزائر'))),
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: orange,
+                            foregroundColor: purple,
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+                            minimumSize: const Size(0, 42),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
