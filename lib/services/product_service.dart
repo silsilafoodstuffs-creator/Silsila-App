@@ -222,7 +222,6 @@ class ProductService {
         'minimum_quantity': 1,
         'activity_type': activityType,
         'is_active': item['is_active'],
-        'image_url': null,
         'subcategory': subcategoryName.isEmpty ? null : subcategoryName,
         'brand': item['brand_name'],
         'image_url': item['image_url'],
