@@ -793,9 +793,9 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaTransparentLogo(
-                          width: 190,
-                          height: 150,
+                        const SilsilaWhiteLogo(
+                          width: 220,
+                          height: 155,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 20),
@@ -924,7 +924,7 @@ class EntryOptionsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           children: [
             const SizedBox(height: 12),
-            const SilsilaTransparentLogo(width: 178, height: 132, fit: BoxFit.contain),
+            const SilsilaWhiteLogo(width: 210, height: 145, fit: BoxFit.contain),
             const SizedBox(height: 12),
             Text(silsilaText(silsilaText('اختار طريقة دخولك')),
               textAlign: TextAlign.center,
@@ -1515,7 +1515,7 @@ class _MainShellState extends State<MainShell> {
   String browseSubcategory = 'الكل';
   bool listViewMode = true;
   bool showProductImages = true;
-  bool enlargeCategoryImages = true;
+  bool enlargeCategoryImages = false;
   bool hideCategoryImages = false;
   bool showAllSupplierOffers = false;
   String? silsilaSupplierId;
@@ -1540,6 +1540,7 @@ class _MainShellState extends State<MainShell> {
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
+  final FlutterSecureStorage localFavoritesStorage = const FlutterSecureStorage();
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final Map<String, String> _catalogSelectedUnitNames = <String, String>{};
@@ -1806,27 +1807,57 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> loadFavoriteKeys() async {
-    if (database?.auth.currentUser == null) return;
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localStorageKey = 'silsila_local_favorites_$userId';
+    Set<String> localKeys = <String>{};
+    try {
+      final raw = await localFavoritesStorage.read(key: localStorageKey);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      if (decoded is List) {
+        localKeys = decoded.map((value) => value.toString()).where((value) =>
+          value.startsWith('erp-item:') || value.startsWith('local:')).toSet();
+      }
+    } catch (_) {
+      // Corrupt local cache must not block browsing or remote favorites.
+    }
+    if (database?.auth.currentUser == null) {
+      if (mounted) setState(() => favorites.addAll(localKeys));
+      return;
+    }
     try {
       final keys = await favoriteService.getFavoriteKeys();
       if (!mounted) return;
       setState(() {
         favorites.removeWhere((key) => key.startsWith('product:') || key.startsWith('supplier:'));
         favorites.addAll(keys);
+        favorites.removeWhere((key) => key.startsWith('erp-item:') || key.startsWith('local:'));
+        favorites.addAll(localKeys);
       });
     } catch (_) {
-      // Keep local favorites usable when the account is offline or not signed in.
+      if (mounted) setState(() => favorites.addAll(localKeys));
     }
   }
 
+  Future<void> _persistLocalFavorites() async {
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localKeys = favorites.where((key) =>
+      key.startsWith('erp-item:') || key.startsWith('local:')).toList(growable: false);
+    await localFavoritesStorage.write(
+      key: 'silsila_local_favorites_$userId',
+      value: jsonEncode(localKeys),
+    );
+  }
+
   String favoriteLabel(String key) {
-    if (key.startsWith('product:')) {
-      final id = key.substring('product:'.length);
+    if (key.startsWith('product:') || key.startsWith('erp-item:')) {
+      final prefix = key.startsWith('product:') ? 'product:' : 'erp-item:';
+      final id = key.substring(prefix.length);
       for (final product in allProducts) {
         if (product.id?.toString() == id) return product.name;
       }
       return 'منتج محفوظ';
     }
+    if (key.startsWith('local:')) return key.substring('local:'.length);
     if (key.startsWith('supplier:')) {
       final id = key.substring('supplier:'.length);
       for (final supplier in liveSuppliers) {
@@ -1840,7 +1871,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> toggleProductFavorite(Product product) async {
-    final key = product.id == null ? product.name : 'product:${product.id}';
+    final isMarketplaceProduct = product.id != null &&
+        (product.supplierId ?? '').trim().isNotEmpty;
+    final key = product.id == null
+        ? 'local:${product.name}'
+        : isMarketplaceProduct
+            ? 'product:${product.id}'
+            : 'erp-item:${product.id}';
     final next = !favorites.contains(key);
     setState(() {
       if (next) {
@@ -1849,7 +1886,10 @@ class _MainShellState extends State<MainShell> {
         favorites.remove(key);
       }
     });
-    if (product.id == null || database?.auth.currentUser == null) return;
+    if (!isMarketplaceProduct || database?.auth.currentUser == null) {
+      await _persistLocalFavorites();
+      return;
+    }
     try {
       await favoriteService.setProductFavorite(productId: product.id!, favorite: next);
     } catch (e) {
@@ -2096,12 +2136,73 @@ class _MainShellState extends State<MainShell> {
           // Supplier directory remains usable without optional logo details.
         }
       }
+      // ERP supplier parties are separate from public marketplace profiles.
+      // Show them to signed-in company members as ERP records, but never pretend
+      // that they already have app accounts or published offers.
+      final authUserId = database!.auth.currentUser?.id;
+      if (authUserId != null && authUserId.isNotEmpty) {
+        try {
+          String? companyId;
+          try {
+            final member = await database!.from('erp_company_members')
+                .select('company_id')
+                .eq('user_id', authUserId)
+                .eq('is_active', true)
+                .limit(1)
+                .maybeSingle();
+            companyId = member?['company_id']?.toString();
+          } catch (_) {}
+          if (companyId == null || companyId.isEmpty) {
+            try {
+              final erpUser = await database!.from('erp_users')
+                  .select('company_id')
+                  .eq('auth_user_id', authUserId)
+                  .eq('is_active', true)
+                  .limit(1)
+                  .maybeSingle();
+              companyId = erpUser?['company_id']?.toString();
+            } catch (_) {}
+          }
+          if (companyId != null && companyId.isNotEmpty) {
+            final partyRows = await database!.from('erp_parties')
+                .select('id,party_code,party_name,governorate,district')
+                .eq('company_id', companyId)
+                .eq('party_kind', 'supplier')
+                .eq('is_active', true)
+                .order('party_name', ascending: true)
+                .limit(100);
+            final erpSuppliers = (partyRows as List).map((raw) {
+              final party = Map<String, dynamic>.from(raw as Map);
+              final partyId = (party['id'] ?? '').toString();
+              return <String, dynamic>{
+                'id': 'erp:$partyId',
+                '_erp_party_id': partyId,
+                'full_name': party['party_name'] ?? 'مورد ERP',
+                'business_name': party['party_name'] ?? 'مورد ERP',
+                'supplier_code': party['party_code'],
+                'governorate': party['governorate'],
+                'district': party['district'],
+                'activity_type': activityCode,
+                'account_status': 'erp_record',
+              };
+            }).toList(growable: false);
+            final existingIds = enriched.map((row) => (row['id'] ?? '').toString()).toSet();
+            enriched = <Map<String, dynamic>>[
+              ...enriched,
+              ...erpSuppliers.where((row) => !existingIds.contains((row['id'] ?? '').toString())),
+            ];
+          }
+        } catch (_) {
+          // The marketplace supplier directory remains available if ERP scope is unavailable.
+        }
+      }
       if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
         liveSuppliers = enriched;
         final silsila = enriched.where((row) =>
-          ((row['business_name'] ?? row['full_name'] ?? '').toString()).contains('سلسلة'));
+          ((row['business_name'] ?? row['full_name'] ?? '').toString()).contains('سلسلة') &&
+          row['_erp_party_id'] == null);
         silsilaSupplierId = silsila.isEmpty ? null : (silsila.first['id'] ?? '').toString();
       });
     } catch (_) {
@@ -2319,12 +2420,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   void addToCart(Product product) {
-    if (database != null && (product.id == null || (product.supplierId ?? '').trim().isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('الصنف ${product.name} موجود في الكتالوج، لكنه لا يملك عرضًا منشورًا من مورد معتمد؛ لذلك لا يمكن إضافته لطلب فعلي.')),
-      );
-      return;
-    }
+    // Cart editing is available for every visible catalog item. Checkout still
+    // validates that each line has a real supplier offer before submitting.
     const maxQuantityPerProduct = CartService.maxQuantityPerProduct;
     final key = product.cartKey;
     final currentQuantity = cart[key] ?? 0;
@@ -2926,21 +3023,39 @@ class _MainShellState extends State<MainShell> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 4,
                     children: [
-                      _catalogChoice('صور مكبرة', enlargeCategoryImages, () {
-                        setState(() {
-                          enlargeCategoryImages = true;
-                          hideCategoryImages = false;
-                          showProductImages = true;
-                        });
-                        _loadProductImagesForProducts(allProducts);
-                      }),
-                      _catalogChoice('بدون صور', hideCategoryImages, () {
-                        setState(() {
-                          hideCategoryImages = true;
-                          enlargeCategoryImages = false;
-                          showProductImages = false;
-                        });
-                      }),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Checkbox(
+                            value: enlargeCategoryImages,
+                            onChanged: (checked) {
+                              setState(() {
+                                enlargeCategoryImages = checked ?? false;
+                                hideCategoryImages = false;
+                                showProductImages = true;
+                              });
+                              if (checked == true) {
+                                _loadProductImagesForProducts(allProducts);
+                              }
+                            },
+                          ),
+                          InkWell(
+                            onTap: () {
+                              final next = !enlargeCategoryImages;
+                              setState(() {
+                                enlargeCategoryImages = next;
+                                hideCategoryImages = false;
+                                showProductImages = true;
+                              });
+                              if (next) _loadProductImagesForProducts(allProducts);
+                            },
+                            child: const Text(
+                              'صور مكبرة',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                     ),
                   ),
@@ -3778,6 +3893,30 @@ class _MainShellState extends State<MainShell> {
                 ),
                 title: Text(favoriteLabel(key)),
                 subtitle: Text(key.startsWith('supplier:') ? 'مورد محفوظ' : 'صنف محفوظ'),
+                trailing: IconButton(
+                  tooltip: 'إزالة من المفضلة',
+                  icon: const Icon(Icons.favorite, color: pink),
+                  onPressed: () {
+                    if (key.startsWith('supplier:')) {
+                      unawaited(toggleSupplierFavorite(key.substring('supplier:'.length)));
+                    } else if (key.startsWith('product:') || key.startsWith('erp-item:')) {
+                      final id = key.substring(key.indexOf(':') + 1);
+                      Product? match;
+                      for (final product in allProducts) {
+                        if (product.id == id) { match = product; break; }
+                      }
+                      if (match != null) {
+                        unawaited(toggleProductFavorite(match));
+                      } else {
+                        setState(() => favorites.remove(key));
+                        unawaited(_persistLocalFavorites());
+                      }
+                    } else {
+                      setState(() => favorites.remove(key));
+                      unawaited(_persistLocalFavorites());
+                    }
+                  },
+                ),
               )),
         ],
       );
@@ -3853,6 +3992,7 @@ class _MainShellState extends State<MainShell> {
       supplier['district'],
     ].where((value) => value != null && value.toString().trim().isNotEmpty)
       .join(' • ');
+    final isErpParty = supplier['_erp_party_id'] != null;
     final favoriteKey = 'supplier:$id';
     final favorite = favorites.contains(favoriteKey);
     final expanded = expandedSupplierIds.contains(id);
@@ -3878,14 +4018,17 @@ class _MainShellState extends State<MainShell> {
             child: logo.isEmpty ? const Icon(Icons.store, color: purple) : null,
           ),
           title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location),
+          subtitle: Text(isErpParty
+              ? 'سجل مورد ERP • ${supplier['supplier_code'] ?? ''}'
+              : (location.isEmpty ? 'مورد معتمد على سلسلة' : location)),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(
-              tooltip: favorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
-              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-                color: favorite ? pink : purple),
-              onPressed: () => toggleSupplierFavorite(id),
-            ),
+            if (!isErpParty)
+              IconButton(
+                tooltip: favorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                  color: favorite ? pink : purple),
+                onPressed: () => toggleSupplierFavorite(id),
+              ),
             Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
           ]),
           onTap: () => setState(() {
@@ -3917,9 +4060,11 @@ class _MainShellState extends State<MainShell> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   child: Text(
-                    supplierProducts.isEmpty
-                        ? 'لا توجد أصناف منشورة لهذا المورد حتى الآن.'
-                        : 'لا توجد أصناف في هذا التصنيف.',
+                    isErpParty
+                        ? 'هذا سجل مورد داخل ERP فقط. يلزم ربطه بحساب تطبيق ونشر عروضه حتى يظهر في الشراء.'
+                        : supplierProducts.isEmpty
+                            ? 'لا توجد أصناف منشورة لهذا المورد حتى الآن.'
+                            : 'لا توجد أصناف في هذا التصنيف.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 11, color: Colors.black54),
                   ),
@@ -7656,9 +7801,12 @@ class _OffersScreenState extends State<OffersScreen> {
                       color: purple,
                       icon: const Icon(Icons.refresh_rounded),
                     ),
-                    if (widget.canManage)
-                      FilledButton.icon(
-                        onPressed: createOffer,
+                    FilledButton.icon(
+                        onPressed: widget.canManage
+                            ? createOffer
+                            : () => ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.')),
+                                ),
                         style: FilledButton.styleFrom(
                           backgroundColor: purple,
                           foregroundColor: Colors.white,
@@ -7666,7 +7814,7 @@ class _OffersScreenState extends State<OffersScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         icon: const Icon(Icons.add_rounded, size: 19),
-                        label: const Text('إنشاء عرض', style: TextStyle(fontWeight: FontWeight.w800)),
+                        label: const Text('إضافة عرض', style: TextStyle(fontWeight: FontWeight.w800)),
                       ),
                   ],
                 ),
@@ -7702,14 +7850,16 @@ class _OffersScreenState extends State<OffersScreen> {
                   const Text('لا توجد عروض منشورة حاليًا.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 5),
                   const Text('ستظهر هنا المجلات والعروض التي تنشرها.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-                  if (widget.canManage) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: createOffer,
-                      icon: const Icon(Icons.add),
-                      label: const Text('إنشاء عرض'),
-                    ),
-                  ],
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: widget.canManage
+                        ? createOffer
+                        : () => ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.')),
+                            ),
+                    icon: const Icon(Icons.add),
+                    label: const Text('إضافة عرض'),
+                  ),
                 ]),
               ),
             ),
@@ -11514,6 +11664,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final addressService = AddressService();
   List<Map<String, dynamic>> savedAddresses = [];
   String? selectedAddressId;
+  String? governorate;
   String method = 'نقدي';
   bool busy = false;
 
@@ -11539,9 +11690,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }
         if (preferred != null) {
           selectedAddressId = preferred['id']?.toString();
+          final savedGovernorate = preferred['governorate']?.toString();
+          governorate = egyptGovernorates.contains(savedGovernorate) ? savedGovernorate : null;
           address.text = formatAddress(preferred);
         } else if (rows.isNotEmpty && address.text.trim().isEmpty) {
           selectedAddressId = rows.first['id']?.toString();
+          final savedGovernorate = rows.first['governorate']?.toString();
+          governorate = egyptGovernorates.contains(savedGovernorate) ? savedGovernorate : null;
           address.text = formatAddress(rows.first);
         }
       });
@@ -11552,7 +11707,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String formatAddress(Map<String, dynamic> item) {
     return [
-      item['governorate'],
       item['district'],
       item['village'],
       item['address'],
@@ -11582,6 +11736,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('سجّل الدخول أولًا لإتمام الطلب.')))));
       return;
     }
+    if (governorate == null || !egyptGovernorates.contains(governorate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اختر المحافظة من القائمة أولًا.')),
+      );
+      return;
+    }
     if (address.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('أدخل عنوان التوصيل بالتفصيل قبل تأكيد الطلب.')))));
       return;
@@ -11602,7 +11762,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() => busy = true);
     try {
       final code = {'نقدي':'cash','آجل مورد':'supplier_credit','محفظة كاش':'wallet','تحويل بنكي':'bank_transfer','من الرصيد':'account_balance'}[method]!;
-      final created = await service.checkout(items: items, paymentMethod: code, deliveryAddress: address.text, notes: notes.text);
+      final deliveryAddress = [governorate, address.text.trim()].where((value) => value != null && value.toString().isNotEmpty).join('، ');
+      final created = await service.checkout(items: items, paymentMethod: code, deliveryAddress: deliveryAddress, notes: notes.text);
       if (!mounted) return;
       widget.onSuccess();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إنشاء ${created.length} طلب.')));
@@ -11646,11 +11807,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           if (selected == null) return;
           setState(() {
             selectedAddressId = value;
-            address.text = formatAddress(selected!);
+            final savedGovernorate = selected!['governorate']?.toString();
+            governorate = egyptGovernorates.contains(savedGovernorate) ? savedGovernorate : null;
+            address.text = formatAddress(selected);
           });
         },
       ),
-    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'عنوان التوصيل بالتفصيل')),
+    DropdownButtonFormField<String>(
+      value: egyptGovernorates.contains(governorate) ? governorate : null,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'المحافظة',
+        prefixIcon: Icon(Icons.location_city_outlined),
+      ),
+      items: egyptGovernorates.map((value) => DropdownMenuItem<String>(
+        value: value,
+        child: Text(value),
+      )).toList(),
+      onChanged: (value) => setState(() => governorate = value),
+    ),
+    const SizedBox(height: 10),
+    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'الحي / المنطقة / الشارع والعنوان بالتفصيل')),
     Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(
@@ -11663,7 +11840,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات إضافية')),
     const SizedBox(height: 10),
     Text(silsilaText(silsilaText('طريقة الدفع')), style: TextStyle(fontWeight: FontWeight.bold)),
-    ...['نقدي','آجل مورد','محفظة كاش','تحويل بنكي','من الرصيد'].map((v) => RadioListTile<String>(value: v, groupValue: method, title: Text(v), onChanged: (x) => setState(() => method = x ?? 'نقدي'))),
+    DropdownButtonFormField<String>(
+      value: method,
+      isExpanded: true,
+      items: const [
+        DropdownMenuItem(value: 'نقدي', child: Text('نقدي')),
+        DropdownMenuItem(value: 'آجل مورد', child: Text('آجل مورد')),
+        DropdownMenuItem(value: 'محفظة كاش', child: Text('محفظة كاش')),
+        DropdownMenuItem(value: 'تحويل بنكي', child: Text('تحويل بنكي')),
+        DropdownMenuItem(value: 'من الرصيد', child: Text('من الرصيد')),
+      ],
+      onChanged: (value) => setState(() => method = value ?? 'نقدي'),
+      decoration: const InputDecoration(labelText: 'اختر طريقة الدفع'),
+    ),
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'جارٍ الإرسال...' : 'تأكيد وإرسال الطلب')),
     Text(silsilaText(silsilaText('يتم التحقق من السعر داخل قاعدة البيانات عند إنشاء الطلب.')), style: TextStyle(fontSize: 12, color: Colors.black54)),
   ]);
