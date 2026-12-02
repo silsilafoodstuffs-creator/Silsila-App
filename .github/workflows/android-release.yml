@@ -249,8 +249,8 @@ jobs:
             rm -rf "$NDK_PATH" "$SDK_ROOT/.temp" "$HOME/.android/cache"
             "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses </dev/null >/dev/null
             installed=false
-            for attempt in 1 2 3; do
-              echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+            for attempt in 1 2 3 4 5; do
+              echo "Installing Android NDK $NDK_VERSION (attempt $attempt/5)"
               if "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "ndk;$NDK_VERSION" &&
                  [ -f "$NDK_PATH/source.properties" ] &&
                  grep -Fq "Pkg.Revision = $NDK_VERSION" "$NDK_PATH/source.properties"; then
@@ -258,10 +258,10 @@ jobs:
                 break
               fi
               rm -rf "$NDK_PATH" "$SDK_ROOT/.temp" "$HOME/.android/cache"
-              sleep $((attempt * 10))
+              sleep $((attempt * 15))
             done
             if [ "$installed" != true ]; then
-              echo "ERROR: Could not install a valid Android NDK $NDK_VERSION after three attempts"
+              echo "ERROR: Could not install a valid Android NDK $NDK_VERSION after five attempts"
               exit 1
             fi
           fi
