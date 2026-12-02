@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'services/erp_screen_layout_profiles.dart';
-import 'services/erp_studio_repository.dart';
 import 'services/erp_print_support.dart';
 import 'widgets/erp_center_toast.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -22,8 +21,6 @@ import 'screens/erp_app_assets_screen.dart';
 import 'screens/erp_app_advertisements_screen.dart';
 import 'screens/erp_program_policies_screen.dart';
 import 'screens/erp_maintenance_center_screen.dart';
-import 'screens/erp_studio_published_designs_screen.dart';
-import 'screens/erp_screen_layout_studio_screen.dart';
 import 'screens/erp_supplier_deferred_commissions_screen.dart';
 import 'screens/erp_delegate_allocation_screen.dart';
 import 'screens/erp_company_profile_screen.dart';
@@ -65,7 +62,6 @@ import 'screens/erp_fiscal_periods_screen.dart';
 import 'screens/erp_parties_screen.dart';
 import 'screens/erp_customer_credit_screen.dart';
 import 'screens/erp_inventory_master_screen.dart';
-import 'screens/erp_studio_screen.dart';
 import 'screens/erp_cashboxes_screen.dart';
 import 'screens/erp_price_lists_screen.dart';
 import 'screens/erp_sales_targets_commissions_screen.dart';
@@ -269,7 +265,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(ErpScreenLayoutProfiles.load(companyId: _appManagementCompanyId).catchError((Object _) {}));
     if (widget.initialPage == 'بيانات الشركة') {
       _module = 'إعدادات عامة';
       _group = 'بيانات أساسية';
@@ -278,15 +273,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
     _loadManagedAppsFromCloud();
   }
 
-  Future<void> _loadRemoteScreenLayoutProfiles(String companyId) async {
-    try {
-      await ErpScreenLayoutProfiles.load(companyId: companyId);
-      final remote = await ErpStudioRepository().loadLayoutProfiles(companyId);
-      await ErpScreenLayoutProfiles.mergeRemote(remote, companyId: companyId);
-    } catch (_) {
-      // Local profiles remain available if the central layout table is offline.
-    }
-  }
 
   Future<void> _loadManagedAppsFromCloud() async {
     if (!mounted) return;
@@ -326,7 +312,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       if (!mounted) return;
       setState(() {
         _appManagementCompanyId = companyId;
-        unawaited(_loadRemoteScreenLayoutProfiles(companyId));
         _managedAppIds
           ..clear()
           ..addAll(registryRows);
@@ -1723,9 +1708,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
                       _page == 'صلاحيات المستخدمين' ||
                       _page == 'مركز الصيانة والتطوير' ||
                       _page == 'سياسات البرنامج' ||
-                      _page == 'سلسلة ستوديو' ||
-                      _page == 'شاشات الاستوديو المنشورة' ||
-                      _page == 'استحضار وتخصيص الشاشات' ||
                       _page == 'بيانات المخازن' ||
                       _page == 'دليل المخازن والفروع' ||
                       _page == 'دليل المخازن' ||
@@ -1754,12 +1736,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
                                       ? ErpActivityCustomersScreen(companyId: _appManagementCompanyId)
                                       : (_page == 'مراكز التكلفة' || _page == 'الفروع ومراكز التكلفة')
                                       ? ErpCostCentersScreen(companyId: _appManagementCompanyId)
-                                       : _page == 'سلسلة ستوديو'
-                                      ? SilsilaStudioScreen(companyId: _appManagementCompanyId, availableScreens: (_modules.values.expand((module) => module.values.expand((items) => items)).toSet().toList()..sort()))
-                                      : _page == 'استحضار وتخصيص الشاشات'
-                                      ? ErpScreenLayoutStudioScreen(companyId: _appManagementCompanyId, availableScreens: (_modules.values.expand((module) => module.values.expand((items) => items)).toSet().toList()..sort()))
-                                      : _page == 'شاشات الاستوديو المنشورة'
-                                      ? ErpStudioPublishedDesignsScreen(companyId: _appManagementCompanyId)
                                       : _page == 'مركز الصيانة والتطوير'
                                       ? const ErpMaintenanceCenterScreen()
                                       : _page == 'سياسات البرنامج'
