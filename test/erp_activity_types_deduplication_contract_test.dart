@@ -10,11 +10,13 @@ void main() {
         .readAsStringSync();
   });
 
-  test('activity grid only shows activities linked to the current company categories', () {
-    expect(activityScreen, contains(".from('erp_item_categories')"));
-    expect(activityScreen, contains(".eq('company_id', companyId)"));
-    expect(activityScreen, contains('linkedActivityCodes.contains(code)'));
-    expect(activityScreen, contains('لا توجد أنشطة مرتبطة بفئات'));
+  test('ERP activity grid reads the complete master catalogue without category-link filtering', () {
+    expect(activityScreen, contains(".from('activity_types')"));
+    expect(activityScreen, contains(".select('code,name,name_en,sort_order,is_active,show_in_app')"));
+    expect(activityScreen, contains(".order('sort_order')"));
+    expect(activityScreen, isNot(contains('linkedActivityCodes')));
+    expect(activityScreen, contains("'نشط': master['is_active'] == true ? 'true' : 'false'"));
+    expect(activityScreen, contains("'يظهر في التطبيق': master['show_in_app'] == true ? 'true' : 'false'"));
   });
 
   test('activity grid canonicalizes codes and collapses duplicate Arabic names', () {
