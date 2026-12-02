@@ -2162,6 +2162,18 @@ class _MainShellState extends State<MainShell> {
         activityType: activity,
         limit: 300,
       );
+      String? loadedSilsilaSupplierId;
+      try {
+        final supplierRows = await database!.from('supplier_directory')
+            .select('id')
+            .eq('full_name', 'سلسلة')
+            .limit(1);
+        if ((supplierRows as List).isNotEmpty) {
+          loadedSilsilaSupplierId = (supplierRows.first['id'] ?? '').toString();
+        }
+      } catch (_) {
+        // The ERP master catalogue remains available when the public supplier directory is unavailable.
+      }
       Map<String, double> activeOfferPrices = <String, double>{};
       try {
         activeOfferPrices = await OfferService().getActiveProductOfferPrices();
@@ -2235,6 +2247,9 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       setState(() {
         _productsLoaded = true;
+        if ((loadedSilsilaSupplierId ?? '').isNotEmpty) {
+          silsilaSupplierId = loadedSilsilaSupplierId;
+        }
         liveProducts = mapped;
         loadingLiveProducts = false;
         productLoadMessage = mapped.isEmpty
@@ -2726,7 +2741,7 @@ class _MainShellState extends State<MainShell> {
       final supplierId = (p.supplierId ?? '').trim();
       final supplierMatch = showAllSupplierOffers
           ? supplierId.isNotEmpty
-          : supplierId.isEmpty || silsilaSupplierId == null || supplierId == silsilaSupplierId;
+          : supplierId.isEmpty || (silsilaSupplierId != null && supplierId == silsilaSupplierId);
       final q = search.trim().toLowerCase();
       final searchMatch = q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
@@ -3306,8 +3321,8 @@ class _MainShellState extends State<MainShell> {
     final visibleProducts = allProducts.where((product) {
       if (product.category != category) return false;
       if (showAllSupplierOffers && (product.supplierId ?? '').trim().isEmpty) return false;
-      if (!showAllSupplierOffers && silsilaSupplierId != null &&
-          (product.supplierId ?? '').trim().isNotEmpty && product.supplierId != silsilaSupplierId) return false;
+      if (!showAllSupplierOffers && (product.supplierId ?? '').trim().isNotEmpty &&
+          (silsilaSupplierId == null || product.supplierId != silsilaSupplierId)) return false;
       return selected == 'الكل' || (product.subcategory ?? '').trim() == selected;
     }).toList(growable: false);
 
