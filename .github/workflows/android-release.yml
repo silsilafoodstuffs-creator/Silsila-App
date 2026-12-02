@@ -247,7 +247,7 @@ jobs:
           NDK_PATH="$SDK_ROOT/ndk/$NDK_VERSION"
           if [ ! -f "$NDK_PATH/source.properties" ] || ! grep -Fq "Pkg.Revision = $NDK_VERSION" "$NDK_PATH/source.properties"; then
             rm -rf "$NDK_PATH" "$SDK_ROOT/.temp" "$HOME/.android/cache"
-            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses </dev/null >/dev/null
             installed=false
             for attempt in 1 2 3; do
               echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
