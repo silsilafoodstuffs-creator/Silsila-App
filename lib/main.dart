@@ -2298,6 +2298,12 @@ class _MainShellState extends State<MainShell> {
   }
 
   void addToCart(Product product) {
+    if (database != null && (product.id == null || (product.supplierId ?? '').trim().isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('الصنف ${product.name} موجود في الكتالوج، لكنه لا يملك عرضًا منشورًا من مورد معتمد؛ لذلك لا يمكن إضافته لطلب فعلي.')),
+      );
+      return;
+    }
     const maxQuantityPerProduct = CartService.maxQuantityPerProduct;
     final key = product.cartKey;
     final currentQuantity = cart[key] ?? 0;
@@ -11545,7 +11551,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     for (final row in widget.items) {
       final p = row['product'] as Product;
       if (p.id == null || (p.supplierId ?? '').isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('لا يمكن طلب المنتجات التوضيحية؛ اختر منتجًا منشورًا من مورد.')))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('الصنف ${p.name} غير مرتبط بعرض منشور من مورد معتمد. اختر عرض مورد متاحًا من قائمة الموردين.')));
         return;
       }
       items.add(CartItem(productId: p.id!, name: p.name, supplierId: p.supplierId!, category: p.category, unit: p.unit, price: p.price, minQuantity: p.minQuantity, quantity: row['quantity'] as int));
@@ -11558,8 +11564,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       widget.onSuccess();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إنشاء ${created.length} طلب.')));
       Navigator.pop(context);
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        final message = e.message.trim().isEmpty
+            ? 'تعذر التحقق من بيانات الطلب لدى قاعدة البيانات.'
+            : e.message.trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $message')));
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $e')));
+      if (mounted) {
+        final message = e.toString().replaceFirst(RegExp(r'^(Exception|StateError|ArgumentError):\\s*'), '').trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $message')));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
