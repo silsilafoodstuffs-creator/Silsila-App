@@ -2919,7 +2919,9 @@ class _MainShellState extends State<MainShell> {
             children: [
               Expanded(
                 child: Center(
-                  child: Wrap(
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Wrap(
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 4,
@@ -2940,12 +2942,15 @@ class _MainShellState extends State<MainShell> {
                         });
                       }),
                     ],
+                    ),
                   ),
                 ),
               ),
               Expanded(
                 child: Center(
-                  child: Wrap(
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Wrap(
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 4,
@@ -2959,6 +2964,7 @@ class _MainShellState extends State<MainShell> {
                         if (!_suppliersLoaded && !loadingLiveSuppliers) unawaited(loadLiveSuppliers());
                       }),
                     ],
+                    ),
                   ),
                 ),
               ),
