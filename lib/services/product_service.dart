@@ -69,15 +69,39 @@ class ProductService {
       throw ArgumentError('عبارة البحث طويلة أكثر من اللازم.');
     }
 
-    var query = _requireClient
+    final client = _requireClient;
+    var query = client
         .from('products')
         .select(_productCatalogColumns)
         .eq('is_active', true);
 
-    // Apply filters before ordering and limiting so matching products are not
-    // accidentally omitted when earlier rows do not match the selected filters.
+    // Marketplace activity_type values exist in both historical name and
+    // canonical activity-code forms. Resolve the selected activity once and
+    // query both forms so a code/name mismatch cannot hide every supplier offer.
     if (cleanActivityType != null) {
-      query = query.eq('activity_type', cleanActivityType);
+      final activityValues = <String>{cleanActivityType};
+      try {
+        Map<String, dynamic>? activityRow;
+        activityRow = await client.from('activity_types')
+            .select('name,code')
+            .eq('name', cleanActivityType)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+        activityRow ??= await client.from('activity_types')
+            .select('name,code')
+            .eq('code', cleanActivityType)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+        final resolvedName = activityRow?['name']?.toString().trim();
+        final resolvedCode = activityRow?['code']?.toString().trim();
+        if (resolvedName != null && resolvedName.isNotEmpty) activityValues.add(resolvedName);
+        if (resolvedCode != null && resolvedCode.isNotEmpty) activityValues.add(resolvedCode);
+      } catch (_) {
+        // If activity metadata is unavailable, retain the exact selected value.
+      }
+      query = query.inFilter('activity_type', activityValues.toList(growable: false));
     }
     if (cleanCategory != null) {
       query = query.eq('category', cleanCategory);
@@ -129,9 +153,10 @@ class ProductService {
           .eq('name', activityType)
           .eq('is_active', true)
           .maybeSingle();
-      activityCode = _normalizeActivityCode(
-        activityRow?['code']?.toString() ?? activityType,
-      );
+      // Keep the exact canonical database code (including its casing and
+      // zero-padding); normalizing it client-side can make the category filter
+      // miss rows when the database uses ACT001 rather than Act01.
+      activityCode = activityRow?['code']?.toString() ?? activityType;
     }
 
     var categoryQuery = db.from('erp_item_categories')
