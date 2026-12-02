@@ -16,9 +16,10 @@
 ## Activity and item-category identifiers
 
 - Activity codes are generated centrally as `Act` plus exactly two digits: `Act01`, `Act02`, …, `Act99`; users cannot enter or change them manually.
-- Main category codes inherit the activity's two-digit numeric segment and append a two-digit sibling sequence: for example `0101` for activity `Act01`.
-- Subcategory codes inherit the complete main-category code and append two digits: for example `010101`.
-- Secondary category codes inherit the complete subcategory code and append two digits: for example `01010101`.
+- Main category codes use the `Cat` prefix, inherit the two numeric digits from the selected activity code, then append a two-digit sibling sequence: activity `Act01` produces `Cat0101` for its first main category.
+- Subcategory codes inherit the complete main-category code and append two digits: for example `Cat010101`.
+- Secondary category codes inherit the complete subcategory code and append two digits: for example `Cat01010101`.
+- The `Cat` prefix is a category-family marker; the activity inheritance is the two-digit segment immediately after it. The prefix and inherited segments are generated automatically and are not manually entered in the category screen.
 - The hierarchy is limited to three category levels. Activity inheritance is enforced by database triggers, not by the form.
 
 The current item-code format is:
