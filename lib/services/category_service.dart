@@ -59,14 +59,14 @@ class CategoryService {
       }
       var categoriesQuery = _requireClient
           .from('erp_item_categories')
-          .select('id,parent_id,category_code:category_code,category_name:category_name,category_name_en:category_name_en,activity_code,is_active,show_in_app,image_data,image_mime_type');
+          .select('id,parent_id,category_code:category_code,category_name:category_name,category_name_en:category_name_en,activity_code,is_active,show_in_app,app_display_order,image_data,image_mime_type');
       if (activeOnly) {
         categoriesQuery = categoriesQuery.eq('is_active', true).eq('show_in_app', true);
       }
       if (resolvedActivityCode != null && resolvedActivityCode.isNotEmpty) {
         categoriesQuery = categoriesQuery.eq('activity_code', resolvedActivityCode);
       }
-      final categoryRows = await categoriesQuery.order('category_name').limit(limit);
+      final categoryRows = await categoriesQuery.order('app_display_order').order('category_code').limit(limit);
       final categories = (categoryRows as List).map((raw) {
         final row = Map<String, dynamic>.from(raw as Map);
         return <String, dynamic>{
@@ -74,7 +74,7 @@ class CategoryService {
           'name': row['category_name'],
           'name_en': row['category_name_en'],
           'activity_type': activity,
-          'sort_order': row['category_code']?.toString() ?? '',
+          'sort_order': row['app_display_order'] ?? 0,
           'icon': null,
           'image_data': _decodePostgresBytea(row['image_data']),
         };
