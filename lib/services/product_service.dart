@@ -170,11 +170,29 @@ class ProductService {
     // IN filter based on the category query: category visibility and pagination can
     // differ, and that filter silently drops otherwise valid item rows.
     var itemQuery = db.from('erp_items')
-        .select('id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
+        .select('id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description,image_url')
         .eq('is_active', true)
         .eq('show_in_app', true);
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
     final itemRows = await itemQuery.order('item_name').limit(500);
+    final itemIds = (itemRows as List)
+        .map((raw) => (raw as Map)['id'].toString())
+        .where((id) => id.isNotEmpty)
+        .toList(growable: false);
+    final unitsByItem = <String, List<Map<String, dynamic>>>{};
+    if (itemIds.isNotEmpty) {
+      final unitRows = await db.from('erp_item_units')
+          .select('item_id,unit_name,conversion_factor,is_base_unit,unit_level,inner_quantity')
+          .inFilter('item_id', itemIds)
+          .eq('is_active', true)
+          .eq('is_selectable', true)
+          .order('unit_level');
+      for (final rawUnit in (unitRows as List)) {
+        final unit = Map<String, dynamic>.from(rawUnit as Map);
+        final itemId = (unit['item_id'] ?? '').toString();
+        (unitsByItem[itemId] ??= <Map<String, dynamic>>[]).add(unit);
+      }
+    }
     final results = <Map<String, dynamic>>[];
     for (final raw in (itemRows as List)) {
       final item = Map<String, dynamic>.from(raw as Map);
@@ -207,6 +225,8 @@ class ProductService {
         'image_url': null,
         'subcategory': subcategoryName.isEmpty ? null : subcategoryName,
         'brand': item['brand_name'],
+        'image_url': item['image_url'],
+        'units': unitsByItem[(item['id'] ?? '').toString()] ?? const <Map<String, dynamic>>[],
         'package_count': 1,
         'small_unit': null,
         'offer_price': null,
