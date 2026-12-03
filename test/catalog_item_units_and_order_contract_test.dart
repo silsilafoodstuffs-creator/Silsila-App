@@ -154,7 +154,7 @@ void main() {
     final end = app.indexOf('\n  @override\n  Widget build(BuildContext context)', start);
     expect(end, greaterThan(start), reason: 'Checkout handler must end before the widget build method');
     final send = app.substring(start, end);
-    expect(send, contains('غير مرتبط بعرض منشور من مورد معتمد'));
+    expect(send, contains('غير مرتبط بعرض منشور من مورد معتمد. اختر عرض مورد متاحًا من قائمة الموردين.'));
     expect(send, contains('on PostgrestException catch (e)'));
     expect(send, contains('e.message.trim()'));
   });
