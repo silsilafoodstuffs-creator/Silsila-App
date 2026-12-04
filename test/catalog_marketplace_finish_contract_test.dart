@@ -48,6 +48,52 @@ void main() {
     expect(app, contains('غير مرتبط بعرض منشور من مورد معتمد'));
   });
 
+  test('catalog subcategories are horizontal filters and expand directly to product rows', () {
+    final start = app.indexOf('Widget _catalogDatabaseSubcategories(String category)');
+    final end = app.indexOf('Widget _catalogSubcategoryTree(', start);
+    final filters = app.substring(start, end);
+    expect(filters, contains("categoryButton('الكل')"));
+    expect(filters, contains('scrollDirection: Axis.horizontal'));
+    expect(filters, contains('_catalogSupplierOfferGroups(visibleProducts)'));
+    final treeStart = app.indexOf('Widget _catalogSubcategoryTree(String category, List<Product> items)');
+    final treeEnd = app.indexOf('List<Map<String, dynamic>> _catalogUnitsForProduct', treeStart);
+    expect(app.substring(treeStart, treeEnd), contains('items.map(_catalogListProduct)'));
+  });
+
+  test('Queen pasta products keep the requested shape order', () {
+    final start = app.indexOf('const pastaShapeOrder');
+    expect(start, greaterThanOrEqualTo(0));
+    final order = app.substring(start, start + 240);
+    var previous = -1;
+    for (final shape in ['اسباكتي', 'قلم', 'مرمرية', 'شعرية', 'خواتم', 'هلالية', 'ودع', 'قواقع', 'شريط', 'باقي الأشكال']) {
+      final position = order.indexOf(shape);
+      expect(position, greaterThan(previous));
+      previous = position;
+    }
+  });
+
+  test('cart displays product artwork and updates cached images after lazy loading', () {
+    expect(app, contains('cartProducts[entry.key] = product.copyWith(imageBytes: bytes)'));
+    final start = app.indexOf('Widget cartPage()');
+    final end = app.indexOf('Widget morePage()', start);
+    final cart = app.substring(start, end);
+    expect(cart, contains('Image.memory(product.imageBytes!'));
+    expect(cart, contains('Image.network(product.imageUrl!'));
+  });
+
+  test('supplier offers screen always exposes the add-offer action with permission guard', () {
+    expect(app, contains("label: const Text('إضافة عرض'"));
+    expect(app, contains('onPressed: widget.canManage'));
+    expect(app, contains('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.'));
+  });
+
+  test('image enlargement and hide-image options are independent optional checkboxes', () {
+    expect(app, contains('Checkbox(\n                value: enlargeCategoryImages,'));
+    expect(app, contains('Checkbox(\n                value: hideCategoryImages,'));
+    expect(app, contains('bool enlargeCategoryImages = false;'));
+    expect(app, contains('bool hideCategoryImages = false;'));
+  });
+
   test('marketplace supplier offers match activity name and canonical code', () {
     expect(productService, contains("select('name,code')"));
     expect(productService, contains(".eq('code', cleanActivityType)"));
