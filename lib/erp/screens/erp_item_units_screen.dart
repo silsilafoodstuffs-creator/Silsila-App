@@ -340,7 +340,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       ))),
       if (_loading || _saving) const LinearProgressIndicator(),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Text(
-        'عدد الوحدات: ${_activityRows.length} • ${_editMode ? 'وضع التعديل' : 'عرض فقط'} • كود الوحدة يُنشأ تلقائيًا وفق سياسة التكويد',
+        'عدد الوحدات: ${_activityRows.length} • ${_activityCode.isEmpty ? 'كل الأنشطة' : _activityName(_activityCode)} • ${_editMode ? 'وضع التعديل' : 'عرض فقط'} • كود الوحدة يرث كود النشاط',
         style: const TextStyle(fontWeight: FontWeight.w800),
       )),
       Expanded(child: _activityRows.isEmpty
