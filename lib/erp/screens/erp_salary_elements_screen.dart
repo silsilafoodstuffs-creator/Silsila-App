@@ -53,7 +53,7 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
     if(company.isEmpty){setState(()=>_error='يجب تحديد الشركة أولًا.');return;}
     setState(()=>_loading=true);
     try {
-      await _db.from('erp_hr_salary_elements').insert({'company_id':company,'element_code':'','name_ar':_newAr.text.trim(),'name_en':_newEn.text.trim(),'element_type':_newType,'value_mode':_newMode,'nature':_newNature,'default_value':amount,'show_on_payslip':_newShowOnPayslip,'is_active':_newActive,'is_system_locked':false});
+      await _db.from('erp_hr_salary_elements').insert({'company_id':company,'element_code':'','name_ar':_newAr.text.trim(),'element_type':_newType,'value_mode':_newMode,'nature':_newNature,'default_value':amount,'show_on_payslip':_newShowOnPayslip,'is_active':_newActive,'is_system_locked':false});
       if(!mounted)return;
       setState(()=>_showNewRow=false);
       await _load();
@@ -66,8 +66,6 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
       textAlignVertical: TextAlignVertical.center,controller:_newCode,readOnly:true,decoration:const InputDecoration(isDense:true,hintText:'SAL0001')))),
     DataCell(SizedBox(width:150,child:TextField(
       textAlignVertical: TextAlignVertical.center,controller:_newAr,decoration:const InputDecoration(isDense:true,hintText:'اسم العنصر')))),
-    DataCell(SizedBox(width:130,child:TextField(
-      textAlignVertical: TextAlignVertical.center,controller:_newEn,decoration:const InputDecoration(isDense:true,hintText:'English')))),
     DataCell(DropdownButton<String>(itemHeight: 48, value:_newType,items:const [DropdownMenuItem(value:'earning',child:Text('استحقاق')),DropdownMenuItem(value:'deduction',child:Text('استقطاع'))],onChanged:(v)=>setState(()=>_newType=v??_newType))),
     DataCell(DropdownButton<String>(itemHeight: 48, value:_newMode,items:const [DropdownMenuItem(value:'fixed',child:Text('ثابت')),DropdownMenuItem(value:'variable',child:Text('متغير'))],onChanged:(v)=>setState(()=>_newMode=v??_newMode))),
     DataCell(DropdownButton<String>(itemHeight: 48, value:_newNature,items:const [DropdownMenuItem(value:'value',child:Text('قيمة')),DropdownMenuItem(value:'time',child:Text('وقت')),DropdownMenuItem(value:'days',child:Text('أيام'))],onChanged:(v)=>setState(()=>_newNature=v??_newNature))),
@@ -124,7 +122,6 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
     final codeText = row == null ? await _nextCode() : _s(row['element_code']);
     final code = TextEditingController(text: codeText);
     final ar = TextEditingController(text: _s(row?['name_ar']));
-    final en = TextEditingController(text: _s(row?['name_en']));
     final value = TextEditingController(text: _s(row?['default_value']).isEmpty ? '0.000' : _s(row?['default_value']));
     String type = _s(row?['element_type']).isEmpty ? 'earning' : _s(row?['element_type']);
     String mode = _s(row?['value_mode']).isEmpty ? 'fixed' : _s(row?['value_mode']);
@@ -140,8 +137,6 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
       textAlignVertical: TextAlignVertical.center,controller: code, readOnly: true, decoration: const InputDecoration(labelText: 'كود العنصر', helperText: 'يُنشأ تلقائيًا ولا يمكن تعديله'))),
           SizedBox(width: 230, child: TextField(
       textAlignVertical: TextAlignVertical.center,controller: ar, decoration: const InputDecoration(labelText: 'اسم عنصر عربي *'))),
-          SizedBox(width: 230, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: en, decoration: const InputDecoration(labelText: 'اسم إنجليزي'))),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 10, runSpacing: 8, children: [
@@ -165,7 +160,7 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
             return;
           }
           try {
-            final payload={'company_id':widget.companyId!.trim(),'element_code':row==null ? '' : _s(row['element_code']),'name_ar':ar.text.trim(),'name_en':en.text.trim(),'element_type':type,'value_mode':mode,'nature':nature,'default_value':numeric.toStringAsFixed(3),'show_on_payslip':show,'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()};
+            final payload={'company_id':widget.companyId!.trim(),'element_code':row==null ? '' : _s(row['element_code']),'name_ar':ar.text.trim(),'element_type':type,'value_mode':mode,'nature':nature,'default_value':numeric.toStringAsFixed(3),'show_on_payslip':show,'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()};
             if(row==null) await _db.from('erp_hr_salary_elements').insert(payload);
             else await _db.from('erp_hr_salary_elements').update(payload).eq('id',_s(row['id'])).eq('company_id',widget.companyId!.trim());
             if(ctx.mounted)Navigator.pop(ctx);
@@ -175,7 +170,7 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
         },child:const Text('حفظ')),
       ],
     )));
-    code.dispose(); ar.dispose(); en.dispose(); value.dispose();
+    code.dispose(); ar.dispose(); value.dispose();
   }
 
   Future<void> _delete(Map<String,dynamic> row) async {
@@ -282,9 +277,9 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
     const SizedBox(height:8),
     Expanded(child:_rows.isEmpty&&!_loading?const Center(child:Text('لا توجد عناصر مرتبات مسجلة بعد.')):SingleChildScrollView(scrollDirection:Axis.horizontal,child:SingleChildScrollView(child:DataTable(
       headingRowColor:WidgetStateProperty.all(const Color(0xFFF5EFFB)),
-      columns:const [DataColumn(label:Text('م')),DataColumn(label:Text('كود العنصر')),DataColumn(label:Text('اسم عنصر عربي')),DataColumn(label:Text('English')),DataColumn(label:Text('النوع')),DataColumn(label:Text('الحالة')),DataColumn(label:Text('الطبيعة')),DataColumn(label:Text('القيمة')),DataColumn(label:Text('في شريط القبض')),DataColumn(label:Text('نشط')),DataColumn(label:Text('إجراءات'))],
+      columns:const [DataColumn(label:Text('م')),DataColumn(label:Text('كود العنصر')),DataColumn(label:Text('اسم العنصر')), DataColumn(label:Text('النوع')),DataColumn(label:Text('الحالة')),DataColumn(label:Text('الطبيعة')),DataColumn(label:Text('القيمة')),DataColumn(label:Text('في شريط القبض')),DataColumn(label:Text('نشط')),DataColumn(label:Text('إجراءات'))],
       rows:[...List.generate(_rows.length,(i){final r=_rows[i];final nature=_s(r['nature']);final unit=nature=='value'?_currencyLabel(_currency):nature=='days'?'يوم':'دقيقة';return DataRow(cells:[
-        DataCell(Text('${i+1}')),DataCell(Text(_s(r['element_code']))),DataCell(Text(_s(r['name_ar']))),DataCell(Text(_s(r['name_en']))),
+        DataCell(Text('${i+1}')),DataCell(Text(_s(r['element_code']))),DataCell(Text(_s(r['name_ar']))),
         DataCell(Text(_s(r['element_type'])=='earning'?'استحقاق':'استقطاع')),DataCell(Text(_s(r['value_mode'])=='fixed'?'ثابت':'متغير')),
         DataCell(Text(nature=='value'?'قيمة':nature=='days'?'أيام':'وقت')),DataCell(Text('${_s(r['default_value'])} $unit')),
         DataCell(Icon(r['show_on_payslip']==true?Icons.check_circle:Icons.cancel,color:r['show_on_payslip']==true?Colors.green:Colors.grey)),
