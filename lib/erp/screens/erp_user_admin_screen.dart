@@ -661,19 +661,10 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
                               onChanged: (v) => row['name_ar'] = v,
                               decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 5), labelText: 'الاسم بالعربية', border: OutlineInputBorder()),
                             ),
-                            const SizedBox(height: 3),
-                            TextFormField(
-      textAlignVertical: TextAlignVertical.center,
-                              key: ValueKey('hierarchy-$kind-$id-en'),
-                              initialValue: _s(row['name_en']),
-                              onChanged: (v) => row['name_en'] = v,
-                              decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 5), labelText: 'English name', border: OutlineInputBorder()),
-                            ),
                           ])
                         : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                             Text('$level • ${_s(row[isType ? 'type_code' : 'user_code'])}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.black87)),
-                            if (_s(row['name_en']).isNotEmpty) Text(_s(row['name_en']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
                           ]),
                   ),
                 ),
@@ -819,7 +810,7 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
           ])
         : _isUser ? _masterGrid() : SingleChildScrollView(scrollDirection: Axis.horizontal, child: SingleChildScrollView(child: DataTable(
           headingRowColor: WidgetStateProperty.all(const Color(0xFFF0E8F8)),
-          columns: const [DataColumn(label: Text('النوع / المستوى')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الاسم العربي')), DataColumn(label: Text('الاسم الإنجليزي')), DataColumn(label: Text('الحالة'))],
+          columns: const [DataColumn(label: Text('النوع / المستوى')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الاسم العربي')), DataColumn(label: Text('الحالة'))],
           rows: flat.map((item) {
             final kind = _s(item['kind']); final depth = item['depth'] as int; final row = Map<String, dynamic>.from(item['row'] as Map); final isType = kind == 'type'; final id = _s(row['id']);
             final selected = _selectedNodeKind == kind && _selectedId == id;
@@ -830,8 +821,6 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
               DataCell(Text(_s(row[isType ? 'type_code' : 'user_code']))),
               DataCell(SizedBox(width: 180, child: TextFormField(
       textAlignVertical: TextAlignVertical.center,key: ValueKey('hier-grid-$kind-$id-ar-$_editMode'), initialValue: _s(row['name_ar']), enabled: _editMode, onChanged: (v) => row['name_ar'] = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
-              DataCell(SizedBox(width: 180, child: TextFormField(
-      textAlignVertical: TextAlignVertical.center,key: ValueKey('hier-grid-$kind-$id-en-$_editMode'), initialValue: _s(row['name_en']), enabled: _editMode, onChanged: (v) => row['name_en'] = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
               DataCell(Checkbox(shape: const CircleBorder(), value: row['is_active'] == true, onChanged: _editMode ? (v) => setState(() => row['is_active'] = v == true) : null)),
             ]);
           }).toList(),
@@ -1486,8 +1475,8 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
       headingRowHeight: 36,dataRowMinHeight: 36,dataRowMaxHeight: 36,horizontalMargin: 2,columnSpacing: 2,headingRowColor:WidgetStateProperty.all(const Color(0xFFF0E8F8)),
       columns:[
         const DataColumn(label:Text('م')),DataColumn(label:Text(_isType?'كود النوع':_isUser?'كود المستخدم':'كود القالب')),
-        if(!_isUser)const DataColumn(label:Text('اسم عربي')),if(!_isUser)const DataColumn(label:Text('اسم إنجليزي')),
-        if(_isUser)const DataColumn(label:Text('اسم عربي')),if(_isUser)const DataColumn(label:Text('اسم إنجليزي')),if(_isUser)const DataColumn(label:Text('كود الموظف (F1)')),if(_isUser)const DataColumn(label:Text('تصنيف المستخدم')),
+        if(!_isUser)const DataColumn(label:Text('الاسم العربي')), 
+        if(_isUser)const DataColumn(label:Text('اسم المستخدم')), if(_isUser)const DataColumn(label:Text('كود الموظف (F1)')),if(_isUser)const DataColumn(label:Text('تصنيف المستخدم')),
         if(_isUser)const DataColumn(label:Text('كلمة المرور')),if(_isUser)const DataColumn(label:Text('تأكيد كلمة المرور')),if(_isUser)const DataColumn(label:Text('نوع المستخدم')),if(_isUser)const DataColumn(label:Text('الأنشطة المسموح بها')),
         if(_isType)const DataColumn(label:Text('يظهر في التطبيق')),if(!_isUser&&!_isType)const DataColumn(label:Text('الصورة')),
         const DataColumn(label:Text('نشط')),if(_isType)const DataColumn(label:Text('وصف مختصر (10 كلمات)')),
@@ -1498,7 +1487,7 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
         if(v==true&&_isTemplate)await _loadRules();
       },cells:[
         DataCell(Text('${i+1}')),DataCell(Text(_s(row[codeField]).isNotEmpty?_s(row[codeField]):(_isType?'Typ${_s(row['type_code']).padLeft(2,'0')}':_isTemplate?'PT${_s(row['template_code']).padLeft(4,'0')}':_s(row[codeField])))),
-        if(!_isUser)DataCell(_textCell(row,'name_ar')),if(!_isUser)DataCell(_textCell(row,'name_en')),if(_isUser)DataCell(_textCell(row,'name_ar',width:165)),if(_isUser)DataCell(_textCell(row,'name_en',width:150)),
+        if(!_isUser)DataCell(_textCell(row,'name_ar')),if(_isUser)DataCell(_textCell(row,'name_ar',width:165)), 
         if(_isUser)DataCell(SizedBox(width:175,child:Row(children:[Expanded(child:Text(_employeeLabel(_s(row['employee_id'])),maxLines:2,overflow:TextOverflow.ellipsis)),IconButton(tooltip:'بحث عن موظف (F1)',visualDensity:VisualDensity.compact,onPressed:_editMode?()=>_openEmployeePicker(row):null,icon:const Icon(Icons.search,size:18))]))),
         if(_isUser)DataCell(SizedBox(width:190,child:DropdownButtonFormField<String>(itemHeight: 48, key:ValueKey('${id}-classification-${row['classification_id']}-${row['user_type_id']}-${_editMode}'),value:_classifications.any((x)=>_s(x['id'])==_s(row['classification_id'])&&_s(x['user_type_id'])==_s(row['user_type_id'])&&x['is_active']==true)?_s(row['classification_id']):null,isExpanded:true,decoration:const InputDecoration(isDense:true,labelText:'تصنيف (اختياري)',contentPadding:EdgeInsets.symmetric(horizontal:6,vertical:5),border:OutlineInputBorder()),items:_classifications.where((x)=>_s(x['user_type_id'])==_s(row['user_type_id'])&&x['is_active']==true).map((x)=>DropdownMenuItem(value:_s(x['id']),child:Text(_s(x['name_ar']),overflow:TextOverflow.ellipsis))).toList(),onChanged:_editMode?(v)=>setState(()=>row['classification_id']=v):null))),
         if(_isUser)DataCell(SizedBox(width:175,child:Row(children:[Expanded(child:TextFormField(
