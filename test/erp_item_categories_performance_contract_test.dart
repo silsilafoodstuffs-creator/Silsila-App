@@ -43,6 +43,9 @@ void main() {
     expect(screen, contains('final Map<String, Map<String, dynamic>> _originalCategoryRows'));
     expect(screen, contains("if (selectedBytes != null) 'image_data': _byteaHex(selectedBytes)"));
     expect(screen, contains("if (selectedBytes != null) 'image_mime_type': selectedMime"));
+    expect(screen, contains('selectedBytes.length > 5 * 1024 * 1024'));
+    expect(screen, contains('if (selectedMime == null)'));
+    expect(screen, contains("if (selectedBytes != null) 'image_data': _byteaHex(selectedBytes)"));
     expect(screen, contains(".select('id,image_data,image_mime_type')"));
     expect(screen, contains("if (saved == null)"));
     expect(screen, contains("_sameImageBytes(persistedBytes, selectedBytes)"));
