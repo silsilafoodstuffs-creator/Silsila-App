@@ -900,8 +900,21 @@ Future<List<Map<String, dynamic>>> _loadLoginUserTypes() async {
   }
 }
 
-class EntryOptionsScreen extends StatelessWidget {
+class EntryOptionsScreen extends StatefulWidget {
   const EntryOptionsScreen({super.key});
+
+  @override
+  State<EntryOptionsScreen> createState() => _EntryOptionsScreenState();
+}
+
+class _EntryOptionsScreenState extends State<EntryOptionsScreen> {
+  late final Future<List<Map<String, dynamic>>> _userTypesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _userTypesFuture = _loadLoginUserTypes();
+  }
 
   void _open(BuildContext context, Widget page) {
     Navigator.push(
@@ -951,7 +964,7 @@ class EntryOptionsScreen extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: purple)),
             const SizedBox(height: 8),
             FutureBuilder<List<Map<String, dynamic>>>(
-              future: _loadLoginUserTypes(),
+              future: _userTypesFuture,
               builder: (context, snapshot) {
                 final rows = snapshot.data ?? const <Map<String, dynamic>>[];
                 final unique = <String, Map<String, dynamic>>{};
