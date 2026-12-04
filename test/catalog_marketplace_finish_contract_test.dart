@@ -22,6 +22,15 @@ void main() {
     expect(app, contains('هذا سجل مورد داخل ERP فقط.'));
   });
 
+  test('ERP supplier directory distinguishes ERP records from marketplace suppliers', () {
+    final start = app.indexOf('Widget supplierDirectoryTile(Map<String, dynamic> supplier)');
+    final end = app.indexOf('List<Map<String, dynamic>> _matchingDirectoryRecords', start);
+    final tile = app.substring(start, end);
+    expect(tile, contains('هذا سجل مورد ERP فقط.'));
+    expect(tile, contains('expandedSupplierIds.contains(id)'));
+    expect(tile, contains('if (!isErpParty)'));
+  });
+
   test('ERP favorites persist locally and can be removed directly', () {
     expect(app, contains('Future<void> _persistLocalFavorites()'));
     expect(app, contains("key.startsWith('erp-item:')"));
