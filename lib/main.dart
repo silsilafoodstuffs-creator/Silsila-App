@@ -3625,7 +3625,16 @@ class _MainShellState extends State<MainShell> {
                   color: orange.withValues(alpha: .10),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: product.imageBytes != null
+                child: ColorFiltered(
+                  colorFilter: product.hasStock == false
+                      ? const ColorFilter.matrix(<double>[
+                          .2126, .7152, .0722, 0, 0,
+                          .2126, .7152, .0722, 0, 0,
+                          .2126, .7152, .0722, 0, 0,
+                          0, 0, 0, 1, 0,
+                        ])
+                      : const ColorFilter.mode(Colors.transparent, BlendMode.srcOver),
+                  child: product.imageBytes != null
                     ? Image.memory(
                         product.imageBytes!,
                         fit: BoxFit.contain,
