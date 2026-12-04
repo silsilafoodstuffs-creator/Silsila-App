@@ -1487,6 +1487,8 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
+  final Map<String, String> selectedCatalogSubcategories = <String, String>{};
+  final Map<String, String> selectedCatalogBrands = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
@@ -1732,7 +1734,9 @@ class _MainShellState extends State<MainShell> {
       currentActivityCode = null;
     });
     _ensureBrowseEntityLoaded(selectedEntity);
-    final selected = await ActivityService().findActivity(nextActivity);
+    final selected = nextActivity == 'الكل'
+        ? null
+        : await ActivityService().findActivity(nextActivity);
     if (!mounted) return;
     setState(() => currentActivityCode = selected?['code']?.toString());
   }
@@ -1859,10 +1863,12 @@ class _MainShellState extends State<MainShell> {
   Future<void> loadLiveCategories() async {
     if (database == null) return;
     try {
-      final selectedActivity = await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
+      final selectedActivity = activity == 'الكل'
+          ? null
+          : await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
       final activityCode = selectedActivity?['code']?.toString();
       final rows = await categoryService.getCategories(
-        activityType: activity,
+        activityType: activity == 'الكل' ? null : activity,
         activityCode: activityCode,
         limit: 500,
       );
@@ -2007,9 +2013,12 @@ class _MainShellState extends State<MainShell> {
 
     if (!mounted) return;
     setState(() {
-      visibleActivityTypes = List<String>.unmodifiable(allowedNames);
-      if (isAdmin && allowedNames.contains(activity)) {
-        // Preserve the current selection when it remains allowed.
+      final canBrowseAllActivities = isAdmin || authId == null;
+      visibleActivityTypes = List<String>.unmodifiable(
+        canBrowseAllActivities ? <String>['الكل', ...allowedNames] : allowedNames,
+      );
+      if (canBrowseAllActivities) {
+        activity = 'الكل';
       } else {
         activity = preferredName.isNotEmpty && allowedNames.contains(preferredName)
             ? preferredName
@@ -2017,7 +2026,7 @@ class _MainShellState extends State<MainShell> {
       }
     });
     if (activity.isNotEmpty) _ensureBrowseEntityLoaded(selectedEntity);
-    final selected = await ActivityService().findActivity(activity);
+    final selected = activity == 'الكل' ? null : await ActivityService().findActivity(activity);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
@@ -2028,7 +2037,10 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
     try {
-      final rows = await supplierService.getSuppliers(activityType: activity, limit: 100);
+      final rows = await supplierService.getSuppliers(
+        activityType: activity == 'الكل' ? null : activity,
+        limit: 100,
+      );
       if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
@@ -2046,12 +2058,11 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveCustomers = true);
     try {
-      final rows = await database!
+      var query = database!
           .from('customer_directory')
-          .select('id,full_name,activity_type,customer_type,governorate,district')
-          .eq('activity_type', activity)
-          .order('full_name', ascending: true)
-          .limit(100);
+          .select('id,full_name,activity_type,customer_type,governorate,district');
+      if (activity != 'الكل') query = query.eq('activity_type', activity);
+      final rows = await query.order('full_name', ascending: true).limit(100);
       if (!mounted) return;
       setState(() {
         _customersLoaded = true;
@@ -2089,7 +2100,7 @@ class _MainShellState extends State<MainShell> {
     });
     try {
       final rows = await productService.getProducts(
-        activityType: activity,
+        activityType: activity == 'الكل' ? null : activity,
         limit: 300,
       );
       Map<String, double> activeOfferPrices = <String, double>{};
@@ -3107,44 +3118,111 @@ class _MainShellState extends State<MainShell> {
       ..sort((a, b) => ((a['sort_order'] ?? a['app_display_order'] ?? 0) as num).compareTo((b['sort_order'] ?? b['app_display_order'] ?? 0) as num));
   }
 
-  Widget _catalogDatabaseSubcategories(String category) {
-    final children = _liveSubcategoriesFor(category);
-    if (children.isEmpty) return const SizedBox.shrink();
-    final widgets = children.map((child) {
-      final name = (child['name'] ?? child['category_name'] ?? '').toString();
-      final key = '$category::$name';
-      final expanded = expandedCatalogSubcategories.contains(key);
-      final products = allProducts.where((product) => product.category == category && (product.subcategory ?? '').trim() == name).toList();
-      return Card(
-        margin: const EdgeInsets.only(bottom: 6),
-        child: Column(children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Row(children: [
-                _categoryArtwork(name, size: enlargeCategoryImages ? 76 : 42),
-                const SizedBox(width: 6),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                  const SizedBox(height: 3),
-                  Text('${products.length} صنف', style: const TextStyle(fontSize: 10, color: Colors.black54)),
-                ])),
-                Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
-              ]),
+  Widget _catalogFilterButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? pink : const Color(0xFFFFE4F4),
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: selected ? pink : const Color(0xFFF5B9DE)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : const Color(0xFF9A1768),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          if (expanded) Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 10, 8),
-            child: products.isEmpty
-              ? const Align(alignment: Alignment.centerRight, child: Text('لا توجد أصناف منشورة تحت هذه الفئة الفرعية بعد.', style: TextStyle(color: Colors.black54, fontSize: 11)))
-              : _catalogSubcategoryTree(name, products),
-          ),
-        ]),
-      );
-    }).toList();
-    return Column(children: widgets);
+        ),
+      ),
+    );
+  }
+
+  Widget _catalogDatabaseSubcategories(String category) {
+    final children = _liveSubcategoriesFor(category);
+    final subcategoryNames = children
+        .map((child) => (child['name'] ?? child['category_name'] ?? '').toString().trim())
+        .where((name) => name.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    final selectedSubcategory = selectedCatalogSubcategories[category] ?? 'الكل';
+    final categoryProducts = allProducts.where((product) => product.category == category).toList();
+    final subcategoryProducts = selectedSubcategory == 'الكل'
+        ? categoryProducts
+        : categoryProducts.where((product) => (product.subcategory ?? '').trim() == selectedSubcategory).toList();
+    final brands = subcategoryProducts
+        .map((product) => (product.brand ?? '').trim().isEmpty ? 'بدون ماركة' : product.brand!.trim())
+        .toSet()
+        .toList()
+      ..sort();
+    final selectedBrand = selectedCatalogBrands[category] ?? 'الكل';
+    final filteredProducts = selectedBrand == 'الكل'
+        ? subcategoryProducts
+        : subcategoryProducts.where((product) {
+            final brand = (product.brand ?? '').trim().isEmpty ? 'بدون ماركة' : product.brand!.trim();
+            return brand == selectedBrand;
+          }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            _catalogFilterButton(
+              label: 'الكل',
+              selected: selectedSubcategory == 'الكل',
+              onTap: () => setState(() {
+                selectedCatalogSubcategories[category] = 'الكل';
+                selectedCatalogBrands[category] = 'الكل';
+              }),
+            ),
+            ...subcategoryNames.map((name) => _catalogFilterButton(
+              label: name,
+              selected: selectedSubcategory == name,
+              onTap: () => setState(() {
+                selectedCatalogSubcategories[category] = name;
+                selectedCatalogBrands[category] = 'الكل';
+              }),
+            )),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            _catalogFilterButton(
+              label: 'الكل',
+              selected: selectedBrand == 'الكل',
+              onTap: () => setState(() => selectedCatalogBrands[category] = 'الكل'),
+            ),
+            ...brands.map((brand) => _catalogFilterButton(
+              label: brand,
+              selected: selectedBrand == brand,
+              onTap: () => setState(() => selectedCatalogBrands[category] = brand),
+            )),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        if (filteredProducts.isEmpty)
+          const Align(
+            alignment: Alignment.centerRight,
+            child: Text('لا توجد أصناف مطابقة للاختيار الحالي.', style: TextStyle(color: Colors.black54, fontSize: 11)),
+          )
+        else
+          ..._catalogUniqueProducts(filteredProducts).map(_catalogListProduct),
+      ],
+    );
   }
 
   Widget _catalogSubcategoryTree(String category, List<Product> items) {
