@@ -60,6 +60,44 @@ class SearchService {
     return List<Map<String, dynamic>>.from(response);
   }
 
+  /// البحث في موردي ERP داخل الشركة المحددة فقط.
+  Future<List<Map<String, dynamic>>> searchErpSuppliers({
+    required String companyId,
+    String? query,
+    String? classification,
+    int limit = 200,
+  }) async {
+    _validateLimit(limit);
+
+    final cleanCompanyId = _clean(companyId);
+    if (cleanCompanyId == null) {
+      throw ArgumentError('معرّف الشركة مطلوب للبحث في مورديها.');
+    }
+
+    var request = _requireClient
+        .from('erp_supplier_marketplace_directory')
+        .select(
+          'id, company_id, party_code, party_name, business_classification',
+        )
+        .eq('company_id', cleanCompanyId);
+
+    final term = _cleanSearch(query);
+    if (term != null) {
+      request = request.ilike('party_name', '%${_escapeLike(term)}%');
+    }
+
+    final cleanClassification = _clean(classification);
+    if (cleanClassification != null) {
+      request = request.eq('business_classification', cleanClassification);
+    }
+
+    final response = await request
+        .order('party_code', ascending: true)
+        .limit(limit);
+
+    return List<Map<String, dynamic>>.from(response);
+  }
+
   /// البحث عن المنتجات بالاسم والنشاط والقسم.
   Future<List<Map<String, dynamic>>> searchProducts({
     String? query,
