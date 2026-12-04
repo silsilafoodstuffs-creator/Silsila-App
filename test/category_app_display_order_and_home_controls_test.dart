@@ -29,4 +29,11 @@ void main() {
     expect(source, contains("details?['logo_url']"));
     expect(source, contains('_catalogSupplierOfferLine'));
   });
+
+  test('supplier logos are loaded in bulk from the approved public details view', () {
+    final service = File('lib/services/supplier_service.dart').readAsStringSync();
+    expect(service, contains(".from('supplier_public_details')"));
+    expect(service, contains(".select('supplier_id, business_name, logo_url')"));
+    expect(service, contains(".inFilter('supplier_id', ids)"));
+  });
 }
