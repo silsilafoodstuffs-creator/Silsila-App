@@ -508,7 +508,7 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
           leading: Icon(child ? Icons.subdirectory_arrow_left : Icons.account_tree_outlined, color: _costPurple),
           title: Text('${_s(row['center_code'])} — ${_ar(row)}', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('${_s(row['center_name_en'])} • ${_branchName(row['branch_id'])} • ${row['is_active'] == true ? 'نشط' : 'غير نشط'}'),
+          subtitle: Text('${_branchName(row['branch_id'])} • ${row['is_active'] == true ? 'نشط' : 'غير نشط'}'),
           selected: false,
           onTap: null,
           trailing: Wrap(spacing: 0, children: [
