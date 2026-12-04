@@ -2143,6 +2143,7 @@ class _MainShellState extends State<MainShell> {
             ? 'لا توجد منتجات منشورة من الموردين المعتمدين حتى الآن.'
             : null;
       });
+      if (showAllSuppliers) _loadSupplierPublicDetails(mapped);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -3236,6 +3237,31 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _viewModeButton({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? pink : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: selected ? Colors.white : const Color(0xFF9A1768)),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : const Color(0xFF9A1768))),
+        ]),
+      ),
+    );
+  }
+
   String _catalogProductGroupKey(Product product) {
     String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ');
     return [
@@ -3351,7 +3377,13 @@ class _MainShellState extends State<MainShell> {
     final favorite = favorites.contains(favoriteKey);
     final supplierId = offerProduct.supplierId ?? '';
     final details = supplierPublicDetails[supplierId];
-    final directory = liveSuppliers.where((row) => (row['id'] ?? '').toString() == supplierId).firstOrNull;
+    Map<String, dynamic>? directory;
+    for (final row in liveSuppliers) {
+      if ((row['id'] ?? '').toString() == supplierId) {
+        directory = row;
+        break;
+      }
+    }
     final supplierName = (details?['business_name'] ?? directory?['full_name'] ?? 'مورد سلسلة').toString();
     final logoUrl = (details?['logo_url'] ?? '').toString().trim();
     final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
