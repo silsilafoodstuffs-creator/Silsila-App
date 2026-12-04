@@ -660,20 +660,21 @@ class SilsilaApp extends StatelessWidget {
       )),
       darkTheme: SilsilaThemePresets.dark(ThemeData(useMaterial3: true, fontFamily: 'Tajawal')),
       themeMode: SilsilaThemeController.mode.value,
-      home: kIsWeb
-          ? FutureBuilder<void>(
-              future: startupFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const _StartupLoadingScreen();
-                }
-                return const ErpLoginGate();
-              },
-            )
-          : Directionality(
-              textDirection: SilsilaLanguage.isEnglish ? TextDirection.ltr : TextDirection.rtl,
-              child: const WelcomeScreen(),
-            ),
+      // Android and Web must both wait for Supabase initialization before
+      // any screen starts loading categories, products, user types or ads.
+      home: FutureBuilder<void>(
+        future: startupFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const _StartupLoadingScreen();
+          }
+          if (kIsWeb) return const ErpLoginGate();
+          return Directionality(
+            textDirection: SilsilaLanguage.isEnglish ? TextDirection.ltr : TextDirection.rtl,
+            child: const WelcomeScreen(),
+          );
+        },
+      ),
       ),
       ),
     );
