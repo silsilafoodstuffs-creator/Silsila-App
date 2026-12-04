@@ -77,7 +77,29 @@ class ProductService {
     // Apply filters before ordering and limiting so matching products are not
     // accidentally omitted when earlier rows do not match the selected filters.
     if (cleanActivityType != null) {
-      query = query.eq('activity_type', cleanActivityType);
+      final activityValues = <String>{cleanActivityType};
+      try {
+        Map<String, dynamic>? activityRow;
+        activityRow = await client.from('activity_types')
+            .select('name,code')
+            .eq('name', cleanActivityType)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+        activityRow ??= await client.from('activity_types')
+            .select('name,code')
+            .eq('code', cleanActivityType)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+        final resolvedName = activityRow?['name']?.toString().trim();
+        final resolvedCode = activityRow?['code']?.toString().trim();
+        if (resolvedName != null && resolvedName.isNotEmpty) activityValues.add(resolvedName);
+        if (resolvedCode != null && resolvedCode.isNotEmpty) activityValues.add(resolvedCode);
+      } catch (_) {
+        // If activity metadata is unavailable, retain the exact selected value.
+      }
+      query = query.inFilter('activity_type', activityValues.toList(growable: false));
     }
     if (cleanCategory != null) {
       query = query.eq('category', cleanCategory);
@@ -129,9 +151,10 @@ class ProductService {
           .eq('name', activityType)
           .eq('is_active', true)
           .maybeSingle();
-      activityCode = _normalizeActivityCode(
-        activityRow?['code']?.toString() ?? activityType,
-      );
+      // Keep the exact canonical database code (including its casing and
+      // zero-padding); normalizing it client-side can make the category filter
+      // miss rows when the database uses ACT001 rather than Act01.
+      activityCode = activityRow?['code']?.toString() ?? activityType;
     }
 
     var categoryQuery = db.from('erp_item_categories')
@@ -170,11 +193,105 @@ class ProductService {
     // IN filter based on the category query: category visibility and pagination can
     // differ, and that filter silently drops otherwise valid item rows.
     var itemQuery = db.from('erp_items')
-        .select('id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
+        .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description,image_url')
         .eq('is_active', true)
         .eq('show_in_app', true);
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
     final itemRows = await itemQuery.order('item_name').limit(500);
+    final itemIds = (itemRows as List)
+        .map((raw) => (raw as Map)['id'].toString())
+        .where((id) => id.isNotEmpty)
+        .toList(growable: false);
+    final stockByItem = <String, double>{};
+    final stockVisibleItemIds = <String>{};
+    if (itemIds.isNotEmpty) {
+      try {
+        final companyIds = (itemRows as List)
+            .map((raw) => (raw as Map)['company_id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toSet()
+            .toList(growable: false);
+        final accessibleCompanyRows = companyIds.isEmpty
+            ? const <dynamic>[]
+            : await db.from('erp_companies').select('id').inFilter('id', companyIds);
+        final accessibleCompanyIds = (accessibleCompanyRows as List)
+            .map((row) => (row as Map)['id'].toString())
+            .toSet();
+        final warehouseRows = accessibleCompanyIds.isEmpty
+            ? const <dynamic>[]
+            : await db.from('erp_warehouses')
+                .select('id')
+                .inFilter('company_id', accessibleCompanyIds.toList(growable: false))
+                .eq('is_active', true);
+        final accessibleWarehouseIds = (warehouseRows as List)
+            .map((row) => (row as Map)['id'].toString())
+            .toSet();
+        final stockItemIds = (itemRows as List)
+            .where((raw) => accessibleCompanyIds.contains((raw as Map)['company_id']?.toString()))
+            .map((raw) => (raw as Map)['id'].toString())
+            .where((id) => id.isNotEmpty)
+            .toList(growable: false);
+        if (stockItemIds.isEmpty || accessibleWarehouseIds.isEmpty) {
+          throw StateError('No accessible ERP stock scope');
+        }
+        for (var offset = 0;; offset += 1000) {
+          final movementRows = await db.from('erp_inventory_movements')
+              .select('item_id,quantity_in,quantity_out')
+              .inFilter('item_id', stockItemIds)
+              .inFilter('warehouse_id', accessibleWarehouseIds.toList(growable: false))
+              .range(offset, offset + 999);
+          final batch = movementRows as List;
+          for (final rawMovement in batch) {
+            final movement = Map<String, dynamic>.from(rawMovement as Map);
+            final itemId = (movement['item_id'] ?? '').toString();
+            final incoming = movement['quantity_in'] is num
+                ? (movement['quantity_in'] as num).toDouble()
+                : double.tryParse((movement['quantity_in'] ?? '0').toString()) ?? 0;
+            final outgoing = movement['quantity_out'] is num
+                ? (movement['quantity_out'] as num).toDouble()
+                : double.tryParse((movement['quantity_out'] ?? '0').toString()) ?? 0;
+            stockByItem[itemId] = (stockByItem[itemId] ?? 0) + incoming - outgoing;
+          }
+          if (batch.length < 1000) break;
+        }
+        for (var offset = 0;; offset += 1000) {
+          final reservationRows = await db.from('erp_stock_reservations')
+              .select('item_id,quantity_base')
+              .inFilter('item_id', stockItemIds)
+              .inFilter('warehouse_id', accessibleWarehouseIds.toList(growable: false))
+              .eq('status', 'active')
+              .range(offset, offset + 999);
+          final batch = reservationRows as List;
+          for (final rawReservation in batch) {
+            final reservation = Map<String, dynamic>.from(rawReservation as Map);
+            final itemId = (reservation['item_id'] ?? '').toString();
+            final reserved = reservation['quantity_base'] is num
+                ? (reservation['quantity_base'] as num).toDouble()
+                : double.tryParse((reservation['quantity_base'] ?? '0').toString()) ?? 0;
+            stockByItem[itemId] = (stockByItem[itemId] ?? 0) - reserved;
+          }
+          if (batch.length < 1000) break;
+        }
+        stockVisibleItemIds.addAll(stockItemIds);
+      } catch (_) {
+        // Unknown stock must not be mistaken for zero when inventory access fails.
+        stockVisibleItemIds.clear();
+      }
+    }
+    final unitsByItem = <String, List<Map<String, dynamic>>>{};
+    if (itemIds.isNotEmpty) {
+      final unitRows = await db.from('erp_item_units')
+          .select('item_id,unit_name,conversion_factor,is_base_unit,unit_level,inner_quantity')
+          .inFilter('item_id', itemIds)
+          .eq('is_active', true)
+          .eq('is_selectable', true)
+          .order('unit_level');
+      for (final rawUnit in (unitRows as List)) {
+        final unit = Map<String, dynamic>.from(rawUnit as Map);
+        final itemId = (unit['item_id'] ?? '').toString();
+        (unitsByItem[itemId] ??= <Map<String, dynamic>>[]).add(unit);
+      }
+    }
     final results = <Map<String, dynamic>>[];
     for (final raw in (itemRows as List)) {
       final item = Map<String, dynamic>.from(raw as Map);
@@ -204,12 +321,16 @@ class ProductService {
         'minimum_quantity': 1,
         'activity_type': activityType,
         'is_active': item['is_active'],
-        'image_url': null,
+        'image_url': item['image_url'],
         'subcategory': subcategoryName.isEmpty ? null : subcategoryName,
         'brand': item['brand_name'],
+        'units': unitsByItem[(item['id'] ?? '').toString()] ?? const <Map<String, dynamic>>[],
         'package_count': 1,
         'small_unit': null,
         'offer_price': null,
+        'available_stock': stockVisibleItemIds.contains((item['id'] ?? '').toString())
+            ? (stockByItem[(item['id'] ?? '').toString()] ?? 0)
+            : null,
         'image_data': null,
         'image_mime_type': null,
         // Binary image data is fetched only for the final, visible result page.
@@ -243,6 +364,8 @@ class ProductService {
         if ((master['category'] ?? '').toString().isNotEmpty) existing['category'] = master['category'];
         if ((master['brand'] ?? '').toString().isNotEmpty) existing['brand'] = master['brand'];
         if ((master['subcategory'] ?? '').toString().isNotEmpty) existing['subcategory'] = master['subcategory'];
+        if ((master['image_url'] ?? '').toString().isNotEmpty) existing['image_url'] = master['image_url'];
+        if (master['units'] is List && (master['units'] as List).isNotEmpty) existing['units'] = master['units'];
         continue;
       }
       marketplaceByName[key] = merged.length;
