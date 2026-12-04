@@ -15,7 +15,7 @@ on:
       - "supabase/**"
       - ".github/workflows/**"
   push:
-    branches: [main]
+    branches: [main, finish/one-shot-catalog-merge-latest-main]
     paths:
       - "lib/**"
       - "test/**"
