@@ -228,6 +228,8 @@ class Product {
     this.packageCount = 1,
     this.smallUnit,
     this.offerPrice,
+    this.hasStock,
+    this.units = const <Map<String, dynamic>>[],
   });
 
   final String name;
@@ -245,6 +247,8 @@ class Product {
   final int packageCount;
   final String? smallUnit;
   final double? offerPrice;
+  final bool? hasStock;
+  final List<Map<String, dynamic>> units;
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
 
@@ -264,7 +268,39 @@ class Product {
     packageCount: packageCount,
     smallUnit: smallUnit,
     offerPrice: offerPrice,
+    hasStock: hasStock,
+    units: units,
   );
+
+  Product forCatalogUnit(Map<String, dynamic> unitRow) {
+    double number(dynamic value, [double fallback = 1]) =>
+        value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '') ?? fallback;
+    final factor = number(unitRow['conversion_factor']);
+    final selectedUnit = (unitRow['unit_name'] ?? unit).toString();
+    final baseRow = units.cast<Map<String, dynamic>>().where((row) => row['is_base_unit'] == true).toList();
+    final baseInnerCount = baseRow.isEmpty ? packageCount.toDouble() : number(baseRow.first['inner_quantity'], packageCount.toDouble());
+    final smallerRows = units.where((row) => number(row['conversion_factor']) < 1).toList();
+    final smallerName = smallerRows.isEmpty ? smallUnit : (smallerRows.first['unit_name'] ?? smallUnit).toString();
+    return Product(
+      name,
+      category,
+      price * factor,
+      selectedUnit,
+      icon,
+      id: id,
+      supplierId: supplierId,
+      minQuantity: minQuantity,
+      imageUrl: imageUrl,
+      imageBytes: imageBytes,
+      subcategory: subcategory,
+      brand: brand,
+      packageCount: factor >= 1 ? baseInnerCount.round() : 1,
+      smallUnit: factor >= 1 ? smallerName : null,
+      offerPrice: offerPrice == null ? null : offerPrice! * factor,
+      hasStock: hasStock,
+      units: units,
+    );
+  }
 }
 
 const products = [
@@ -1501,6 +1537,8 @@ class _MainShellState extends State<MainShell> {
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
+  final FlutterSecureStorage localFavoritesStorage = const FlutterSecureStorage();
+  final Map<String, String> _catalogSelectedUnitNames = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final searchController = TextEditingController();
@@ -1767,27 +1805,57 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> loadFavoriteKeys() async {
-    if (database?.auth.currentUser == null) return;
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localStorageKey = 'silsila_local_favorites_$userId';
+    Set<String> localKeys = <String>{};
+    try {
+      final raw = await localFavoritesStorage.read(key: localStorageKey);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      if (decoded is List) {
+        localKeys = decoded.map((value) => value.toString()).where((value) =>
+          value.startsWith('erp-item:') || value.startsWith('local:')).toSet();
+      }
+    } catch (_) {
+      // Corrupt local cache must not block browsing or remote favorites.
+    }
+    if (database?.auth.currentUser == null) {
+      if (mounted) setState(() => favorites.addAll(localKeys));
+      return;
+    }
     try {
       final keys = await favoriteService.getFavoriteKeys();
       if (!mounted) return;
       setState(() {
         favorites.removeWhere((key) => key.startsWith('product:') || key.startsWith('supplier:'));
         favorites.addAll(keys);
+        favorites.removeWhere((key) => key.startsWith('erp-item:') || key.startsWith('local:'));
+        favorites.addAll(localKeys);
       });
     } catch (_) {
-      // Keep local favorites usable when the account is offline or not signed in.
+      if (mounted) setState(() => favorites.addAll(localKeys));
     }
   }
 
+  Future<void> _persistLocalFavorites() async {
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localKeys = favorites.where((key) =>
+      key.startsWith('erp-item:') || key.startsWith('local:')).toList(growable: false);
+    await localFavoritesStorage.write(
+      key: 'silsila_local_favorites_$userId',
+      value: jsonEncode(localKeys),
+    );
+  }
+
   String favoriteLabel(String key) {
-    if (key.startsWith('product:')) {
-      final id = key.substring('product:'.length);
+    if (key.startsWith('product:') || key.startsWith('erp-item:')) {
+      final prefix = key.startsWith('product:') ? 'product:' : 'erp-item:';
+      final id = key.substring(prefix.length);
       for (final product in allProducts) {
         if (product.id?.toString() == id) return product.name;
       }
       return 'منتج محفوظ';
     }
+    if (key.startsWith('local:')) return key.substring('local:'.length);
     if (key.startsWith('supplier:')) {
       final id = key.substring('supplier:'.length);
       for (final supplier in liveSuppliers) {
@@ -1800,8 +1868,43 @@ class _MainShellState extends State<MainShell> {
     return key;
   }
 
+  Future<void> _removeFavoriteKey(String key) async {
+    if (key.startsWith('supplier:')) {
+      await toggleSupplierFavorite(key.substring('supplier:'.length));
+      return;
+    }
+    if (key.startsWith('product:')) {
+      final id = key.substring('product:'.length);
+      Product? match;
+      for (final product in allProducts) {
+        if (product.id == id) { match = product; break; }
+      }
+      if (match != null) {
+        await toggleProductFavorite(match);
+        return;
+      }
+      try {
+        await favoriteService.setProductFavorite(productId: id, favorite: false);
+        if (mounted) setState(() => favorites.remove(key));
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إزالة المنتج من المفضلة: $e')),
+        );
+      }
+      return;
+    }
+    if (mounted) setState(() => favorites.remove(key));
+    await _persistLocalFavorites();
+  }
+
   Future<void> toggleProductFavorite(Product product) async {
-    final key = product.id == null ? product.name : 'product:${product.id}';
+    final isMarketplaceProduct = product.id != null &&
+        (product.supplierId ?? '').trim().isNotEmpty;
+    final key = product.id == null
+        ? 'local:${product.name}'
+        : isMarketplaceProduct
+            ? 'product:${product.id}'
+            : 'erp-item:${product.id}';
     final next = !favorites.contains(key);
     setState(() {
       if (next) {
@@ -1810,7 +1913,10 @@ class _MainShellState extends State<MainShell> {
         favorites.remove(key);
       }
     });
-    if (product.id == null || database?.auth.currentUser == null) return;
+    if (!isMarketplaceProduct || database?.auth.currentUser == null) {
+      await _persistLocalFavorites();
+      return;
+    }
     try {
       await favoriteService.setProductFavorite(productId: product.id!, favorite: next);
     } catch (e) {
@@ -2121,7 +2227,15 @@ class _MainShellState extends State<MainShell> {
           id: (id == null || id.isEmpty) ? null : id,
           supplierId: row['supplier_id']?.toString(),
           minQuantity: minQuantity < 1 ? 1 : minQuantity,
-          imageUrl: null,
+          imageUrl: (row['image_url'] ?? '').toString().trim().isEmpty ? null : row['image_url'].toString(),
+          hasStock: row['available_stock'] is num
+              ? (row['available_stock'] as num).toDouble() > 0
+              : row['track_inventory'] == true
+                  ? ((row['stock_quantity'] is num ? (row['stock_quantity'] as num).toDouble() : double.tryParse((row['stock_quantity'] ?? '').toString()) ?? 0) > 0)
+                  : null,
+          units: row['units'] is List
+              ? (row['units'] as List).whereType<Map>().map((unit) => Map<String, dynamic>.from(unit)).toList(growable: false)
+              : const <Map<String, dynamic>>[],
           // Full-size image bytes are fetched lazily when the product group is opened.
           imageBytes: null,
           subcategory: (row['subcategory'] ?? '').toString().trim().isEmpty ? null : row['subcategory'].toString(),
@@ -3474,21 +3588,50 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  List<Map<String, dynamic>> _catalogUnitsForProduct(Product product) {
+    if (product.units.isNotEmpty) return product.units;
+    return <Map<String, dynamic>>[
+      <String, dynamic>{
+        'unit_name': product.unit,
+        'conversion_factor': 1,
+        'is_base_unit': true,
+        'inner_quantity': product.packageCount,
+      },
+    ];
+  }
+
+  Map<String, dynamic> _catalogUnitForProduct(Product product) {
+    final options = _catalogUnitsForProduct(product);
+    final selectedName = _catalogSelectedUnitNames[product.cartKey];
+    return options.firstWhere(
+      (unit) => (unit['unit_name'] ?? '').toString() == selectedName,
+      orElse: () => options.firstWhere(
+        (unit) => unit['is_base_unit'] == true,
+        orElse: () => options.first,
+      ),
+    );
+  }
+
   Widget _catalogListProduct(Product product) {
     if (showAllSuppliers) return _catalogSupplierOffersCard(product);
     final key = product.cartKey;
     final quantity = cart[key] ?? 0;
-    final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
+    final unitOptions = _catalogUnitsForProduct(product);
+    final selectedUnitRow = _catalogUnitForProduct(product);
+    final displayProduct = product.forCatalogUnit(selectedUnitRow);
+    final favoriteKey = product.id == null
+        ? 'local:${product.name}'
+        : (product.supplierId?.trim().isNotEmpty == true ? 'product:${product.id}' : 'erp-item:${product.id}');
     final favorite = favorites.contains(favoriteKey);
-    final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
-    final unitLabel = product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty
-        ? '${product.unit}=${product.packageCount}${product.smallUnit}'
-        : product.smallUnit ?? product.unit;
+    final hasOffer = displayProduct.offerPrice != null && displayProduct.offerPrice! < displayProduct.price;
+    final unitLabel = displayProduct.packageCount > 1 && (displayProduct.smallUnit ?? '').trim().isNotEmpty
+        ? '${displayProduct.unit}=${displayProduct.packageCount}${displayProduct.smallUnit}'
+        : displayProduct.smallUnit ?? displayProduct.unit;
 
     void changeQuantity(int delta) {
       final current = cart[key] ?? 0;
       if (current == 0 && delta > 0) {
-        addToCart(product);
+        addToCart(displayProduct);
         return;
       }
       final next = current + delta;
@@ -3506,7 +3649,7 @@ class _MainShellState extends State<MainShell> {
         return;
       }
       setState(() {
-        cartProducts[key] = product;
+        cartProducts[key] = displayProduct;
         cart[key] = next;
       });
     }
@@ -3529,7 +3672,7 @@ class _MainShellState extends State<MainShell> {
                   activeColor: purple,
                   onChanged: (selected) {
                     if (selected == true && quantity == 0) {
-                      addToCart(product);
+                      addToCart(displayProduct);
                     } else if (selected != true && quantity > 0) {
                       setState(() {
                         cart.remove(key);
@@ -3600,6 +3743,35 @@ class _MainShellState extends State<MainShell> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 10, color: Colors.black54),
                   ),
+                  if (unitOptions.length > 1)
+                    SizedBox(
+                      height: 24,
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: (selectedUnitRow['unit_name'] ?? product.unit).toString(),
+                          isExpanded: true,
+                          isDense: true,
+                          iconSize: 15,
+                          style: const TextStyle(fontSize: 10, color: purple),
+                          items: unitOptions.map((unitRow) {
+                            final name = (unitRow['unit_name'] ?? 'وحدة').toString();
+                            return DropdownMenuItem<String>(value: name,
+                              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis));
+                          }).toList(growable: false),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            final chosen = unitOptions.firstWhere(
+                              (unitRow) => (unitRow['unit_name'] ?? '').toString() == value,
+                              orElse: () => unitOptions.first,
+                            );
+                            setState(() {
+                              _catalogSelectedUnitNames[key] = value;
+                              if (cart.containsKey(key)) cartProducts[key] = product.forCatalogUnit(chosen);
+                            });
+                          },
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 2),
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -3613,11 +3785,11 @@ class _MainShellState extends State<MainShell> {
                         ),
                       if (hasOffer)
                         Text(
-                          '${product.price.toStringAsFixed(2)} ج.م',
+                          '${displayProduct.price.toStringAsFixed(2)} ج.م',
                           style: const TextStyle(fontSize: 10, color: Colors.black45, decoration: TextDecoration.lineThrough),
                         ),
                       Text(
-                        '${(hasOffer ? product.offerPrice! : product.price).toStringAsFixed(2)} ج.م',
+                        '${(hasOffer ? displayProduct.offerPrice! : displayProduct.price).toStringAsFixed(2)} ج.م',
                         style: TextStyle(
                           fontSize: 11,
                           color: hasOffer ? orange : Colors.black87,
