@@ -360,7 +360,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            itemHeight: 40,
+            itemHeight: 48,
             value: _area,
             decoration: const InputDecoration(labelText: 'مجال الفحص', border: OutlineInputBorder()),
             items: _areas.map((a) => DropdownMenuItem(value: a, child: Text(a))).toList(),
