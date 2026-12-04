@@ -359,7 +359,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('وحدات الأصناف', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
-          Align(alignment: AlignmentDirectional.centerStart, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: SizedBox(height: 40, child: DropdownButtonFormField<String>(itemHeight: 40, isExpanded: true,
+          Align(alignment: AlignmentDirectional.centerStart, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: SizedBox(height: 40, child: DropdownButtonFormField<String>(itemHeight: 48, isExpanded: true,
             value: _activityCode,
             decoration: const InputDecoration(labelText: 'تصفية حسب النشاط', filled: true, fillColor: Colors.white),
             items: [
