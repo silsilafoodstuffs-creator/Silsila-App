@@ -1128,9 +1128,6 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       textAlignVertical: TextAlignVertical.center,controller: name, decoration: InputDecoration(labelText: isOrgChart ? 'المسمى الوظيفي بالعربية' : 'الاسم بالعربية')),
           const SizedBox(height: 12),
           TextField(
-      textAlignVertical: TextAlignVertical.center,controller: nameEn, textDirection: TextDirection.ltr, decoration: const InputDecoration(labelText: 'Name in English')),
-          const SizedBox(height: 12),
-          TextField(
       textAlignVertical: TextAlignVertical.center,controller: details, maxLines: isOrgChart ? 1 : 3, decoration: InputDecoration(labelText: isOrgChart ? 'الإدارة / القسم' : 'الوصف أو ملاحظات')),
           if (isOrgChart) ...[
             const SizedBox(height: 12),
@@ -1154,8 +1151,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
             final rows = List<Map<String, String>>.from(_saved[_page] ?? <Map<String, String>>[]);
             final generatedCode = code.text.trim();
             final Map<String, String> row = isOrgChart
-                ? {'م': (rows.length + 1).toString(), 'كود الهيكل': generatedCode, 'المسمى الوظيفي': name.text.trim(), 'اسم إنجليزي': nameEn.text.trim(), 'الإدارة / القسم': details.text.trim(), 'يتبع إلى': parent.text.trim().isEmpty ? '—' : parent.text.trim(), 'المستوى الإداري': level.text.trim().isEmpty ? 'غير محدد' : level.text.trim(), 'الحالة': isActive ? 'نشط' : 'غير نشط', 'عرض في التطبيق': showInApp ? 'نعم' : 'لا'}
-                : {'الكود': generatedCode, 'الاسم': name.text.trim(), 'اسم إنجليزي': nameEn.text.trim(), 'الوصف': details.text.trim(), 'الحالة': isActive ? 'نشط' : 'غير نشط', 'عرض في التطبيق': showInApp ? 'نعم' : 'لا'};
+                ? {'م': (rows.length + 1).toString(), 'كود الهيكل': generatedCode, 'المسمى الوظيفي': name.text.trim(), 'الإدارة / القسم': details.text.trim(), 'يتبع إلى': parent.text.trim().isEmpty ? '—' : parent.text.trim(), 'المستوى الإداري': level.text.trim().isEmpty ? 'غير محدد' : level.text.trim(), 'الحالة': isActive ? 'نشط' : 'غير نشط', 'عرض في التطبيق': showInApp ? 'نعم' : 'لا'}
+                : {'الكود': generatedCode, 'الاسم': name.text.trim(), 'الوصف': details.text.trim(), 'الحالة': isActive ? 'نشط' : 'غير نشط', 'عرض في التطبيق': showInApp ? 'نعم' : 'لا'};
             rows.insert(0, row);
             final newRecord = Map<String, String>.from(rows.first);
             newRecord['_مرجع داخلي'] = isOrgChart ? (newRecord['كود الهيكل'] ?? generatedCode) : (newRecord['الكود'] ?? newRecord['الاسم'] ?? newRecord.values.first);
