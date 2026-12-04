@@ -130,9 +130,6 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
             const SizedBox(height: 10),
             TextField(
       textAlignVertical: TextAlignVertical.center,controller: ar, autofocus: true, decoration: const InputDecoration(labelText: 'الاسم بالعربية *', border: OutlineInputBorder(), isDense: true)),
-            const SizedBox(height: 10),
-            TextField(
-      textAlignVertical: TextAlignVertical.center,controller: en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية', border: OutlineInputBorder(), isDense: true)),
           ],
         )),
         actions: [
@@ -285,7 +282,6 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
             DataCell(Text('${i+1}')),
             DataCell(Text(_s(branches[i]['branch_code']))),
             DataCell(Text(_s(branches[i]['name_ar']))),
-            DataCell(Text(_s(branches[i]['name_en']))),
             DataCell(_status(branches[i]['is_active']==true,(v)=>_setActive('erp_business_workspace_branches',branches[i],v))),
             DataCell(_actions(()=>_editBranch(branches[i]),()=>_deleteBranch(branches[i]))),
           ]),
@@ -312,7 +308,7 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
         if (warehouses.isNotEmpty) SingleChildScrollView(scrollDirection: Axis.horizontal, child: ErpStandardDataTable(
           columns: const [
             DataColumn(label: Text('م')), DataColumn(label: Text('كود')),
-            DataColumn(label: Text('اسم المخزن عربي')), DataColumn(label: Text('English')),
+            DataColumn(label: Text('اسم المخزن')),
             DataColumn(label: Text('الحالة')), DataColumn(label: Text('الإجراءات')),
           ],
           rows: [
@@ -320,7 +316,6 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
               DataCell(Text('${i+1}')),
               DataCell(Text(_s(warehouses[i]['warehouse_code']))),
               DataCell(Text(_s(warehouses[i]['name_ar']))),
-              DataCell(Text(_s(warehouses[i]['name_en']))),
               DataCell(_status(warehouses[i]['is_active']==true,(v)=>_setActive('erp_business_workspace_warehouses',warehouses[i],v))),
               DataCell(_actions(()=>_editWarehouse(warehouses[i]),()=>_deleteWarehouse(warehouses[i]))),
             ]),
