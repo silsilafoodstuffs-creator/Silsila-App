@@ -1777,10 +1777,11 @@ class _MainShellState extends State<MainShell> {
       adSupplierTargetId = null;
       currentActivityCode = null;
     });
-    _ensureBrowseEntityLoaded(selectedEntity);
     final selected = await ActivityService().findActivity(nextActivity);
     if (!mounted) return;
     setState(() => currentActivityCode = selected?['code']?.toString());
+    // Load activity-scoped suppliers only after the new activity code is ready.
+    _ensureBrowseEntityLoaded(selectedEntity);
   }
 
   Future<void> loadUnreadNotifications() async {
@@ -2141,155 +2142,143 @@ class _MainShellState extends State<MainShell> {
   Future<void> loadLiveSuppliers() async {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
-    try {
-      final selectedActivity = await ActivityService().findActivity(activity);
-      final activityCode = (selectedActivity?['code'] ?? currentActivityCode ?? '').toString().trim();
-      List<Map<String, dynamic>> allRows = <Map<String, dynamic>>[];
+
+    var activityCode = currentActivityCode?.trim() ?? '';
+    if (activityCode.isEmpty) {
       try {
-        allRows = await supplierService.getSuppliers(limit: 100);
-      } catch (_) {
-        // ERP supplier records can still be shown when the public directory is unavailable.
-      }
-      final rows = allRows.where((row) {
-        final supplierActivity = (row['activity_type'] ?? '').toString().trim();
-        return supplierActivity.isEmpty || supplierActivity == activity ||
-            (activityCode.isNotEmpty && supplierActivity == activityCode);
-      }).toList(growable: false);
-      if (!mounted) return;
-      List<Map<String, dynamic>> enriched = rows;
-      if (rows.isNotEmpty) {
-        try {
-          final ids = rows.map((row) => (row['id'] ?? '').toString())
-              .where((id) => id.isNotEmpty).toList(growable: false);
-          if (ids.isNotEmpty) {
-            final detailRows = await database!.from('supplier_public_details')
-                .select('supplier_id,business_name,logo_url')
-                .inFilter('supplier_id', ids);
-            final detailsById = <String, Map<String, dynamic>>{
-              for (final raw in (detailRows as List))
-                (raw['supplier_id'] ?? '').toString(): Map<String, dynamic>.from(raw as Map),
-            };
-            enriched = rows.map((row) {
-              final detail = detailsById[(row['id'] ?? '').toString()];
-              return <String, dynamic>{
-                ...row,
-                if (detail != null) ...detail,
-              };
-            }).toList(growable: false);
-          }
-        } catch (_) {
-          // Supplier directory remains usable without optional logo details.
+        final selected = await ActivityService().findActivity(activity);
+        activityCode = (selected?['code'] ?? '').toString().trim();
+        if (mounted && activityCode.isNotEmpty) {
+          setState(() => currentActivityCode = activityCode);
         }
+      } catch (_) {}
+    }
+
+    List<Map<String, dynamic>> accountSuppliers = <Map<String, dynamic>>[];
+    List<Map<String, dynamic>> erpSuppliers = <Map<String, dynamic>>[];
+    List<String> supplierClassificationNames = canonicalSupplierClassifications;
+
+    try {
+      accountSuppliers = await supplierService.getSuppliers(
+        activityType: activity,
+        limit: 100,
+      );
+    } catch (_) {
+      // The public ERP directory remains available if account profiles fail.
+    }
+
+    if (activityCode.isNotEmpty) {
+      try {
+        erpSuppliers = await supplierService.getPublicErpSuppliers(
+          activityCode: activityCode,
+          limit: 200,
+        );
+      } catch (_) {
+        // Only explicitly published ERP suppliers are queried from the public view.
       }
-      // ERP supplier parties and their canonical classifications are separate
-      // from public marketplace profiles.
-      final authUserId = database!.auth.currentUser?.id;
-      List<String> supplierClassificationNames = canonicalSupplierClassifications;
-      if (authUserId != null && authUserId.isNotEmpty) {
+    }
+
+    // Load the company's active classification order when the signed-in user
+    // belongs to an ERP company; guests still see the canonical public choices.
+    final authUserId = database?.auth.currentUser?.id;
+    if (authUserId != null && authUserId.isNotEmpty) {
+      try {
+        String? companyId;
         try {
-          String? companyId;
+          final member = await database!.from('erp_company_members')
+              .select('company_id')
+              .eq('user_id', authUserId)
+              .eq('is_active', true)
+              .limit(1)
+              .maybeSingle();
+          companyId = member?['company_id']?.toString();
+        } catch (_) {}
+        if (companyId == null || companyId.isEmpty) {
           try {
-            final member = await database!.from('erp_company_members')
+            final erpUser = await database!.from('erp_users')
                 .select('company_id')
-                .eq('user_id', authUserId)
+                .eq('auth_user_id', authUserId)
                 .eq('is_active', true)
                 .limit(1)
                 .maybeSingle();
-            companyId = member?['company_id']?.toString();
+            companyId = erpUser?['company_id']?.toString();
           } catch (_) {}
-          if (companyId == null || companyId.isEmpty) {
-            try {
-              final erpUser = await database!.from('erp_users')
-                  .select('company_id')
-                  .eq('auth_user_id', authUserId)
-                  .eq('is_active', true)
-                  .limit(1)
-                  .maybeSingle();
-              companyId = erpUser?['company_id']?.toString();
-            } catch (_) {}
-          }
-          if (companyId != null && companyId.isNotEmpty) {
-            try {
-              final classificationRows = await database!.from('erp_party_classifications')
-                  .select('name_ar')
-                  .eq('company_id', companyId)
-                  .eq('party_kind', 'supplier')
-                  .eq('is_active', true);
-              final fetchedNames = (classificationRows as List)
-                  .map((row) => (row['name_ar'] ?? '').toString().trim())
-                  .where((name) => name.isNotEmpty)
-                  .toSet()
-                  .toList();
-              if (fetchedNames.isNotEmpty) {
-                fetchedNames.sort((a, b) {
-                  final ai = canonicalSupplierClassifications.indexOf(a);
-                  final bi = canonicalSupplierClassifications.indexOf(b);
-                  if (ai < 0 && bi < 0) return a.compareTo(b);
-                  if (ai < 0) return 1;
-                  if (bi < 0) return -1;
-                  return ai.compareTo(bi);
-                });
-                supplierClassificationNames = fetchedNames;
-              }
-            } catch (_) {
-              // Canonical app defaults remain available if the company lookup is unavailable.
-            }
-            var partyQuery = database!.from('erp_parties')
-                .select('id,party_code,party_name,governorate,district,business_classification,activity_code')
-                .eq('company_id', companyId)
-                .eq('party_kind', 'supplier')
-                .eq('is_active', true)
-                .eq('show_in_app', true);
-            if (activityCode.isNotEmpty) {
-              partyQuery = partyQuery.eq('activity_code', activityCode);
-            }
-            final partyRows = await partyQuery
-                .order('party_name', ascending: true)
-                .limit(100);
-            final erpSuppliers = (partyRows as List).map((raw) {
-              final party = Map<String, dynamic>.from(raw as Map);
-              final partyId = (party['id'] ?? '').toString();
-              final classification = (party['business_classification'] ?? '').toString();
-              return <String, dynamic>{
-                'id': 'erp:$partyId',
-                '_erp_party_id': partyId,
-                'full_name': party['party_name'] ?? 'مورد ERP',
-                'business_name': party['party_name'] ?? 'مورد ERP',
-                'supplier_code': party['party_code'],
-                'business_classification': classification,
-                'supplier_type': classification,
-                'governorate': party['governorate'],
-                'district': party['district'],
-                'activity_type': activityCode,
-                'account_status': 'erp_record',
-              };
-            }).toList(growable: false);
-            final existingIds = enriched.map((row) => (row['id'] ?? '').toString()).toSet();
-            enriched = <Map<String, dynamic>>[
-              ...enriched,
-              ...erpSuppliers.where((row) => !existingIds.contains((row['id'] ?? '').toString())),
-            ];
-          }
-        } catch (_) {
-          // The marketplace supplier directory remains available if ERP scope is unavailable.
         }
+        if (companyId != null && companyId.isNotEmpty) {
+          final classificationRows = await database!.from('erp_party_classifications')
+              .select('name_ar')
+              .eq('company_id', companyId)
+              .eq('party_kind', 'supplier')
+              .eq('is_active', true);
+          final fetchedNames = (classificationRows as List)
+              .map((row) => (row['name_ar'] ?? '').toString().trim())
+              .where((name) => name.isNotEmpty)
+              .toSet()
+              .toList();
+          if (fetchedNames.isNotEmpty) {
+            fetchedNames.sort((a, b) {
+              final ai = canonicalSupplierClassifications.indexOf(a);
+              final bi = canonicalSupplierClassifications.indexOf(b);
+              if (ai < 0 && bi < 0) return a.compareTo(b);
+              if (ai < 0) return 1;
+              if (bi < 0) return -1;
+              return ai.compareTo(bi);
+            });
+            supplierClassificationNames = fetchedNames;
+          }
+        }
+      } catch (_) {
+        // The public classification list remains available if company RLS denies this read.
       }
-      if (!mounted) return;
-      setState(() {
-        _suppliersLoaded = true;
-        liveSuppliers = enriched;
-        liveSupplierClassifications = supplierClassificationNames;
-        final silsila = enriched.where((row) =>
-          ((row['business_name'] ?? row['full_name'] ?? '').toString()).contains('سلسلة') &&
-          row['_erp_party_id'] == null);
-        silsilaSupplierId = silsila.isEmpty ? null : (silsila.first['id'] ?? '').toString();
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => liveSuppliers = []);
-    } finally {
-      if (mounted) setState(() => loadingLiveSuppliers = false);
     }
+
+    final supplierIds = accountSuppliers
+        .map((row) => (row['id'] ?? '').toString())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    Map<String, Map<String, dynamic>> detailsById = <String, Map<String, dynamic>>{};
+    if (supplierIds.isNotEmpty) {
+      try {
+        final detailRows = await supplierService.getSupplierDetailsByIds(supplierIds);
+        detailsById = {
+          for (final row in detailRows)
+            (row['supplier_id'] ?? '').toString(): row,
+        };
+      } catch (_) {}
+    }
+
+    final enrichedAccounts = accountSuppliers.map((row) {
+      final id = (row['id'] ?? '').toString();
+      return <String, dynamic>{...row, ...?detailsById[id]};
+    }).toList(growable: false);
+    final normalizedErpSuppliers = erpSuppliers.map((row) => <String, dynamic>{
+      'id': 'erp:${row['id']}',
+      'erp_party_id': row['id'],
+      'party_code': row['party_code'],
+      'full_name': row['party_name'],
+      'supplier_type': row['business_classification'],
+      'business_classification': row['business_classification'],
+      'activity_type': row['activity_name'],
+      'activity_code': row['activity_code'],
+      'source': 'erp',
+    }).toList(growable: false);
+
+    if (!mounted) return;
+    final silsila = enrichedAccounts.where((row) {
+      final name = (row['business_name'] ?? row['full_name'] ?? '').toString();
+      return name.contains('سلسلة');
+    }).toList(growable: false);
+    setState(() {
+      _suppliersLoaded = true;
+      liveSuppliers = <Map<String, dynamic>>[
+        ...enrichedAccounts,
+        ...normalizedErpSuppliers,
+      ];
+      liveSupplierClassifications = supplierClassificationNames;
+      silsilaSupplierId = silsila.isEmpty ? null : (silsila.first['id'] ?? '').toString();
+      loadingLiveSuppliers = false;
+    });
   }
 
   Future<void> loadLiveCustomers() async {
@@ -3858,6 +3847,47 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
+    if (supplier['source'] == 'erp') {
+      final name = (supplier['full_name'] ?? 'مورد').toString();
+      final code = (supplier['party_code'] ?? '').toString();
+      final classification = (supplier['supplier_type'] ?? 'مورد').toString();
+      final activityName = (supplier['activity_type'] ?? '').toString();
+      return Card(
+        color: Colors.white,
+        child: ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFEFE6F8),
+            child: Icon(Icons.storefront_rounded, color: purple),
+          ),
+          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text([
+            classification,
+            if (activityName.isNotEmpty) activityName,
+          ].join(' • ')),
+          trailing: Text(code, style: const TextStyle(
+            color: purple, fontSize: 11, fontWeight: FontWeight.w700,
+          )),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(name),
+              content: Text([
+                'التصنيف: $classification',
+                if (activityName.isNotEmpty) 'النشاط: $activityName',
+                if (code.isNotEmpty) 'كود المورد: $code',
+                'مورد ERP وافقت الشركة على إظهاره في دليل سلسلة.',
+              ].join('\\n')),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('إغلاق'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final id = (supplier['id'] ?? '').toString();
     final name = (supplier['business_name'] ?? supplier['full_name'] ?? 'مورد سلسلة').toString();
     final location = [
