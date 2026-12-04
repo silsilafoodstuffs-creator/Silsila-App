@@ -29,7 +29,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
 
   String _s(dynamic v) => (v ?? '').toString();
   List<Map<String, dynamic>> get _activityRows => _rows.where((r) =>
-      _activityCode.isEmpty || _s(r['activity_code']) == _activityCode).toList();
+      _activityCode.isEmpty || _s(r['_filter_activity_code'] ?? r['activity_code']) == _activityCode).toList();
 
   @override
   void initState() {
@@ -82,7 +82,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         if (_activityCode.isNotEmpty && !_activities.any((a) => _s(a['code']) == _activityCode)) {
           _activityCode = '';
         }
-        _rows = (results[1] as List).map((e) => Map<String, dynamic>.from(e)).toList();
+        _rows = (results[1] as List).map((e) {
+          final row = Map<String, dynamic>.from(e);
+          row['_filter_activity_code'] = _s(row['activity_code']);
+          return row;
+        }).toList();
         _selectedId = null;
         _editMode = false;
         _loading = false;
@@ -101,6 +105,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       _editMode = true;
       final row = <String, dynamic>{
         'id': null, 'company_id': _company, 'activity_code': activityCode,
+        '_filter_activity_code': _activityCode.isEmpty ? activityCode : _activityCode,
         'unit_code': previewCode, 'unit_name_ar': '', 'unit_name_en': '',
         'is_active': true, '_draft': true,
       };
