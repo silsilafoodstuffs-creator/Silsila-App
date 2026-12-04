@@ -65,6 +65,41 @@ class SupplierService {
     return List<Map<String, dynamic>>.from(response);
   }
 
+  /// جلب الموردين الذين وافقت الشركة صراحةً على نشر أسمائهم في دليل السوق.
+  /// يعرض الاسم والتصنيف والنشاط فقط؛ ولا يتطلب حساب مورد أو يكشف بيانات ERP الخاصة.
+  Future<List<Map<String, dynamic>>> getPublicErpSuppliers({
+    required String activityCode,
+    String? search,
+    int limit = 200,
+  }) async {
+    if (limit < 1 || limit > 500) {
+      throw ArgumentError('يجب أن يكون الحد بين 1 و500.');
+    }
+
+    var query = _requireClient
+        .from('erp_supplier_public_directory')
+        .select(
+          'id, party_code, party_name, business_classification, '
+          'activity_code, activity_name',
+        );
+
+    final cleanActivityCode = _clean(activityCode);
+    if (cleanActivityCode == null || cleanActivityCode.length > 80) {
+      throw ArgumentError('كود النشاط مطلوب وصالح لعرض الموردين.');
+    }
+    query = query.eq('activity_code', cleanActivityCode);
+    final term = _clean(search);
+    if (term != null) {
+      query = query.ilike('party_name', '%${_escapeLike(term)}%');
+    }
+
+    final response = await query
+        .order('party_code', ascending: true)
+        .limit(limit);
+
+    return List<Map<String, dynamic>>.from(response);
+  }
+
   /// جلب بيانات مورد واحد باستخدام معرّف حسابه.
   Future<Map<String, dynamic>?> getSupplierById(
     String supplierId,
