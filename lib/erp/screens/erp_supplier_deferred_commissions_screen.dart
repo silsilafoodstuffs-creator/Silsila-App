@@ -50,7 +50,7 @@ class _ErpSupplierDeferredCommissionsScreenState extends State<ErpSupplierDeferr
       content:SizedBox(width:540,child:SingleChildScrollView(child:Form(key:formKey,child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextFormField(
       textAlignVertical: TextAlignVertical.center,controller:supplier,decoration:const InputDecoration(labelText:'اسم المورد *'),validator:(v)=>(v??'').trim().isEmpty?'اسم المورد مطلوب':null),
-        DropdownButtonFormField<String>(itemHeight: 40, value:type,decoration:const InputDecoration(labelText:'نوع الحركة'),items:const ['مؤجل','عمولة','حافز','فروقات وارد'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>ds(()=>type=v??type)),
+        DropdownButtonFormField<String>(itemHeight: 48, value:type,decoration:const InputDecoration(labelText:'نوع الحركة'),items:const ['مؤجل','عمولة','حافز','فروقات وارد'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>ds(()=>type=v??type)),
         TextFormField(
       textAlignVertical: TextAlignVertical.center,controller:description,decoration:const InputDecoration(labelText:'البيان')),
         TextFormField(
@@ -63,7 +63,7 @@ class _ErpSupplierDeferredCommissionsScreenState extends State<ErpSupplierDeferr
       textAlignVertical: TextAlignVertical.center,initialValue:date,decoration:const InputDecoration(labelText:'تاريخ الحركة (YYYY-MM-DD)'),onChanged:(v)=>date=v,validator:(v)=>DateTime.tryParse(v??'')==null?'التاريخ غير صحيح':null),
         TextFormField(
       textAlignVertical: TextAlignVertical.center,initialValue:due??'',decoration:const InputDecoration(labelText:'تاريخ الاستحقاق (اختياري YYYY-MM-DD)'),onChanged:(v)=>due=v.trim().isEmpty?null:v,validator:(v)=>v==null||v.trim().isEmpty||DateTime.tryParse(v.trim())!=null?null:'تاريخ الاستحقاق غير صحيح'),
-        DropdownButtonFormField<String>(itemHeight: 40, value:status,decoration:const InputDecoration(labelText:'الحالة'),items:const ['معلق','مستحق','تمت التسوية','ملغي'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>ds(()=>status=v??status)),
+        DropdownButtonFormField<String>(itemHeight: 48, value:status,decoration:const InputDecoration(labelText:'الحالة'),items:const ['معلق','مستحق','تمت التسوية','ملغي'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>ds(()=>status=v??status)),
         TextFormField(
       textAlignVertical: TextAlignVertical.center,controller:notes,decoration:const InputDecoration(labelText:'ملاحظات'),maxLines:2),
       ])))),
