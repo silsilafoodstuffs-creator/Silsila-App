@@ -15,6 +15,7 @@ void main() {
     expect(mainSource, contains('getPublicErpSuppliers('));
     expect(mainSource, contains("'source': 'erp'"));
     expect(mainSource, contains("if (supplier['source'] == 'erp')"));
+    expect(mainSource, contains('Load activity-scoped supplier records only after the new activity code is ready.'));
     expect(mainSource, contains('supplier[\'party_code\']'));
   });
 
