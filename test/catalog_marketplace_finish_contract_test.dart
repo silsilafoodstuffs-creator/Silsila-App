@@ -7,28 +7,46 @@ void main() {
   late String productService;
   late String quickTask;
   late String androidWorkflow;
+  late String supplierService;
+  late String partiesScreen;
 
   setUpAll(() {
     app = File('lib/main.dart').readAsStringSync();
     productService = File('lib/services/product_service.dart').readAsStringSync();
     quickTask = File('lib/erp/widgets/erp_quick_task_button.dart').readAsStringSync();
     androidWorkflow = File('.github/workflows/android-release.yml').readAsStringSync();
+    supplierService = File('lib/services/supplier_service.dart').readAsStringSync();
+    partiesScreen = File('lib/erp/screens/erp_parties_screen.dart').readAsStringSync();
   });
 
-  test('ERP supplier master parties remain distinct from marketplace accounts', () {
-    expect(app, contains("from('erp_parties')"));
-    expect(app, contains("'_erp_party_id': partyId"));
-    expect(app, contains("'id': 'erp:$partyId'"));
-    expect(app, contains('هذا سجل مورد داخل ERP فقط.'));
+  test('public ERP suppliers are loaded only from the explicitly approved public view', () {
+    expect(supplierService, contains("from('erp_supplier_public_directory')"));
+    expect(supplierService, contains("query = query.eq('activity_code', cleanActivityCode)"));
+    expect(app, contains('getPublicErpSuppliers('));
+    expect(app, contains("'source': 'erp'"));
+    expect(app, contains("if (supplier['source'] == 'erp')"));
+    expect(app, contains('Load activity-scoped suppliers only after the new activity code is ready.'));
+    expect(app, isNot(contains("from('erp_parties')")));
   });
 
   test('ERP supplier directory distinguishes ERP records from marketplace suppliers', () {
     final start = app.indexOf('Widget supplierDirectoryTile(Map<String, dynamic> supplier)');
     final end = app.indexOf('List<Map<String, dynamic>> _matchingDirectoryRecords', start);
     final tile = app.substring(start, end);
-    expect(tile, contains('هذا سجل مورد داخل ERP فقط.'));
+    expect(tile, contains("if (supplier['source'] == 'erp')"));
+    expect(tile, contains('مورد ERP وافقت الشركة على إظهاره في دليل سلسلة.'));
     expect(tile, contains('expandedSupplierIds.contains(id)'));
     expect(tile, contains('if (!isErpParty)'));
+  });
+
+  test('ERP supplier screen controls publication and stores the public classification field', () {
+    expect(partiesScreen, contains('عرض المورد في التطبيق'));
+    expect(partiesScreen, contains('نشاط الظهور في التطبيق'));
+    expect(partiesScreen, contains("'business_classification':kind=='supplier'"));
+    expect(partiesScreen, contains("payload['show_in_app'] = showInApp"));
+    expect(partiesScreen, contains("payload['activity_code'] = showInApp ? selectedActivityCode : null"));
+    expect(partiesScreen, isNot(contains('party_name_en')));
+    expect(partiesScreen, isNot(contains('name_en')));
   });
 
   test('supplier classification master data is loaded and shown in canonical order', () {
