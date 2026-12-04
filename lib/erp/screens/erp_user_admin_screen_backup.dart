@@ -841,7 +841,6 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
               DataCell(SizedBox(width: 180, child: TextFormField(
       textAlignVertical: TextAlignVertical.center,key: ValueKey('hier-grid-$kind-$id-ar-$_editMode'), initialValue: _s(row['name_ar']), enabled: _editMode, onChanged: (v) => row['name_ar'] = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
               DataCell(SizedBox(width: 180, child: TextFormField(
-      textAlignVertical: TextAlignVertical.center,key: ValueKey('hier-grid-$kind-$id-en-$_editMode'), initialValue: _s(row['name_en']), enabled: _editMode, onChanged: (v) => row['name_en'] = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
               DataCell(Checkbox(shape: const CircleBorder(), value: row['is_active'] == true, onChanged: _editMode ? (v) => setState(() => row['is_active'] = v == true) : null)),
             ]);
           }).toList(),
