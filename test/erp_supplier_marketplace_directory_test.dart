@@ -20,11 +20,13 @@ void main() {
   });
 
   test('ERP supplier master data controls explicit app visibility and activity', () {
-    expect(partiesScreen, contains("'show_in_app,activity_code'"));
+    expect(partiesScreen, contains('show_in_app,activity_code'));
     expect(partiesScreen, contains("payload['show_in_app'] = showInApp"));
     expect(partiesScreen, contains("payload['activity_code'] = showInApp ? selectedActivityCode : null"));
     expect(partiesScreen, contains('عرض المورد في التطبيق'));
     expect(partiesScreen, contains('نشاط الظهور في التطبيق'));
+    expect(partiesScreen, contains("'business_classification':kind=='supplier'"));
+    expect(partiesScreen, isNot(contains('party_name_en')));
   });
 
   test('Public ERP supplier view publishes minimal fields behind explicit approval', () {
