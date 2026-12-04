@@ -239,6 +239,8 @@ class ProductService {
               .select('item_id,quantity_in,quantity_out')
               .inFilter('item_id', stockItemIds)
               .inFilter('warehouse_id', accessibleWarehouseIds.toList(growable: false))
+              .order('created_at', ascending: true)
+              .order('id', ascending: true)
               .range(offset, offset + 999);
           final batch = movementRows as List;
           for (final rawMovement in batch) {
@@ -260,6 +262,8 @@ class ProductService {
               .inFilter('item_id', stockItemIds)
               .inFilter('warehouse_id', accessibleWarehouseIds.toList(growable: false))
               .eq('status', 'active')
+              .order('created_at', ascending: true)
+              .order('id', ascending: true)
               .range(offset, offset + 999);
           final batch = reservationRows as List;
           for (final rawReservation in batch) {
