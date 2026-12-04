@@ -15,7 +15,7 @@ void main() {
     expect(mainSource, contains('getPublicErpSuppliers('));
     expect(mainSource, contains("'source': 'erp'"));
     expect(mainSource, contains("if (supplier['source'] == 'erp')"));
-    expect(mainSource, contains('Load activity-scoped supplier records only after the new activity code is ready.'));
+    expect(mainSource, contains('Load activity-scoped suppliers only after the new activity code is ready.'));
     expect(mainSource, contains('supplier[\'party_code\']'));
   });
 
@@ -25,6 +25,8 @@ void main() {
     expect(partiesScreen, contains("payload['activity_code'] = showInApp ? selectedActivityCode : null"));
     expect(partiesScreen, contains('عرض المورد في التطبيق'));
     expect(partiesScreen, contains('نشاط الظهور في التطبيق'));
+    expect(partiesScreen, contains("'business_classification':kind=='supplier'"));
+    expect(partiesScreen, isNot(contains('party_name_en')));
     expect(partiesScreen, contains("'business_classification':kind=='supplier'"));
     expect(partiesScreen, isNot(contains('party_name_en')));
   });
