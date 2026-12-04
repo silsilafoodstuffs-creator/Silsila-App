@@ -3263,7 +3263,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   String _catalogProductGroupKey(Product product) {
-    String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ');
+    String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
     return [
       clean(product.name),
       clean(product.category),
@@ -3437,7 +3437,7 @@ class _MainShellState extends State<MainShell> {
           backgroundColor: const Color(0xFFFFE4F4),
           backgroundImage: logoUrl.isEmpty ? null : NetworkImage(logoUrl),
           child: logoUrl.isEmpty
-              ? Text(supplierName.isEmpty ? 'م' : supplierName.characters.first,
+              ? Text(supplierName.isEmpty ? 'م' : supplierName.substring(0, 1),
                   style: const TextStyle(color: purple, fontWeight: FontWeight.bold))
               : null,
         ),
