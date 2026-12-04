@@ -103,7 +103,10 @@ void main() {
   testWidgets('login screen uses the white-background Silsila logo variant',
       (tester) async {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تسجيل الدخول'));
     await tester.pumpAndSettle();
 
     expect(find.byType(SilsilaWhiteLogo), findsOneWidget);
@@ -113,7 +116,10 @@ void main() {
   testWidgets('login flow requests email and password, not phone OTP',
       (tester) async {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تسجيل الدخول'));
     await tester.pumpAndSettle();
 
     expect(find.text('البريد الإلكتروني المسجل'), findsOneWidget);
