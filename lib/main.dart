@@ -3384,7 +3384,11 @@ class _MainShellState extends State<MainShell> {
         break;
       }
     }
-    final supplierName = (details?['business_name'] ?? directory?['full_name'] ?? 'مورد سلسلة').toString();
+    final publicSupplierName = (details?['business_name'] ?? '').toString().trim();
+    final directorySupplierName = (directory?['full_name'] ?? '').toString().trim();
+    final supplierName = publicSupplierName.isNotEmpty
+        ? publicSupplierName
+        : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
     final logoUrl = (details?['logo_url'] ?? '').toString().trim();
     final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
     final price = hasOffer ? offerProduct.offerPrice! : offerProduct.price;
@@ -3410,6 +3414,25 @@ class _MainShellState extends State<MainShell> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: const Color(0xFFFFE4F4),
+          child: logoUrl.isEmpty
+              ? Text(supplierName.substring(0, 1),
+                  style: const TextStyle(color: purple, fontWeight: FontWeight.bold))
+              : ClipOval(
+                  child: Image.network(
+                    logoUrl,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Center(
+                      child: Text(supplierName.substring(0, 1),
+                        style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
+        ),
         Column(mainAxisSize: MainAxisSize.min, children: [
           Checkbox(
             value: quantity > 0,
@@ -3432,15 +3455,6 @@ class _MainShellState extends State<MainShell> {
               color: favorite ? pink : purple, size: 17),
           ),
         ]),
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: const Color(0xFFFFE4F4),
-          backgroundImage: logoUrl.isEmpty ? null : NetworkImage(logoUrl),
-          child: logoUrl.isEmpty
-              ? Text(supplierName.isEmpty ? 'م' : supplierName.substring(0, 1),
-                  style: const TextStyle(color: purple, fontWeight: FontWeight.bold))
-              : null,
-        ),
         const SizedBox(width: 7),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(supplierName, maxLines: 1, overflow: TextOverflow.ellipsis,
