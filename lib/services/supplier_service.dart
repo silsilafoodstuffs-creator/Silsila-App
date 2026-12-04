@@ -108,7 +108,7 @@ class SupplierService {
   /// جلب الموردين الذين وافقت الشركة صراحةً على نشر أسمائهم في دليل السوق.
   /// يعرض الاسم والتصنيف والنشاط فقط؛ ولا يتطلب حساب مورد أو يكشف بيانات ERP الخاصة.
   Future<List<Map<String, dynamic>>> getPublicErpSuppliers({
-    String? activityCode,
+    required String activityCode,
     String? search,
     int limit = 200,
   }) async {
@@ -124,10 +124,11 @@ class SupplierService {
         );
 
     final cleanActivityCode = _clean(activityCode);
-    final term = _clean(search);
-    if (cleanActivityCode != null) {
-      query = query.eq('activity_code', cleanActivityCode);
+    if (cleanActivityCode == null || cleanActivityCode.length > 80) {
+      throw ArgumentError('كود النشاط مطلوب وصالح لعرض الموردين.');
     }
+    query = query.eq('activity_code', cleanActivityCode);
+    final term = _clean(search);
     if (term != null) {
       query = query.ilike('party_name', '%${_escapeLike(term)}%');
     }
