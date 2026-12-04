@@ -2962,6 +2962,70 @@ class _MainShellState extends State<MainShell> {
           },
         ),
         const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const SizedBox(
+              width: 58,
+              child: Text(
+                'تصفح حسب',
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: purple),
+              ),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: SizedBox(
+                height: 34,
+                child: Row(
+                  children: entities.map((entity) {
+                    final selected = selectedEntity == entity;
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 5),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(9),
+                          onTap: () {
+                            setState(() {
+                              selectedEntity = entity;
+                              selectedCategory = 'الكل';
+                              browseSubcategory = 'الكل';
+                            });
+                            _ensureBrowseEntityLoaded(entity);
+                          },
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: selected ? pink : const Color(0xFFFFE4F4),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: pink.withValues(alpha: .55), width: 1),
+                            ),
+                            child: Center(
+                              child: Text(
+                                entity,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.0,
+                                  color: selected ? Colors.white : const Color(0xFF9A1768),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -3023,7 +3087,7 @@ class _MainShellState extends State<MainShell> {
                 child: const Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
               ),
             ]),
-            const Spacer(),            const Spacer(),
+            const Spacer(),
             Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
@@ -3050,69 +3114,6 @@ class _MainShellState extends State<MainShell> {
                   },
                 ),
               ]),
-            ),
-          ],
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(
-              width: 58,
-              child: Text(
-                'تصفح حسب',
-                textAlign: TextAlign.right,
-                maxLines: 1,
-                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: purple),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: SizedBox(
-                height: 34,
-                child: Row(
-                  children: entities.map((entity) {
-                    final selected = selectedEntity == entity;
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 5),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(9),
-                          onTap: () {
-                            setState(() {
-                              selectedEntity = entity;
-                              selectedCategory = 'الكل';
-                              browseSubcategory = 'الكل';
-                            });
-                            _ensureBrowseEntityLoaded(entity);
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: selected ? pink : const Color(0xFFFFE4F4),
-                              borderRadius: BorderRadius.circular(9),
-                              border: Border.all(color: pink.withValues(alpha: .55), width: 1),
-                            ),
-                            child: Center(
-                              child: Text(
-                                entity,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  height: 1.0,
-                                  color: selected ? Colors.white : const Color(0xFF9A1768),
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
             ),
           ],
         ),
