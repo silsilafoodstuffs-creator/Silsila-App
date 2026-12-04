@@ -3134,13 +3134,16 @@ class _MainShellState extends State<MainShell> {
                 children: [
                   InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(() {
-                      if (expanded) {
-                        expandedCatalogCategories.remove(category);
-                      } else {
-                        expandedCatalogCategories.add(category);
-                      }
-                    }),
+                    onTap: () {
+                      setState(() {
+                        if (expanded) {
+                          expandedCatalogCategories.remove(category);
+                        } else {
+                          expandedCatalogCategories.add(category);
+                        }
+                      });
+                      if (!expanded) _loadProductImagesForProducts(productsInCategory);
+                    },
                     child: Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 7),
                       child: Row(
