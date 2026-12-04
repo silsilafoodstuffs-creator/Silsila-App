@@ -320,3 +320,124 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     ));
     return doc.save();
   }
+
+  Future<void> _printPdf() async {
+    try {
+      await Printing.layoutPdf(onLayout: (_) => _pdfBytes());
+      if (mounted) setState(() => _message = 'تم فتح معاينة الطباعة.');
+    } catch (e) {
+      if (mounted) setState(() => _message = 'تعذرت الطباعة: $e');
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    try {
+      await Printing.sharePdf(bytes: await _pdfBytes(), filename: 'silsila_item_units.pdf');
+      if (mounted) setState(() => _message = 'تم تجهيز ملف PDF.');
+    } catch (e) {
+      if (mounted) setState(() => _message = 'تعذر إنشاء PDF: $e');
+    }
+  }
+
+  Widget _task(String label, IconData icon, Color color, VoidCallback? action) =>
+    ErpQuickTaskButton(label: label, icon: icon, onPressed: action, fallbackColor: color, compact: true);
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Card(color: _purple, child: Padding(padding: const EdgeInsets.all(12), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('وحدات الأصناف', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(itemHeight: 48,
+            value: _activityCode,
+            decoration: const InputDecoration(labelText: 'تصفية حسب النشاط', filled: true, fillColor: Colors.white),
+            items: [
+              const DropdownMenuItem(value: '', child: Text('كل الأنشطة')),
+              ..._activities.map((a) => DropdownMenuItem(value: _s(a['code']), child: Text(_s(a['name'])))),
+            ],
+            onChanged: _loading || _saving ? null : (value) => setState(() { _activityCode = value ?? ''; _selectedId = null; _message = null; }),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+            _task('تحديث', Icons.refresh, Colors.blue, _loading || _saving ? null : _load),
+            _task('إضافة', Icons.add, Colors.green, _saving ? null : _add),
+            _task('حفظ', Icons.save, _orange, _saving || !_editMode ? null : _save),
+            _task('تعديل', Icons.edit, Colors.orange, _saving || _activityRows.isEmpty ? null : () => setState(() { _editMode = true; _message = 'وضع التعديل مفعل. عدّل البيانات ثم اضغط حفظ.'; })),
+            _task('حذف', Icons.delete_outline, Colors.red, _saving ? null : _removeSelected),
+            _task('معاينة', Icons.visibility, const Color(0xFF6E2BA6), _preview),
+            _task('طباعة', Icons.print, Colors.pink, _printPdf),
+            _task('Excel', Icons.file_download, Colors.green, _exportExcel),
+            _task('PDF', Icons.picture_as_pdf, Colors.red, _sharePdf),
+          ])),
+        ],
+      ))),
+      if (_message != null) Padding(padding: const EdgeInsets.all(8), child: Text(_message!, style: TextStyle(
+        color: _message!.contains('تعذر') || _message!.contains('مطلوب') || _message!.contains('مكرر') ? Colors.red : _purple,
+        fontWeight: FontWeight.w700,
+      ))),
+      if (_loading || _saving) const LinearProgressIndicator(),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Text(
+        'عدد الوحدات: ${_activityRows.length} • ${_activityCode.isEmpty ? 'كل الأنشطة' : _activityName(_activityCode)} • ${_editMode ? 'وضع التعديل' : 'عرض فقط'} • كود الوحدة يرث كود النشاط',
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      )),
+      Expanded(child: _activityRows.isEmpty
+        ? const Center(child: Text('لا توجد وحدات مسجلة لهذا النشاط. اضغط إضافة لإنشاء أول وحدة.'))
+        : SingleChildScrollView(scrollDirection: Axis.horizontal, child: SingleChildScrollView(
+          child: ErpStandardDataTable(
+            headingColor: const Color(0xFFF5EFFB),
+            showCheckboxColumn: false,
+            columns: const [
+              DataColumn(label: Text('م')),
+              DataColumn(label: Text('النشاط المرتبط')),
+              DataColumn(label: Text('كود الوحدة')),
+              DataColumn(label: Text('اسم الوحدة')),
+              DataColumn(label: Text('نشط / غير نشط')),
+              DataColumn(label: Text('حذف')),
+            ],
+            rows: _activityRows.asMap().entries.map((entry) {
+              final row = entry.value;
+              final key = _s(row['id']).isNotEmpty ? _s(row['id']) : _s(row['unit_code']);
+              final selected = key == _selectedId;
+              return DataRow(
+                selected: selected,
+                onSelectChanged: (_) => setState(() => _selectedId = key),
+                color: selected ? WidgetStateProperty.all(const Color(0xFFF5EFFB)) : null,
+                cells: [
+                  DataCell(Text('${entry.key + 1}')),
+                  DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                    value: _activities.any((a) => _s(a['code']) == _s(row['activity_code'])) ? _s(row['activity_code']) : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8)),
+                    items: _activities.map((a) => DropdownMenuItem(value: _s(a['code']), child: Text(_s(a['name']), overflow: TextOverflow.ellipsis))).toList(),
+                    onChanged: !_editMode || _saving ? null : (value) => _changeRowActivity(row, value),
+                  ))),
+                  DataCell(SizedBox(width: 115, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
+                    key: ValueKey('unit-code-$key'), initialValue: _s(row['unit_code']), readOnly: true,
+                    decoration: const InputDecoration(isDense: true, filled: true, fillColor: Color(0xFFF7F7F7)),
+                  ))),
+                  DataCell(SizedBox(width: 180, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,
+                    key: ValueKey('unit-ar-$key'), initialValue: _s(row['unit_name_ar']), readOnly: !_editMode,
+                    onChanged: (v) => row['unit_name_ar'] = v,
+                    decoration: const InputDecoration(isDense: true, hintText: 'اسم الوحدة'),
+                  ))),
+                  DataCell(Checkbox(
+                    shape: const CircleBorder(), visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, value: row['is_active'] == true,
+                    onChanged: !_editMode ? null : (v) => setState(() => row['is_active'] = v ?? false),
+                  )),
+                  DataCell(IconButton(
+                    tooltip: 'حذف الوحدة المحددة', visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(width: 32, height: 32), padding: EdgeInsets.zero, onPressed: () { setState(() => _selectedId = key); _removeSelected(); },
+                    icon: const Icon(Icons.delete_forever, color: Colors.red),
+                  )),
+                ],
+              );
+            }).toList(),
+          ),
+        )),
+      ),
+    ]),
+  );
+}
