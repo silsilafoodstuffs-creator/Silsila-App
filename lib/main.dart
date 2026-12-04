@@ -3658,7 +3658,7 @@ class _MainShellState extends State<MainShell> {
                 if (activityName.isNotEmpty) 'النشاط: $activityName',
                 if (code.isNotEmpty) 'كود المورد: $code',
                 'مورد مسجل في بيانات الشركة ويظهر في دليل سلسلة.',
-              ].join('\\n')),
+              ].join('\n')),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
