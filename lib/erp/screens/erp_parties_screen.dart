@@ -253,6 +253,24 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       setState(()=>rows=(result[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
       geos=(result[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
       classifications=(result[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+      if (kind == 'supplier') {
+        const supplierClassificationOrder = [
+          'تاجر جملة جملة',
+          'تاجر جملة',
+          'شركة تصنيع',
+          'موزع معتمد',
+          'مندوب شركة',
+          'مستورد',
+        ];
+        classifications.sort((a, b) {
+          final aIndex = supplierClassificationOrder.indexOf(s(a['name_ar']));
+          final bIndex = supplierClassificationOrder.indexOf(s(b['name_ar']));
+          if (aIndex < 0 && bIndex < 0) return s(a['name_ar']).compareTo(s(b['name_ar']));
+          if (aIndex < 0) return 1;
+          if (bIndex < 0) return -1;
+          return aIndex.compareTo(bIndex);
+        });
+      }
       reps=(result[3] as List).map((e)=>Map<String,dynamic>.from(e)).where((e){final job=s(e['job_title']).toLowerCase(); return job.contains('مندوب')||job.contains('مبيعات')||job.contains('sales representative')||job.contains('sales rep');}).toList();
       activities=(result[4] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
       if (mounted) setState(() { loading = false; error = null; });
