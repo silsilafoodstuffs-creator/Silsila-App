@@ -32,6 +32,7 @@ void main() {
     expect(productService, contains("from('erp_inventory_movements')"));
     expect(productService, contains("from('erp_stock_reservations')"));
     expect(productService, contains('stockVisibleItemIds.contains'));
+    expect(productService, contains('track_inventory, stock_quantity'));
     expect(app, contains("imageUrl: (row['image_url'] ?? '')"));
     expect(app, contains('product.hasStock == false'));
     expect(app, contains('ColorFilter.matrix'));
