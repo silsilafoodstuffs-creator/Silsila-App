@@ -31,6 +31,18 @@ void main() {
     expect(tile, contains('if (!isErpParty)'));
   });
 
+  test('supplier classification master data is loaded and shown in canonical order', () {
+    expect(app, contains('canonicalSupplierClassifications'));
+    expect(app, contains("from('erp_party_classifications')"));
+    expect(app, contains("'supplier_type': classification"));
+    expect(app, contains('includeGroups: liveSupplierClassifications'));
+    expect(app, contains("'تاجر جملة جملة'"));
+    expect(app, contains("'شركة تصنيع'"));
+    expect(app, contains("'موزع معتمد'"));
+    final service = File('lib/services/supplier_service.dart').readAsStringSync();
+    expect(service, contains('supplier_type'));
+  });
+
   test('ERP favorites persist locally and can be removed directly', () {
     expect(app, contains('Future<void> _persistLocalFavorites()'));
     expect(app, contains("key.startsWith('erp-item:')"));
