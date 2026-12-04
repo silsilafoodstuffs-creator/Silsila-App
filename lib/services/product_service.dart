@@ -42,6 +42,7 @@ class ProductService {
     String? search,
     int limit = 100,
   }) async {
+    final client = _requireClient;
     _validateLimit(limit);
 
     if (categoryId != null && categoryId <= 0) {
@@ -69,7 +70,7 @@ class ProductService {
       throw ArgumentError('عبارة البحث طويلة أكثر من اللازم.');
     }
 
-    var query = _requireClient
+    var query = client
         .from('products')
         .select(_productCatalogColumns)
         .eq('is_active', true);
