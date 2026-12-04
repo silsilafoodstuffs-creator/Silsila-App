@@ -51,4 +51,38 @@ where c.user_type_id = t.id
   and t.name_ar = 'مورد'
   and c.name_ar in ('شركة منتجة', 'جملة جملة', 'جملة');
 
+
+-- The supplier master-data screen reads erp_party_classifications.
+-- Seed the same six canonical choices there for every active company.
+insert into public.erp_party_classifications
+  (company_id, party_kind, name_ar, name_en, is_active)
+select
+  co.id,
+  'supplier',
+  v.name_ar,
+  v.name_en,
+  true
+from public.erp_companies co
+cross join (values
+  ('تاجر جملة جملة', 'Master Wholesaler'),
+  ('تاجر جملة', 'Wholesaler'),
+  ('شركة تصنيع', 'Manufacturer'),
+  ('موزع معتمد', 'Authorized Distributor'),
+  ('مندوب شركة', 'Company Representative'),
+  ('مستورد', 'Importer')
+) as v(name_ar, name_en)
+where co.is_active = true
+on conflict (company_id, party_kind, name_ar)
+do update set
+  name_en = excluded.name_en,
+  is_active = true,
+  updated_at = now();
+
+-- Retain legacy supplier labels for historical party records, but hide them
+-- from new supplier classification choices.
+update public.erp_party_classifications
+set is_active = false, updated_at = now()
+where party_kind = 'supplier'
+  and name_ar in ('خدمات', 'مصنع', 'منتج', 'موزع');
+
 commit;
