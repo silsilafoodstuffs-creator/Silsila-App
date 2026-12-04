@@ -562,7 +562,6 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                 SizedBox(width: 38, child: Text('${index + 1}', textAlign: TextAlign.center)),
                 Expanded(child: Text(s(row['party_code']), style: const TextStyle(fontWeight: FontWeight.bold))),
                 Expanded(flex: 2, child: Text(s(row['party_name']))),
-                Expanded(flex: 2, child: Text(s(row['party_name_en']))),
                 Expanded(child: Text(s(row['customer_type']))),
               ],
             ),
@@ -612,7 +611,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       if(message!=null)Padding(padding:const EdgeInsets.all(8),child:Text(message!,style:const TextStyle(color:Colors.green))),
       if(loading||saving)const LinearProgressIndicator(),
       if(editing)Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
-        Row(children:[Expanded(child:_text('party_code','كود ${kind=='customer'?'العميل':'المورد'} (إنجليزي + أرقام)',enabled:kind!='customer')),Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),Expanded(flex:2,child:_text('name_en','الاسم بالإنجليزية')),Expanded(child:_drop(label:'التصنيف',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v))) ]),
+        Row(children:[Expanded(child:_text('party_code','كود ${kind=='customer'?'العميل':'المورد'} (إنجليزي + أرقام)',enabled:kind!='customer')),Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),Expanded(child:_drop(label:'التصنيف',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v))) ]),
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'الدولة',value:fields['country']!.text.isEmpty?'مصر':fields['country']!.text,items:countries.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>fields['country']!.text=v??'مصر'))),Expanded(child:_geoDrop('governorate','المحافظة',selectedGovernorate,(v) => setState(() { selectedGovernorate = v; selectedDistrict = null; selectedArea = null; }))),Expanded(child:_geoDrop('district','مركز / حي',selectedDistrict,(v) => setState(() { selectedDistrict = v; selectedArea = null; }),selectedGovernorate)),Expanded(child:_geoDrop('area','منطقة / قرية',selectedArea,(v){ setState(()=>selectedArea=v); _refreshCustomerCode(); },selectedDistrict)),Expanded(flex:2,child:_text('address','العنوان')),IconButton(tooltip:'فتح خرائط Google',onPressed:_map,icon:const Icon(Icons.map_outlined,color:purple))]),
         const SizedBox(height:8),
@@ -620,7 +619,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         const Align(alignment:Alignment.centerRight,child:Text('نوع التعامل يبدأ «نقدي» ولا يُعدّل من هذه الشاشة؛ التغيير من شاشة ائتمان العملاء.',style:TextStyle(fontSize:12,color:Colors.deepOrange))),
       ]))),
       const SizedBox(height:8),
-      Container(padding:const EdgeInsets.symmetric(vertical:8,horizontal:10),color:const Color(0xFFF5EFFB),child:const Row(children:[SizedBox(width:38,child:Text('م',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('الكود',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(flex:2,child:Text('الاسم عربي',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(flex:2,child:Text('الاسم إنجليزي',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('التصنيف',style:TextStyle(fontWeight:FontWeight.bold)))])),
+      Container(padding:const EdgeInsets.symmetric(vertical:8,horizontal:10),color:const Color(0xFFF5EFFB),child:const Row(children:[SizedBox(width:38,child:Text('م',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('الكود',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(flex:2,child:Text('الاسم عربي',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('التصنيف',style:TextStyle(fontWeight:FontWeight.bold)))])),
       Expanded(child:loading&&rows.isEmpty?const Center(child:CircularProgressIndicator()):rows.isEmpty?const Center(child:Text('لا توجد بيانات حتى الآن. اضغط «إضافة» لإنشاء سجل جديد.')):ListView.builder(itemCount:rows.length,itemBuilder:(ctx,i)=>_partyCard(rows[i],i))),
     ]));
   }
