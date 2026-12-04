@@ -76,17 +76,7 @@ BEGIN
   FROM _unit_code_migration_map m
   WHERE iu.company_id=m.company_id AND iu.unit_code=m.old_code;
 
-  -- Transaction-line unit_code fields are display-name snapshots in current data.
-  -- Remap only legacy catalog codes if any are present.
-  UPDATE public.erp_purchase_lines pl
-  SET unit_code=m.new_code
-  FROM _unit_code_migration_map m
-  WHERE pl.unit_code=m.old_code;
-
-  UPDATE public.erp_sales_lines sl
-  SET unit_code=m.new_code
-  FROM _unit_code_migration_map m
-  WHERE sl.unit_code=m.old_code;
+  -- Purchase and sales line unit_code fields are display-name snapshots; preserve them.
 
   UPDATE public.erp_item_unit_catalog c
   SET unit_code=m.new_code,
