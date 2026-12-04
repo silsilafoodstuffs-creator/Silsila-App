@@ -1478,7 +1478,8 @@ class _MainShellState extends State<MainShell> {
   int tab = 3;
   String selectedEntity = 'فئات';
   String browseSubcategory = 'الكل';
-  bool listViewMode = true;
+  bool showAllSuppliers = false;
+  final Map<String, Map<String, dynamic>> supplierPublicDetails = <String, Map<String, dynamic>>{};
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
   bool hideCategoryImages = false;
@@ -2142,6 +2143,7 @@ class _MainShellState extends State<MainShell> {
             ? 'لا توجد منتجات منشورة من الموردين المعتمدين حتى الآن.'
             : null;
       });
+      if (showAllSuppliers) _loadSupplierPublicDetails(mapped);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -2721,79 +2723,46 @@ class _MainShellState extends State<MainShell> {
           },
         ),
         const SizedBox(height: 12),
-        const SizedBox(height: 7),
+        const SizedBox(height: 8),
         Row(
           children: [
-            Text(
-              silsilaText('طريقة العرض'),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: purple),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFE4F4),
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: pink.withValues(alpha: .65), width: 1.1),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _viewModeButton(
-                    icon: Icons.grid_view_rounded,
-                    label: 'شبكي',
-                    selected: !listViewMode,
-                    onTap: () => setState(() => listViewMode = false),
-                  ),
-                  const SizedBox(width: 3),
-                  _viewModeButton(
-                    icon: Icons.view_list_rounded,
-                    label: 'قائمة',
-                    selected: listViewMode,
-                    onTap: () => setState(() => listViewMode = true),
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
             InkWell(
               borderRadius: BorderRadius.circular(9),
-              onTap: () => setState(() => enlargeCategoryImages = !enlargeCategoryImages),
+              onTap: () {
+                final next = !enlargeCategoryImages;
+                setState(() {
+                  enlargeCategoryImages = next;
+                  if (next) {
+                    hideCategoryImages = false;
+                    showProductImages = true;
+                  }
+                });
+                if (next) _loadProductImagesForProducts(allProducts);
+              },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                      color: enlargeCategoryImages ? purple : Colors.black45,
-                      size: 17,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'صور مكبرة',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: enlargeCategoryImages ? purple : Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: enlargeCategoryImages ? purple : Colors.black45, size: 17),
+                  const SizedBox(width: 4),
+                  Text('صور مكبرة', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    color: enlargeCategoryImages ? purple : Colors.black54)),
+                ]),
               ),
             ),
             InkWell(
               borderRadius: BorderRadius.circular(9),
               onTap: () {
-                final showImagesAgain = hideCategoryImages;
+                final next = !hideCategoryImages;
                 setState(() {
-                  hideCategoryImages = !hideCategoryImages;
-                  showProductImages = !hideCategoryImages;
+                  hideCategoryImages = next;
+                  showProductImages = !next;
+                  if (next) enlargeCategoryImages = false;
                 });
-                if (showImagesAgain) _loadProductImagesForProducts(allProducts);
+                if (!next) _loadProductImagesForProducts(allProducts);
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                     color: hideCategoryImages ? purple : Colors.black45, size: 17),
@@ -2802,6 +2771,34 @@ class _MainShellState extends State<MainShell> {
                     color: hideCategoryImages ? purple : Colors.black54)),
                 ]),
               ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE4F4),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: pink.withValues(alpha: .55)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _viewModeButton(
+                  icon: Icons.storefront_outlined,
+                  label: 'مورد سلسلة',
+                  selected: !showAllSuppliers,
+                  onTap: () => setState(() => showAllSuppliers = false),
+                ),
+                const SizedBox(width: 3),
+                _viewModeButton(
+                  icon: Icons.groups_2_outlined,
+                  label: 'كل الموردين',
+                  selected: showAllSuppliers,
+                  onTap: () {
+                    setState(() => showAllSuppliers = true);
+                    if (database != null && !_suppliersLoaded) loadLiveSuppliers();
+                    _loadSupplierPublicDetails(allProducts);
+                  },
+                ),
+              ]),
             ),
           ],
         ),
@@ -2877,7 +2874,6 @@ class _MainShellState extends State<MainShell> {
               padding: EdgeInsets.all(20),
               child: Text(silsilaText(silsilaText('لا توجد فئات مسجلة حتى الآن.')), textAlign: TextAlign.center),
             ),
-          if (listViewMode) ...[
           ...categoryBrowseNames.map((category) {
             final expanded = expandedCatalogCategories.contains(category);
             final productsInCategory = visible.where((p) => p.category == category).toList();
@@ -2932,51 +2928,6 @@ class _MainShellState extends State<MainShell> {
               ),
             );
           }),
-          ] else ...[
-            LayoutBuilder(builder: (context, constraints) {
-              final cardWidth = (constraints.maxWidth - 8) / 2;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: categoryBrowseNames.map((category) {
-                  final productsInCategory = visible.where((p) => p.category == category).toList();
-                  final expanded = expandedCatalogCategories.contains(category);
-                  return SizedBox(
-                    width: cardWidth,
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      child: Column(children: [
-                        InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => setState(() => expanded ? expandedCatalogCategories.remove(category) : expandedCatalogCategories.add(category)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            child: Row(children: [
-                              Expanded(child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                                  const SizedBox(height: 3),
-                                  Text('${productsInCategory.length} صنف',
-                                    style: const TextStyle(fontSize: 10, color: Colors.black54)),
-                                ],
-                              )),
-                              const SizedBox(width: 6),
-                              _categoryArtwork(category, size: enlargeCategoryImages ? 84 : 42),
-                            ]),
-                          ),
-                        ),
-                        if (expanded && _liveSubcategoriesFor(category).isNotEmpty)
-                          Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 8), child: _catalogDatabaseSubcategories(category)),
-                      ]),
-                    ),
-                  );
-                }).toList(),
-              );
-            }),
-          ],
 
         ] else if (selectedEntity == 'موردين') ...[
           _sectionTitle(
@@ -3087,40 +3038,6 @@ class _MainShellState extends State<MainShell> {
             ),
         ],
       ],
-    );
-  }
-
-  Widget _viewModeButton({
-    required IconData icon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(9),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? pink : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: selected ? Colors.white : purple),
-            const SizedBox(width: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: selected ? Colors.white : const Color(0xFF9A1768),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -3305,7 +3222,7 @@ class _MainShellState extends State<MainShell> {
                             },
                           ),
                           if (brandExpanded)
-                            ...brandEntry.value.map(_catalogListProduct),
+                            ..._catalogUniqueProducts(brandEntry.value).map(_catalogListProduct),
                         ],
                       );
                     }).toList(),
@@ -3318,7 +3235,247 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _viewModeButton({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? pink : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: selected ? Colors.white : const Color(0xFF9A1768)),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : const Color(0xFF9A1768))),
+        ]),
+      ),
+    );
+  }
+
+  String _catalogProductGroupKey(Product product) {
+    String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    return [
+      clean(product.name),
+      clean(product.category),
+      clean(product.subcategory),
+      clean(product.brand),
+      clean(product.unit),
+      product.packageCount.toString(),
+      clean(product.smallUnit),
+    ].join('|');
+  }
+
+  List<Product> _catalogUniqueProducts(List<Product> productsToGroup) {
+    final seen = <String>{};
+    return productsToGroup.where((product) {
+      final key = _catalogProductGroupKey(product);
+      return seen.add(key);
+    }).toList(growable: false);
+  }
+
+  Future<void> _loadSupplierPublicDetails(List<Product> productsToLoad) async {
+    if (database == null) return;
+    final ids = productsToLoad
+        .map((product) => product.supplierId?.trim() ?? '')
+        .where((id) => id.isNotEmpty && !supplierPublicDetails.containsKey(id))
+        .toSet()
+        .toList(growable: false);
+    if (ids.isEmpty) return;
+    try {
+      final rows = await supplierService.getSupplierDetailsByIds(ids);
+      if (!mounted) return;
+      setState(() {
+        for (final row in rows) {
+          final id = (row['supplier_id'] ?? '').toString();
+          if (id.isNotEmpty) supplierPublicDetails[id] = row;
+        }
+      });
+    } catch (_) {
+      // Supplier prices remain visible with a neutral logo fallback.
+    }
+  }
+
+  Widget _catalogSupplierOffersCard(Product product) {
+    final groupKey = _catalogProductGroupKey(product);
+    final offers = allProducts
+        .where((candidate) =>
+            candidate.supplierId != null &&
+            candidate.supplierId!.trim().isNotEmpty &&
+            _catalogProductGroupKey(candidate) == groupKey)
+        .toList()
+      ..sort((a, b) {
+        final aPrice = a.offerPrice != null && a.offerPrice! < a.price ? a.offerPrice! : a.price;
+        final bPrice = b.offerPrice != null && b.offerPrice! < b.price ? b.offerPrice! : b.price;
+        return aPrice.compareTo(bPrice);
+      });
+    final unitLabel = product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty
+        ? '${product.unit}=${product.packageCount}${product.smallUnit}'
+        : product.smallUnit ?? product.unit;
+    if (offers.isEmpty) {
+      return Card(
+        margin: const EdgeInsets.only(bottom: 6),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              Text(unitLabel, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+              const Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
+                style: TextStyle(fontSize: 10, color: Colors.black54)),
+            ])),
+            if (showProductImages && product.imageBytes != null)
+              Image.memory(product.imageBytes!, width: 48, height: 48, fit: BoxFit.contain),
+          ]),
+        ),
+      );
+    }
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              if (product.brand != null && product.brand!.trim().isNotEmpty)
+                Text(product.brand!, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+              Text(unitLabel, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+            ])),
+            if (showProductImages)
+              Container(
+                width: enlargeCategoryImages ? 72 : 48,
+                height: enlargeCategoryImages ? 72 : 48,
+                margin: const EdgeInsetsDirectional.only(start: 8),
+                child: product.imageBytes != null
+                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain)
+                    : Icon(product.icon, color: purple, size: 25),
+              ),
+          ]),
+          const Divider(height: 10),
+          ...offers.map(_catalogSupplierOfferLine),
+        ]),
+      ),
+    );
+  }
+
+  Widget _catalogSupplierOfferLine(Product offerProduct) {
+    final key = offerProduct.cartKey;
+    final quantity = cart[key] ?? 0;
+    final favoriteKey = offerProduct.id == null ? offerProduct.name : 'product:${offerProduct.id}';
+    final favorite = favorites.contains(favoriteKey);
+    final supplierId = offerProduct.supplierId ?? '';
+    final details = supplierPublicDetails[supplierId];
+    Map<String, dynamic>? directory;
+    for (final row in liveSuppliers) {
+      if ((row['id'] ?? '').toString() == supplierId) {
+        directory = row;
+        break;
+      }
+    }
+    final publicSupplierName = (details?['business_name'] ?? '').toString().trim();
+    final directorySupplierName = (directory?['full_name'] ?? '').toString().trim();
+    final supplierName = publicSupplierName.isNotEmpty
+        ? publicSupplierName
+        : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
+    final logoUrl = (details?['logo_url'] ?? '').toString().trim();
+    final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
+    final price = hasOffer ? offerProduct.offerPrice! : offerProduct.price;
+
+    void changeQuantity(int delta) {
+      final current = cart[key] ?? 0;
+      if (current == 0 && delta > 0) {
+        addToCart(offerProduct);
+        return;
+      }
+      final next = current + delta;
+      if (next <= 0) {
+        setState(() { cart.remove(key); cartProducts.remove(key); });
+      } else if (next <= CartService.maxQuantityPerProduct) {
+        setState(() { cartProducts[key] = offerProduct; cart[key] = next; });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(silsilaText(silsilaText('وصلت للحد الأقصى المسموح لكمية هذا المنتج.')))),
+        );
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: const Color(0xFFFFE4F4),
+          child: logoUrl.isEmpty
+              ? Text(supplierName.substring(0, 1),
+                  style: const TextStyle(color: purple, fontWeight: FontWeight.bold))
+              : ClipOval(
+                  child: Image.network(
+                    logoUrl,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Center(
+                      child: Text(supplierName.substring(0, 1),
+                        style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
+        ),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          Checkbox(
+            value: quantity > 0,
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: (selected) {
+              if (selected == true && quantity == 0) {
+                addToCart(offerProduct);
+              } else if (selected != true && quantity > 0) {
+                setState(() { cart.remove(key); cartProducts.remove(key); });
+              }
+            },
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 28, height: 25),
+            padding: EdgeInsets.zero,
+            onPressed: () => toggleProductFavorite(offerProduct),
+            icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+              color: favorite ? pink : purple, size: 17),
+          ),
+        ]),
+        const SizedBox(width: 7),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(supplierName, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          Row(children: [
+            if (hasOffer)
+              const Text('عرض ', style: TextStyle(fontSize: 9, color: orange, fontWeight: FontWeight.bold)),
+            Text('${price.toStringAsFixed(2)} ج.م',
+              style: TextStyle(fontSize: 11, color: hasOffer ? orange : Colors.black87, fontWeight: FontWeight.bold)),
+          ]),
+        ])),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          _quantityControl(Icons.add, () => changeQuantity(1)),
+          Padding(padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Text('$quantity', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
+          _quantityControl(Icons.remove, () => changeQuantity(-1)),
+        ]),
+      ]),
+    );
+  }
+
   Widget _catalogListProduct(Product product) {
+    if (showAllSuppliers) return _catalogSupplierOffersCard(product);
     final key = product.cartKey;
     final quantity = cart[key] ?? 0;
     final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
