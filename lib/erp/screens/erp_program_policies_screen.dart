@@ -622,7 +622,9 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
 
   Map<String, dynamic> _codePolicyConfig(Map<String, dynamic> policy) {
     final key = (policy['key'] ?? '').toString();
-    final defaults = _codePolicyDefaults[key] ?? const {'prefix':'Cod','digits':3};
+    final defaults = _codePolicyDefaults[key] ?? (key == 'code_type.unit'
+        ? const {'prefix':'Act','digits':3,'inheritance':'يرث كود النشاط بالكامل ثم يضاف 3 أرقام تسلسلية'}
+        : const {'prefix':'Cod','digits':3});
     final rawValue = (policy['value'] ?? '').toString().trim();
     try {
       final parsed = jsonDecode(rawValue);
