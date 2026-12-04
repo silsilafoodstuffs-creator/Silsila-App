@@ -422,7 +422,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                                   )),
                                 ),
                                 Expanded(
-                                  child: _field('نوع العرض في المبيعات', DropdownButtonFormField<String>(itemHeight: 48, 
+                                  child: _field('نوع العرض في المبيعات', DropdownButtonFormField<String>(itemHeight: 40, 
                                     value: _campaignType,
                                     decoration: _dec('نوع العرض'),
                                     items: const [
@@ -438,7 +438,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _field('طريقة التسعير', DropdownButtonFormField<String>(itemHeight: 48, 
+                                  child: _field('طريقة التسعير', DropdownButtonFormField<String>(itemHeight: 40, 
                                     value: _discountKind,
                                     decoration: _dec('طريقة التسعير'),
                                     items: const [
@@ -486,7 +486,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _field('العملاء', DropdownButtonFormField<String>(itemHeight: 48, 
+                                  child: _field('العملاء', DropdownButtonFormField<String>(itemHeight: 40, 
                                     value: _customerScope,
                                     decoration: _dec('تطبيق على'),
                                     items: const [
@@ -497,7 +497,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                                   )),
                                 ),
                                 Expanded(
-                                  child: _field('المخازن والفروع', DropdownButtonFormField<String>(itemHeight: 48, 
+                                  child: _field('المخازن والفروع', DropdownButtonFormField<String>(itemHeight: 40, 
                                     value: _warehouseScope,
                                     decoration: _dec('تطبيق على'),
                                     items: const [
@@ -558,7 +558,7 @@ class _ErpItemOffersScreenState extends State<ErpItemOffersScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: DropdownButtonFormField<String?>(itemHeight: 48, 
+                          child: DropdownButtonFormField<String?>(itemHeight: 40, 
                             value: _categoryId,
                             decoration: _dec('تصفية حسب الفئة'),
                             items: [
