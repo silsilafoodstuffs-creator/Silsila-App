@@ -154,19 +154,13 @@ const canonicalSupplierClassifications = <String>[
   'مستورد',
 ];
 
-const supplierTypes = [
-  'مصنع أو منتج',
-  'وكيل معتمد',
-  'مستورد',
-  'موزع رئيسي',
+const supplierTypes = <String>[
   'تاجر جملة جملة',
   'تاجر جملة',
-  'تاجر نصف جملة',
-  'مورد محلي',
-  'شركة توزيع',
+  'شركة تصنيع',
+  'موزع معتمد',
   'مندوب شركة',
-  'مورد خدمات',
-  'مورد آخر',
+  'مستورد',
 ];
 
 const delegateTypes = [
