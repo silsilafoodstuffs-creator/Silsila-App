@@ -274,7 +274,7 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
       if (branches.isNotEmpty) SingleChildScrollView(scrollDirection: Axis.horizontal, child: ErpStandardDataTable(
         columns: const [
           DataColumn(label: Text('م')), DataColumn(label: Text('كود')),
-          DataColumn(label: Text('اسم الفرع عربي')), DataColumn(label: Text('English')),
+          DataColumn(label: Text('اسم الفرع')), 
           DataColumn(label: Text('الحالة')), DataColumn(label: Text('الإجراءات')),
         ],
         rows: [
