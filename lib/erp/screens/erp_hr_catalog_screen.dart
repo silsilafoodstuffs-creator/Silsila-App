@@ -96,12 +96,6 @@ class _ErpHrCatalogScreenState extends State<ErpHrCatalogScreen> {
                     const SizedBox(height: 10),
                     TextFormField(
       textAlignVertical: TextAlignVertical.center,
-                      controller: english,
-                      decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية', border: OutlineInputBorder()),
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-      textAlignVertical: TextAlignVertical.center,
                       controller: description,
                       maxLines: 3,
                       decoration: const InputDecoration(labelText: 'الوصف / ملاحظات', border: OutlineInputBorder()),
@@ -262,14 +256,12 @@ class _ErpHrCatalogScreenState extends State<ErpHrCatalogScreen> {
                               columns: const [
                                 DataColumn(label: Text('الكود')),
                                 DataColumn(label: Text('الاسم بالعربية')),
-                                DataColumn(label: Text('الاسم بالإنجليزية')),
                                 DataColumn(label: Text('الحالة')),
                                 DataColumn(label: Text('الإجراءات')),
                               ],
                               rows: visible.map((r) => DataRow(cells: [
                                 DataCell(Text(r['code']?.toString() ?? '')),
                                 DataCell(Text(r['name_ar']?.toString() ?? '')),
-                                DataCell(Text(r['name_en']?.toString() ?? '')),
                                 DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
                                 DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                                   IconButton(tooltip: 'تعديل', onPressed: () => _edit(row: r), icon: const Icon(Icons.edit_outlined, color: _hrCatalogPurple)),
