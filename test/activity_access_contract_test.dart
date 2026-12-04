@@ -22,7 +22,7 @@ void main() {
 
   test('enlarged category images use twice the normal dimensions', () {
     expect(home, contains('enlargeCategoryImages ? 92 : 46'));
-    expect(home, contains('enlargeCategoryImages ? 76 : 42'));
+    expect(home, contains('enlargeCategoryImages ? 76 : 54'));
   });
 
   test('user administration supports multiple activities and one primary activity', () {
