@@ -232,7 +232,11 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
           'company_id': company, 'policy_key': policyKey, 'category': 'تكويدية',
           'name_ar': definition['name'], 'name_en': definition['en'],
           'is_enabled': true, 'apply_to_all': true, 'user_ids': <String>[],
-          'policy_value': jsonEncode({'prefix': (config['prefix'] ?? definition['prefix']).toString(), 'digits': int.tryParse((config['digits'] ?? definition['digits']).toString()) ?? 5}),
+          'policy_value': jsonEncode({
+            'prefix': (config['prefix'] ?? definition['prefix']).toString(),
+            'digits': int.tryParse((config['digits'] ?? definition['digits']).toString()) ?? 5,
+            if (typeKey == 'unit') 'inheritance': 'يرث كود النشاط بالكامل ثم يضاف 3 أرقام تسلسلية',
+          }),
           'policy_code': 'Pol${(++nextPolicySequence).toString().padLeft(3, '0')}',
         });
       }
@@ -491,7 +495,10 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         if (policy == null) continue;
         final config = _codePolicyConfig(policy);
         final previous = Map<String, dynamic>.from(registryTypes[definition['key']] as Map? ?? {});
-        registryTypes[definition['key']!] = {...previous, 'prefix': config['prefix'], 'digits': config['digits']};
+        registryTypes[definition['key']!] = {
+          ...previous, 'prefix': config['prefix'], 'digits': config['digits'],
+          if (config['inheritance'] != null) 'inheritance': config['inheritance'],
+        };
       }
       registryPayload['version'] ??= 4;
       registryPayload['types'] = registryTypes;
@@ -547,7 +554,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'brand_group','name':'مجموعات البراندات','en':'Brand groups','prefix':'Brg','digits':'2'},
     {'key':'payroll_run','name':'مسيرات الرواتب','en':'Payroll runs','prefix':'Prl','digits':'5'},
     {'key':'warehouse','name':'المخازن','en':'Warehouses','prefix':'Whs','digits':'5'},
-    {'key':'unit','name':'وحدات الأصناف','en':'Item units','prefix':'UNT','digits':'4'},
+    {'key':'unit','name':'وحدات الأصناف','en':'Item units','prefix':'Act','digits':'3'},
     {'key':'payment_method','name':'طرق الدفع','en':'Payment methods','prefix':'PAY','digits':'4'},
     {'key':'shift','name':'ورديات العمل','en':'Work shifts','prefix':'Shf','digits':'5'},
     {'key':'commission_plan','name':'خطط العمولات','en':'Commission plans','prefix':'Com','digits':'5'},
@@ -646,7 +653,9 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final digits = int.tryParse((config['digits'] ?? 3).toString()) ?? 3;
     final locked = _codePolicyIsLocked((policy['key'] ?? '').toString());
     final policyKey = (policy['key'] ?? '').toString();
-    final preview = policyKey == 'code_policy.storage_location'
+    final preview = policyKey == 'code_type.unit'
+        ? 'Act01${'1'.padLeft(digits.clamp(1, 3).toInt(), '0')}'
+        : policyKey == 'code_policy.storage_location'
         ? '${prefix}001CAI001'
         : policyKey == 'code_policy.section'
             ? '${prefix}001001'
@@ -662,7 +671,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
-      SizedBox(width:78,height:32,child:TextField(controller:_codePolicyController(policy,prefix:true),readOnly:!_isEditing || locked,textAlign:TextAlign.center,
+      SizedBox(width:78,height:32,child:TextField(controller:_codePolicyController(policy,prefix:true),readOnly:!_isEditing || locked || policyKey == 'code_type.unit',textAlign:TextAlign.center,
         textAlignVertical:TextAlignVertical.center,maxLength:3,inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]'))],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'ABC',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('prefix',v))),
       const SizedBox(width:5),
       SizedBox(width:58,height:32,child:TextField(controller:_codePolicyController(policy,prefix:false),readOnly:!_isEditing || locked,textAlign:TextAlign.center,
@@ -671,6 +680,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       Expanded(child:Text(preview,textAlign:TextAlign.center,
         maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ]),
+      if (policyKey == 'code_type.unit') const Text('يرث كود النشاط بالكامل ثم يضيف 3 أرقام تسلسلية؛ مثال: Act01001', style: TextStyle(color: Color(0xFF3E007D), fontSize: 9, height: 1.2)),
       if (locked) const Text('لا يمكن التعديل بعد عمل أول كود', style: TextStyle(color: Colors.red, fontSize: 8, height: 1)),
     ]);
   }
@@ -947,6 +957,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         final serial = int.tryParse((config['serial_digits'] ?? 3).toString()) ?? 3;
         return '$categories أرقام فئات + $brand للبراند + $serial للتسلسل';
       }
+      if (key == 'code_type.unit') return 'يرث كود النشاط بالكامل + 3 أرقام تسلسلية';
       if (key == 'category_code.main') return 'يرث رقمَي كود النشاط + رقمَي تسلسل للفئة الرئيسية';
       if (key == 'category_code.sub') return 'يرث كود الفئة الرئيسية كاملًا + رقمَي تسلسل';
       if (key == 'category_code.secondary') return 'يرث كود الفئة الفرعية كاملًا + رقمَي تسلسل';
@@ -997,6 +1008,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       }
       if (key == 'code_policy.storage_location') return '${prefix}001CAI001';
       if (key == 'code_policy.section') return '${prefix}001001';
+      if (key == 'code_type.unit') return 'Act01${zeros(2)}1';
       if (key.startsWith('code_policy.') || key.startsWith('code_type.')) {
         final config = _codePolicyConfig(policy);
         final digits = int.tryParse((config['digits'] ?? 3).toString()) ?? 3;
