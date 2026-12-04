@@ -819,7 +819,6 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
             return DataRow(selected: selected, color: WidgetStateProperty.all(isType ? const Color(0xFFEDE1F8) : depth == 1 ? const Color(0xFFFFE4BE) : const Color(0xFFFFDDF3)), onSelectChanged: (_) => _selectHierarchyNode(kind, row), cells: [
               DataCell(Text('$indent$levelLabel')),
               DataCell(Text(_s(row[isType ? 'type_code' : 'user_code']))),
-              DataCell(SizedBox(width: 180, child: TextFormField(
       textAlignVertical: TextAlignVertical.center,key: ValueKey('hier-grid-$kind-$id-ar-$_editMode'), initialValue: _s(row['name_ar']), enabled: _editMode, onChanged: (v) => row['name_ar'] = v, decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())))),
               DataCell(SizedBox(width: 180, child: TextFormField(
               DataCell(Checkbox(shape: const CircleBorder(), value: row['is_active'] == true, onChanged: _editMode ? (v) => setState(() => row['is_active'] = v == true) : null)),
