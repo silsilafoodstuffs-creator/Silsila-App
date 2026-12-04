@@ -19,7 +19,7 @@ class SearchService {
     }
   }
 
-  /// البحث عن الموردين بالاسم ونوع النشاط.
+  /// البحث عن الموردين بالاسم ونوع النشاط من دليل الحسابات المعتمدة.
   Future<List<Map<String, dynamic>>> searchSuppliers({
     String? query,
     String? activityType,
@@ -37,10 +37,7 @@ class SearchService {
     final term = _cleanSearch(query);
 
     if (term != null) {
-      request = request.ilike(
-        'full_name',
-        '%${_escapeLike(term)}%',
-      );
+      request = request.ilike('full_name', '%${_escapeLike(term)}%');
     }
 
     final activity = _clean(activityType);
@@ -55,6 +52,44 @@ class SearchService {
 
     final response = await request
         .order('full_name', ascending: true)
+        .limit(limit);
+
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  /// البحث في موردي ERP داخل الشركة المحددة فقط.
+  Future<List<Map<String, dynamic>>> searchErpSuppliers({
+    required String companyId,
+    String? query,
+    String? classification,
+    int limit = 200,
+  }) async {
+    _validateLimit(limit);
+
+    final cleanCompanyId = _clean(companyId);
+    if (cleanCompanyId == null) {
+      throw ArgumentError('معرّف الشركة مطلوب للبحث في مورديها.');
+    }
+
+    var request = _requireClient
+        .from('erp_supplier_marketplace_directory')
+        .select(
+          'id, company_id, party_code, party_name, business_classification',
+        )
+        .eq('company_id', cleanCompanyId);
+
+    final term = _cleanSearch(query);
+    if (term != null) {
+      request = request.ilike('party_name', '%${_escapeLike(term)}%');
+    }
+
+    final cleanClassification = _clean(classification);
+    if (cleanClassification != null) {
+      request = request.eq('business_classification', cleanClassification);
+    }
+
+    final response = await request
+        .order('party_code', ascending: true)
         .limit(limit);
 
     return List<Map<String, dynamic>>.from(response);
@@ -77,10 +112,7 @@ class SearchService {
     final term = _cleanSearch(query);
 
     if (term != null) {
-      request = request.ilike(
-        'name',
-        '%${_escapeLike(term)}%',
-      );
+      request = request.ilike('name', '%${_escapeLike(term)}%');
     }
 
     final activity = _clean(activityType);
@@ -118,10 +150,7 @@ class SearchService {
     final term = _cleanSearch(query);
 
     if (term != null) {
-      request = request.ilike(
-        'name',
-        '%${_escapeLike(term)}%',
-      );
+      request = request.ilike('name', '%${_escapeLike(term)}%');
     }
 
     final activity = _clean(activityType);
@@ -167,10 +196,7 @@ class SearchService {
     final term = _cleanSearch(query);
 
     if (term != null) {
-      request = request.ilike(
-        'full_name',
-        '%${_escapeLike(term)}%',
-      );
+      request = request.ilike('full_name', '%${_escapeLike(term)}%');
     }
 
     final response = await request
@@ -180,14 +206,12 @@ class SearchService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  /// التحقق من الحد الأقصى لعدد النتائج.
   void _validateLimit(int limit) {
     if (limit < 1 || limit > 200) {
       throw ArgumentError('يجب أن يكون الحد بين 1 و200.');
     }
   }
 
-  /// تنظيف عبارة البحث والتحقق من طولها.
   String? _cleanSearch(String? value) {
     final term = _clean(value);
 
@@ -198,7 +222,6 @@ class SearchService {
     return term;
   }
 
-  /// تنظيف النصوص الفارغة.
   String? _clean(String? value) {
     final result = value?.trim();
 
@@ -209,11 +232,10 @@ class SearchService {
     return result;
   }
 
-  /// تهريب الرموز الخاصة بأنماط البحث.
   String _escapeLike(String value) {
     return value
-        .replaceAll(r'\', r'\\')
-        .replaceAll('%', r'\%')
-        .replaceAll('_', r'\_');
+        .replaceAll(r'\\', r'\\\\')
+        .replaceAll('%', r'\\%')
+        .replaceAll('_', r'\\_');
   }
 }
