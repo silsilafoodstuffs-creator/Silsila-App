@@ -118,6 +118,23 @@ class SupplierService {
     return Map<String, dynamic>.from(response);
   }
 
+  /// جلب شعارات وبيانات الموردين العامة دفعة واحدة لقائمة عروض الأصناف.
+  Future<List<Map<String, dynamic>>> getSupplierDetailsByIds(
+    Iterable<String> supplierIds,
+  ) async {
+    final ids = supplierIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (ids.isEmpty) return <Map<String, dynamic>>[];
+    final response = await _requireClient
+        .from('supplier_public_details')
+        .select('supplier_id, business_name, logo_url')
+        .inFilter('supplier_id', ids);
+    return List<Map<String, dynamic>>.from(response);
+  }
+
   /// تنظيف النصوص وتحويل الفارغ إلى null.
   String? _clean(String? value) {
     final result = value?.trim();
