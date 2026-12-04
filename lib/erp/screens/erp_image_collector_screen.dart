@@ -1639,18 +1639,15 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                         dropdown('category_level','مستوى الفئة',(item['category_level']??'root').toString(),const ['root','sub','secondary'],width:135),const SizedBox(width:6),
                         if(mode=='old')... [field('legacy_code','كود الفئة القديم',width:125),const SizedBox(width:5)],
                         field('category_main_name','اسم الفئة الرئيسية عربي',width:170,initial:_excelValue(item,['main_category','category_name','category'])),const SizedBox(width:5),
-                        field('category_main_name_en','اسم الفئة الرئيسية إنجليزي',width:170,initial:_excelValue(item,['main_category_en','category_name_en'])),
                       ])),
                       const SizedBox(height:3),
                       SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
                         field('category_sub_name','اسم الفئة الفرعية عربي',width:170,initial:_excelValue(item,['sub_category','subcategory'])),const SizedBox(width:5),
-                        field('category_sub_name_en','اسم الفئة الفرعية إنجليزي',width:170,initial:_excelValue(item,['sub_category_en'])),
                         const SizedBox(width:8),
                       ])),
                       const SizedBox(height:3),
                       SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
                         field('category_secondary_name','اسم الفئة الثانوية عربي',width:170,initial:_excelValue(item,['secondary_category','third_category'])),const SizedBox(width:5),
-                        field('category_secondary_name_en','اسم الفئة الثانوية إنجليزي',width:170,initial:_excelValue(item,['secondary_category_en'])),
                         const SizedBox(width:8),
                       ])),
                     ])
@@ -1660,7 +1657,6 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                         const SizedBox(width:6),
                         if(mode=='old') field('legacy_code','كود الصنف القديم',width:125,initial:'' ) else Container(width:125,padding:const EdgeInsets.symmetric(horizontal:6,vertical:10),child:const Text('كود تلقائي',style:TextStyle(fontWeight:FontWeight.w800,color:_purple))),const SizedBox(width:6),
                         field('item_name_ar','اسم صنف عربي',width:175,initial:productName),const SizedBox(width:6),
-                        field('item_name_en','اسم صنف إنجليزي',width:155,initial:_excelValue(item,['product_name_en','english_name','name_en'])),const SizedBox(width:6),
                       ])),
                       const SizedBox(height:3),
                       SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
