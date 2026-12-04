@@ -52,7 +52,7 @@ void main() {
   test('supplier classification master data is loaded and shown in canonical order', () {
     expect(app, contains('canonicalSupplierClassifications'));
     expect(app, contains("from('erp_party_classifications')"));
-    expect(app, contains("'supplier_type': classification"));
+    expect(app, contains("'supplier_type': row['business_classification']"));
     expect(app, contains('includeGroups: liveSupplierClassifications'));
     expect(app, contains("const supplierTypes = <String>[\n  'تاجر جملة جملة',\n  'تاجر جملة',\n  'شركة تصنيع',\n  'موزع معتمد',\n  'مندوب شركة',\n  'مستورد',\n];"));
     expect(app, contains("'تاجر جملة جملة'"));
