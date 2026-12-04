@@ -3003,15 +3003,18 @@ class _MainShellState extends State<MainShell> {
                               border: Border.all(color: pink.withValues(alpha: .55), width: 1),
                             ),
                             child: Center(
-                              child: Text(
-                                entity,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  height: 1.0,
-                                  color: selected ? Colors.white : const Color(0xFF9A1768),
-                                  fontWeight: FontWeight.w700,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  entity,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    height: 1.0,
+                                    color: selected ? Colors.white : const Color(0xFF9A1768),
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
