@@ -487,7 +487,7 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
-                labelText: 'ابحث باسم البراند العربي أو الإنجليزي أو كوده',
+                labelText: 'ابحث باسم البراند العربي أو كوده',
                 prefixIcon: Icon(Icons.search, color: _tickerPurple),
                 isDense: true,
                 border: OutlineInputBorder(),
@@ -597,16 +597,6 @@ class _ErpAppTickerAdsTabState extends State<ErpAppTickerAdsTab> {
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                  if (_s(brand['brand_name_en']).trim().isNotEmpty)
-                                    Text(
-                                      _s(brand['brand_name_en']),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.black54,
-                                      ),
-                                    ),
                                 ],
                               ),
                             ),
