@@ -1348,7 +1348,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
                 final current = (p['value'] ?? (isTheme ? 'glossy' : 'false')).toString();
                 editor = SizedBox(width: 150, height: 40, child: DropdownButtonFormField<String>(
                   value: current,
-                  isExpanded: true, isDense: true, itemHeight: 40,
+                  isExpanded: true, isDense: true, itemHeight: 48,
                   decoration: const InputDecoration(isDense: true, constraints: BoxConstraints(minHeight:32,maxHeight:32), contentPadding: EdgeInsets.symmetric(horizontal:6,vertical:4), border: OutlineInputBorder()),
                   items: isTheme
                     ? const [DropdownMenuItem(value:'glossy',child:Text('Glossy فاخر')),DropdownMenuItem(value:'classic',child:Text('Classic كلاسيكي'))]
