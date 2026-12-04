@@ -401,8 +401,6 @@ class _ErpPaymentMethodsScreenState extends State<ErpPaymentMethodsScreen> {
               Row(children: [
                 Expanded(flex: 2, child: _field(_nameAr, 'اسم طريقة الدفع عربي *')),
                 const SizedBox(width: 8),
-                Expanded(flex: 2, child: _field(_nameEn, 'اسم طريقة الدفع إنجليزي')),
-                const SizedBox(width: 8),
                 Expanded(flex: 2, child: DropdownButtonFormField<String>(itemHeight: 48, 
                   value: _type, isExpanded: true, decoration: const InputDecoration(labelText: 'نوع الطريقة', border: OutlineInputBorder(), isDense: true),
                   items: _types.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
