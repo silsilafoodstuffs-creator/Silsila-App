@@ -320,11 +320,6 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                     controller: arabic,
                     decoration: const InputDecoration(labelText: 'الاسم بالعربي *'),
                   ),
-                  TextField(
-      textAlignVertical: TextAlignVertical.center,
-                    controller: english,
-                    decoration: const InputDecoration(labelText: 'الاسم بالإنجليزي'),
-                  ),
                   CheckboxListTile(
                     value: active,
                     onChanged: (value) => refresh(() => active = value ?? false),
@@ -512,11 +507,6 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                             color: Color(0xFF3E007D),
                           ),
                         ),
-                        if (s(row['name_en']).isNotEmpty)
-                          Text(
-                            s(row['name_en']),
-                            style: const TextStyle(fontSize: 12, color: Colors.black54),
-                          ),
                       ],
                     ),
                   ),
