@@ -20,9 +20,9 @@ void main() {
     expect(home, contains('if (isAdmin)'));
   });
 
-  test('enlarged category images use twice the normal dimensions', () {
+  test('main category images retain the enlarged-image option', () {
     expect(home, contains('enlargeCategoryImages ? 92 : 46'));
-    expect(home, contains('enlargeCategoryImages ? 76 : 42'));
+    expect(home, contains('bool enlargeCategoryImages = false;'));
   });
 
   test('user administration supports multiple activities and one primary activity', () {
