@@ -3400,6 +3400,22 @@ class _MainShellState extends State<MainShell> {
       ..sort((a, b) => ((a['sort_order'] ?? a['app_display_order'] ?? 0) as num).compareTo((b['sort_order'] ?? b['app_display_order'] ?? 0) as num));
   }
 
+  Widget _catalogChoice(String label, bool selected, VoidCallback onTap) => InkWell(
+    borderRadius: BorderRadius.circular(8),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+          color: selected ? purple : Colors.black45, size: 17),
+        const SizedBox(width: 3),
+        Text(label, maxLines: 1, style: TextStyle(fontSize: 10,
+          fontWeight: FontWeight.w700, color: selected ? purple : Colors.black54)),
+      ]),
+    ),
+  );
+
+
   Widget _catalogDatabaseSubcategories(String category) {
     final children = _liveSubcategoriesFor(category);
     final selected = _catalogSelectedSubcategoryByCategory[category] ?? 'الكل';
@@ -3488,7 +3504,7 @@ class _MainShellState extends State<MainShell> {
     }
     final representatives = grouped.values.toList()
       ..sort((a, b) => a.name.compareTo(b.name));
-    return representatives.map(_catalogSupplierOffersCard).toList(growable: false);
+    return representatives.map<Widget>(_catalogSupplierOffersCard).toList(growable: false);
   }
 
   Widget _catalogSubcategoryTree(String category, List<Product> items) {
@@ -3518,6 +3534,245 @@ class _MainShellState extends State<MainShell> {
         (unit) => unit['is_base_unit'] == true,
         orElse: () => options.first,
       ),
+    );
+  }
+
+  Widget _viewModeButton({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? pink : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: selected ? Colors.white : const Color(0xFF9A1768)),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : const Color(0xFF9A1768))),
+        ]),
+      ),
+    );
+  }
+
+  String _catalogProductGroupKey(Product product) {
+    String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    return [
+      clean(product.name),
+      clean(product.category),
+      clean(product.subcategory),
+      clean(product.brand),
+      clean(product.unit),
+      product.packageCount.toString(),
+      clean(product.smallUnit),
+    ].join('|');
+  }
+
+  List<Product> _catalogUniqueProducts(List<Product> productsToGroup) {
+    final seen = <String>{};
+    return productsToGroup.where((product) {
+      final key = _catalogProductGroupKey(product);
+      return seen.add(key);
+    }).toList(growable: false);
+  }
+
+  Future<void> _loadSupplierPublicDetails(List<Product> productsToLoad) async {
+    if (database == null) return;
+    final ids = productsToLoad
+        .map((product) => product.supplierId?.trim() ?? '')
+        .where((id) => id.isNotEmpty && !supplierPublicDetails.containsKey(id))
+        .toSet()
+        .toList(growable: false);
+    if (ids.isEmpty) return;
+    try {
+      final rows = await supplierService.getSupplierDetailsByIds(ids);
+      if (!mounted) return;
+      setState(() {
+        for (final row in rows) {
+          final id = (row['supplier_id'] ?? '').toString();
+          if (id.isNotEmpty) supplierPublicDetails[id] = row;
+        }
+      });
+    } catch (_) {
+      // Supplier prices remain visible with a neutral logo fallback.
+    }
+  }
+
+  Widget _catalogSupplierOffersCard(Product product) {
+    final groupKey = _catalogProductGroupKey(product);
+    final offers = allProducts
+        .where((candidate) =>
+            candidate.supplierId != null &&
+            candidate.supplierId!.trim().isNotEmpty &&
+            _catalogProductGroupKey(candidate) == groupKey)
+        .toList()
+      ..sort((a, b) {
+        final aPrice = a.offerPrice != null && a.offerPrice! < a.price ? a.offerPrice! : a.price;
+        final bPrice = b.offerPrice != null && b.offerPrice! < b.price ? b.offerPrice! : b.price;
+        return aPrice.compareTo(bPrice);
+      });
+    final unitLabel = product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty
+        ? '${product.unit}=${product.packageCount}${product.smallUnit}'
+        : product.smallUnit ?? product.unit;
+    if (offers.isEmpty) {
+      return Card(
+        margin: const EdgeInsets.only(bottom: 6),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              Text(unitLabel, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+              const Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
+                style: TextStyle(fontSize: 10, color: Colors.black54)),
+            ])),
+            if (showProductImages && product.imageBytes != null)
+              Image.memory(product.imageBytes!, width: 48, height: 48, fit: BoxFit.contain),
+          ]),
+        ),
+      );
+    }
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              if (product.brand != null && product.brand!.trim().isNotEmpty)
+                Text(product.brand!, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+              Text(unitLabel, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+            ])),
+            if (showProductImages)
+              Container(
+                width: enlargeCategoryImages ? 72 : 48,
+                height: enlargeCategoryImages ? 72 : 48,
+                margin: const EdgeInsetsDirectional.only(start: 8),
+                child: product.imageBytes != null
+                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain)
+                    : Icon(product.icon, color: purple, size: 25),
+              ),
+          ]),
+          const Divider(height: 10),
+          ...offers.map(_catalogSupplierOfferLine),
+        ]),
+      ),
+    );
+  }
+
+  Widget _catalogSupplierOfferLine(Product offerProduct) {
+    final key = offerProduct.cartKey;
+    final quantity = cart[key] ?? 0;
+    final favoriteKey = offerProduct.id == null ? offerProduct.name : 'product:${offerProduct.id}';
+    final favorite = favorites.contains(favoriteKey);
+    final supplierId = offerProduct.supplierId ?? '';
+    final details = supplierPublicDetails[supplierId];
+    Map<String, dynamic>? directory;
+    for (final row in liveSuppliers) {
+      if ((row['id'] ?? '').toString() == supplierId) {
+        directory = row;
+        break;
+      }
+    }
+    final publicSupplierName = (details?['business_name'] ?? '').toString().trim();
+    final directorySupplierName = (directory?['full_name'] ?? '').toString().trim();
+    final supplierName = publicSupplierName.isNotEmpty
+        ? publicSupplierName
+        : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
+    final logoUrl = (details?['logo_url'] ?? '').toString().trim();
+    final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
+    final price = hasOffer ? offerProduct.offerPrice! : offerProduct.price;
+
+    void changeQuantity(int delta) {
+      final current = cart[key] ?? 0;
+      if (current == 0 && delta > 0) {
+        addToCart(offerProduct);
+        return;
+      }
+      final next = current + delta;
+      if (next <= 0) {
+        setState(() { cart.remove(key); cartProducts.remove(key); });
+      } else if (next <= CartService.maxQuantityPerProduct) {
+        setState(() { cartProducts[key] = offerProduct; cart[key] = next; });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(silsilaText(silsilaText('وصلت للحد الأقصى المسموح لكمية هذا المنتج.')))),
+        );
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: const Color(0xFFFFE4F4),
+          child: logoUrl.isEmpty
+              ? Text(supplierName.substring(0, 1),
+                  style: const TextStyle(color: purple, fontWeight: FontWeight.bold))
+              : ClipOval(
+                  child: Image.network(
+                    logoUrl,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Center(
+                      child: Text(supplierName.substring(0, 1),
+                        style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
+        ),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          Checkbox(
+            value: quantity > 0,
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: (selected) {
+              if (selected == true && quantity == 0) {
+                addToCart(offerProduct);
+              } else if (selected != true && quantity > 0) {
+                setState(() { cart.remove(key); cartProducts.remove(key); });
+              }
+            },
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 28, height: 25),
+            padding: EdgeInsets.zero,
+            onPressed: () => toggleProductFavorite(offerProduct),
+            icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+              color: favorite ? pink : purple, size: 17),
+          ),
+        ]),
+        const SizedBox(width: 7),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(supplierName, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          Row(children: [
+            if (hasOffer)
+              const Text('عرض ', style: TextStyle(fontSize: 9, color: orange, fontWeight: FontWeight.bold)),
+            Text('${price.toStringAsFixed(2)} ج.م',
+              style: TextStyle(fontSize: 11, color: hasOffer ? orange : Colors.black87, fontWeight: FontWeight.bold)),
+          ]),
+        ])),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          _quantityControl(Icons.add, () => changeQuantity(1)),
+          Padding(padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Text('$quantity', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
+          _quantityControl(Icons.remove, () => changeQuantity(-1)),
+        ]),
+      ]),
     );
   }
 
