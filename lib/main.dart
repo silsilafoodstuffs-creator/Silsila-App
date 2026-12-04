@@ -758,9 +758,11 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        // Official Silsila logo on the second welcome screen
+                        // (the screen containing the prominent "ابدأ" button).
                         const SilsilaWhiteLogo(
-                          width: 158,
-                          height: 158,
+                          width: 190,
+                          height: 190,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 20),
