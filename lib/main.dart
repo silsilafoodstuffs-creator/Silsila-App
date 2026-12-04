@@ -1730,10 +1730,11 @@ class _MainShellState extends State<MainShell> {
       adSupplierTargetId = null;
       currentActivityCode = null;
     });
-    _ensureBrowseEntityLoaded(selectedEntity);
     final selected = await ActivityService().findActivity(nextActivity);
     if (!mounted) return;
     setState(() => currentActivityCode = selected?['code']?.toString());
+    // Load activity-scoped supplier records only after the new activity code is ready.
+    _ensureBrowseEntityLoaded(selectedEntity);
   }
 
   Future<void> loadUnreadNotifications() async {
