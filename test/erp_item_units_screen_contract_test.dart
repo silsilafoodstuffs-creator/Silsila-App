@@ -28,7 +28,7 @@ void main() {
 
   test('duplicate Arabic unit names are blocked within the same activity', () {
     expect(unitsScreen, contains('final seenNames = <String, Map<String, dynamic>>{}'));
-    expect(unitsScreen, contains("final duplicateKey = '${_s(row['activity_code'])}|$normalizedName'"));
+    expect(unitsScreen, contains(r"final duplicateKey = '${_s(row['activity_code'])}|$normalizedName'"));
     expect(unitsScreen, contains('اسم الوحدة مكرر داخل النشاط نفسه'));
   });
 
