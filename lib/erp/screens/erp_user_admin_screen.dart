@@ -661,19 +661,10 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
                               onChanged: (v) => row['name_ar'] = v,
                               decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 5), labelText: 'الاسم بالعربية', border: OutlineInputBorder()),
                             ),
-                            const SizedBox(height: 3),
-                            TextFormField(
-      textAlignVertical: TextAlignVertical.center,
-                              key: ValueKey('hierarchy-$kind-$id-en'),
-                              initialValue: _s(row['name_en']),
-                              onChanged: (v) => row['name_en'] = v,
-                              decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 5), labelText: 'English name', border: OutlineInputBorder()),
-                            ),
                           ])
                         : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                             Text('$level • ${_s(row[isType ? 'type_code' : 'user_code'])}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.black87)),
-                            if (_s(row['name_en']).isNotEmpty) Text(_s(row['name_en']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
                           ]),
                   ),
                 ),
@@ -819,7 +810,7 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
           ])
         : _isUser ? _masterGrid() : SingleChildScrollView(scrollDirection: Axis.horizontal, child: SingleChildScrollView(child: DataTable(
           headingRowColor: WidgetStateProperty.all(const Color(0xFFF0E8F8)),
-          columns: const [DataColumn(label: Text('النوع / المستوى')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الاسم العربي')), DataColumn(label: Text('الاسم الإنجليزي')), DataColumn(label: Text('الحالة'))],
+          columns: const [DataColumn(label: Text('النوع / المستوى')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الاسم العربي')), DataColumn(label: Text('الحالة'))],
           rows: flat.map((item) {
             final kind = _s(item['kind']); final depth = item['depth'] as int; final row = Map<String, dynamic>.from(item['row'] as Map); final isType = kind == 'type'; final id = _s(row['id']);
             final selected = _selectedNodeKind == kind && _selectedId == id;
