@@ -6,6 +6,7 @@ void main() {
   final mainSource = File('lib/main.dart').readAsStringSync();
   final supplierService = File('lib/services/supplier_service.dart').readAsStringSync();
   final migration = File('supabase/migrations/20261204032947_publish_approved_erp_suppliers_to_marketplace.sql').readAsStringSync();
+  final partiesScreen = File('lib/erp/screens/erp_parties_screen.dart').readAsStringSync();
 
   test('Marketplace merges only explicitly published ERP suppliers into the selected activity', () {
     expect(supplierService, contains("from('erp_supplier_public_directory')"));
@@ -15,6 +16,14 @@ void main() {
     expect(mainSource, contains("'source': 'erp'"));
     expect(mainSource, contains("if (supplier['source'] == 'erp')"));
     expect(mainSource, contains('supplier[\'party_code\']'));
+  });
+
+  test('ERP supplier master data controls explicit app visibility and activity', () {
+    expect(partiesScreen, contains("'show_in_app,activity_code'"));
+    expect(partiesScreen, contains("payload['show_in_app'] = showInApp"));
+    expect(partiesScreen, contains("payload['activity_code'] = showInApp ? selectedActivityCode : null"));
+    expect(partiesScreen, contains('عرض المورد في التطبيق'));
+    expect(partiesScreen, contains('نشاط الظهور في التطبيق'));
   });
 
   test('Public ERP supplier view publishes minimal fields behind explicit approval', () {
