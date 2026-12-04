@@ -26,7 +26,7 @@ void main() {
     final start = app.indexOf('Widget supplierDirectoryTile(Map<String, dynamic> supplier)');
     final end = app.indexOf('List<Map<String, dynamic>> _matchingDirectoryRecords', start);
     final tile = app.substring(start, end);
-    expect(tile, contains('هذا سجل مورد ERP فقط.'));
+    expect(tile, contains('هذا سجل مورد داخل ERP فقط.'));
     expect(tile, contains('expandedSupplierIds.contains(id)'));
     expect(tile, contains('if (!isErpParty)'));
   });
