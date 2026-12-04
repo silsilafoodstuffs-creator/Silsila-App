@@ -28,8 +28,15 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   static const _orange = Color(0xFFFFA015);
 
   String _s(dynamic v) => (v ?? '').toString();
-  List<Map<String, dynamic>> get _activityRows =>
-      _rows.where((r) => _s(r['activity_code']) == _activityCode).toList();
+  List<Map<String, dynamic>> get _activityRows => _rows.where((r) =>
+      _activityCode.isEmpty || _s(r['_filter_activity_code'] ?? r['activity_code']) == _activityCode).toList();
+
+  String _activityName(String code) {
+    for (final activity in _activities) {
+      if (_s(activity['code']) == code) return _s(activity['name']);
+    }
+    return code;
+  }
 
   @override
   void initState() {
@@ -38,19 +45,34 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     _load();
   }
 
-  Future<String> _nextUnitCode() async {
+  Future<String> _nextUnitCode(String activityCode) async {
     final db = _db;
     final company = _company;
-    if (db == null || company == null) return 'تلقائي';
+    if (db == null || company == null || activityCode.isEmpty) return '';
     try {
-      final result = await db.rpc('erp_preview_next_central_code', params: {
-        'p_company_id': company,
-        'p_entity_key': 'item_unit',
-      });
-      final code = (result ?? '').toString().trim();
-      return code.isEmpty ? 'تلقائي' : code;
-    } catch (_) {
-      return 'تلقائي';
+      final result = await db.from('erp_item_unit_catalog').select('unit_code')
+          .eq('company_id', company).eq('activity_code', activityCode);
+      var maxSerial = 0;
+      void inspect(dynamic value) {
+        final code = _s(value);
+        if (!code.startsWith(activityCode)) return;
+        final suffix = code.substring(activityCode.length);
+        final serial = int.tryParse(suffix);
+        if (serial != null && suffix.length == 4 && serial > maxSerial) {
+          maxSerial = serial;
+        }
+      }
+      for (final value in result as List) {
+        inspect(value['unit_code']);
+      }
+      for (final row in _rows) {
+        if (_s(row['activity_code']) == activityCode) inspect(row['unit_code']);
+      }
+      if (maxSerial >= 9999) throw StateError('انتهى تسلسل أكواد وحدات هذا النشاط.');
+      return activityCode + (maxSerial + 1).toString().padLeft(4, '0');
+    } catch (e) {
+      if (mounted) setState(() => _message = 'تعذر معاينة كود الوحدة: ' + e.toString());
+      return '';
     }
   }
 
@@ -79,10 +101,14 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       setState(() {
         _company = company;
         _activities = activityRows;
-        if (!_activities.any((a) => _s(a['code']) == _activityCode)) {
-          _activityCode = _activities.isEmpty ? '' : _s(_activities.first['code']);
+        if (_activityCode.isNotEmpty && !_activities.any((a) => _s(a['code']) == _activityCode)) {
+          _activityCode = '';
         }
-        _rows = (results[1] as List).map((e) => Map<String, dynamic>.from(e)).toList();
+        _rows = (results[1] as List).map((e) {
+          final row = Map<String, dynamic>.from(e);
+          row['_filter_activity_code'] = _s(row['activity_code']);
+          return row;
+        }).toList();
         _selectedId = null;
         _editMode = false;
         _loading = false;
@@ -93,19 +119,37 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   }
 
   Future<void> _add() async {
-    if (_activityCode.isEmpty) { setState(() => _message = 'اختر نوع النشاط أولاً.'); return; }
-    final previewCode = await _nextUnitCode();
+    final activityCode = _activityCode.isNotEmpty ? _activityCode : (_activities.isEmpty ? '' : _s(_activities.first['code']));
+    if (activityCode.isEmpty) { setState(() => _message = 'لا توجد أنشطة نشطة لإضافة وحدة.'); return; }
+    final previewCode = await _nextUnitCode(activityCode);
     if (!mounted) return;
+    if (previewCode.isEmpty) {
+      setState(() => _message = 'تعذر توليد كود الوحدة؛ لم تتم إضافة صف غير صالح.');
+      return;
+    }
     setState(() {
       _editMode = true;
       final row = <String, dynamic>{
-        'id': null, 'company_id': _company, 'activity_code': _activityCode,
+        'id': null, 'company_id': _company, 'activity_code': activityCode,
+        '_filter_activity_code': _activityCode.isEmpty ? activityCode : _activityCode,
         'unit_code': previewCode, 'unit_name_ar': '', 'unit_name_en': '',
         'is_active': true, '_draft': true,
       };
       _rows.add(row);
       _selectedId = _s(row['unit_code']);
       _message = 'معاينة الكود القادم: $previewCode. يُعتمد الكود النهائي عند الحفظ من قاعدة البيانات.';
+    });
+  }
+
+  Future<void> _changeRowActivity(Map<String, dynamic> row, String? activityCode) async {
+    if (activityCode == null || activityCode.isEmpty ||
+        activityCode == _s(row['activity_code'])) return;
+    final nextCode = await _nextUnitCode(activityCode);
+    if (!mounted || nextCode.isEmpty) return;
+    setState(() {
+      row['activity_code'] = activityCode;
+      row['unit_code'] = nextCode;
+      _message = 'تم تغيير النشاط المرتبط وتوليد كود مشتق منه. احفظ لاعتماد التغيير.';
     });
   }
 
@@ -123,7 +167,8 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     try {
       for (final row in current) {
         final payload = <String, dynamic>{
-          'company_id': company, 'activity_code': _activityCode,
+          'company_id': company, 'activity_code': _s(row['activity_code']),
+          'unit_code': _s(row['unit_code']),
           'unit_name_ar': _s(row['unit_name_ar']).trim(),
           'unit_name_en': _s(row['unit_name_en']).trim().isEmpty ? null : _s(row['unit_name_en']).trim(),
           'is_active': row['is_active'] == true,
@@ -131,7 +176,6 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         if (_s(row['id']).isNotEmpty) {
           await db.from('erp_item_unit_catalog').update(payload).eq('id', row['id']).eq('company_id', company);
         } else {
-          payload['unit_code'] = '';
           await db.from('erp_item_unit_catalog').insert(payload);
         }
       }
@@ -175,10 +219,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   void _preview() {
     final rows = _activityRows;
     showDialog<void>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('معاينة وحدات النشاط'),
-      content: SizedBox(width: 650, child: SingleChildScrollView(child: ErpStandardDataTable(
-        columns: const [DataColumn(label: Text('الكود')), DataColumn(label: Text('الوحدة عربي')), DataColumn(label: Text('English')), DataColumn(label: Text('الحالة'))],
+      title: const Text('معاينة وحدات الأنشطة'),
+      content: SizedBox(width: 760, child: SingleChildScrollView(child: ErpStandardDataTable(
+        columns: const [DataColumn(label: Text('النشاط المرتبط')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الوحدة عربي')), DataColumn(label: Text('English')), DataColumn(label: Text('الحالة'))],
         rows: rows.map((r) => DataRow(cells: [
+          DataCell(Text(_activityName(_s(r['activity_code'])))),
           DataCell(Text(_s(r['unit_code']))), DataCell(Text(_s(r['unit_name_ar']))),
           DataCell(Text(_s(r['unit_name_en']))), DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
         ])).toList(),
@@ -191,12 +236,13 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     try {
       final book = excel.Excel.createExcel();
       final sheet = book['وحدات الأصناف'];
-      sheet.appendRow([excel.TextCellValue('م'), excel.TextCellValue('كود الوحدة'), excel.TextCellValue('اسم الوحدة عربي'), excel.TextCellValue('اسم الوحدة إنجليزي'), excel.TextCellValue('الحالة')]);
+      sheet.appendRow([excel.TextCellValue('م'), excel.TextCellValue('النشاط المرتبط'), excel.TextCellValue('كود الوحدة'), excel.TextCellValue('اسم الوحدة عربي'), excel.TextCellValue('اسم الوحدة إنجليزي'), excel.TextCellValue('الحالة')]);
       final rows = _activityRows;
       for (var i = 0; i < rows.length; i++) {
         final r = rows[i];
         sheet.appendRow([
-          excel.IntCellValue(i + 1), excel.TextCellValue(_s(r['unit_code'])),
+          excel.IntCellValue(i + 1), excel.TextCellValue(_activityName(_s(r['activity_code']))),
+          excel.TextCellValue(_s(r['unit_code'])),
           excel.TextCellValue(_s(r['unit_name_ar'])), excel.TextCellValue(_s(r['unit_name_en'])),
           excel.TextCellValue(r['is_active'] == true ? 'نشط' : 'غير نشط'),
         ]);
@@ -224,9 +270,10 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         ErpPrintSupport.text('وحدات الأصناف', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 10),
         pw.TableHelper.fromTextArray(
-          headers: const ['م', 'كود الوحدة', 'اسم الوحدة عربي', 'اسم الوحدة إنجليزي', 'الحالة'],
+          headers: const ['م', 'النشاط المرتبط', 'كود الوحدة', 'اسم الوحدة عربي', 'اسم الوحدة إنجليزي', 'الحالة'],
           data: ErpPrintSupport.normalizeTable(rows.asMap().entries.map((e) => [
-            e.key + 1, _s(e.value['unit_code']), _s(e.value['unit_name_ar']),
+            e.key + 1, _activityName(_s(e.value['activity_code'])),
+            _s(e.value['unit_code']), _s(e.value['unit_name_ar']),
             _s(e.value['unit_name_en']), e.value['is_active'] == true ? 'نشط' : 'غير نشط',
           ]).toList()),
         ),
@@ -264,10 +311,13 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('وحدات الأصناف', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
-          DropdownButtonFormField<String>(itemHeight: 48, 
-            value: _activities.any((a) => _s(a['code']) == _activityCode) ? _activityCode : null,
-            decoration: const InputDecoration(labelText: 'نوع النشاط', filled: true, fillColor: Colors.white),
-            items: _activities.map((a) => DropdownMenuItem(value: _s(a['code']), child: Text(_s(a['name'])))).toList(),
+          DropdownButtonFormField<String>(itemHeight: 48,
+            value: _activityCode,
+            decoration: const InputDecoration(labelText: 'تصفية حسب النشاط', filled: true, fillColor: Colors.white),
+            items: [
+              const DropdownMenuItem(value: '', child: Text('كل الأنشطة')),
+              ..._activities.map((a) => DropdownMenuItem(value: _s(a['code']), child: Text(_s(a['name'])))),
+            ],
             onChanged: _loading || _saving ? null : (value) => setState(() { _activityCode = value ?? ''; _selectedId = null; _message = null; }),
           ),
           const SizedBox(height: 8),
@@ -290,7 +340,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       ))),
       if (_loading || _saving) const LinearProgressIndicator(),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Text(
-        'عدد الوحدات: ${_activityRows.length} • ${_editMode ? 'وضع التعديل' : 'عرض فقط'} • كود الوحدة يُنشأ تلقائيًا وفق سياسة التكويد',
+        'عدد الوحدات: ${_activityRows.length} • ${_activityCode.isEmpty ? 'كل الأنشطة' : _activityName(_activityCode)} • ${_editMode ? 'وضع التعديل' : 'عرض فقط'} • كود الوحدة يرث كود النشاط',
         style: const TextStyle(fontWeight: FontWeight.w800),
       )),
       Expanded(child: _activityRows.isEmpty
@@ -301,6 +351,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
             showCheckboxColumn: false,
             columns: const [
               DataColumn(label: Text('م')),
+              DataColumn(label: Text('النشاط المرتبط')),
               DataColumn(label: Text('كود الوحدة')),
               DataColumn(label: Text('اسم الوحدة عربي')),
               DataColumn(label: Text('اسم الوحدة إنجليزي')),
@@ -317,6 +368,13 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
                 color: selected ? WidgetStateProperty.all(const Color(0xFFF5EFFB)) : null,
                 cells: [
                   DataCell(Text('${entry.key + 1}')),
+                  DataCell(SizedBox(width: 190, child: DropdownButtonFormField<String>(
+                    value: _activities.any((a) => _s(a['code']) == _s(row['activity_code'])) ? _s(row['activity_code']) : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8)),
+                    items: _activities.map((a) => DropdownMenuItem(value: _s(a['code']), child: Text(_s(a['name']), overflow: TextOverflow.ellipsis))).toList(),
+                    onChanged: !_editMode || _saving ? null : (value) => _changeRowActivity(row, value),
+                  ))),
                   DataCell(SizedBox(width: 115, child: TextFormField(
       textAlignVertical: TextAlignVertical.center,
                     key: ValueKey('unit-code-$key'), initialValue: _s(row['unit_code']), readOnly: true,
