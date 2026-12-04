@@ -34,7 +34,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     cleaned = cleaned.replaceAll(RegExp(r'[0-9٠-٩۰-۹]+'), '');
     cleaned = cleaned.replaceAll(RegExp(r'[（(]\s*[）)]'), '');
     cleaned = cleaned.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return cleaned.replaceAll(RegExp(r'^[،,؛;:.,–—-]+|[،,؛;:.,–—-]+
+    return cleaned.trim();
   }
 
   int _compareCode(String a, String b) {
