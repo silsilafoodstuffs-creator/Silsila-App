@@ -1731,10 +1731,11 @@ class _MainShellState extends State<MainShell> {
       adSupplierTargetId = null;
       currentActivityCode = null;
     });
-    _ensureBrowseEntityLoaded(selectedEntity);
     final selected = await ActivityService().findActivity(nextActivity);
     if (!mounted) return;
     setState(() => currentActivityCode = selected?['code']?.toString());
+    // Load activity-scoped supplier records only after the new activity code is ready.
+    _ensureBrowseEntityLoaded(selectedEntity);
   }
 
   Future<void> loadUnreadNotifications() async {
@@ -2027,19 +2028,50 @@ class _MainShellState extends State<MainShell> {
   Future<void> loadLiveSuppliers() async {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
+
+    // Keep the existing approved account directory intact, then append only
+    // ERP suppliers explicitly marked for public marketplace display.
+    List<Map<String, dynamic>> accountSuppliers = <Map<String, dynamic>>[];
+    List<Map<String, dynamic>> erpSuppliers = <Map<String, dynamic>>[];
     try {
-      final rows = await supplierService.getSuppliers(activityType: activity, limit: 100);
-      if (!mounted) return;
-      setState(() {
-        _suppliersLoaded = true;
-        liveSuppliers = rows;
-      });
+      accountSuppliers = await supplierService.getSuppliers(
+        activityType: activity,
+        limit: 100,
+      );
     } catch (_) {
-      if (!mounted) return;
-      setState(() => liveSuppliers = []);
-    } finally {
-      if (mounted) setState(() => loadingLiveSuppliers = false);
+      // ERP marketplace suppliers can still be shown if profile directory is unavailable.
     }
+    try {
+      final activityCode = currentActivityCode?.trim() ?? '';
+      if (activityCode.isNotEmpty) {
+        erpSuppliers = await supplierService.getPublicErpSuppliers(
+          activityCode: activityCode,
+          limit: 200,
+        );
+      }
+    } catch (_) {
+      // Keep registered supplier accounts visible if the optional ERP feed is unavailable.
+    }
+
+    if (!mounted) return;
+    final normalizedErpSuppliers = erpSuppliers.map((row) => <String, dynamic>{
+      'id': 'erp:${row['id']}',
+      'erp_party_id': row['id'],
+      'party_code': row['party_code'],
+      'full_name': row['party_name'],
+      'supplier_type': row['business_classification'],
+      'activity_type': row['activity_name'],
+      'activity_code': row['activity_code'],
+      'source': 'erp',
+    }).toList();
+    setState(() {
+      _suppliersLoaded = true;
+      liveSuppliers = <Map<String, dynamic>>[
+        ...accountSuppliers,
+        ...normalizedErpSuppliers,
+      ];
+    });
+    if (mounted) setState(() => loadingLiveSuppliers = false);
   }
 
   Future<void> loadLiveCustomers() async {
@@ -3755,6 +3787,48 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
+    if (supplier['source'] == 'erp') {
+      final name = (supplier['full_name'] ?? 'مورد').toString();
+      final code = (supplier['party_code'] ?? '').toString();
+      final classification = (supplier['supplier_type'] ?? 'مورد').toString();
+      final activityName = (supplier['activity_type'] ?? '').toString();
+      return Card(
+        color: Colors.white,
+        child: ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFEFE6F8),
+            child: Icon(Icons.storefront_rounded, color: purple),
+          ),
+          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text([
+            classification,
+            if (activityName.isNotEmpty) activityName,
+          ].join(' • ')),
+          trailing: Text(code, style: const TextStyle(
+            color: purple, fontSize: 11, fontWeight: FontWeight.w700,
+          )),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(name),
+              content: Text([
+                'التصنيف: $classification',
+                if (activityName.isNotEmpty) 'النشاط: $activityName',
+                if (code.isNotEmpty) 'كود المورد: $code',
+                'مورد مسجل في بيانات الشركة ويظهر في دليل سلسلة.',
+              ].join('\n')),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('إغلاق'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final id = (supplier['id'] ?? '').toString();
     final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
     final location = [
