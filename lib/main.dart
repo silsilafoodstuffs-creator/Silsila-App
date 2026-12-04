@@ -228,6 +228,8 @@ class Product {
     this.packageCount = 1,
     this.smallUnit,
     this.offerPrice,
+    this.hasStock,
+    this.units = const <Map<String, dynamic>>[],
   });
 
   final String name;
@@ -245,6 +247,8 @@ class Product {
   final int packageCount;
   final String? smallUnit;
   final double? offerPrice;
+  final bool? hasStock;
+  final List<Map<String, dynamic>> units;
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
 
@@ -264,7 +268,39 @@ class Product {
     packageCount: packageCount,
     smallUnit: smallUnit,
     offerPrice: offerPrice,
+    hasStock: hasStock,
+    units: units,
   );
+
+  Product forCatalogUnit(Map<String, dynamic> unitRow) {
+    double number(dynamic value, [double fallback = 1]) =>
+        value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '') ?? fallback;
+    final factor = number(unitRow['conversion_factor']);
+    final selectedUnit = (unitRow['unit_name'] ?? unit).toString();
+    final baseRow = units.cast<Map<String, dynamic>>().where((row) => row['is_base_unit'] == true).toList();
+    final baseInnerCount = baseRow.isEmpty ? packageCount.toDouble() : number(baseRow.first['inner_quantity'], packageCount.toDouble());
+    final smallerRows = units.where((row) => number(row['conversion_factor']) < 1).toList();
+    final smallerName = smallerRows.isEmpty ? smallUnit : (smallerRows.first['unit_name'] ?? smallUnit).toString();
+    return Product(
+      name,
+      category,
+      price * factor,
+      selectedUnit,
+      icon,
+      id: id,
+      supplierId: supplierId,
+      minQuantity: minQuantity,
+      imageUrl: imageUrl,
+      imageBytes: imageBytes,
+      subcategory: subcategory,
+      brand: brand,
+      packageCount: factor >= 1 ? baseInnerCount.round() : 1,
+      smallUnit: factor >= 1 ? smallerName : null,
+      offerPrice: offerPrice == null ? null : offerPrice! * factor,
+      hasStock: hasStock,
+      units: units,
+    );
+  }
 }
 
 const products = [
@@ -758,9 +794,9 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaWhiteLogo(
-                          width: 158,
-                          height: 158,
+                        const SilsilaTransparentLogo(
+                          width: 220,
+                          height: 170,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 20),
@@ -889,7 +925,7 @@ class EntryOptionsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           children: [
             const SizedBox(height: 12),
-            const Icon(Icons.hub_rounded, size: 76, color: purple),
+            const SilsilaTransparentLogo(width: 210, height: 155, fit: BoxFit.contain),
             const SizedBox(height: 12),
             Text(silsilaText(silsilaText('اختار طريقة دخولك')),
               textAlign: TextAlign.center,
@@ -1487,6 +1523,9 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
+  String? silsilaSupplierId;
+  final Set<String> expandedSupplierIds = <String>{};
+  final Map<String, String> _supplierSelectedSubcategoryById = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
@@ -1501,6 +1540,8 @@ class _MainShellState extends State<MainShell> {
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
+  final FlutterSecureStorage localFavoritesStorage = const FlutterSecureStorage();
+  final Map<String, String> _catalogSelectedUnitNames = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final searchController = TextEditingController();
@@ -1767,27 +1808,57 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> loadFavoriteKeys() async {
-    if (database?.auth.currentUser == null) return;
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localStorageKey = 'silsila_local_favorites_$userId';
+    Set<String> localKeys = <String>{};
+    try {
+      final raw = await localFavoritesStorage.read(key: localStorageKey);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      if (decoded is List) {
+        localKeys = decoded.map((value) => value.toString()).where((value) =>
+          value.startsWith('erp-item:') || value.startsWith('local:')).toSet();
+      }
+    } catch (_) {
+      // Corrupt local cache must not block browsing or remote favorites.
+    }
+    if (database?.auth.currentUser == null) {
+      if (mounted) setState(() => favorites.addAll(localKeys));
+      return;
+    }
     try {
       final keys = await favoriteService.getFavoriteKeys();
       if (!mounted) return;
       setState(() {
         favorites.removeWhere((key) => key.startsWith('product:') || key.startsWith('supplier:'));
         favorites.addAll(keys);
+        favorites.removeWhere((key) => key.startsWith('erp-item:') || key.startsWith('local:'));
+        favorites.addAll(localKeys);
       });
     } catch (_) {
-      // Keep local favorites usable when the account is offline or not signed in.
+      if (mounted) setState(() => favorites.addAll(localKeys));
     }
   }
 
+  Future<void> _persistLocalFavorites() async {
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localKeys = favorites.where((key) =>
+      key.startsWith('erp-item:') || key.startsWith('local:')).toList(growable: false);
+    await localFavoritesStorage.write(
+      key: 'silsila_local_favorites_$userId',
+      value: jsonEncode(localKeys),
+    );
+  }
+
   String favoriteLabel(String key) {
-    if (key.startsWith('product:')) {
-      final id = key.substring('product:'.length);
+    if (key.startsWith('product:') || key.startsWith('erp-item:')) {
+      final prefix = key.startsWith('product:') ? 'product:' : 'erp-item:';
+      final id = key.substring(prefix.length);
       for (final product in allProducts) {
         if (product.id?.toString() == id) return product.name;
       }
       return 'منتج محفوظ';
     }
+    if (key.startsWith('local:')) return key.substring('local:'.length);
     if (key.startsWith('supplier:')) {
       final id = key.substring('supplier:'.length);
       for (final supplier in liveSuppliers) {
@@ -1800,8 +1871,43 @@ class _MainShellState extends State<MainShell> {
     return key;
   }
 
+  Future<void> _removeFavoriteKey(String key) async {
+    if (key.startsWith('supplier:')) {
+      await toggleSupplierFavorite(key.substring('supplier:'.length));
+      return;
+    }
+    if (key.startsWith('product:')) {
+      final id = key.substring('product:'.length);
+      Product? match;
+      for (final product in allProducts) {
+        if (product.id == id) { match = product; break; }
+      }
+      if (match != null) {
+        await toggleProductFavorite(match);
+        return;
+      }
+      try {
+        await favoriteService.setProductFavorite(productId: id, favorite: false);
+        if (mounted) setState(() => favorites.remove(key));
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إزالة المنتج من المفضلة: $e')),
+        );
+      }
+      return;
+    }
+    if (mounted) setState(() => favorites.remove(key));
+    await _persistLocalFavorites();
+  }
+
   Future<void> toggleProductFavorite(Product product) async {
-    final key = product.id == null ? product.name : 'product:${product.id}';
+    final isMarketplaceProduct = product.id != null &&
+        (product.supplierId ?? '').trim().isNotEmpty;
+    final key = product.id == null
+        ? 'local:${product.name}'
+        : isMarketplaceProduct
+            ? 'product:${product.id}'
+            : 'erp-item:${product.id}';
     final next = !favorites.contains(key);
     setState(() {
       if (next) {
@@ -1810,7 +1916,10 @@ class _MainShellState extends State<MainShell> {
         favorites.remove(key);
       }
     });
-    if (product.id == null || database?.auth.currentUser == null) return;
+    if (!isMarketplaceProduct || database?.auth.currentUser == null) {
+      await _persistLocalFavorites();
+      return;
+    }
     try {
       await favoriteService.setProductFavorite(productId: product.id!, favorite: next);
     } catch (e) {
@@ -2028,11 +2137,113 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
     try {
-      final rows = await supplierService.getSuppliers(activityType: activity, limit: 100);
+      final selectedActivity = await ActivityService().findActivity(activity);
+      final activityCode = (selectedActivity?['code'] ?? currentActivityCode ?? '').toString().trim();
+      List<Map<String, dynamic>> allRows = <Map<String, dynamic>>[];
+      try {
+        allRows = await supplierService.getSuppliers(limit: 100);
+      } catch (_) {
+        // ERP supplier records can still be shown when the public directory is unavailable.
+      }
+      final rows = allRows.where((row) {
+        final supplierActivity = (row['activity_type'] ?? '').toString().trim();
+        return supplierActivity.isEmpty || supplierActivity == activity ||
+            (activityCode.isNotEmpty && supplierActivity == activityCode);
+      }).toList(growable: false);
+      if (!mounted) return;
+      List<Map<String, dynamic>> enriched = rows;
+      if (rows.isNotEmpty) {
+        try {
+          final ids = rows.map((row) => (row['id'] ?? '').toString())
+              .where((id) => id.isNotEmpty).toList(growable: false);
+          if (ids.isNotEmpty) {
+            final detailRows = await database!.from('supplier_public_details')
+                .select('supplier_id,business_name,logo_url')
+                .inFilter('supplier_id', ids);
+            final detailsById = <String, Map<String, dynamic>>{
+              for (final raw in (detailRows as List))
+                (raw['supplier_id'] ?? '').toString(): Map<String, dynamic>.from(raw as Map),
+            };
+            enriched = rows.map((row) {
+              final detail = detailsById[(row['id'] ?? '').toString()];
+              return <String, dynamic>{
+                ...row,
+                if (detail != null) ...detail,
+              };
+            }).toList(growable: false);
+          }
+        } catch (_) {
+          // Supplier directory remains usable without optional logo details.
+        }
+      }
+      // ERP supplier parties are separate from public marketplace profiles.
+      // Show them to signed-in company members as ERP records, but never pretend
+      // that they already have app accounts or published offers.
+      final authUserId = database!.auth.currentUser?.id;
+      if (authUserId != null && authUserId.isNotEmpty) {
+        try {
+          String? companyId;
+          try {
+            final member = await database!.from('erp_company_members')
+                .select('company_id')
+                .eq('user_id', authUserId)
+                .eq('is_active', true)
+                .limit(1)
+                .maybeSingle();
+            companyId = member?['company_id']?.toString();
+          } catch (_) {}
+          if (companyId == null || companyId.isEmpty) {
+            try {
+              final erpUser = await database!.from('erp_users')
+                  .select('company_id')
+                  .eq('auth_user_id', authUserId)
+                  .eq('is_active', true)
+                  .limit(1)
+                  .maybeSingle();
+              companyId = erpUser?['company_id']?.toString();
+            } catch (_) {}
+          }
+          if (companyId != null && companyId.isNotEmpty) {
+            final partyRows = await database!.from('erp_parties')
+                .select('id,party_code,party_name,governorate,district')
+                .eq('company_id', companyId)
+                .eq('party_kind', 'supplier')
+                .eq('is_active', true)
+                .order('party_name', ascending: true)
+                .limit(100);
+            final erpSuppliers = (partyRows as List).map((raw) {
+              final party = Map<String, dynamic>.from(raw as Map);
+              final partyId = (party['id'] ?? '').toString();
+              return <String, dynamic>{
+                'id': 'erp:$partyId',
+                '_erp_party_id': partyId,
+                'full_name': party['party_name'] ?? 'مورد ERP',
+                'business_name': party['party_name'] ?? 'مورد ERP',
+                'supplier_code': party['party_code'],
+                'governorate': party['governorate'],
+                'district': party['district'],
+                'activity_type': activityCode,
+                'account_status': 'erp_record',
+              };
+            }).toList(growable: false);
+            final existingIds = enriched.map((row) => (row['id'] ?? '').toString()).toSet();
+            enriched = <Map<String, dynamic>>[
+              ...enriched,
+              ...erpSuppliers.where((row) => !existingIds.contains((row['id'] ?? '').toString())),
+            ];
+          }
+        } catch (_) {
+          // The marketplace supplier directory remains available if ERP scope is unavailable.
+        }
+      }
       if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
-        liveSuppliers = rows;
+        liveSuppliers = enriched;
+        final silsila = enriched.where((row) =>
+          ((row['business_name'] ?? row['full_name'] ?? '').toString()).contains('سلسلة') &&
+          row['_erp_party_id'] == null);
+        silsilaSupplierId = silsila.isEmpty ? null : (silsila.first['id'] ?? '').toString();
       });
     } catch (_) {
       if (!mounted) return;
@@ -2121,7 +2332,15 @@ class _MainShellState extends State<MainShell> {
           id: (id == null || id.isEmpty) ? null : id,
           supplierId: row['supplier_id']?.toString(),
           minQuantity: minQuantity < 1 ? 1 : minQuantity,
-          imageUrl: null,
+          imageUrl: (row['image_url'] ?? '').toString().trim().isEmpty ? null : row['image_url'].toString(),
+          hasStock: row['available_stock'] is num
+              ? (row['available_stock'] as num).toDouble() > 0
+              : row['track_inventory'] == true
+                  ? ((row['stock_quantity'] is num ? (row['stock_quantity'] as num).toDouble() : double.tryParse((row['stock_quantity'] ?? '').toString()) ?? 0) > 0)
+                  : null,
+          units: row['units'] is List
+              ? (row['units'] as List).whereType<Map>().map((unit) => Map<String, dynamic>.from(unit)).toList(growable: false)
+              : const <Map<String, dynamic>>[],
           // Full-size image bytes are fetched lazily when the product group is opened.
           imageBytes: null,
           subcategory: (row['subcategory'] ?? '').toString().trim().isEmpty ? null : row['subcategory'].toString(),
@@ -3356,7 +3575,11 @@ class _MainShellState extends State<MainShell> {
                 width: enlargeCategoryImages ? 72 : 48,
                 height: enlargeCategoryImages ? 72 : 48,
                 margin: const EdgeInsetsDirectional.only(start: 8),
-                child: product.imageBytes != null
+                child: ColorFiltered(
+                  colorFilter: product.hasStock == false
+                      ? const ColorFilter.matrix(<double>[.2126,.7152,.0722,0,0,.2126,.7152,.0722,0,0,.2126,.7152,.0722,0,0,0,0,0,1,0])
+                      : const ColorFilter.mode(Colors.transparent, BlendMode.srcOver),
+                  child: product.imageBytes != null
                     ? Image.memory(product.imageBytes!, fit: BoxFit.contain)
                     : Icon(product.icon, color: purple, size: 25),
               ),
@@ -3474,21 +3697,50 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  List<Map<String, dynamic>> _catalogUnitsForProduct(Product product) {
+    if (product.units.isNotEmpty) return product.units;
+    return <Map<String, dynamic>>[
+      <String, dynamic>{
+        'unit_name': product.unit,
+        'conversion_factor': 1,
+        'is_base_unit': true,
+        'inner_quantity': product.packageCount,
+      },
+    ];
+  }
+
+  Map<String, dynamic> _catalogUnitForProduct(Product product) {
+    final options = _catalogUnitsForProduct(product);
+    final selectedName = _catalogSelectedUnitNames[product.cartKey];
+    return options.firstWhere(
+      (unit) => (unit['unit_name'] ?? '').toString() == selectedName,
+      orElse: () => options.firstWhere(
+        (unit) => unit['is_base_unit'] == true,
+        orElse: () => options.first,
+      ),
+    );
+  }
+
   Widget _catalogListProduct(Product product) {
     if (showAllSuppliers) return _catalogSupplierOffersCard(product);
     final key = product.cartKey;
     final quantity = cart[key] ?? 0;
-    final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
+    final unitOptions = _catalogUnitsForProduct(product);
+    final selectedUnitRow = _catalogUnitForProduct(product);
+    final displayProduct = product.forCatalogUnit(selectedUnitRow);
+    final favoriteKey = product.id == null
+        ? 'local:${product.name}'
+        : (product.supplierId?.trim().isNotEmpty == true ? 'product:${product.id}' : 'erp-item:${product.id}');
     final favorite = favorites.contains(favoriteKey);
-    final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
-    final unitLabel = product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty
-        ? '${product.unit}=${product.packageCount}${product.smallUnit}'
-        : product.smallUnit ?? product.unit;
+    final hasOffer = displayProduct.offerPrice != null && displayProduct.offerPrice! < displayProduct.price;
+    final unitLabel = displayProduct.packageCount > 1 && (displayProduct.smallUnit ?? '').trim().isNotEmpty
+        ? '${displayProduct.unit}=${displayProduct.packageCount}${displayProduct.smallUnit}'
+        : displayProduct.smallUnit ?? displayProduct.unit;
 
     void changeQuantity(int delta) {
       final current = cart[key] ?? 0;
       if (current == 0 && delta > 0) {
-        addToCart(product);
+        addToCart(displayProduct);
         return;
       }
       final next = current + delta;
@@ -3506,7 +3758,7 @@ class _MainShellState extends State<MainShell> {
         return;
       }
       setState(() {
-        cartProducts[key] = product;
+        cartProducts[key] = displayProduct;
         cart[key] = next;
       });
     }
@@ -3529,7 +3781,7 @@ class _MainShellState extends State<MainShell> {
                   activeColor: purple,
                   onChanged: (selected) {
                     if (selected == true && quantity == 0) {
-                      addToCart(product);
+                      addToCart(displayProduct);
                     } else if (selected != true && quantity > 0) {
                       setState(() {
                         cart.remove(key);
@@ -3575,7 +3827,8 @@ class _MainShellState extends State<MainShell> {
                             errorBuilder: (_, __, ___) => Icon(product.icon, size: 27, color: purple),
                           )
                         : Icon(product.icon, size: 27, color: purple)),
-              ),
+                  ),
+                ),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -3600,6 +3853,35 @@ class _MainShellState extends State<MainShell> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 10, color: Colors.black54),
                   ),
+                  if (unitOptions.length > 1)
+                    SizedBox(
+                      height: 24,
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: (selectedUnitRow['unit_name'] ?? product.unit).toString(),
+                          isExpanded: true,
+                          isDense: true,
+                          iconSize: 15,
+                          style: const TextStyle(fontSize: 10, color: purple),
+                          items: unitOptions.map((unitRow) {
+                            final name = (unitRow['unit_name'] ?? 'وحدة').toString();
+                            return DropdownMenuItem<String>(value: name,
+                              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis));
+                          }).toList(growable: false),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            final chosen = unitOptions.firstWhere(
+                              (unitRow) => (unitRow['unit_name'] ?? '').toString() == value,
+                              orElse: () => unitOptions.first,
+                            );
+                            setState(() {
+                              _catalogSelectedUnitNames[key] = value;
+                              if (cart.containsKey(key)) cartProducts[key] = product.forCatalogUnit(chosen);
+                            });
+                          },
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 2),
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -3613,11 +3895,11 @@ class _MainShellState extends State<MainShell> {
                         ),
                       if (hasOffer)
                         Text(
-                          '${product.price.toStringAsFixed(2)} ج.م',
+                          '${displayProduct.price.toStringAsFixed(2)} ج.م',
                           style: const TextStyle(fontSize: 10, color: Colors.black45, decoration: TextDecoration.lineThrough),
                         ),
                       Text(
-                        '${(hasOffer ? product.offerPrice! : product.price).toStringAsFixed(2)} ج.م',
+                        '${(hasOffer ? displayProduct.offerPrice! : displayProduct.price).toStringAsFixed(2)} ج.م',
                         style: TextStyle(
                           fontSize: 11,
                           color: hasOffer ? orange : Colors.black87,
@@ -3687,6 +3969,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 title: Text(favoriteLabel(key)),
                 subtitle: Text(key.startsWith('supplier:') ? 'مورد محفوظ' : 'صنف محفوظ'),
+                trailing: IconButton(tooltip: 'إزالة من المفضلة', icon: const Icon(Icons.favorite, color: pink), onPressed: () => unawaited(_removeFavoriteKey(key))),
               )),
         ],
       );
@@ -11352,17 +11635,138 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final address = TextEditingController();
   final notes = TextEditingController();
+  final districtFallback = TextEditingController();
+  final areaFallback = TextEditingController();
   final service = CheckoutService();
   final addressService = AddressService();
   List<Map<String, dynamic>> savedAddresses = [];
+  List<Map<String, dynamic>> geoGovernorates = [];
+  List<Map<String, dynamic>> geoDistricts = [];
+  List<Map<String, dynamic>> geoAreas = [];
   String? selectedAddressId;
+  String? governorate;
+  String? governorateId;
+  String? district;
+  String? districtId;
+  String? area;
+  String? areaId;
   String method = 'نقدي';
   bool busy = false;
 
   @override
   void initState() {
     super.initState();
-    loadSavedAddresses();
+    unawaited(_initializeCheckoutData());
+  }
+
+  Future<void> _initializeCheckoutData() async {
+    await _loadGeoGovernorates();
+    await loadSavedAddresses();
+  }
+
+  Future<void> _loadGeoGovernorates() async {
+    final client = database;
+    if (client == null) return;
+    try {
+      // Governorates are shared reference data and readable by every
+      // authenticated customer. More granular ERP geography remains company-scoped.
+      final rows = await client.from('erp_geo_areas')
+          .select('id,governorate')
+          .eq('area_kind', 'governorate')
+          .eq('is_active', true)
+          .order('governorate', ascending: true)
+          .limit(50);
+      if (!mounted) return;
+      setState(() => geoGovernorates = (rows as List)
+          .map((row) {
+            final item = Map<String, dynamic>.from(row as Map);
+            return <String, dynamic>{
+              'id': item['id'],
+              'name_ar': item['governorate'],
+            };
+          })
+          .where((row) => (row['name_ar'] ?? '').toString().trim().isNotEmpty)
+          .toList(growable: false));
+    } catch (_) {
+      // The built-in governorate list remains a safe offline fallback.
+    }
+  }
+
+  Map<String, dynamic>? _findGeoRow(
+    Iterable<Map<String, dynamic>> rows,
+    String field,
+    String? value,
+  ) {
+    if (value == null) return null;
+    for (final row in rows) {
+      if ((row[field] ?? '').toString() == value) return row;
+    }
+    return null;
+  }
+
+  Future<void> _loadGeoDistricts(String parentId, {String? preferredName}) async {
+    final client = database;
+    if (client == null || parentId.isEmpty) return;
+    try {
+      final rows = await client.from('erp_geographic_data')
+          .select('id,name_ar')
+          .eq('parent_id', parentId)
+          .eq('level', 'district')
+          .eq('is_active', true)
+          .order('name_ar', ascending: true)
+          .limit(500);
+      final options = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+      final match = _findGeoRow(options, 'name_ar', preferredName);
+      if (!mounted) return;
+      setState(() {
+        geoDistricts = options;
+        districtId = match?['id']?.toString();
+        district = match?['name_ar']?.toString() ?? preferredName;
+      });
+      if (districtId != null) await _loadGeoAreas(districtId!, preferredName: area);
+    } catch (_) {
+      if (mounted) setState(() => geoDistricts = []);
+    }
+  }
+
+  Future<void> _loadGeoAreas(String parentId, {String? preferredName}) async {
+    final client = database;
+    if (client == null || parentId.isEmpty) return;
+    try {
+      final rows = await client.from('erp_geographic_data')
+          .select('id,name_ar')
+          .eq('parent_id', parentId)
+          .eq('level', 'area')
+          .eq('is_active', true)
+          .order('name_ar', ascending: true)
+          .limit(1000);
+      final options = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+      final match = _findGeoRow(options, 'name_ar', preferredName);
+      if (!mounted) return;
+      setState(() {
+        geoAreas = options;
+        areaId = match?['id']?.toString();
+        area = match?['name_ar']?.toString() ?? preferredName;
+      });
+    } catch (_) {
+      if (mounted) setState(() => geoAreas = []);
+    }
+  }
+
+  Future<void> _restoreSavedGeoHierarchy() async {
+    final selectedGovernorate = governorate;
+    if (selectedGovernorate == null) return;
+    final govMatches = geoGovernorates.where((row) =>
+      (row['name_ar'] ?? '').toString() == selectedGovernorate);
+    if (govMatches.isEmpty) return;
+    final id = (govMatches.first['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    if (mounted) setState(() => governorateId = id);
+    await _loadGeoDistricts(id, preferredName: district);
   }
 
   Future<void> loadSavedAddresses() async {
@@ -11381,12 +11785,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }
         if (preferred != null) {
           selectedAddressId = preferred['id']?.toString();
+          governorate = preferred['governorate']?.toString();
+          district = preferred['district']?.toString();
+          area = preferred['village']?.toString();
+          districtFallback.text = district ?? '';
+          areaFallback.text = area ?? '';
           address.text = formatAddress(preferred);
         } else if (rows.isNotEmpty && address.text.trim().isEmpty) {
           selectedAddressId = rows.first['id']?.toString();
+          governorate = rows.first['governorate']?.toString();
+          district = rows.first['district']?.toString();
+          area = rows.first['village']?.toString();
+          districtFallback.text = district ?? '';
+          areaFallback.text = area ?? '';
           address.text = formatAddress(rows.first);
         }
       });
+      await _restoreSavedGeoHierarchy();
     } catch (_) {
       // Manual address entry remains available if saved addresses cannot be loaded.
     }
@@ -11394,9 +11809,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String formatAddress(Map<String, dynamic> item) {
     return [
-      item['governorate'],
-      item['district'],
-      item['village'],
       item['address'],
       if ((item['landmark'] ?? '').toString().trim().isNotEmpty) 'علامة مميزة: ${item['landmark']}',
     ].where((value) => value != null && value.toString().trim().isNotEmpty).join('، ');
@@ -11418,10 +11830,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     await loadSavedAddresses();
   }
   @override
-  void dispose() { address.dispose(); notes.dispose(); super.dispose(); }
+  void dispose() {
+    address.dispose();
+    notes.dispose();
+    districtFallback.dispose();
+    areaFallback.dispose();
+    super.dispose();
+  }
   Future<void> send() async {
     if (database?.auth.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('سجّل الدخول أولًا لإتمام الطلب.')))));
+      return;
+    }
+    final validGovernorate = egyptGovernorates.contains(governorate) ||
+        geoGovernorates.any((row) => (row['name_ar'] ?? '').toString() == governorate);
+    if (governorate == null || !validGovernorate) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اختر المحافظة من القائمة أولًا.')),
+      );
       return;
     }
     if (address.text.trim().isEmpty) {
@@ -11436,7 +11862,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     for (final row in widget.items) {
       final p = row['product'] as Product;
       if (p.id == null || (p.supplierId ?? '').isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('لا يمكن طلب المنتجات التوضيحية؛ اختر منتجًا منشورًا من مورد.')))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('الصنف ${p.name} غير مرتبط بعرض منشور من مورد معتمد. اختر عرض مورد متاحًا من قائمة الموردين.')));
         return;
       }
       items.add(CartItem(productId: p.id!, name: p.name, supplierId: p.supplierId!, category: p.category, unit: p.unit, price: p.price, minQuantity: p.minQuantity, quantity: row['quantity'] as int));
@@ -11444,13 +11870,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() => busy = true);
     try {
       final code = {'نقدي':'cash','آجل مورد':'supplier_credit','محفظة كاش':'wallet','تحويل بنكي':'bank_transfer','من الرصيد':'account_balance'}[method]!;
-      final created = await service.checkout(items: items, paymentMethod: code, deliveryAddress: address.text, notes: notes.text);
+      final deliveryAddress = [
+        governorate,
+        district ?? districtFallback.text.trim(),
+        area ?? areaFallback.text.trim(),
+        address.text.trim(),
+      ].where((value) => value != null && value.toString().isNotEmpty).join('، ');
+      final created = await service.checkout(items: items, paymentMethod: code, deliveryAddress: deliveryAddress, notes: notes.text);
       if (!mounted) return;
       widget.onSuccess();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إنشاء ${created.length} طلب.')));
       Navigator.pop(context);
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        final message = e.message.trim().isEmpty
+            ? 'تعذر التحقق من بيانات الطلب لدى قاعدة البيانات.'
+            : e.message.trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $message')));
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $e')));
+      if (mounted) {
+        final message = e.toString().replaceFirst(RegExp(r'^(Exception|StateError|ArgumentError):\s*'), '').trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $message')));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -11478,11 +11920,97 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           if (selected == null) return;
           setState(() {
             selectedAddressId = value;
+            final savedGovernorate = selected!['governorate']?.toString();
+            governorate = savedGovernorate;
+            district = selected!['district']?.toString();
+            area = selected!['village']?.toString();
+            districtFallback.text = district ?? '';
+            areaFallback.text = area ?? '';
             address.text = formatAddress(selected!);
           });
+          unawaited(_restoreSavedGeoHierarchy());
         },
       ),
-    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'عنوان التوصيل بالتفصيل')),
+    DropdownButtonFormField<String>(
+      value: (geoGovernorates.isEmpty ? egyptGovernorates : geoGovernorates
+          .map((row) => (row['name_ar'] ?? '').toString()).toList())
+          .contains(governorate) ? governorate : null,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'المحافظة',
+        prefixIcon: Icon(Icons.location_city_outlined),
+      ),
+      items: (geoGovernorates.isEmpty
+          ? egyptGovernorates.map((name) => <String, dynamic>{'name_ar': name, 'id': null}).toList()
+          : geoGovernorates)
+          .map((row) {
+            final name = (row['name_ar'] ?? '').toString();
+            return DropdownMenuItem<String>(value: name, child: Text(name));
+          }).toList(),
+      onChanged: (value) async {
+        final match = _findGeoRow(geoGovernorates, 'name_ar', value);
+        setState(() {
+          governorate = value;
+          governorateId = match?['id']?.toString();
+          district = null;
+          districtId = null;
+          area = null;
+          areaId = null;
+          geoDistricts = [];
+          geoAreas = [];
+          districtFallback.clear();
+          areaFallback.clear();
+        });
+        if (governorateId != null) await _loadGeoDistricts(governorateId!);
+      },
+    ),
+    const SizedBox(height: 10),
+    if (geoDistricts.isNotEmpty)
+      DropdownButtonFormField<String>(
+        value: geoDistricts.any((row) => row['id']?.toString() == districtId) ? districtId : null,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'المدينة / المركز / الحي'),
+        items: geoDistricts.map((row) => DropdownMenuItem<String>(
+          value: row['id'].toString(),
+          child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (value) async {
+          final match = _findGeoRow(geoDistricts, 'id', value);
+          setState(() {
+            districtId = value;
+            district = match?['name_ar']?.toString();
+            area = null;
+            areaId = null;
+            geoAreas = [];
+            areaFallback.clear();
+          });
+          if (value != null) await _loadGeoAreas(value);
+        },
+      )
+    else
+      TextField(controller: districtFallback, decoration: const InputDecoration(labelText: 'المدينة / المركز / الحي')),
+    const SizedBox(height: 10),
+    if (geoAreas.isNotEmpty)
+      DropdownButtonFormField<String>(
+        value: geoAreas.any((row) => row['id']?.toString() == areaId) ? areaId : null,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'المنطقة / القرية'),
+        items: geoAreas.map((row) => DropdownMenuItem<String>(
+          value: row['id'].toString(),
+          child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (value) {
+          final match = _findGeoRow(geoAreas, 'id', value);
+          setState(() {
+            areaId = value;
+            area = match?['name_ar']?.toString();
+          });
+        },
+      )
+    else
+      TextField(controller: areaFallback, decoration: const InputDecoration(labelText: 'المنطقة / القرية (اختياري)')),
+    const SizedBox(height: 10),
+    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'الشارع / رقم المبنى / تفاصيل العنوان')),
     Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(
@@ -11495,7 +12023,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات إضافية')),
     const SizedBox(height: 10),
     Text(silsilaText(silsilaText('طريقة الدفع')), style: TextStyle(fontWeight: FontWeight.bold)),
-    ...['نقدي','آجل مورد','محفظة كاش','تحويل بنكي','من الرصيد'].map((v) => RadioListTile<String>(value: v, groupValue: method, title: Text(v), onChanged: (x) => setState(() => method = x ?? 'نقدي'))),
+    DropdownButtonFormField<String>(
+      value: method,
+      isExpanded: true,
+      items: const [
+        DropdownMenuItem(value: 'نقدي', child: Text('نقدي')),
+        DropdownMenuItem(value: 'آجل مورد', child: Text('آجل مورد')),
+        DropdownMenuItem(value: 'محفظة كاش', child: Text('محفظة كاش')),
+        DropdownMenuItem(value: 'تحويل بنكي', child: Text('تحويل بنكي')),
+        DropdownMenuItem(value: 'من الرصيد', child: Text('من الرصيد')),
+      ],
+      onChanged: (value) => setState(() => method = value ?? 'نقدي'),
+      decoration: const InputDecoration(labelText: 'اختر طريقة الدفع'),
+    ),
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'جارٍ الإرسال...' : 'تأكيد وإرسال الطلب')),
     Text(silsilaText(silsilaText('يتم التحقق من السعر داخل قاعدة البيانات عند إنشاء الطلب.')), style: TextStyle(fontSize: 12, color: Colors.black54)),
   ]);
