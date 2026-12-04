@@ -1,0 +1,30 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final mainSource = File('lib/main.dart').readAsStringSync();
+  final supplierService = File('lib/services/supplier_service.dart').readAsStringSync();
+  final migration = File('supabase/migrations/20261204070000_publish_approved_erp_suppliers_to_marketplace.sql').readAsStringSync();
+
+  test('Marketplace merges only explicitly published ERP suppliers into the selected activity', () {
+    expect(supplierService, contains("from('erp_supplier_public_directory')"));
+    expect(supplierService, contains("required String activityCode"));
+    expect(supplierService, contains("query = query.eq('activity_code', cleanActivityCode)"));
+    expect(mainSource, contains('getPublicErpSuppliers('));
+    expect(mainSource, contains("'source': 'erp'"));
+    expect(mainSource, contains("if (supplier['source'] == 'erp')"));
+    expect(mainSource, contains('supplier[\'party_code\']'));
+  });
+
+  test('Public ERP supplier view publishes minimal fields behind explicit approval', () {
+    expect(migration, contains('show_in_app boolean not null default false'));
+    expect(migration, contains('p.show_in_app = true'));
+    expect(migration, contains('p.is_active = true'));
+    expect(migration, contains('p.is_demo_data = false'));
+    expect(migration, contains("p.party_kind in ('supplier','both')"));
+    expect(migration, isNot(contains('p.phone')));
+    expect(migration, isNot(contains('p.address')));
+    expect(migration, contains('grant select on public.erp_supplier_public_directory to anon, authenticated'));
+  });
+}
