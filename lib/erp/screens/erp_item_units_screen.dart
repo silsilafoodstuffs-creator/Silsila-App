@@ -362,7 +362,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
           // Keep the control compact while preserving Flutter's 48px menu tap target.
           Align(alignment: AlignmentDirectional.centerStart, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: SizedBox(height: 40, child: DropdownButtonFormField<String>(itemHeight: 48, isExpanded: true,
             value: _activityCode,
-            decoration: const InputDecoration(labelText: 'تصفية حسب النشاط', filled: true, fillColor: Colors.white),
+            decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 7), labelText: 'تصفية حسب النشاط', filled: true, fillColor: Colors.white),
             items: [
               const DropdownMenuItem(value: '', child: Text('كل الأنشطة')),
               ..._activities.map((a) => DropdownMenuItem(value: _s(a['code']), child: Text(_s(a['name'])))),
