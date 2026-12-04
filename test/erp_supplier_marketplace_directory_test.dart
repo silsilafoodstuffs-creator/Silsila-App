@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final mainSource = File('lib/main.dart').readAsStringSync();
   final supplierService = File('lib/services/supplier_service.dart').readAsStringSync();
-  final migration = File('supabase/migrations/20261204070000_publish_approved_erp_suppliers_to_marketplace.sql').readAsStringSync();
+  final migration = File('supabase/migrations/20261204032947_publish_approved_erp_suppliers_to_marketplace.sql').readAsStringSync();
 
   test('Marketplace merges only explicitly published ERP suppliers into the selected activity', () {
     expect(supplierService, contains("from('erp_supplier_public_directory')"));
