@@ -1506,7 +1506,7 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
                               : null),
                             DataCell(_brandGridField(InkWell(onTap: () => _showLogoDialog(row), child: _logoPreview(row, size: 44)))),
                             DataCell(_brandGridField(SizedBox(width: 140, child: DropdownButton<String?>(
-                              isExpanded: true, isDense: compactMobile, itemHeight: 40,
+                              isExpanded: true, isDense: compactMobile, itemHeight: 48,
                               value: _groups.any((g) => _s(g['id']) == _s(row['brand_group_id'])) ? _s(row['brand_group_id']) : _defaultGroupId,
                               hint: const Text('بدون مجموعة'),
                               items: _groups.map((g) => DropdownMenuItem<String?>(value: _s(g['id']), child: Text('${_s(g['group_code'])} - ${_s(g['group_name'])}', overflow: TextOverflow.ellipsis))).toList(),
