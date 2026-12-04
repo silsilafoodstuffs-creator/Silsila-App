@@ -26,7 +26,7 @@ void main() {
 
     expect(find.text('إضافة'), findsOneWidget);
     await tester.tap(find.text('إضافة'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(pressed, isTrue);
   });
 

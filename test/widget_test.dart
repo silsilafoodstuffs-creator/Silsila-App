@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:silsila_app/main.dart';
 import 'package:silsila_app/services/app_language.dart';
 import 'package:silsila_app/widgets/silsila_white_logo.dart';
+import 'package:silsila_app/widgets/silsila_transparent_logo.dart';
 
 void main() {
   testWidgets('welcome screen displays Silsila branding and primary action',
@@ -13,7 +14,7 @@ void main() {
     expect(find.text('سلسلة Silsila'), findsOneWidget);
     expect(find.text('بنربط السوق ببعضه'), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
-    expect(find.byType(SilsilaWhiteLogo), findsOneWidget);
+    expect(find.byType(SilsilaTransparentLogo), findsOneWidget);
     final welcomeScaffold = tester.widget<Scaffold>(
       find.ancestor(
         of: find.text('ابدأ'),
@@ -102,7 +103,7 @@ void main() {
   testWidgets('login screen uses the white-background Silsila logo variant',
       (tester) async {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
 
@@ -113,7 +114,7 @@ void main() {
   testWidgets('login flow requests email and password, not phone OTP',
       (tester) async {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
 

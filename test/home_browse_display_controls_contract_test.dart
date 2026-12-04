@@ -10,36 +10,42 @@ void main() {
   });
 
   test('browse-by chips use the pink view-mode visual language', () {
-    expect(source, contains('Center(\n                              child: Text('));
+    expect(source, contains('Center(\n                              child: FittedBox('));
     expect(source, contains('color: selected ? pink : const Color(0xFFFFE4F4)'));
     expect(source, contains('color: selected ? Colors.white : const Color(0xFF9A1768)'));
   });
 
-  test('expanded subcategories remain vertical lists and place artwork on RTL right', () {
-    final start = source.indexOf('Widget _catalogDatabaseSubcategories');
-    final end = source.indexOf('Widget _catalogSubcategoryTree', start);
+  test('database subcategories are horizontal filter buttons beginning with All', () {
+    final start = source.indexOf('Widget _catalogDatabaseSubcategories(String category)');
+    final end = source.indexOf('Widget _catalogSubcategoryTree(', start);
     final section = source.substring(start, end);
-    expect(section, contains('return Column(children: widgets);'));
-    expect(section, contains('_categoryArtwork(name'));
-    expect(section.indexOf('_categoryArtwork(name'), lessThan(section.indexOf('Expanded(child: Column')));
-    expect(section, isNot(contains('return Wrap(')));
+    expect(section, contains("categoryButton('الكل')"));
+    expect(section, contains('SingleChildScrollView('));
+    expect(section, contains('scrollDirection: Axis.horizontal'));
+    expect(section, contains('...names.map(categoryButton)'));
+    expect(section, contains('...visibleProducts.map(_catalogListProduct)'));
+    expect(section, isNot(contains('_categoryArtwork(name')));
   });
 
-  test('category image visibility can be disabled independently of image enlargement', () {
-    expect(source, contains('bool hideCategoryImages = false;'));
-    expect(source, contains("Text('بدون صور'"));
-    expect(source, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
+  test('image enlargement is an optional checkbox and is off by default', () {
+    expect(source, contains('bool enlargeCategoryImages = false;'));
+    expect(source, contains('value: enlargeCategoryImages,'));
+    expect(source, contains('enlargeCategoryImages = checked ?? false;'));
+    expect(source, isNot(contains("_catalogChoice('بدون صور'")));
+    expect(source, contains('showProductImages = true;'));
   });
 
-  test('welcome screen uses the white brand mark on the purple gradient', () {
-    expect(source, contains('const SilsilaWhiteLogo('));
-    expect(source, contains('images.unsplash.com/photo-1754398006469-d0c3ee80749a'));
+  test('welcome and entry screens show the transparent Silsila logo on purple', () {
+    expect(source, contains('const SilsilaTransparentLogo('));
+    expect(source, contains('width: 220,'));
+    expect(source, contains('width: 210,'));
     expect(source, isNot(contains('Icons.warehouse_rounded')));
   });
 
-  test('offers screen exposes the create offer action to authorized managers', () {
-    expect(source, contains('onPressed: createOffer'));
-    expect(source, contains("label: const Text('إنشاء عرض'"));
+  test('offers screen always shows add offer action and guards unauthorized users', () {
+    expect(source, contains('onPressed: widget.canManage'));
+    expect(source, contains("label: const Text('إضافة عرض'"));
+    expect(source, contains('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.'));
   });
 
   test('admin and guest activity lists are not narrowed to a single default activity', () {

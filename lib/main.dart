@@ -145,19 +145,22 @@ const customerTypes = [
   'عميل آخر',
 ];
 
-const supplierTypes = [
-  'مصنع أو منتج',
-  'وكيل معتمد',
-  'مستورد',
-  'موزع رئيسي',
+const canonicalSupplierClassifications = <String>[
   'تاجر جملة جملة',
   'تاجر جملة',
-  'تاجر نصف جملة',
-  'مورد محلي',
-  'شركة توزيع',
+  'شركة تصنيع',
+  'موزع معتمد',
   'مندوب شركة',
-  'مورد خدمات',
-  'مورد آخر',
+  'مستورد',
+];
+
+const supplierTypes = <String>[
+  'تاجر جملة جملة',
+  'تاجر جملة',
+  'شركة تصنيع',
+  'موزع معتمد',
+  'مندوب شركة',
+  'مستورد',
 ];
 
 const delegateTypes = [
@@ -228,6 +231,8 @@ class Product {
     this.packageCount = 1,
     this.smallUnit,
     this.offerPrice,
+    this.hasStock,
+    this.units = const <Map<String, dynamic>>[],
   });
 
   final String name;
@@ -245,6 +250,8 @@ class Product {
   final int packageCount;
   final String? smallUnit;
   final double? offerPrice;
+  final bool? hasStock;
+  final List<Map<String, dynamic>> units;
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
 
@@ -264,7 +271,39 @@ class Product {
     packageCount: packageCount,
     smallUnit: smallUnit,
     offerPrice: offerPrice,
+    hasStock: hasStock,
+    units: units,
   );
+
+  Product forCatalogUnit(Map<String, dynamic> unitRow) {
+    double number(dynamic value, [double fallback = 1]) =>
+        value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '') ?? fallback;
+    final factor = number(unitRow['conversion_factor']);
+    final selectedUnit = (unitRow['unit_name'] ?? unit).toString();
+    final baseRow = units.cast<Map<String, dynamic>>().where((row) => row['is_base_unit'] == true).toList();
+    final baseInnerCount = baseRow.isEmpty ? packageCount.toDouble() : number(baseRow.first['inner_quantity'], packageCount.toDouble());
+    final smallerRows = units.where((row) => number(row['conversion_factor']) < 1).toList();
+    final smallerName = smallerRows.isEmpty ? smallUnit : (smallerRows.first['unit_name'] ?? smallUnit).toString();
+    return Product(
+      name,
+      category,
+      price * factor,
+      selectedUnit,
+      icon,
+      id: id,
+      supplierId: supplierId,
+      minQuantity: minQuantity,
+      imageUrl: imageUrl,
+      imageBytes: imageBytes,
+      subcategory: subcategory,
+      brand: brand,
+      packageCount: factor >= 1 ? baseInnerCount.round() : 1,
+      smallUnit: factor >= 1 ? smallerName : null,
+      offerPrice: offerPrice == null ? null : offerPrice! * factor,
+      hasStock: hasStock,
+      units: units,
+    );
+  }
 }
 
 const products = [
@@ -758,9 +797,9 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SilsilaWhiteLogo(
-                          width: 158,
-                          height: 158,
+                        const SilsilaTransparentLogo(
+                          width: 220,
+                          height: 170,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 20),
@@ -861,8 +900,21 @@ Future<List<Map<String, dynamic>>> _loadLoginUserTypes() async {
   }
 }
 
-class EntryOptionsScreen extends StatelessWidget {
+class EntryOptionsScreen extends StatefulWidget {
   const EntryOptionsScreen({super.key});
+
+  @override
+  State<EntryOptionsScreen> createState() => _EntryOptionsScreenState();
+}
+
+class _EntryOptionsScreenState extends State<EntryOptionsScreen> {
+  late final Future<List<Map<String, dynamic>>> _userTypesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _userTypesFuture = _loadLoginUserTypes();
+  }
 
   void _open(BuildContext context, Widget page) {
     Navigator.push(
@@ -889,7 +941,7 @@ class EntryOptionsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           children: [
             const SizedBox(height: 12),
-            const Icon(Icons.hub_rounded, size: 76, color: purple),
+            const SilsilaTransparentLogo(width: 210, height: 155, fit: BoxFit.contain),
             const SizedBox(height: 12),
             Text(silsilaText(silsilaText('اختار طريقة دخولك')),
               textAlign: TextAlign.center,
@@ -912,7 +964,7 @@ class EntryOptionsScreen extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: purple)),
             const SizedBox(height: 8),
             FutureBuilder<List<Map<String, dynamic>>>(
-              future: _loadLoginUserTypes(),
+              future: _userTypesFuture,
               builder: (context, snapshot) {
                 final rows = snapshot.data ?? const <Map<String, dynamic>>[];
                 final unique = <String, Map<String, dynamic>>{};
@@ -1487,7 +1539,11 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
+  String? silsilaSupplierId;
+  final Set<String> expandedSupplierIds = <String>{};
+  final Map<String, String> _supplierSelectedSubcategoryById = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
+  List<String> liveSupplierClassifications = canonicalSupplierClassifications;
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -1501,6 +1557,9 @@ class _MainShellState extends State<MainShell> {
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
+  final FlutterSecureStorage localFavoritesStorage = const FlutterSecureStorage();
+  final Map<String, String> _catalogSelectedUnitNames = <String, String>{};
+  final Map<String, String> _catalogSelectedSubcategoryByCategory = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final searchController = TextEditingController();
@@ -1731,10 +1790,11 @@ class _MainShellState extends State<MainShell> {
       adSupplierTargetId = null;
       currentActivityCode = null;
     });
-    _ensureBrowseEntityLoaded(selectedEntity);
     final selected = await ActivityService().findActivity(nextActivity);
     if (!mounted) return;
     setState(() => currentActivityCode = selected?['code']?.toString());
+    // Load activity-scoped suppliers only after the new activity code is ready.
+    _ensureBrowseEntityLoaded(selectedEntity);
   }
 
   Future<void> loadUnreadNotifications() async {
@@ -1767,27 +1827,57 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> loadFavoriteKeys() async {
-    if (database?.auth.currentUser == null) return;
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localStorageKey = 'silsila_local_favorites_$userId';
+    Set<String> localKeys = <String>{};
+    try {
+      final raw = await localFavoritesStorage.read(key: localStorageKey);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      if (decoded is List) {
+        localKeys = decoded.map((value) => value.toString()).where((value) =>
+          value.startsWith('erp-item:') || value.startsWith('local:')).toSet();
+      }
+    } catch (_) {
+      // Corrupt local cache must not block browsing or remote favorites.
+    }
+    if (database?.auth.currentUser == null) {
+      if (mounted) setState(() => favorites.addAll(localKeys));
+      return;
+    }
     try {
       final keys = await favoriteService.getFavoriteKeys();
       if (!mounted) return;
       setState(() {
         favorites.removeWhere((key) => key.startsWith('product:') || key.startsWith('supplier:'));
         favorites.addAll(keys);
+        favorites.removeWhere((key) => key.startsWith('erp-item:') || key.startsWith('local:'));
+        favorites.addAll(localKeys);
       });
     } catch (_) {
-      // Keep local favorites usable when the account is offline or not signed in.
+      if (mounted) setState(() => favorites.addAll(localKeys));
     }
   }
 
+  Future<void> _persistLocalFavorites() async {
+    final userId = database?.auth.currentUser?.id ?? 'guest';
+    final localKeys = favorites.where((key) =>
+      key.startsWith('erp-item:') || key.startsWith('local:')).toList(growable: false);
+    await localFavoritesStorage.write(
+      key: 'silsila_local_favorites_$userId',
+      value: jsonEncode(localKeys),
+    );
+  }
+
   String favoriteLabel(String key) {
-    if (key.startsWith('product:')) {
-      final id = key.substring('product:'.length);
+    if (key.startsWith('product:') || key.startsWith('erp-item:')) {
+      final prefix = key.startsWith('product:') ? 'product:' : 'erp-item:';
+      final id = key.substring(prefix.length);
       for (final product in allProducts) {
         if (product.id?.toString() == id) return product.name;
       }
       return 'منتج محفوظ';
     }
+    if (key.startsWith('local:')) return key.substring('local:'.length);
     if (key.startsWith('supplier:')) {
       final id = key.substring('supplier:'.length);
       for (final supplier in liveSuppliers) {
@@ -1800,8 +1890,43 @@ class _MainShellState extends State<MainShell> {
     return key;
   }
 
+  Future<void> _removeFavoriteKey(String key) async {
+    if (key.startsWith('supplier:')) {
+      await toggleSupplierFavorite(key.substring('supplier:'.length));
+      return;
+    }
+    if (key.startsWith('product:')) {
+      final id = key.substring('product:'.length);
+      Product? match;
+      for (final product in allProducts) {
+        if (product.id == id) { match = product; break; }
+      }
+      if (match != null) {
+        await toggleProductFavorite(match);
+        return;
+      }
+      try {
+        await favoriteService.setProductFavorite(productId: id, favorite: false);
+        if (mounted) setState(() => favorites.remove(key));
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إزالة المنتج من المفضلة: $e')),
+        );
+      }
+      return;
+    }
+    if (mounted) setState(() => favorites.remove(key));
+    await _persistLocalFavorites();
+  }
+
   Future<void> toggleProductFavorite(Product product) async {
-    final key = product.id == null ? product.name : 'product:${product.id}';
+    final isMarketplaceProduct = product.id != null &&
+        (product.supplierId ?? '').trim().isNotEmpty;
+    final key = product.id == null
+        ? 'local:${product.name}'
+        : isMarketplaceProduct
+            ? 'product:${product.id}'
+            : 'erp-item:${product.id}';
     final next = !favorites.contains(key);
     setState(() {
       if (next) {
@@ -1810,7 +1935,10 @@ class _MainShellState extends State<MainShell> {
         favorites.remove(key);
       }
     });
-    if (product.id == null || database?.auth.currentUser == null) return;
+    if (!isMarketplaceProduct || database?.auth.currentUser == null) {
+      await _persistLocalFavorites();
+      return;
+    }
     try {
       await favoriteService.setProductFavorite(productId: product.id!, favorite: next);
     } catch (e) {
@@ -2027,19 +2155,143 @@ class _MainShellState extends State<MainShell> {
   Future<void> loadLiveSuppliers() async {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
-    try {
-      final rows = await supplierService.getSuppliers(activityType: activity, limit: 100);
-      if (!mounted) return;
-      setState(() {
-        _suppliersLoaded = true;
-        liveSuppliers = rows;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => liveSuppliers = []);
-    } finally {
-      if (mounted) setState(() => loadingLiveSuppliers = false);
+
+    var activityCode = currentActivityCode?.trim() ?? '';
+    if (activityCode.isEmpty) {
+      try {
+        final selected = await ActivityService().findActivity(activity);
+        activityCode = (selected?['code'] ?? '').toString().trim();
+        if (mounted && activityCode.isNotEmpty) {
+          setState(() => currentActivityCode = activityCode);
+        }
+      } catch (_) {}
     }
+
+    List<Map<String, dynamic>> accountSuppliers = <Map<String, dynamic>>[];
+    List<Map<String, dynamic>> erpSuppliers = <Map<String, dynamic>>[];
+    List<String> supplierClassificationNames = canonicalSupplierClassifications;
+
+    try {
+      accountSuppliers = await supplierService.getSuppliers(
+        activityType: activity,
+        limit: 100,
+      );
+    } catch (_) {
+      // The public ERP directory remains available if account profiles fail.
+    }
+
+    if (activityCode.isNotEmpty) {
+      try {
+        erpSuppliers = await supplierService.getPublicErpSuppliers(
+          activityCode: activityCode,
+          limit: 200,
+        );
+      } catch (_) {
+        // Only explicitly published ERP suppliers are queried from the public view.
+      }
+    }
+
+    // Load the company's active classification order when the signed-in user
+    // belongs to an ERP company; guests still see the canonical public choices.
+    final authUserId = database?.auth.currentUser?.id;
+    if (authUserId != null && authUserId.isNotEmpty) {
+      try {
+        String? companyId;
+        try {
+          final member = await database!.from('erp_company_members')
+              .select('company_id')
+              .eq('user_id', authUserId)
+              .eq('is_active', true)
+              .limit(1)
+              .maybeSingle();
+          companyId = member?['company_id']?.toString();
+        } catch (_) {}
+        if (companyId == null || companyId.isEmpty) {
+          try {
+            final erpUser = await database!.from('erp_users')
+                .select('company_id')
+                .eq('auth_user_id', authUserId)
+                .eq('is_active', true)
+                .limit(1)
+                .maybeSingle();
+            companyId = erpUser?['company_id']?.toString();
+          } catch (_) {}
+        }
+        if (companyId != null && companyId.isNotEmpty) {
+          final classificationRows = await database!.from('erp_party_classifications')
+              .select('name_ar')
+              .eq('company_id', companyId)
+              .eq('party_kind', 'supplier')
+              .eq('is_active', true);
+          final fetchedNames = (classificationRows as List)
+              .map((row) => (row['name_ar'] ?? '').toString().trim())
+              .where((name) => name.isNotEmpty)
+              .toSet()
+              .toList();
+          if (fetchedNames.isNotEmpty) {
+            fetchedNames.sort((a, b) {
+              final ai = canonicalSupplierClassifications.indexOf(a);
+              final bi = canonicalSupplierClassifications.indexOf(b);
+              if (ai < 0 && bi < 0) return a.compareTo(b);
+              if (ai < 0) return 1;
+              if (bi < 0) return -1;
+              return ai.compareTo(bi);
+            });
+            supplierClassificationNames = fetchedNames;
+          }
+        }
+      } catch (_) {
+        // The public classification list remains available if company RLS denies this read.
+      }
+    }
+
+    final supplierIds = accountSuppliers
+        .map((row) => (row['id'] ?? '').toString())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    Map<String, Map<String, dynamic>> detailsById = <String, Map<String, dynamic>>{};
+    if (supplierIds.isNotEmpty) {
+      try {
+        final detailRows = await supplierService.getSupplierDetailsByIds(supplierIds);
+        detailsById = {
+          for (final row in detailRows)
+            (row['supplier_id'] ?? '').toString(): row,
+        };
+      } catch (_) {}
+    }
+
+    final enrichedAccounts = accountSuppliers.map((row) {
+      final id = (row['id'] ?? '').toString();
+      return <String, dynamic>{...row, ...?detailsById[id]};
+    }).toList(growable: false);
+    final normalizedErpSuppliers = erpSuppliers.map((row) => <String, dynamic>{
+      'id': 'erp:${row['id']}',
+      'erp_party_id': row['id'],
+      'party_code': row['party_code'],
+      'full_name': row['party_name'],
+      'supplier_type': row['business_classification'],
+      'business_classification': row['business_classification'],
+      'activity_type': row['activity_name'],
+      'activity_code': row['activity_code'],
+      'source': 'erp',
+    }).toList(growable: false);
+
+    if (!mounted) return;
+    final silsila = enrichedAccounts.where((row) {
+      final name = (row['business_name'] ?? row['full_name'] ?? '').toString();
+      return name.contains('سلسلة');
+    }).toList(growable: false);
+    setState(() {
+      _suppliersLoaded = true;
+      liveSuppliers = <Map<String, dynamic>>[
+        ...enrichedAccounts,
+        ...normalizedErpSuppliers,
+      ];
+      liveSupplierClassifications = supplierClassificationNames;
+      silsilaSupplierId = silsila.isEmpty ? null : (silsila.first['id'] ?? '').toString();
+      loadingLiveSuppliers = false;
+    });
   }
 
   Future<void> loadLiveCustomers() async {
@@ -2121,7 +2373,15 @@ class _MainShellState extends State<MainShell> {
           id: (id == null || id.isEmpty) ? null : id,
           supplierId: row['supplier_id']?.toString(),
           minQuantity: minQuantity < 1 ? 1 : minQuantity,
-          imageUrl: null,
+          imageUrl: (row['image_url'] ?? '').toString().trim().isEmpty ? null : row['image_url'].toString(),
+          hasStock: row['available_stock'] is num
+              ? (row['available_stock'] as num).toDouble() > 0
+              : row['track_inventory'] == true
+                  ? ((row['stock_quantity'] is num ? (row['stock_quantity'] as num).toDouble() : double.tryParse((row['stock_quantity'] ?? '').toString()) ?? 0) > 0)
+                  : null,
+          units: row['units'] is List
+              ? (row['units'] as List).whereType<Map>().map((unit) => Map<String, dynamic>.from(unit)).toList(growable: false)
+              : const <Map<String, dynamic>>[],
           // Full-size image bytes are fetched lazily when the product group is opened.
           imageBytes: null,
           subcategory: (row['subcategory'] ?? '').toString().trim().isEmpty ? null : row['subcategory'].toString(),
@@ -2134,6 +2394,25 @@ class _MainShellState extends State<MainShell> {
                   : double.tryParse((row['offer_price'] ?? '').toString())),
         );
       }).where((p) => p.id != null && p.name.trim().isNotEmpty).toList();
+      const pastaShapeOrder = <String>[
+        'اسباكتي', 'قلم', 'مرمرية', 'شعرية', 'خواتم',
+        'هلالية', 'ودع', 'قواقع', 'شريط', 'باقي الأشكال',
+      ];
+      int pastaRank(Product product) {
+        for (var index = 0; index < pastaShapeOrder.length; index++) {
+          if (product.name.contains(pastaShapeOrder[index])) return index;
+        }
+        return pastaShapeOrder.length;
+      }
+      mapped.sort((a, b) {
+        final samePastaGroup = a.category == 'مكرونات' &&
+            b.category == 'مكرونات' &&
+            a.subcategory == b.subcategory &&
+            a.brand == 'الملكة' &&
+            b.brand == 'الملكة';
+        if (samePastaGroup) return pastaRank(a).compareTo(pastaRank(b));
+        return a.name.compareTo(b.name);
+      });
       if (!mounted) return;
       setState(() {
         _productsLoaded = true;
@@ -2723,85 +3002,6 @@ class _MainShellState extends State<MainShell> {
           },
         ),
         const SizedBox(height: 12),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () {
-                final next = !enlargeCategoryImages;
-                setState(() {
-                  enlargeCategoryImages = next;
-                  if (next) {
-                    hideCategoryImages = false;
-                    showProductImages = true;
-                  }
-                });
-                if (next) _loadProductImagesForProducts(allProducts);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: enlargeCategoryImages ? purple : Colors.black45, size: 17),
-                  const SizedBox(width: 4),
-                  Text('صور مكبرة', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                    color: enlargeCategoryImages ? purple : Colors.black54)),
-                ]),
-              ),
-            ),
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () {
-                final next = !hideCategoryImages;
-                setState(() {
-                  hideCategoryImages = next;
-                  showProductImages = !next;
-                  if (next) enlargeCategoryImages = false;
-                });
-                if (!next) _loadProductImagesForProducts(allProducts);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: hideCategoryImages ? purple : Colors.black45, size: 17),
-                  const SizedBox(width: 4),
-                  Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                    color: hideCategoryImages ? purple : Colors.black54)),
-                ]),
-              ),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFE4F4),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: pink.withValues(alpha: .55)),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                _viewModeButton(
-                  icon: Icons.storefront_outlined,
-                  label: 'مورد سلسلة',
-                  selected: !showAllSuppliers,
-                  onTap: () => setState(() => showAllSuppliers = false),
-                ),
-                const SizedBox(width: 3),
-                _viewModeButton(
-                  icon: Icons.groups_2_outlined,
-                  label: 'كل الموردين',
-                  selected: showAllSuppliers,
-                  onTap: () {
-                    setState(() => showAllSuppliers = true);
-                    if (database != null && !_suppliersLoaded) loadLiveSuppliers();
-                    _loadSupplierPublicDetails(allProducts);
-                  },
-                ),
-              ]),
-            ),
-          ],
-        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -2843,15 +3043,18 @@ class _MainShellState extends State<MainShell> {
                               border: Border.all(color: pink.withValues(alpha: .55), width: 1),
                             ),
                             child: Center(
-                              child: Text(
-                                entity,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  height: 1.0,
-                                  color: selected ? Colors.white : const Color(0xFF9A1768),
-                                  fontWeight: FontWeight.w700,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  entity,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    height: 1.0,
+                                    color: selected ? Colors.white : const Color(0xFF9A1768),
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2862,6 +3065,98 @@ class _MainShellState extends State<MainShell> {
                   }).toList(),
                 ),
               ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Checkbox(
+                value: enlargeCategoryImages,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: (checked) {
+                  setState(() {
+                    enlargeCategoryImages = checked ?? false;
+                    if (enlargeCategoryImages) {
+                      hideCategoryImages = false;
+                      showProductImages = true;
+                    }
+                  });
+                  if (checked == true) _loadProductImagesForProducts(allProducts);
+                },
+              ),
+              InkWell(
+                onTap: () {
+                  final next = !enlargeCategoryImages;
+                  setState(() {
+                    enlargeCategoryImages = next;
+                    if (next) {
+                      hideCategoryImages = false;
+                      showProductImages = true;
+                    }
+                  });
+                  if (next) _loadProductImagesForProducts(allProducts);
+                },
+                child: const Text('صور مكبرة', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Checkbox(
+                value: hideCategoryImages,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: (checked) {
+                  setState(() {
+                    hideCategoryImages = checked ?? false;
+                    showProductImages = !hideCategoryImages;
+                    if (hideCategoryImages) enlargeCategoryImages = false;
+                  });
+                  if (checked != true) _loadProductImagesForProducts(allProducts);
+                },
+              ),
+              InkWell(
+                onTap: () {
+                  final next = !hideCategoryImages;
+                  setState(() {
+                    hideCategoryImages = next;
+                    showProductImages = !next;
+                    if (next) enlargeCategoryImages = false;
+                  });
+                  if (!next) _loadProductImagesForProducts(allProducts);
+                },
+                child: const Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE4F4),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: pink.withValues(alpha: .55)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _viewModeButton(
+                  icon: Icons.storefront_outlined,
+                  label: 'مورد سلسلة',
+                  selected: !showAllSuppliers,
+                  onTap: () => setState(() => showAllSuppliers = false),
+                ),
+                const SizedBox(width: 3),
+                _viewModeButton(
+                  icon: Icons.groups_2_outlined,
+                  label: 'كل الموردين',
+                  selected: showAllSuppliers,
+                  onTap: () {
+                    setState(() => showAllSuppliers = true);
+                    if (database != null && !_suppliersLoaded) loadLiveSuppliers();
+                    _loadSupplierPublicDetails(allProducts);
+                  },
+                ),
+              ]),
             ),
           ],
         ),
@@ -2883,13 +3178,16 @@ class _MainShellState extends State<MainShell> {
                 children: [
                   InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(() {
-                      if (expanded) {
-                        expandedCatalogCategories.remove(category);
-                      } else {
-                        expandedCatalogCategories.add(category);
-                      }
-                    }),
+                    onTap: () {
+                      setState(() {
+                        if (expanded) {
+                          expandedCatalogCategories.remove(category);
+                        } else {
+                          expandedCatalogCategories.add(category);
+                        }
+                      });
+                      if (!expanded) _loadProductImagesForProducts(productsInCategory);
+                    },
                     child: Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 7),
                       child: Row(
@@ -2951,7 +3249,8 @@ class _MainShellState extends State<MainShell> {
               entityKey: 'suppliers',
               records: _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true),
               classificationOf: (supplier) => (supplier['supplier_type'] ??
-                  supplier['classification_name'] ?? supplier['classification'] ?? '').toString(),
+                  supplier['business_classification'] ?? supplier['classification_name'] ?? supplier['classification'] ?? '').toString(),
+              includeGroups: liveSupplierClassifications,
               icon: Icons.store_outlined,
               countLabel: 'مورد',
               itemBuilder: supplierDirectoryTile,
@@ -3085,6 +3384,13 @@ class _MainShellState extends State<MainShell> {
           final bytes = _decodeDatabaseBytea(raw);
           return bytes == null ? product : product.copyWith(imageBytes: bytes);
         }).toList(growable: false);
+        for (final entry in cartProducts.entries.toList(growable: false)) {
+          final product = entry.value;
+          final raw = product.id == null ? null : imageRows[product.id];
+          if (raw == null || product.imageBytes != null) continue;
+          final bytes = _decodeDatabaseBytea(raw);
+          if (bytes != null) cartProducts[entry.key] = product.copyWith(imageBytes: bytes);
+        }
       });
     } catch (_) {
       // Product text, pricing, and ordering remain usable without images.
@@ -3107,131 +3413,140 @@ class _MainShellState extends State<MainShell> {
       ..sort((a, b) => ((a['sort_order'] ?? a['app_display_order'] ?? 0) as num).compareTo((b['sort_order'] ?? b['app_display_order'] ?? 0) as num));
   }
 
+  Widget _catalogChoice(String label, bool selected, VoidCallback onTap) => InkWell(
+    borderRadius: BorderRadius.circular(8),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+          color: selected ? purple : Colors.black45, size: 17),
+        const SizedBox(width: 3),
+        Text(label, maxLines: 1, style: TextStyle(fontSize: 10,
+          fontWeight: FontWeight.w700, color: selected ? purple : Colors.black54)),
+      ]),
+    ),
+  );
+
+
   Widget _catalogDatabaseSubcategories(String category) {
     final children = _liveSubcategoriesFor(category);
-    if (children.isEmpty) return const SizedBox.shrink();
-    final widgets = children.map((child) {
-      final name = (child['name'] ?? child['category_name'] ?? '').toString();
-      final key = '$category::$name';
-      final expanded = expandedCatalogSubcategories.contains(key);
-      final products = allProducts.where((product) => product.category == category && (product.subcategory ?? '').trim() == name).toList();
-      return Card(
-        margin: const EdgeInsets.only(bottom: 6),
-        child: Column(children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => expanded ? expandedCatalogSubcategories.remove(key) : expandedCatalogSubcategories.add(key)),
+    final selected = _catalogSelectedSubcategoryByCategory[category] ?? 'الكل';
+    final names = children
+        .map((child) => (child['name'] ?? child['category_name'] ?? '').toString().trim())
+        .where((name) => name.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    final visibleProducts = allProducts.where((product) {
+      if (product.category != category) return false;
+      final supplierId = (product.supplierId ?? '').trim();
+      if (showAllSuppliers && supplierId.isEmpty) return false;
+      if (!showAllSuppliers && supplierId.isNotEmpty &&
+          (silsilaSupplierId == null || supplierId != silsilaSupplierId)) return false;
+      return selected == 'الكل' || (product.subcategory ?? '').trim() == selected;
+    }).toList(growable: false);
+
+    Widget categoryButton(String name) {
+      final active = selected == name;
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: Material(
+          color: active ? purple : purple.withValues(alpha: .07),
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () {
+              setState(() => _catalogSelectedSubcategoryByCategory[category] = name);
+              final selectedProducts = allProducts.where((product) =>
+                product.category == category &&
+                (name == 'الكل' || (product.subcategory ?? '').trim() == name))
+                .toList(growable: false);
+              _loadProductImagesForProducts(selectedProducts);
+            },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Row(children: [
-                _categoryArtwork(name, size: enlargeCategoryImages ? 76 : 42),
-                const SizedBox(width: 6),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                  const SizedBox(height: 3),
-                  Text('${products.length} صنف', style: const TextStyle(fontSize: 10, color: Colors.black54)),
-                ])),
-                Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
-              ]),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: active ? Colors.white : purple)),
             ),
           ),
-          if (expanded) Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 10, 8),
-            child: products.isEmpty
-              ? const Align(alignment: Alignment.centerRight, child: Text('لا توجد أصناف منشورة تحت هذه الفئة الفرعية بعد.', style: TextStyle(color: Colors.black54, fontSize: 11)))
-              : _catalogSubcategoryTree(name, products),
-          ),
-        ]),
+        ),
       );
-    }).toList();
-    return Column(children: widgets);
-  }
-
-  Widget _catalogSubcategoryTree(String category, List<Product> items) {
-    final subcategories = <String, List<Product>>{};
-    for (final product in items) {
-      final name = (product.subcategory ?? '').trim().isEmpty
-          ? 'أصناف عامة'
-          : product.subcategory!.trim();
-      subcategories.putIfAbsent(name, () => <Product>[]).add(product);
     }
 
     return Column(
-      children: subcategories.entries.map((subcategoryEntry) {
-        final subcategory = subcategoryEntry.key;
-        final subKey = '$category::$subcategory';
-        final subExpanded = expandedCatalogSubcategories.contains(subKey);
-        final brands = <String, List<Product>>{};
-        for (final product in subcategoryEntry.value) {
-          final brand = (product.brand ?? '').trim().isEmpty
-              ? 'بدون ماركة'
-              : product.brand!.trim();
-          brands.putIfAbsent(brand, () => <Product>[]).add(product);
-        }
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 6),
-          decoration: BoxDecoration(
-            color: canvas,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: purple.withValues(alpha: .10)),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (names.isNotEmpty)
+          SizedBox(
+            height: 36,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                categoryButton('الكل'),
+                ...names.map(categoryButton),
+              ]),
+            ),
           ),
-          child: Column(
-            children: [
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.account_tree_outlined, color: purple, size: 19),
-                title: Text(subcategory, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                subtitle: Text('فئة فرعية • ${subcategoryEntry.value.length} صنف'),
-                trailing: Icon(subExpanded ? Icons.expand_less : Icons.expand_more, color: purple),
-                onTap: () => setState(() {
-                  if (subExpanded) {
-                    expandedCatalogSubcategories.remove(subKey);
-                  } else {
-                    expandedCatalogSubcategories.add(subKey);
-                  }
-                }),
+        const SizedBox(height: 4),
+        if (visibleProducts.isEmpty)
+          Align(alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                showAllSuppliers
+                    ? 'لا توجد عروض منشورة من الموردين تحت هذه الفئة حتى الآن.'
+                    : 'لا توجد أصناف تحت هذه الفئة.',
+                style: const TextStyle(color: Colors.black54, fontSize: 11),
               ),
-              if (subExpanded)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
-                  child: Column(
-                    children: brands.entries.map((brandEntry) {
-                      final brandKey = '$subKey::${brandEntry.key}';
-                      final brandExpanded = expandedCatalogBrands.contains(brandKey);
-                      return Column(
-                        children: [
-                          ListTile(
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            leading: const Icon(Icons.sell_outlined, color: orange, size: 18),
-                            title: Text(brandEntry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                            subtitle: Text('${brandEntry.value.length} صنف'),
-                            trailing: Icon(brandExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: orange, size: 19),
-                            onTap: () {
-                              setState(() {
-                                if (brandExpanded) {
-                                  expandedCatalogBrands.remove(brandKey);
-                                } else {
-                                  expandedCatalogBrands.add(brandKey);
-                                }
-                              });
-                              if (!brandExpanded) {
-                                _loadProductImagesForProducts(brandEntry.value);
-                              }
-                            },
-                          ),
-                          if (brandExpanded)
-                            ..._catalogUniqueProducts(brandEntry.value).map(_catalogListProduct),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ),
-            ],
-          ),
-        );
-      }).toList(),
+            ))
+        else if (showAllSuppliers)
+          ..._catalogSupplierOfferGroups(visibleProducts)
+        else
+          ...visibleProducts.map(_catalogListProduct),
+      ],
+    );
+  }
+
+  List<Widget> _catalogSupplierOfferGroups(List<Product> items) {
+    final grouped = <String, Product>{};
+    for (final product in items) {
+      final supplierId = (product.supplierId ?? '').trim();
+      if (supplierId.isEmpty) continue;
+      grouped.putIfAbsent(_catalogProductGroupKey(product), () => product);
+    }
+    final representatives = grouped.values.toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+    return representatives.map<Widget>(_catalogSupplierOffersCard).toList(growable: false);
+  }
+
+  Widget _catalogSubcategoryTree(String category, List<Product> items) {
+    return Column(
+      children: items.map(_catalogListProduct).toList(growable: false),
+    );
+  }
+
+  List<Map<String, dynamic>> _catalogUnitsForProduct(Product product) {
+    if (product.units.isNotEmpty) return product.units;
+    return <Map<String, dynamic>>[
+      <String, dynamic>{
+        'unit_name': product.unit,
+        'conversion_factor': 1,
+        'is_base_unit': true,
+        'inner_quantity': product.packageCount,
+      },
+    ];
+  }
+
+  Map<String, dynamic> _catalogUnitForProduct(Product product) {
+    final options = _catalogUnitsForProduct(product);
+    final selectedName = _catalogSelectedUnitNames[product.cartKey];
+    return options.firstWhere(
+      (unit) => (unit['unit_name'] ?? '').toString() == selectedName,
+      orElse: () => options.firstWhere(
+        (unit) => unit['is_base_unit'] == true,
+        orElse: () => options.first,
+      ),
     );
   }
 
@@ -3478,17 +3793,22 @@ class _MainShellState extends State<MainShell> {
     if (showAllSuppliers) return _catalogSupplierOffersCard(product);
     final key = product.cartKey;
     final quantity = cart[key] ?? 0;
-    final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
+    final unitOptions = _catalogUnitsForProduct(product);
+    final selectedUnitRow = _catalogUnitForProduct(product);
+    final displayProduct = product.forCatalogUnit(selectedUnitRow);
+    final favoriteKey = product.id == null
+        ? 'local:${product.name}'
+        : (product.supplierId?.trim().isNotEmpty == true ? 'product:${product.id}' : 'erp-item:${product.id}');
     final favorite = favorites.contains(favoriteKey);
-    final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
-    final unitLabel = product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty
-        ? '${product.unit}=${product.packageCount}${product.smallUnit}'
-        : product.smallUnit ?? product.unit;
+    final hasOffer = displayProduct.offerPrice != null && displayProduct.offerPrice! < displayProduct.price;
+    final unitLabel = displayProduct.packageCount > 1 && (displayProduct.smallUnit ?? '').trim().isNotEmpty
+        ? '${displayProduct.unit}=${displayProduct.packageCount}${displayProduct.smallUnit}'
+        : displayProduct.smallUnit ?? displayProduct.unit;
 
     void changeQuantity(int delta) {
       final current = cart[key] ?? 0;
       if (current == 0 && delta > 0) {
-        addToCart(product);
+        addToCart(displayProduct);
         return;
       }
       final next = current + delta;
@@ -3506,7 +3826,7 @@ class _MainShellState extends State<MainShell> {
         return;
       }
       setState(() {
-        cartProducts[key] = product;
+        cartProducts[key] = displayProduct;
         cart[key] = next;
       });
     }
@@ -3529,7 +3849,7 @@ class _MainShellState extends State<MainShell> {
                   activeColor: purple,
                   onChanged: (selected) {
                     if (selected == true && quantity == 0) {
-                      addToCart(product);
+                      addToCart(displayProduct);
                     } else if (selected != true && quantity > 0) {
                       setState(() {
                         cart.remove(key);
@@ -3562,7 +3882,16 @@ class _MainShellState extends State<MainShell> {
                   color: orange.withValues(alpha: .10),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: product.imageBytes != null
+                child: ColorFiltered(
+                  colorFilter: product.hasStock == false
+                      ? const ColorFilter.matrix(<double>[
+                          .2126, .7152, .0722, 0, 0,
+                          .2126, .7152, .0722, 0, 0,
+                          .2126, .7152, .0722, 0, 0,
+                          0, 0, 0, 1, 0,
+                        ])
+                      : const ColorFilter.mode(Colors.transparent, BlendMode.srcOver),
+                  child: product.imageBytes != null
                     ? Image.memory(
                         product.imageBytes!,
                         fit: BoxFit.contain,
@@ -3575,7 +3904,8 @@ class _MainShellState extends State<MainShell> {
                             errorBuilder: (_, __, ___) => Icon(product.icon, size: 27, color: purple),
                           )
                         : Icon(product.icon, size: 27, color: purple)),
-              ),
+                  ),
+                ),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -3600,6 +3930,35 @@ class _MainShellState extends State<MainShell> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 10, color: Colors.black54),
                   ),
+                  if (unitOptions.length > 1)
+                    SizedBox(
+                      height: 24,
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: (selectedUnitRow['unit_name'] ?? product.unit).toString(),
+                          isExpanded: true,
+                          isDense: true,
+                          iconSize: 15,
+                          style: const TextStyle(fontSize: 10, color: purple),
+                          items: unitOptions.map((unitRow) {
+                            final name = (unitRow['unit_name'] ?? 'وحدة').toString();
+                            return DropdownMenuItem<String>(value: name,
+                              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis));
+                          }).toList(growable: false),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            final chosen = unitOptions.firstWhere(
+                              (unitRow) => (unitRow['unit_name'] ?? '').toString() == value,
+                              orElse: () => unitOptions.first,
+                            );
+                            setState(() {
+                              _catalogSelectedUnitNames[key] = value;
+                              if (cart.containsKey(key)) cartProducts[key] = product.forCatalogUnit(chosen);
+                            });
+                          },
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 2),
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -3613,11 +3972,11 @@ class _MainShellState extends State<MainShell> {
                         ),
                       if (hasOffer)
                         Text(
-                          '${product.price.toStringAsFixed(2)} ج.م',
+                          '${displayProduct.price.toStringAsFixed(2)} ج.م',
                           style: const TextStyle(fontSize: 10, color: Colors.black45, decoration: TextDecoration.lineThrough),
                         ),
                       Text(
-                        '${(hasOffer ? product.offerPrice! : product.price).toStringAsFixed(2)} ج.م',
+                        '${(hasOffer ? displayProduct.offerPrice! : displayProduct.price).toStringAsFixed(2)} ج.م',
                         style: TextStyle(
                           fontSize: 11,
                           color: hasOffer ? orange : Colors.black87,
@@ -3687,6 +4046,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 title: Text(favoriteLabel(key)),
                 subtitle: Text(key.startsWith('supplier:') ? 'مورد محفوظ' : 'صنف محفوظ'),
+                trailing: IconButton(tooltip: 'إزالة من المفضلة', icon: const Icon(Icons.favorite, color: pink), onPressed: () => unawaited(_removeFavoriteKey(key))),
               )),
         ],
       );
@@ -3755,38 +4115,143 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
+    if (supplier['source'] == 'erp') {
+      final name = (supplier['full_name'] ?? 'مورد').toString();
+      final code = (supplier['party_code'] ?? '').toString();
+      final classification = (supplier['supplier_type'] ?? 'مورد').toString();
+      final activityName = (supplier['activity_type'] ?? '').toString();
+      return Card(
+        color: Colors.white,
+        child: ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFEFE6F8),
+            child: Icon(Icons.storefront_rounded, color: purple),
+          ),
+          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text([
+            classification,
+            if (activityName.isNotEmpty) activityName,
+          ].join(' • ')),
+          trailing: Text(code, style: const TextStyle(
+            color: purple, fontSize: 11, fontWeight: FontWeight.w700,
+          )),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(name),
+              content: Text([
+                'التصنيف: $classification',
+                if (activityName.isNotEmpty) 'النشاط: $activityName',
+                if (code.isNotEmpty) 'كود المورد: $code',
+                'مورد ERP وافقت الشركة على إظهاره في دليل سلسلة.',
+              ].join('\\n')),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('إغلاق'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final id = (supplier['id'] ?? '').toString();
-    final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
+    final name = (supplier['business_name'] ?? supplier['full_name'] ?? 'مورد سلسلة').toString();
     final location = [
       supplier['governorate'],
       supplier['district'],
     ].where((value) => value != null && value.toString().trim().isNotEmpty)
       .join(' • ');
+    final isErpParty = supplier['_erp_party_id'] != null;
     final favoriteKey = 'supplier:$id';
     final favorite = favorites.contains(favoriteKey);
+    final expanded = expandedSupplierIds.contains(id);
+    final supplierProducts = allProducts.where((product) => product.supplierId == id).toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+    final classifications = supplierProducts
+        .map((product) => (product.subcategory ?? product.category).trim())
+        .where((value) => value.isNotEmpty)
+        .toSet().toList()..sort();
+    final selectedClassification = _supplierSelectedSubcategoryById[id] ?? 'الكل';
+    final filteredProducts = supplierProducts.where((product) =>
+      selectedClassification == 'الكل' ||
+      (product.subcategory ?? product.category).trim() == selectedClassification).toList();
+    final logo = (supplier['logo_url'] ?? '').toString().trim();
+    final classification = (supplier['business_classification'] ??
+        supplier['supplier_type'] ?? supplier['classification_name'] ?? '').toString().trim();
     return Card(
       color: Colors.white,
-      child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFEFE6F8),
-          child: Icon(Icons.store, color: purple),
-        ),
-        title: Text(name),
-        subtitle: Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location),
-        trailing: IconButton(
-          icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-            color: favorite ? pink : purple),
-          onPressed: () => toggleSupplierFavorite(id),
-        ),
-        onTap: () => openPage(
-          name,
-          SupplierDetailScreen(
-            supplierId: id,
-            fallbackName: name,
-            onAddToCart: addToCart,
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Column(children: [
+        ListTile(
+          leading: CircleAvatar(
+            backgroundColor: const Color(0xFFEFE6F8),
+            backgroundImage: logo.isEmpty ? null : NetworkImage(logo),
+            child: logo.isEmpty ? const Icon(Icons.store, color: purple) : null,
           ),
+          title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text([
+            if (isErpParty) 'سجل مورد ERP',
+            if (classification.isNotEmpty) classification,
+            if (isErpParty && (supplier['supplier_code'] ?? '').toString().trim().isNotEmpty)
+              supplier['supplier_code'].toString(),
+            if (location.isNotEmpty) location,
+            if (!isErpParty && classification.isEmpty && location.isEmpty) 'مورد معتمد على سلسلة',
+          ].join(' • ')),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (!isErpParty)
+              IconButton(
+                tooltip: favorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                  color: favorite ? pink : purple),
+                onPressed: () => toggleSupplierFavorite(id),
+              ),
+            Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+          ]),
+          onTap: () => setState(() {
+            if (expanded) expandedSupplierIds.remove(id);
+            else expandedSupplierIds.add(id);
+          }),
         ),
-      ),
+        if (expanded)
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 9),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (classifications.isNotEmpty)
+                SizedBox(
+                  height: 34,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      _catalogChoice('الكل', selectedClassification == 'الكل', () =>
+                        setState(() => _supplierSelectedSubcategoryById[id] = 'الكل')),
+                      ...classifications.map((classification) => Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 5),
+                        child: _catalogChoice(classification, selectedClassification == classification, () =>
+                          setState(() => _supplierSelectedSubcategoryById[id] = classification)),
+                      )),
+                    ]),
+                  ),
+                ),
+              if (filteredProducts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Text(
+                    isErpParty
+                        ? 'هذا سجل مورد داخل ERP فقط. يلزم ربطه بحساب تطبيق ونشر عروضه حتى يظهر في الشراء.'
+                        : supplierProducts.isEmpty
+                            ? 'لا توجد أصناف منشورة لهذا المورد حتى الآن.'
+                            : 'لا توجد أصناف في هذا التصنيف.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  ),
+                )
+              else
+                ...filteredProducts.map(_catalogListProduct),
+            ]),
+          ),
+      ]),
     );
   }
 
@@ -3814,6 +4279,7 @@ class _MainShellState extends State<MainShell> {
     required IconData icon,
     required String countLabel,
     required Widget Function(Map<String, dynamic>) itemBuilder,
+    List<String> includeGroups = const <String>[],
   }) {
     final grouped = <String, List<Map<String, dynamic>>>{};
     for (final record in records) {
@@ -3821,7 +4287,23 @@ class _MainShellState extends State<MainShell> {
       final groupName = rawName.isEmpty ? 'غير مصنف' : rawName;
       grouped.putIfAbsent(groupName, () => <Map<String, dynamic>>[]).add(record);
     }
-    final groupNames = grouped.keys.toList()..sort();
+    for (final name in includeGroups) {
+      final cleanName = name.trim();
+      if (cleanName.isNotEmpty) grouped.putIfAbsent(cleanName, () => <Map<String, dynamic>>[]);
+    }
+    final groupNames = grouped.keys.toList();
+    if (entityKey == 'suppliers') {
+      groupNames.sort((a, b) {
+        final aIndex = includeGroups.indexOf(a);
+        final bIndex = includeGroups.indexOf(b);
+        if (aIndex < 0 && bIndex < 0) return a.compareTo(b);
+        if (aIndex < 0) return 1;
+        if (bIndex < 0) return -1;
+        return aIndex.compareTo(bIndex);
+      });
+    } else {
+      groupNames.sort();
+    }
     return Column(
       children: groupNames.map((groupName) {
         final key = '$entityKey::$groupName';
@@ -3853,7 +4335,17 @@ class _MainShellState extends State<MainShell> {
               if (expanded)
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 8),
-                  child: Column(children: members.map(itemBuilder).toList()),
+                  child: members.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(
+                            entityKey == 'suppliers'
+                                ? 'لا يوجد موردون ضمن هذا التصنيف حاليًا.'
+                                : 'لا توجد سجلات ضمن هذا التصنيف حاليًا.',
+                            style: const TextStyle(fontSize: 11, color: Colors.black54),
+                          ),
+                        )
+                      : Column(children: members.map(itemBuilder).toList()),
                 ),
             ],
           ),
@@ -4005,7 +4497,19 @@ class _MainShellState extends State<MainShell> {
           return Card(
             color: Colors.white,
             child: ListTile(
-              leading: Icon(product.icon, color: purple),
+              leading: SizedBox(
+                width: 52,
+                height: 52,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: product.imageBytes != null
+                      ? Image.memory(product.imageBytes!, fit: BoxFit.cover)
+                      : (product.imageUrl ?? '').trim().isNotEmpty
+                          ? Image.network(product.imageUrl!, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(product.icon, color: purple))
+                          : Icon(product.icon, color: purple),
+                ),
+              ),
               title: Text(product.name),
               subtitle: Text(
                 '${product.price.toStringAsFixed(0)} ج.م × ${entry.value}',
@@ -7498,18 +8002,21 @@ class _OffersScreenState extends State<OffersScreen> {
                       color: purple,
                       icon: const Icon(Icons.refresh_rounded),
                     ),
-                    if (widget.canManage)
-                      FilledButton.icon(
-                        onPressed: createOffer,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: purple,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(0, 42),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                        ),
-                        icon: const Icon(Icons.add_rounded, size: 19),
-                        label: const Text('إنشاء عرض', style: TextStyle(fontWeight: FontWeight.w800)),
+                    FilledButton.icon(
+                      onPressed: widget.canManage
+                          ? createOffer
+                          : () => ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.')),
+                              ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: purple,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 42),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
+                      icon: const Icon(Icons.add_rounded, size: 19),
+                      label: const Text('إضافة عرض', style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -7544,14 +8051,16 @@ class _OffersScreenState extends State<OffersScreen> {
                   const Text('لا توجد عروض منشورة حاليًا.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 5),
                   const Text('ستظهر هنا المجلات والعروض التي تنشرها.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-                  if (widget.canManage) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: createOffer,
-                      icon: const Icon(Icons.add),
-                      label: const Text('إنشاء عرض'),
-                    ),
-                  ],
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: widget.canManage
+                        ? createOffer
+                        : () => ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.')),
+                            ),
+                    icon: const Icon(Icons.add),
+                    label: const Text('إضافة عرض'),
+                  ),
                 ]),
               ),
             ),
@@ -11352,17 +11861,138 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final address = TextEditingController();
   final notes = TextEditingController();
+  final districtFallback = TextEditingController();
+  final areaFallback = TextEditingController();
   final service = CheckoutService();
   final addressService = AddressService();
   List<Map<String, dynamic>> savedAddresses = [];
+  List<Map<String, dynamic>> geoGovernorates = [];
+  List<Map<String, dynamic>> geoDistricts = [];
+  List<Map<String, dynamic>> geoAreas = [];
   String? selectedAddressId;
+  String? governorate;
+  String? governorateId;
+  String? district;
+  String? districtId;
+  String? area;
+  String? areaId;
   String method = 'نقدي';
   bool busy = false;
 
   @override
   void initState() {
     super.initState();
-    loadSavedAddresses();
+    unawaited(_initializeCheckoutData());
+  }
+
+  Future<void> _initializeCheckoutData() async {
+    await _loadGeoGovernorates();
+    await loadSavedAddresses();
+  }
+
+  Future<void> _loadGeoGovernorates() async {
+    final client = database;
+    if (client == null) return;
+    try {
+      // Governorates are shared reference data and readable by every
+      // authenticated customer. More granular ERP geography remains company-scoped.
+      final rows = await client.from('erp_geo_areas')
+          .select('id,governorate')
+          .eq('area_kind', 'governorate')
+          .eq('is_active', true)
+          .order('governorate', ascending: true)
+          .limit(50);
+      if (!mounted) return;
+      setState(() => geoGovernorates = (rows as List)
+          .map((row) {
+            final item = Map<String, dynamic>.from(row as Map);
+            return <String, dynamic>{
+              'id': item['id'],
+              'name_ar': item['governorate'],
+            };
+          })
+          .where((row) => (row['name_ar'] ?? '').toString().trim().isNotEmpty)
+          .toList(growable: false));
+    } catch (_) {
+      // The built-in governorate list remains a safe offline fallback.
+    }
+  }
+
+  Map<String, dynamic>? _findGeoRow(
+    Iterable<Map<String, dynamic>> rows,
+    String field,
+    String? value,
+  ) {
+    if (value == null) return null;
+    for (final row in rows) {
+      if ((row[field] ?? '').toString() == value) return row;
+    }
+    return null;
+  }
+
+  Future<void> _loadGeoDistricts(String parentId, {String? preferredName}) async {
+    final client = database;
+    if (client == null || parentId.isEmpty) return;
+    try {
+      final rows = await client.from('erp_geographic_data')
+          .select('id,name_ar')
+          .eq('parent_id', parentId)
+          .eq('level', 'district')
+          .eq('is_active', true)
+          .order('name_ar', ascending: true)
+          .limit(500);
+      final options = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+      final match = _findGeoRow(options, 'name_ar', preferredName);
+      if (!mounted) return;
+      setState(() {
+        geoDistricts = options;
+        districtId = match?['id']?.toString();
+        district = match?['name_ar']?.toString() ?? preferredName;
+      });
+      if (districtId != null) await _loadGeoAreas(districtId!, preferredName: area);
+    } catch (_) {
+      if (mounted) setState(() => geoDistricts = []);
+    }
+  }
+
+  Future<void> _loadGeoAreas(String parentId, {String? preferredName}) async {
+    final client = database;
+    if (client == null || parentId.isEmpty) return;
+    try {
+      final rows = await client.from('erp_geographic_data')
+          .select('id,name_ar')
+          .eq('parent_id', parentId)
+          .eq('level', 'area')
+          .eq('is_active', true)
+          .order('name_ar', ascending: true)
+          .limit(1000);
+      final options = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+      final match = _findGeoRow(options, 'name_ar', preferredName);
+      if (!mounted) return;
+      setState(() {
+        geoAreas = options;
+        areaId = match?['id']?.toString();
+        area = match?['name_ar']?.toString() ?? preferredName;
+      });
+    } catch (_) {
+      if (mounted) setState(() => geoAreas = []);
+    }
+  }
+
+  Future<void> _restoreSavedGeoHierarchy() async {
+    final selectedGovernorate = governorate;
+    if (selectedGovernorate == null) return;
+    final govMatches = geoGovernorates.where((row) =>
+      (row['name_ar'] ?? '').toString() == selectedGovernorate);
+    if (govMatches.isEmpty) return;
+    final id = (govMatches.first['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    if (mounted) setState(() => governorateId = id);
+    await _loadGeoDistricts(id, preferredName: district);
   }
 
   Future<void> loadSavedAddresses() async {
@@ -11381,12 +12011,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }
         if (preferred != null) {
           selectedAddressId = preferred['id']?.toString();
+          governorate = preferred['governorate']?.toString();
+          district = preferred['district']?.toString();
+          area = preferred['village']?.toString();
+          districtFallback.text = district ?? '';
+          areaFallback.text = area ?? '';
           address.text = formatAddress(preferred);
         } else if (rows.isNotEmpty && address.text.trim().isEmpty) {
           selectedAddressId = rows.first['id']?.toString();
+          governorate = rows.first['governorate']?.toString();
+          district = rows.first['district']?.toString();
+          area = rows.first['village']?.toString();
+          districtFallback.text = district ?? '';
+          areaFallback.text = area ?? '';
           address.text = formatAddress(rows.first);
         }
       });
+      await _restoreSavedGeoHierarchy();
     } catch (_) {
       // Manual address entry remains available if saved addresses cannot be loaded.
     }
@@ -11394,9 +12035,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String formatAddress(Map<String, dynamic> item) {
     return [
-      item['governorate'],
-      item['district'],
-      item['village'],
       item['address'],
       if ((item['landmark'] ?? '').toString().trim().isNotEmpty) 'علامة مميزة: ${item['landmark']}',
     ].where((value) => value != null && value.toString().trim().isNotEmpty).join('، ');
@@ -11418,10 +12056,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     await loadSavedAddresses();
   }
   @override
-  void dispose() { address.dispose(); notes.dispose(); super.dispose(); }
+  void dispose() {
+    address.dispose();
+    notes.dispose();
+    districtFallback.dispose();
+    areaFallback.dispose();
+    super.dispose();
+  }
   Future<void> send() async {
     if (database?.auth.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('سجّل الدخول أولًا لإتمام الطلب.')))));
+      return;
+    }
+    final validGovernorate = egyptGovernorates.contains(governorate) ||
+        geoGovernorates.any((row) => (row['name_ar'] ?? '').toString() == governorate);
+    if (governorate == null || !validGovernorate) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اختر المحافظة من القائمة أولًا.')),
+      );
       return;
     }
     if (address.text.trim().isEmpty) {
@@ -11436,7 +12088,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     for (final row in widget.items) {
       final p = row['product'] as Product;
       if (p.id == null || (p.supplierId ?? '').isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(silsilaText(silsilaText('لا يمكن طلب المنتجات التوضيحية؛ اختر منتجًا منشورًا من مورد.')))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('الصنف ${p.name} غير مرتبط بعرض منشور من مورد معتمد. اختر عرض مورد متاحًا من قائمة الموردين.')));
         return;
       }
       items.add(CartItem(productId: p.id!, name: p.name, supplierId: p.supplierId!, category: p.category, unit: p.unit, price: p.price, minQuantity: p.minQuantity, quantity: row['quantity'] as int));
@@ -11444,13 +12096,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() => busy = true);
     try {
       final code = {'نقدي':'cash','آجل مورد':'supplier_credit','محفظة كاش':'wallet','تحويل بنكي':'bank_transfer','من الرصيد':'account_balance'}[method]!;
-      final created = await service.checkout(items: items, paymentMethod: code, deliveryAddress: address.text, notes: notes.text);
+      final deliveryAddress = [
+        governorate,
+        district ?? districtFallback.text.trim(),
+        area ?? areaFallback.text.trim(),
+        address.text.trim(),
+      ].where((value) => value != null && value.toString().isNotEmpty).join('، ');
+      final created = await service.checkout(items: items, paymentMethod: code, deliveryAddress: deliveryAddress, notes: notes.text);
       if (!mounted) return;
       widget.onSuccess();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إنشاء ${created.length} طلب.')));
       Navigator.pop(context);
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        final message = e.message.trim().isEmpty
+            ? 'تعذر التحقق من بيانات الطلب لدى قاعدة البيانات.'
+            : e.message.trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $message')));
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $e')));
+      if (mounted) {
+        final message = e.toString().replaceFirst(RegExp(r'^(Exception|StateError|ArgumentError):\s*'), '').trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: $message')));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -11478,11 +12146,97 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           if (selected == null) return;
           setState(() {
             selectedAddressId = value;
+            final savedGovernorate = selected!['governorate']?.toString();
+            governorate = savedGovernorate;
+            district = selected!['district']?.toString();
+            area = selected!['village']?.toString();
+            districtFallback.text = district ?? '';
+            areaFallback.text = area ?? '';
             address.text = formatAddress(selected!);
           });
+          unawaited(_restoreSavedGeoHierarchy());
         },
       ),
-    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'عنوان التوصيل بالتفصيل')),
+    DropdownButtonFormField<String>(
+      value: (geoGovernorates.isEmpty ? egyptGovernorates : geoGovernorates
+          .map((row) => (row['name_ar'] ?? '').toString()).toList())
+          .contains(governorate) ? governorate : null,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'المحافظة',
+        prefixIcon: Icon(Icons.location_city_outlined),
+      ),
+      items: (geoGovernorates.isEmpty
+          ? egyptGovernorates.map((name) => <String, dynamic>{'name_ar': name, 'id': null}).toList()
+          : geoGovernorates)
+          .map((row) {
+            final name = (row['name_ar'] ?? '').toString();
+            return DropdownMenuItem<String>(value: name, child: Text(name));
+          }).toList(),
+      onChanged: (value) async {
+        final match = _findGeoRow(geoGovernorates, 'name_ar', value);
+        setState(() {
+          governorate = value;
+          governorateId = match?['id']?.toString();
+          district = null;
+          districtId = null;
+          area = null;
+          areaId = null;
+          geoDistricts = [];
+          geoAreas = [];
+          districtFallback.clear();
+          areaFallback.clear();
+        });
+        if (governorateId != null) await _loadGeoDistricts(governorateId!);
+      },
+    ),
+    const SizedBox(height: 10),
+    if (geoDistricts.isNotEmpty)
+      DropdownButtonFormField<String>(
+        value: geoDistricts.any((row) => row['id']?.toString() == districtId) ? districtId : null,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'المدينة / المركز / الحي'),
+        items: geoDistricts.map((row) => DropdownMenuItem<String>(
+          value: row['id'].toString(),
+          child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (value) async {
+          final match = _findGeoRow(geoDistricts, 'id', value);
+          setState(() {
+            districtId = value;
+            district = match?['name_ar']?.toString();
+            area = null;
+            areaId = null;
+            geoAreas = [];
+            areaFallback.clear();
+          });
+          if (value != null) await _loadGeoAreas(value);
+        },
+      )
+    else
+      TextField(controller: districtFallback, decoration: const InputDecoration(labelText: 'المدينة / المركز / الحي')),
+    const SizedBox(height: 10),
+    if (geoAreas.isNotEmpty)
+      DropdownButtonFormField<String>(
+        value: geoAreas.any((row) => row['id']?.toString() == areaId) ? areaId : null,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'المنطقة / القرية'),
+        items: geoAreas.map((row) => DropdownMenuItem<String>(
+          value: row['id'].toString(),
+          child: Text((row['name_ar'] ?? '').toString(), overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (value) {
+          final match = _findGeoRow(geoAreas, 'id', value);
+          setState(() {
+            areaId = value;
+            area = match?['name_ar']?.toString();
+          });
+        },
+      )
+    else
+      TextField(controller: areaFallback, decoration: const InputDecoration(labelText: 'المنطقة / القرية (اختياري)')),
+    const SizedBox(height: 10),
+    TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'الشارع / رقم المبنى / تفاصيل العنوان')),
     Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(
@@ -11495,7 +12249,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات إضافية')),
     const SizedBox(height: 10),
     Text(silsilaText(silsilaText('طريقة الدفع')), style: TextStyle(fontWeight: FontWeight.bold)),
-    ...['نقدي','آجل مورد','محفظة كاش','تحويل بنكي','من الرصيد'].map((v) => RadioListTile<String>(value: v, groupValue: method, title: Text(v), onChanged: (x) => setState(() => method = x ?? 'نقدي'))),
+    DropdownButtonFormField<String>(
+      value: method,
+      isExpanded: true,
+      items: const [
+        DropdownMenuItem(value: 'نقدي', child: Text('نقدي')),
+        DropdownMenuItem(value: 'آجل مورد', child: Text('آجل مورد')),
+        DropdownMenuItem(value: 'محفظة كاش', child: Text('محفظة كاش')),
+        DropdownMenuItem(value: 'تحويل بنكي', child: Text('تحويل بنكي')),
+        DropdownMenuItem(value: 'من الرصيد', child: Text('من الرصيد')),
+      ],
+      onChanged: (value) => setState(() => method = value ?? 'نقدي'),
+      decoration: const InputDecoration(labelText: 'اختر طريقة الدفع'),
+    ),
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'جارٍ الإرسال...' : 'تأكيد وإرسال الطلب')),
     Text(silsilaText(silsilaText('يتم التحقق من السعر داخل قاعدة البيانات عند إنشاء الطلب.')), style: TextStyle(fontSize: 12, color: Colors.black54)),
   ]);

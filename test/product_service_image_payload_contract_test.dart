@@ -39,7 +39,11 @@ void main() {
 
     expect(main, contains('_loadProductImagesForProducts'));
     expect(main, contains('productService.getProductImageRowsByIds(ids)'));
-    expect(main, contains('if (!brandExpanded)'));
+    final subcategoryStart = main.indexOf('Widget _catalogDatabaseSubcategories(String category)');
+    final subcategoryEnd = main.indexOf('Widget _catalogSubcategoryTree(', subcategoryStart);
+    final subcategories = main.substring(subcategoryStart, subcategoryEnd);
+    expect(subcategories, contains('_loadProductImagesForProducts(selectedProducts)'));
+    expect(subcategories, contains("name == 'الكل' || (product.subcategory ?? '').trim() == name"));
     expect(main, contains('imageBytes: null'));
   });
 }
