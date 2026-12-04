@@ -664,11 +664,11 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
       final workbook = Excel.createExcel();
       final sheet = workbook[isWarehouses ? 'المخازن' : 'الأصناف'];
       final keys = isWarehouses
-        ? <String>['warehouse_code','warehouse_name','warehouse_name_en','branch_name','location','phone','address','is_active']
-        : <String>['item_code','item_name','item_name_en','barcode','major_unit','major_inner_quantity','middle_unit','middle_inner_quantity','minor_unit','category_name','purchase_price','sale_price','tax_rate','reorder_level','is_active'];
+        ? <String>['warehouse_code','warehouse_name','branch_name','location','phone','address','is_active']
+        : <String>['item_code','item_name','barcode','major_unit','major_inner_quantity','middle_unit','middle_inner_quantity','minor_unit','category_name','purchase_price','sale_price','tax_rate','reorder_level','is_active'];
       final headers = isWarehouses
-        ? <String>['كود المخزن','اسم المخزن','الاسم الإنجليزي','الفرع','الموقع','الهاتف','العنوان','الحالة']
-        : <String>['كود الصنف','اسم الصنف','الاسم الإنجليزي','الباركود','الوحدة الكبرى','عدد الوسطى داخل الكبرى','الوحدة الوسطى','عدد الصغرى داخل الوسطى','الوحدة الصغرى','فئة الصنف','سعر الشراء','سعر البيع','الضريبة %','حد إعادة الطلب','الحالة'];
+        ? <String>['كود المخزن','اسم المخزن','الفرع','الموقع','الهاتف','العنوان','الحالة']
+        : <String>['كود الصنف','اسم الصنف','الباركود','الوحدة الكبرى','عدد الوسطى داخل الكبرى','الوحدة الوسطى','عدد الصغرى داخل الوسطى','الوحدة الصغرى','فئة الصنف','سعر الشراء','سعر البيع','الضريبة %','حد إعادة الطلب','الحالة'];
       sheet.appendRow(headers.map((value) => TextCellValue(value)).toList());
       for (final row in rows) {
         sheet.appendRow([
@@ -915,8 +915,6 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
       textAlignVertical: TextAlignVertical.center,enabled: false, decoration: InputDecoration(labelText: _parentWarehouseId == null ? 'كود المخزن' : 'كود موقع التخزين', hintText: 'يُنشأ تلقائيًا عند الحفظ', prefixIcon: const Icon(Icons.auto_awesome))),
             TextField(
       textAlignVertical: TextAlignVertical.center,controller: _warehouseName, decoration: InputDecoration(labelText: _parentWarehouseId == null ? 'اسم المخزن عربي *' : 'اسم موقع التخزين عربي *')),
-            TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _warehouseNameEn, decoration: const InputDecoration(labelText: 'اسم المخزن إنجليزي')),
             TextField(
       textAlignVertical: TextAlignVertical.center,controller: _warehouseLocation, decoration: const InputDecoration(labelText: 'الموقع / وصف المكان')),
             TextField(
