@@ -194,6 +194,18 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     final db = _db; final company = _company;
     if (db == null || company == null) return;
     final current = _activityRows;
+    final seenNames = <String, Map<String, dynamic>>{};
+    for (final row in current) {
+      final normalizedName = _cleanUnitName(row['unit_name_ar'])
+          .trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+      final duplicateKey = '${_s(row['activity_code'])}|$normalizedName';
+      final previous = seenNames[duplicateKey];
+      if (normalizedName.isNotEmpty && previous != null && !identical(previous, row)) {
+        setState(() => _message = 'اسم الوحدة مكرر داخل النشاط نفسه: $normalizedName');
+        return;
+      }
+      seenNames[duplicateKey] = row;
+    }
     for (final row in current) {
       if (_s(row['unit_name_ar']).trim().isEmpty) {
         setState(() => _message = 'الاسم العربي مطلوب لكل وحدة قبل الحفظ.');
