@@ -3330,6 +3330,10 @@ class _MainShellState extends State<MainShell> {
 
     void changeQuantity(int delta) {
       final current = cart[key] ?? 0;
+      if (current == 0 && delta > 0) {
+        addToCart(product);
+        return;
+      }
       final next = current + delta;
       if (next <= 0) {
         setState(() {
