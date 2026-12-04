@@ -7,7 +7,7 @@ concurrency:
 
 'on':
   push:
-    branches: [main, finish/one-shot-catalog-merge-latest-main]
+    branches: [main]
     paths:
       - 'lib/**'
       - 'test/**'
