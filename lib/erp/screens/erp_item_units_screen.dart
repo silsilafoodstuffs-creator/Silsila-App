@@ -31,6 +31,13 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   List<Map<String, dynamic>> get _activityRows => _rows.where((r) =>
       _activityCode.isEmpty || _s(r['_filter_activity_code'] ?? r['activity_code']) == _activityCode).toList();
 
+  String _activityName(String code) {
+    for (final activity in _activities) {
+      if (_s(activity['code']) == code) return _s(activity['name']);
+    }
+    return code;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -41,7 +48,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   Future<String> _nextUnitCode(String activityCode) async {
     final db = _db;
     final company = _company;
-    if (db == null || company == null || activityCode.isEmpty) return 'تلقائي';
+    if (db == null || company == null || activityCode.isEmpty) return '';
     try {
       final result = await db.from('erp_item_unit_catalog').select('unit_code')
           .eq('company_id', company).eq('activity_code', activityCode);
@@ -213,10 +220,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   void _preview() {
     final rows = _activityRows;
     showDialog<void>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('معاينة وحدات النشاط'),
-      content: SizedBox(width: 650, child: SingleChildScrollView(child: ErpStandardDataTable(
-        columns: const [DataColumn(label: Text('الكود')), DataColumn(label: Text('الوحدة عربي')), DataColumn(label: Text('English')), DataColumn(label: Text('الحالة'))],
+      title: const Text('معاينة وحدات الأنشطة'),
+      content: SizedBox(width: 760, child: SingleChildScrollView(child: ErpStandardDataTable(
+        columns: const [DataColumn(label: Text('النشاط المرتبط')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الوحدة عربي')), DataColumn(label: Text('English')), DataColumn(label: Text('الحالة'))],
         rows: rows.map((r) => DataRow(cells: [
+          DataCell(Text(_activityName(_s(r['activity_code'])))),
           DataCell(Text(_s(r['unit_code']))), DataCell(Text(_s(r['unit_name_ar']))),
           DataCell(Text(_s(r['unit_name_en']))), DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
         ])).toList(),
@@ -229,12 +237,13 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     try {
       final book = excel.Excel.createExcel();
       final sheet = book['وحدات الأصناف'];
-      sheet.appendRow([excel.TextCellValue('م'), excel.TextCellValue('كود الوحدة'), excel.TextCellValue('اسم الوحدة عربي'), excel.TextCellValue('اسم الوحدة إنجليزي'), excel.TextCellValue('الحالة')]);
+      sheet.appendRow([excel.TextCellValue('م'), excel.TextCellValue('النشاط المرتبط'), excel.TextCellValue('كود الوحدة'), excel.TextCellValue('اسم الوحدة عربي'), excel.TextCellValue('اسم الوحدة إنجليزي'), excel.TextCellValue('الحالة')]);
       final rows = _activityRows;
       for (var i = 0; i < rows.length; i++) {
         final r = rows[i];
         sheet.appendRow([
-          excel.IntCellValue(i + 1), excel.TextCellValue(_s(r['unit_code'])),
+          excel.IntCellValue(i + 1), excel.TextCellValue(_activityName(_s(r['activity_code']))),
+          excel.TextCellValue(_s(r['unit_code'])),
           excel.TextCellValue(_s(r['unit_name_ar'])), excel.TextCellValue(_s(r['unit_name_en'])),
           excel.TextCellValue(r['is_active'] == true ? 'نشط' : 'غير نشط'),
         ]);
@@ -262,9 +271,10 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         ErpPrintSupport.text('وحدات الأصناف', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 10),
         pw.TableHelper.fromTextArray(
-          headers: const ['م', 'كود الوحدة', 'اسم الوحدة عربي', 'اسم الوحدة إنجليزي', 'الحالة'],
+          headers: const ['م', 'النشاط المرتبط', 'كود الوحدة', 'اسم الوحدة عربي', 'اسم الوحدة إنجليزي', 'الحالة'],
           data: ErpPrintSupport.normalizeTable(rows.asMap().entries.map((e) => [
-            e.key + 1, _s(e.value['unit_code']), _s(e.value['unit_name_ar']),
+            e.key + 1, _activityName(_s(e.value['activity_code'])),
+            _s(e.value['unit_code']), _s(e.value['unit_name_ar']),
             _s(e.value['unit_name_en']), e.value['is_active'] == true ? 'نشط' : 'غير نشط',
           ]).toList()),
         ),
