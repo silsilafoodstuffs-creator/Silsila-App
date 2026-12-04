@@ -21,36 +21,40 @@ void main() {
     expect(browse, isNot(contains('ChoiceChip(')));
   });
 
-  test('expanded database subcategories remain vertical and put artwork before text in RTL', () {
+  test('database subcategories render as horizontal filter buttons, not expandable tree cards', () {
     final start = app.indexOf('Widget _catalogDatabaseSubcategories(String category)');
     final end = app.indexOf('Widget _catalogSubcategoryTree(', start);
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final subcategories = app.substring(start, end);
-    expect(subcategories, contains('return Column(children: widgets);'));
-    expect(subcategories.indexOf('_categoryArtwork(name'), lessThan(subcategories.indexOf('Expanded(child: Column')));
+    expect(subcategories, contains("categoryButton('الكل')"));
+    expect(subcategories, contains('scrollDirection: Axis.horizontal'));
+    expect(subcategories, contains('...names.map(categoryButton)'));
+    expect(subcategories, contains('_catalogSelectedSubcategoryByCategory[category] = name'));
+    expect(subcategories, isNot(contains('_categoryArtwork(name')));
   });
 
-  test('no-images control hides category and product artwork', () {
-    expect(app, contains("Text('بدون صور'"));
-    expect(app, contains('final next = !hideCategoryImages;'));
-    expect(app, contains('showProductImages = !next'));
-    expect(app, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
+  test('image enlargement checkbox is optional and starts unchecked', () {
+    expect(app, contains('bool enlargeCategoryImages = false;'));
+    expect(app, contains('value: enlargeCategoryImages,'));
+    expect(app, contains('enlargeCategoryImages = checked ?? false;'));
+    expect(app, isNot(contains("_catalogChoice('بدون صور'")));
+    expect(app, contains('showProductImages = true;'));
   });
 
-  test('offers screen exposes a real create-offer action for managers', () {
-    expect(app, contains('if (widget.canManage)'));
+  test('offers screen shows add-offer action with an authorization guard', () {
+    expect(app, contains('onPressed: widget.canManage'));
     expect(app, contains('FilledButton.icon('));
-    expect(app, contains('onPressed: createOffer'));
-    expect(app, contains("label: const Text('إنشاء عرض'"));
+    expect(app, contains("label: const Text('إضافة عرض'"));
+    expect(app, contains('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.'));
   });
 
-  test('welcome screen renders the blended white Silsila logo variant', () {
+  test('welcome screen renders the transparent Silsila logo on the purple gradient', () {
     final start = app.indexOf('class WelcomeScreen');
     final end = app.indexOf('class ', start + 20);
     final welcome = app.substring(start, end);
-    expect(welcome, contains('const SilsilaWhiteLogo('));
-    expect(welcome, isNot(contains("Image.asset(\n                          'assets/images/silsila_logo.png'")));
+    expect(welcome, contains('const SilsilaTransparentLogo('));
+    expect(welcome, contains('width: 220,'));
   });
 
   test('admin and guest activity catalogues include hidden master activities', () {
