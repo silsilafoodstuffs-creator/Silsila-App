@@ -2040,10 +2040,13 @@ class _MainShellState extends State<MainShell> {
       // ERP marketplace suppliers can still be shown if profile directory is unavailable.
     }
     try {
-      erpSuppliers = await supplierService.getPublicErpSuppliers(
-        activityCode: currentActivityCode,
-        limit: 200,
-      );
+      final activityCode = currentActivityCode?.trim() ?? '';
+      if (activityCode.isNotEmpty) {
+        erpSuppliers = await supplierService.getPublicErpSuppliers(
+          activityCode: activityCode,
+          limit: 200,
+        );
+      }
     } catch (_) {
       // Keep registered supplier accounts visible if the optional ERP feed is unavailable.
     }
