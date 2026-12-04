@@ -7744,14 +7744,16 @@ class _OffersScreenState extends State<OffersScreen> {
                   const Text('لا توجد عروض منشورة حاليًا.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 5),
                   const Text('ستظهر هنا المجلات والعروض التي تنشرها.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-                  if (widget.canManage) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: createOffer,
-                      icon: const Icon(Icons.add),
-                      label: const Text('إنشاء عرض'),
-                    ),
-                  ],
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: widget.canManage
+                        ? createOffer
+                        : () => ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('إضافة العروض متاحة لحساب المورد المعتمد أو إدارة النظام.')),
+                            ),
+                    icon: const Icon(Icons.add),
+                    label: const Text('إضافة عرض'),
+                  ),
                 ]),
               ),
             ),
