@@ -241,7 +241,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     setState(()=>loading=true);
     try {
       final result=await Future.wait<dynamic>([
-        client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).eq('party_kind',kind).order('party_code').limit(2000),
+        client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).eq('party_kind',kind).order('party_code').limit(2000),
         ErpGeographicDataRepository.fetchActive(client, cid),
         client.from('erp_party_classifications').select('id,name_ar,name_en').eq('company_id',cid).eq('party_kind',kind).eq('is_active',true).order('name_ar'),
         client.from('erp_employees').select('id,employee_code,full_name,job_title').eq('company_id',cid).eq('is_active',true).order('full_name'),
@@ -311,8 +311,8 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
 
   void _select(Map<String,dynamic> row) {
-    setState(() { editing = false; selectedPartyId = s(row['id']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
-    fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']);
+    setState(() { editing = false; selectedPartyId = s(row['id']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(kind == 'supplier' ? row['business_classification'] : row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
+    fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(kind == 'supplier' ? row['business_classification'] : row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']);
     final gov=selectedGovernorate; selectedDistrict=geos.where((g)=>s(g['name_ar'])==s(row['district'])&&s(g['parent_id'])==s(gov)).map((g)=>s(g['id'])).firstOrNull;
     selectedArea=s(row['geographic_area_id']).isNotEmpty?s(row['geographic_area_id']):geos.where((g)=>s(g['name_ar'])==s(row['area'])&&s(g['parent_id'])==s(selectedDistrict)).map((g)=>s(g['id'])).firstOrNull;
     setState((){});
@@ -334,7 +334,9 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       'party_name_en':fields['name_en']!.text.trim().isEmpty?null:fields['name_en']!.text.trim(),'party_kind':kind,
       'country':fields['country']!.text.trim().isEmpty?'مصر':fields['country']!.text.trim(),'address':fields['address']!.text.trim().isEmpty?null:fields['address']!.text.trim(),
       'governorate':gov==null?null:s(gov['name_ar']),'district':dist==null?null:s(dist['name_ar']),'area':area==null?null:s(area['name_ar']),'geographic_area_id':kind=='customer'?selectedArea:null,
-      'customer_type':cls==null?null:s(cls['name_ar']),'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
+      'customer_type':kind=='customer' && cls!=null?s(cls['name_ar']):null,
+      'business_classification':kind=='supplier' && cls!=null?s(cls['name_ar']):null,
+      'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
       'sales_rep_employee_id':selectedRep,
     };
     try{
@@ -398,7 +400,8 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
             'party_code': code,
             'party_name': name,
             'party_name_en': value(row, 'الاسم بالإنجليزية'),
-            'customer_type': value(row, 'التصنيف'),
+            'customer_type': kind == 'customer' ? value(row, 'التصنيف') : null,
+            'business_classification': kind == 'supplier' ? value(row, 'التصنيف') : null,
             'transaction_type': value(row, 'نوع التعامل').isEmpty ? 'نقدي' : value(row, 'نوع التعامل'),
             'country': value(row, 'الدولة').isEmpty ? 'مصر' : value(row, 'الدولة'),
             'governorate': value(row, 'المحافظة'),
@@ -563,7 +566,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                 Expanded(child: Text(s(row['party_code']), style: const TextStyle(fontWeight: FontWeight.bold))),
                 Expanded(flex: 2, child: Text(s(row['party_name']))),
                 Expanded(flex: 2, child: Text(s(row['party_name_en']))),
-                Expanded(child: Text(s(row['customer_type']))),
+                Expanded(child: Text(s(kind == 'supplier' ? row['business_classification'] : row['customer_type']))),
               ],
             ),
             const Divider(height: 12),
