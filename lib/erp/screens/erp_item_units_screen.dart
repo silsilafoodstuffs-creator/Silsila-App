@@ -38,18 +38,33 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     _load();
   }
 
-  Future<String> _nextUnitCode() async {
+  Future<String> _nextUnitCode(String activityCode) async {
     final db = _db;
     final company = _company;
-    if (db == null || company == null) return 'تلقائي';
+    if (db == null || company == null || activityCode.isEmpty) return 'تلقائي';
     try {
-      final result = await db.rpc('erp_preview_next_central_code', params: {
-        'p_company_id': company,
-        'p_entity_key': 'item_unit',
-      });
-      final code = (result ?? '').toString().trim();
-      return code.isEmpty ? 'تلقائي' : code;
-    } catch (_) {
+      final result = await db.from('erp_item_unit_catalog').select('unit_code')
+          .eq('company_id', company).eq('activity_code', activityCode);
+      var maxSerial = 0;
+      void inspect(dynamic value) {
+        final code = _s(value);
+        if (!code.startsWith(activityCode)) return;
+        final suffix = code.substring(activityCode.length);
+        final serial = int.tryParse(suffix);
+        if (serial != null && suffix.length == 4 && serial > maxSerial) {
+          maxSerial = serial;
+        }
+      }
+      for (final value in result as List) {
+        inspect(value['unit_code']);
+      }
+      for (final row in _rows) {
+        if (_s(row['activity_code']) == activityCode) inspect(row['unit_code']);
+      }
+      if (maxSerial >= 9999) throw StateError('انتهى تسلسل أكواد وحدات هذا النشاط.');
+      return activityCode + (maxSerial + 1).toString().padLeft(4, '0');
+    } catch (e) {
+      if (mounted) setState(() => _message = 'تعذر معاينة كود الوحدة: ' + e.toString());
       return 'تلقائي';
     }
   }
@@ -99,7 +114,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   Future<void> _add() async {
     final activityCode = _activityCode.isNotEmpty ? _activityCode : (_activities.isEmpty ? '' : _s(_activities.first['code']));
     if (activityCode.isEmpty) { setState(() => _message = 'لا توجد أنشطة نشطة لإضافة وحدة.'); return; }
-    final previewCode = await _nextUnitCode();
+    final previewCode = await _nextUnitCode(activityCode);
     if (!mounted) return;
     setState(() {
       _editMode = true;
@@ -112,6 +127,18 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       _rows.add(row);
       _selectedId = _s(row['unit_code']);
       _message = 'معاينة الكود القادم: $previewCode. يُعتمد الكود النهائي عند الحفظ من قاعدة البيانات.';
+    });
+  }
+
+  Future<void> _changeRowActivity(Map<String, dynamic> row, String? activityCode) async {
+    if (activityCode == null || activityCode.isEmpty ||
+        activityCode == _s(row['activity_code'])) return;
+    final nextCode = await _nextUnitCode(activityCode);
+    if (!mounted) return;
+    setState(() {
+      row['activity_code'] = activityCode;
+      row['unit_code'] = nextCode;
+      _message = 'تم تغيير النشاط المرتبط وتوليد كود مشتق منه. احفظ لاعتماد التغيير.';
     });
   }
 
@@ -130,6 +157,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       for (final row in current) {
         final payload = <String, dynamic>{
           'company_id': company, 'activity_code': _s(row['activity_code']),
+          'unit_code': _s(row['unit_code']),
           'unit_name_ar': _s(row['unit_name_ar']).trim(),
           'unit_name_en': _s(row['unit_name_en']).trim().isEmpty ? null : _s(row['unit_name_en']).trim(),
           'is_active': row['is_active'] == true,
@@ -332,7 +360,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
                     isExpanded: true,
                     decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8)),
                     items: _activities.map((a) => DropdownMenuItem(value: _s(a['code']), child: Text(_s(a['name']), overflow: TextOverflow.ellipsis))).toList(),
-                    onChanged: !_editMode || _saving ? null : (value) { if (value != null) setState(() => row['activity_code'] = value); },
+                    onChanged: !_editMode || _saving ? null : (value) => _changeRowActivity(row, value),
                   ))),
                   DataCell(SizedBox(width: 115, child: TextFormField(
       textAlignVertical: TextAlignVertical.center,
