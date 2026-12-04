@@ -176,7 +176,6 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         if (_s(row['id']).isNotEmpty) {
           await db.from('erp_item_unit_catalog').update(payload).eq('id', row['id']).eq('company_id', company);
         } else {
-          payload['unit_code'] = '';
           await db.from('erp_item_unit_catalog').insert(payload);
         }
       }
