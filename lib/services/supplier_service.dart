@@ -24,7 +24,7 @@ class SupplierService {
     return client;
   }
 
-  /// جلب الموردين مع تطبيق المرشحات داخل قاعدة البيانات قبل الحد.
+  /// جلب الموردين أصحاب الحسابات المعتمدة في دليل السوق العام.
   Future<List<Map<String, dynamic>>> getSuppliers({
     String? activityType,
     String? supplierType,
@@ -60,6 +60,46 @@ class SupplierService {
 
     final response = await query
         .order('full_name', ascending: true)
+        .limit(limit);
+
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  /// جلب موردي الشركة المسجلين في ERP لعرضهم داخل نطاق الشركة فقط.
+  /// يعتمد العرض على RLS في erp_parties ولا يعرض بيانات الاتصال أو الأرصدة.
+  Future<List<Map<String, dynamic>>> getErpSuppliers({
+    required String companyId,
+    String? classification,
+    String? search,
+    int limit = 200,
+  }) async {
+    final cleanCompanyId = _clean(companyId);
+    if (cleanCompanyId == null) {
+      throw ArgumentError('معرّف الشركة مطلوب لعرض مورديها.');
+    }
+    if (limit < 1 || limit > 2000) {
+      throw ArgumentError('يجب أن يكون الحد بين 1 و2000.');
+    }
+
+    var query = _requireClient
+        .from('erp_supplier_marketplace_directory')
+        .select(
+          'id, company_id, party_code, party_name, business_classification',
+        )
+        .eq('company_id', cleanCompanyId);
+
+    final cleanClassification = _clean(classification);
+    final term = _clean(search);
+
+    if (cleanClassification != null) {
+      query = query.eq('business_classification', cleanClassification);
+    }
+    if (term != null) {
+      query = query.ilike('party_name', '%${_escapeLike(term)}%');
+    }
+
+    final response = await query
+        .order('party_code', ascending: true)
         .limit(limit);
 
     return List<Map<String, dynamic>>.from(response);
@@ -132,8 +172,8 @@ class SupplierService {
   /// تهريب الرموز الخاصة بأنماط البحث.
   String _escapeLike(String value) {
     return value
-        .replaceAll(r'\', r'\\')
-        .replaceAll('%', r'\%')
-        .replaceAll('_', r'\_');
+        .replaceAll(r'\\', r'\\\\')
+        .replaceAll('%', r'\\%')
+        .replaceAll('_', r'\\_');
   }
 }
