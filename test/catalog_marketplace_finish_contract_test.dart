@@ -36,6 +36,7 @@ void main() {
     expect(app, contains("from('erp_party_classifications')"));
     expect(app, contains("'supplier_type': classification"));
     expect(app, contains('includeGroups: liveSupplierClassifications'));
+    expect(app, contains("const supplierTypes = <String>[\n  'تاجر جملة جملة',\n  'تاجر جملة',\n  'شركة تصنيع',\n  'موزع معتمد',\n  'مندوب شركة',\n  'مستورد',\n];"));
     expect(app, contains("'تاجر جملة جملة'"));
     expect(app, contains("'شركة تصنيع'"));
     expect(app, contains("'موزع معتمد'"));
