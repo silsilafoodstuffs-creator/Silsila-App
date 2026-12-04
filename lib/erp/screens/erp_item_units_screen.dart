@@ -30,11 +30,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   String _s(dynamic v) => (v ?? '').toString();
 
   String _cleanUnitName(String value) {
-    var cleaned = value.replaceAll(RegExp(r'\\s*[（(][^()（）]*[0-9٠-٩۰-۹]+[^()（）]*[）)]'), '');
+    var cleaned = value.replaceAll(RegExp(r'\s*[（(][^()（）]*[0-9٠-٩۰-۹]+[^()（）]*[）)]'), '');
     cleaned = cleaned.replaceAll(RegExp(r'[0-9٠-٩۰-۹]+'), '');
-    cleaned = cleaned.replaceAll(RegExp(r'[（(]\\s*[）)]'), '');
-    cleaned = cleaned.replaceAll(RegExp(r'\\s+'), ' ').trim();
-    return cleaned.replaceAll(RegExp(r'^[،,؛;:.\\-–—]+|[،,؛;:.\\-–—]+$'), '').trim();
+    cleaned = cleaned.replaceAll(RegExp(r'[（(]\s*[）)]'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return cleaned.replaceAll(RegExp(r'^[،,؛;:.-–—]+|[،,؛;:.\\-–—]+$'), '').trim();
   }
 
   int _compareCode(String a, String b) {
