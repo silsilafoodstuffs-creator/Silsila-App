@@ -496,7 +496,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
       const Text('أرصدة الأنشطة التي سمح أصحابها بمشاركة الرصيد مع سلسلة',style:TextStyle(color:Color(0xFF3E007D),fontWeight:FontWeight.w800)),
       const SizedBox(height:8),
       Row(children:[
-        Expanded(child:DropdownButtonFormField<String>(itemHeight: 48, 
+        Expanded(child:DropdownButtonFormField<String>(itemHeight: 40, 
           value:_items.any((item)=>_s(item['id'])==_selectedSharedItemId)?_selectedSharedItemId:null,
           isExpanded:true,decoration:const InputDecoration(labelText:'الصنف المركزي'),
           items:_items.map((item)=>DropdownMenuItem(value:_s(item['id']),child:Text('${_s(item['item_name'])} • ${_s(item['item_code'])}'))).toList(),
@@ -591,7 +591,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
       textAlignVertical: TextAlignVertical.center,key:ValueKey('proposal-name-$id'),initialValue:_proposalNameEdits[id]??_s(proposal['name_ar']),decoration:const InputDecoration(labelText:'اسم الصنف بعد المراجعة'),onChanged:(v)=>_proposalNameEdits[id]=v),
           TextFormField(
       textAlignVertical: TextAlignVertical.center,key:ValueKey('proposal-unit-$id'),initialValue:_proposalUnitEdits[id]??_s(proposal['unit_name']),decoration:const InputDecoration(labelText:'وحدة القياس'),onChanged:(v)=>_proposalUnitEdits[id]=v),
-          DropdownButtonFormField<String>(itemHeight: 48, 
+          DropdownButtonFormField<String>(itemHeight: 40, 
             value:_categories.any((c)=>_s(c['id'])==categoryValue && c['is_active']==true && _isSecondaryCategory(c))?categoryValue:null,
             decoration:const InputDecoration(labelText:'الفئة الثانوية المطلوبة للكود التلقائي',helperText:'يجب اختيار فئة ثانوية مرتبطة بفئة فرعية ورئيسية'),
             items:_categories.where((c)=>c['is_active']==true && _isSecondaryCategory(c)).map((c)=>DropdownMenuItem(value:_s(c['id']),child:Text('${_s(c['category_code'])} — ${_s(c['category_name'])}'))).toList(),
@@ -751,7 +751,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
           if(!isWarehouse)TextField(
       textAlignVertical: TextAlignVertical.center,controller:barcode,decoration:const InputDecoration(labelText:'الباركود')),
           if(!isWarehouse)DropdownButtonFormField<String>(
-            itemHeight: 48,
+            itemHeight: 40,
             value:_categories.any((x)=>_s(x['id'])==editCategoryId && x['is_active']==true && _isSecondaryCategory(x))?editCategoryId:null,
             isExpanded:true,
             decoration:const InputDecoration(labelText:'الفئة الثانوية *'),
@@ -762,7 +762,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
             onChanged:(value)=>dialogSetState(()=>editCategoryId=value),
           ),
           if(!isWarehouse)DropdownButtonFormField<String>(
-            itemHeight: 48,
+            itemHeight: 40,
             value:_brands.any((x)=>_s(x['id'])==editBrandId && x['is_active']==true)?editBrandId:null,
             isExpanded:true,
             decoration:const InputDecoration(labelText:'البراند/الماركة *'),
@@ -926,7 +926,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
             TextField(
       textAlignVertical: TextAlignVertical.center,controller: _address, decoration: const InputDecoration(labelText: 'العنوان')),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(itemHeight: 48,
+            DropdownButtonFormField<String>(itemHeight: 40,
               value: _parentWarehouseId, isExpanded: true,
               decoration: const InputDecoration(labelText: 'المخزن الرئيسي التابع له موقع التخزين (اتركه فارغًا لإنشاء مخزن رئيسي)'),
               items: [
@@ -948,28 +948,28 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
               },
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(itemHeight: 48, 
+            DropdownButtonFormField<String>(itemHeight: 40, 
               value: _branchId, isExpanded: true,
               decoration: InputDecoration(labelText: _parentWarehouseId == null ? 'الفرع (اختياري)' : 'الفرع (يُورث من المخزن الرئيسي إن وُجد)'),
               items: [const DropdownMenuItem<String>(value: null, child: Text('بدون فرع')), ..._branches.map((b) => DropdownMenuItem<String>(value: _s(b['id']), child: Text(_branchName(_s(b['id'])))))],
               onChanged: (v) => setState(() => _branchId = v),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(itemHeight: 48, 
+            DropdownButtonFormField<String>(itemHeight: 40, 
               value: _governorateId, isExpanded: true,
               decoration: const InputDecoration(labelText: 'المحافظة'),
               items: [const DropdownMenuItem<String>(value: null, child: Text('اختر المحافظة')), ..._geoRows.where((g) => g['level'] == 'governorate').map((g) => DropdownMenuItem<String>(value: _s(g['id']), child: Text(_s(g['name_ar']))))],
               onChanged: (v) => setState(() { _governorateId = v; _districtId = null; _areaId = null; }),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(itemHeight: 48, 
+            DropdownButtonFormField<String>(itemHeight: 40, 
               value: _districtId, isExpanded: true,
               decoration: const InputDecoration(labelText: 'الحي / المركز'),
               items: [const DropdownMenuItem<String>(value: null, child: Text('اختر الحي أو المركز')), ..._geoRows.where((g) => g['level'] == 'district' && _s(g['parent_id']) == (_governorateId ?? '')).map((g) => DropdownMenuItem<String>(value: _s(g['id']), child: Text(_s(g['name_ar']))))],
               onChanged: (v) => setState(() { _districtId = v; _areaId = null; }),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(itemHeight: 48, 
+            DropdownButtonFormField<String>(itemHeight: 40, 
               value: _areaId, isExpanded: true,
               decoration: const InputDecoration(labelText: 'المنطقة / القرية'),
               items: [const DropdownMenuItem<String>(value: null, child: Text('اختر المنطقة أو القرية')), ..._geoRows.where((g) => g['level'] == 'area' && _s(g['parent_id']) == (_districtId ?? '')).map((g) => DropdownMenuItem<String>(value: _s(g['id']), child: Text(_s(g['name_ar']))))],
@@ -1020,14 +1020,14 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
             const TextField(
       textAlignVertical: TextAlignVertical.center,enabled: false, decoration: InputDecoration(labelText: 'كود الصنف', hintText: 'يُنشأ تلقائيًا بعد الحفظ', prefixIcon: Icon(Icons.auto_awesome))),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(itemHeight: 48, 
+            DropdownButtonFormField<String>(itemHeight: 40, 
               value: _itemCategoryId, isExpanded: true,
               decoration: const InputDecoration(labelText: 'الفئة الثانوية للصنف *', helperText: 'اختر الفئة الثانوية المرتبطة بفئة رئيسية وفرعية لإكمال الكود التلقائي'),
               items: _categories.where((g) => g['is_active'] == true && _isSecondaryCategory(g)).map((g) => DropdownMenuItem<String>(value: _s(g['id']), child: Text(_s(g['category_code']) + ' — ' + _s(g['category_name']), overflow: TextOverflow.ellipsis))).toList(),
               onChanged: (v) => setState(() => _itemCategoryId = v),
             ),
             DropdownButtonFormField<String>(
-              itemHeight: 48,
+              itemHeight: 40,
               value:_brands.any((b)=>_s(b['id'])==_itemBrandId && b['is_active']==true)?_itemBrandId:null,
               isExpanded:true,
               decoration:const InputDecoration(labelText:'البراند/الماركة *',helperText:'يرث كود الصنف أرقام البراند دون بادئته Bra'),
@@ -1268,7 +1268,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
             final warehouse = row['warehouse'] as Map<String,dynamic>;
             final branch = _branches.where((b) => _s(b['id']) == _s(warehouse['branch_id']));
             final branchRow = branch.isEmpty ? <String,dynamic>{} : branch.first;
-            Widget unitPicker(String key) => SizedBox(width: 145, child: DropdownButton<String>(itemHeight: 48, 
+            Widget unitPicker(String key) => SizedBox(width: 145, child: DropdownButton<String>(itemHeight: 40, 
               value: units.any((u) => _s(u['id']) == _s(row[key])) ? _s(row[key]) : _s(largest['id']),
               isExpanded: true,
               items: units.map((u) => DropdownMenuItem(value: _s(u['id']), child: Text(_s(u['unit_name']) + ' • ' + _s(u['conversion_factor']), overflow: TextOverflow.ellipsis))).toList(),
