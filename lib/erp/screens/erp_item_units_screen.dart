@@ -65,7 +65,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       return activityCode + (maxSerial + 1).toString().padLeft(4, '0');
     } catch (e) {
       if (mounted) setState(() => _message = 'تعذر معاينة كود الوحدة: ' + e.toString());
-      return 'تلقائي';
+      return '';
     }
   }
 
@@ -116,6 +116,10 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     if (activityCode.isEmpty) { setState(() => _message = 'لا توجد أنشطة نشطة لإضافة وحدة.'); return; }
     final previewCode = await _nextUnitCode(activityCode);
     if (!mounted) return;
+    if (previewCode.isEmpty) {
+      setState(() => _message = 'تعذر توليد كود الوحدة؛ لم تتم إضافة صف غير صالح.');
+      return;
+    }
     setState(() {
       _editMode = true;
       final row = <String, dynamic>{
@@ -134,7 +138,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     if (activityCode == null || activityCode.isEmpty ||
         activityCode == _s(row['activity_code'])) return;
     final nextCode = await _nextUnitCode(activityCode);
-    if (!mounted) return;
+    if (!mounted || nextCode.isEmpty) return;
     setState(() {
       row['activity_code'] = activityCode;
       row['unit_code'] = nextCode;
