@@ -2929,8 +2929,6 @@ class _MainShellState extends State<MainShell> {
             );
           }),
 
-          ],
-
         ] else if (selectedEntity == 'موردين') ...[
           _sectionTitle(
             'الموردون',
