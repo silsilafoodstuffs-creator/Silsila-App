@@ -176,8 +176,6 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
       textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'الكود (غير قابل للتعديل)')),
         TextField(
       textAlignVertical: TextAlignVertical.center,controller: _ar, decoration: const InputDecoration(labelText: 'الاسم بالعربية')),
-        TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _en, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية')),
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
@@ -429,7 +427,6 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
     Expanded(child: ListView(children: _grades.map((g) => Card(child: ListTile(
       leading: CircleAvatar(backgroundColor: const Color(0xFFF5EFFB), child: Text((g['rank_order'] ?? '').toString())),
       title: Text((g['grade_code'].toString() + ' • ' + g['name_ar'].toString()), style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text((g['name_en'] ?? '').toString()),
       trailing: TextButton.icon(onPressed: () => _editGrade(g), icon: const Icon(Icons.edit_outlined), label: const Text('تعديل')),
     ))).toList())),
   ]);
@@ -469,8 +466,6 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
       textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الدرجة (تلقائي)')),
         TextField(
       textAlignVertical: TextAlignVertical.center,controller: _ar, decoration: const InputDecoration(labelText: 'اسم الدرجة بالعربية')),
-        TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _en, decoration: const InputDecoration(labelText: 'اسم الدرجة بالإنجليزية')),
         TextField(
       textAlignVertical: TextAlignVertical.center,controller: rank, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ترتيب الدرجة')),
       ])),
