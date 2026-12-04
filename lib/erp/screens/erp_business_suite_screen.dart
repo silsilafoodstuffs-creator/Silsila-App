@@ -610,11 +610,11 @@ class _ErpBusinessSuiteScreenState extends State<ErpBusinessSuiteScreen>{
   String status=row?['status']?.toString()??'draft';final key=GlobalKey<FormState>();
   final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,sd)=>AlertDialog(title:Text((row==null?'إنشاء ':'تعديل ')+c.title,textDirection:TextDirection.rtl),content:SizedBox(width:650,child:Form(key:key,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
    _input(code,'الكود / الرقم',required:true),_input(name,'الاسم / البيان',required:true),_input(counter,'العميل / المورد / الجهة'),
-   DropdownButtonFormField<String>(itemHeight: 48, value:status,decoration:const InputDecoration(labelText:'الحالة',border:OutlineInputBorder()),items:const ['draft','active','planned','in_progress','waiting','approved','done','fulfilled','posted','tender','awarded','suspended','obsolete','closed','cancelled','rejected','paid'].map((s)=>DropdownMenuItem(value:s,child:Text(_status(s)))).toList(),onChanged:(v)=>sd(()=>status=v??'draft')),
+   DropdownButtonFormField<String>(itemHeight: 40, value:status,decoration:const InputDecoration(labelText:'الحالة',border:OutlineInputBorder()),items:const ['draft','active','planned','in_progress','waiting','approved','done','fulfilled','posted','tender','awarded','suspended','obsolete','closed','cancelled','rejected','paid'].map((s)=>DropdownMenuItem(value:s,child:Text(_status(s)))).toList(),onChanged:(v)=>sd(()=>status=v??'draft')),
    Row(children:[Expanded(child:_input(date,'التاريخ YYYY-MM-DD',date:true)),const SizedBox(width:8),Expanded(child:_input(due,'تاريخ الاستحقاق',date:true))]),
    Row(children:[Expanded(child:_input(amount,'القيمة',number:true)),const SizedBox(width:8),Expanded(child:_input(qty,'الكمية',number:true))]),
    const Divider(height:24),Align(alignment:Alignment.centerRight,child:Text('تفاصيل '+c.title,style:const TextStyle(color:_p,fontWeight:FontWeight.w800))),
-   ...c.fields.map((f)=>Padding(padding:const EdgeInsets.only(top:9),child:f.type=='choice'?DropdownButtonFormField<String>(itemHeight: 48, value:old[f.key]?.toString().isNotEmpty==true?old[f.key].toString():null,decoration:InputDecoration(labelText:f.label,border:const OutlineInputBorder()),items:f.options.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null){old[f.key]=v;ctrls[f.key]!.text=v;}}):TextFormField(
+   ...c.fields.map((f)=>Padding(padding:const EdgeInsets.only(top:9),child:f.type=='choice'?DropdownButtonFormField<String>(itemHeight: 40, value:old[f.key]?.toString().isNotEmpty==true?old[f.key].toString():null,decoration:InputDecoration(labelText:f.label,border:const OutlineInputBorder()),items:f.options.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null){old[f.key]=v;ctrls[f.key]!.text=v;}}):TextFormField(
       textAlignVertical: TextAlignVertical.center,controller:ctrls[f.key],keyboardType:f.type=='number'?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:f.label,border:const OutlineInputBorder()),maxLines:f.key.contains('notes')||f.key.contains('components')||f.key.contains('operations')||f.key.contains('materials')||f.key.contains('work')?3:1,validator:(v){final x=(v??'').trim();if(x.isNotEmpty&&f.type=='number'&&num.tryParse(x.replaceAll(',','.'))==null)return 'أدخل رقمًا صحيحًا';if(x.isNotEmpty&&f.type=='date'&&DateTime.tryParse(x)==null)return 'تاريخ غير صحيح';return null;}))),
   ])))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(style:FilledButton.styleFrom(backgroundColor:_p),onPressed:()async{
    if(!key.currentState!.validate())return;final payload=<String,dynamic>{'company_id':widget.companyId,'module_key':_moduleKey,'record_type':c.type,'record_code':code.text.trim(),'name':name.text.trim(),'status':status,'counterparty':counter.text.trim().isEmpty?null:counter.text.trim(),'details':{for(final f in c.fields)if(ctrls[f.key]!.text.trim().isNotEmpty)f.key:ctrls[f.key]!.text.trim()}};
@@ -776,7 +776,7 @@ class _ErpBusinessSuiteScreenState extends State<ErpBusinessSuiteScreen>{
          SizedBox(
           width: 155,
           child: DropdownButtonFormField<String>(
-           itemHeight: 48,
+           itemHeight: 40,
            value: _filter,
            decoration: const InputDecoration(
             labelText: 'تصفية الحالة',
