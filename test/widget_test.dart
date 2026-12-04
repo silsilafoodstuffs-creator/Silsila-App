@@ -105,7 +105,7 @@ void main() {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(find.text('تسجيل الدخول'));
     await tester.pumpAndSettle();
 
@@ -118,7 +118,7 @@ void main() {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(find.text('تسجيل الدخول'));
     await tester.pumpAndSettle();
 
