@@ -145,6 +145,15 @@ const customerTypes = [
   'عميل آخر',
 ];
 
+const canonicalSupplierClassifications = <String>[
+  'تاجر جملة جملة',
+  'تاجر جملة',
+  'شركة تصنيع',
+  'موزع معتمد',
+  'مندوب شركة',
+  'مستورد',
+];
+
 const supplierTypes = [
   'مصنع أو منتج',
   'وكيل معتمد',
@@ -1527,6 +1536,7 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedSupplierIds = <String>{};
   final Map<String, String> _supplierSelectedSubcategoryById = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
+  List<String> liveSupplierClassifications = canonicalSupplierClassifications;
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -2177,10 +2187,10 @@ class _MainShellState extends State<MainShell> {
           // Supplier directory remains usable without optional logo details.
         }
       }
-      // ERP supplier parties are separate from public marketplace profiles.
-      // Show them to signed-in company members as ERP records, but never pretend
-      // that they already have app accounts or published offers.
+      // ERP supplier parties and their canonical classifications are separate
+      // from public marketplace profiles.
       final authUserId = database!.auth.currentUser?.id;
+      List<String> supplierClassificationNames = canonicalSupplierClassifications;
       if (authUserId != null && authUserId.isNotEmpty) {
         try {
           String? companyId;
@@ -2205,22 +2215,55 @@ class _MainShellState extends State<MainShell> {
             } catch (_) {}
           }
           if (companyId != null && companyId.isNotEmpty) {
-            final partyRows = await database!.from('erp_parties')
-                .select('id,party_code,party_name,governorate,district')
+            try {
+              final classificationRows = await database!.from('erp_party_classifications')
+                  .select('name_ar')
+                  .eq('company_id', companyId)
+                  .eq('party_kind', 'supplier')
+                  .eq('is_active', true);
+              final fetchedNames = (classificationRows as List)
+                  .map((row) => (row['name_ar'] ?? '').toString().trim())
+                  .where((name) => name.isNotEmpty)
+                  .toSet()
+                  .toList();
+              if (fetchedNames.isNotEmpty) {
+                fetchedNames.sort((a, b) {
+                  final ai = canonicalSupplierClassifications.indexOf(a);
+                  final bi = canonicalSupplierClassifications.indexOf(b);
+                  if (ai < 0 && bi < 0) return a.compareTo(b);
+                  if (ai < 0) return 1;
+                  if (bi < 0) return -1;
+                  return ai.compareTo(bi);
+                });
+                supplierClassificationNames = fetchedNames;
+              }
+            } catch (_) {
+              // Canonical app defaults remain available if the company lookup is unavailable.
+            }
+            var partyQuery = database!.from('erp_parties')
+                .select('id,party_code,party_name,governorate,district,business_classification,activity_code')
                 .eq('company_id', companyId)
                 .eq('party_kind', 'supplier')
                 .eq('is_active', true)
+                .eq('show_in_app', true);
+            if (activityCode.isNotEmpty) {
+              partyQuery = partyQuery.eq('activity_code', activityCode);
+            }
+            final partyRows = await partyQuery
                 .order('party_name', ascending: true)
                 .limit(100);
             final erpSuppliers = (partyRows as List).map((raw) {
               final party = Map<String, dynamic>.from(raw as Map);
               final partyId = (party['id'] ?? '').toString();
+              final classification = (party['business_classification'] ?? '').toString();
               return <String, dynamic>{
                 'id': 'erp:$partyId',
                 '_erp_party_id': partyId,
                 'full_name': party['party_name'] ?? 'مورد ERP',
                 'business_name': party['party_name'] ?? 'مورد ERP',
                 'supplier_code': party['party_code'],
+                'business_classification': classification,
+                'supplier_type': classification,
                 'governorate': party['governorate'],
                 'district': party['district'],
                 'activity_type': activityCode,
@@ -2241,6 +2284,7 @@ class _MainShellState extends State<MainShell> {
       setState(() {
         _suppliersLoaded = true;
         liveSuppliers = enriched;
+        liveSupplierClassifications = supplierClassificationNames;
         final silsila = enriched.where((row) =>
           ((row['business_name'] ?? row['full_name'] ?? '').toString()).contains('سلسلة') &&
           row['_erp_party_id'] == null);
@@ -3209,7 +3253,8 @@ class _MainShellState extends State<MainShell> {
               entityKey: 'suppliers',
               records: _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true),
               classificationOf: (supplier) => (supplier['supplier_type'] ??
-                  supplier['classification_name'] ?? supplier['classification'] ?? '').toString(),
+                  supplier['business_classification'] ?? supplier['classification_name'] ?? supplier['classification'] ?? '').toString(),
+              includeGroups: liveSupplierClassifications,
               icon: Icons.store_outlined,
               countLabel: 'مورد',
               itemBuilder: supplierDirectoryTile,
@@ -3832,6 +3877,8 @@ class _MainShellState extends State<MainShell> {
       selectedClassification == 'الكل' ||
       (product.subcategory ?? product.category).trim() == selectedClassification).toList();
     final logo = (supplier['logo_url'] ?? '').toString().trim();
+    final classification = (supplier['business_classification'] ??
+        supplier['supplier_type'] ?? supplier['classification_name'] ?? '').toString().trim();
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 6),
@@ -3843,9 +3890,14 @@ class _MainShellState extends State<MainShell> {
             child: logo.isEmpty ? const Icon(Icons.store, color: purple) : null,
           ),
           title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(isErpParty
-              ? 'سجل مورد ERP • ${supplier['supplier_code'] ?? ''}'
-              : (location.isEmpty ? 'مورد معتمد على سلسلة' : location)),
+          subtitle: Text([
+            if (isErpParty) 'سجل مورد ERP',
+            if (classification.isNotEmpty) classification,
+            if (isErpParty && (supplier['supplier_code'] ?? '').toString().trim().isNotEmpty)
+              supplier['supplier_code'].toString(),
+            if (location.isNotEmpty) location,
+            if (!isErpParty && classification.isEmpty && location.isEmpty) 'مورد معتمد على سلسلة',
+          ].join(' • ')),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             if (!isErpParty)
               IconButton(
@@ -3926,6 +3978,7 @@ class _MainShellState extends State<MainShell> {
     required IconData icon,
     required String countLabel,
     required Widget Function(Map<String, dynamic>) itemBuilder,
+    List<String> includeGroups = const <String>[],
   }) {
     final grouped = <String, List<Map<String, dynamic>>>{};
     for (final record in records) {
@@ -3933,7 +3986,23 @@ class _MainShellState extends State<MainShell> {
       final groupName = rawName.isEmpty ? 'غير مصنف' : rawName;
       grouped.putIfAbsent(groupName, () => <Map<String, dynamic>>[]).add(record);
     }
-    final groupNames = grouped.keys.toList()..sort();
+    for (final name in includeGroups) {
+      final cleanName = name.trim();
+      if (cleanName.isNotEmpty) grouped.putIfAbsent(cleanName, () => <Map<String, dynamic>>[]);
+    }
+    final groupNames = grouped.keys.toList();
+    if (entityKey == 'suppliers') {
+      groupNames.sort((a, b) {
+        final aIndex = includeGroups.indexOf(a);
+        final bIndex = includeGroups.indexOf(b);
+        if (aIndex < 0 && bIndex < 0) return a.compareTo(b);
+        if (aIndex < 0) return 1;
+        if (bIndex < 0) return -1;
+        return aIndex.compareTo(bIndex);
+      });
+    } else {
+      groupNames.sort();
+    }
     return Column(
       children: groupNames.map((groupName) {
         final key = '$entityKey::$groupName';
@@ -3965,7 +4034,17 @@ class _MainShellState extends State<MainShell> {
               if (expanded)
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 8),
-                  child: Column(children: members.map(itemBuilder).toList()),
+                  child: members.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(
+                            entityKey == 'suppliers'
+                                ? 'لا يوجد موردون ضمن هذا التصنيف حاليًا.'
+                                : 'لا توجد سجلات ضمن هذا التصنيف حاليًا.',
+                            style: const TextStyle(fontSize: 11, color: Colors.black54),
+                          ),
+                        )
+                      : Column(children: members.map(itemBuilder).toList()),
                 ),
             ],
           ),
