@@ -28,8 +28,39 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   static const _orange = Color(0xFFFFA015);
 
   String _s(dynamic v) => (v ?? '').toString();
-  String _cleanUnitName(dynamic value) =>
-      _s(value).replaceFirst(RegExp(r'[\s\-–—#]*[0-9٠-٩۰-۹]+\s*
+
+  String _cleanUnitName(dynamic value) {
+    final name = _s(value).trimRight();
+    var end = name.length;
+    while (end > 0) {
+      final unit = name.codeUnitAt(end - 1);
+      final isDigit = (unit >= 48 && unit <= 57) ||
+          (unit >= 1632 && unit <= 1641) ||
+          (unit >= 1776 && unit <= 1785);
+      if (!isDigit) break;
+      end--;
+    }
+    while (end > 0) {
+      final unit = name.codeUnitAt(end - 1);
+      if (unit == 32 || unit == 45 || unit == 35 ||
+          unit == 0x2013 || unit == 0x2014) {
+        end--;
+      } else {
+        break;
+      }
+    }
+    return name.substring(0, end).trim();
+  }
+
+  int _compareCode(String a, String b) {
+    final left = RegExp(r'^(.*?)([0-9]+)$').firstMatch(a);
+    final right = RegExp(r'^(.*?)([0-9]+)$').firstMatch(b);
+    if (left != null && right != null && left.group(1) == right.group(1)) {
+      return int.parse(left.group(2)!).compareTo(int.parse(right.group(2)!));
+    }
+    return a.compareTo(b);
+  }
+
   List<Map<String, dynamic>> get _activityRows {
     final rows = _rows.where((r) =>
         _activityCode.isEmpty ||
