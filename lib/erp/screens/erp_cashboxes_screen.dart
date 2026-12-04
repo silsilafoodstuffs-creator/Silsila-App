@@ -295,8 +295,6 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
       textAlignVertical: TextAlignVertical.center,controller: _code, readOnly: true, decoration: const InputDecoration(labelText: 'كود الخزينة (تلقائي)', helperText: 'يُنشأ عند الحفظ وفق سياسات التكويد', prefixIcon: Icon(Icons.auto_awesome))),
             TextField(
       textAlignVertical: TextAlignVertical.center,controller: _name, decoration: const InputDecoration(labelText: 'الاسم بالعربية *')),
-            TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _nameEn, decoration: const InputDecoration(labelText: 'الاسم بالإنجليزية *')),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(itemHeight: 48, 
               value: _accountId, isExpanded: true,
@@ -334,7 +332,6 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
                 DataColumn(label: Text('م')),
                 DataColumn(label: Text('كود الخزينة')),
                 DataColumn(label: Text('الاسم العربي')),
-                DataColumn(label: Text('الاسم الإنجليزي')),
                 if (widget.initialBankOnly) DataColumn(label: Text('عدد أوراق دفتر الشيكات')),
                 if (widget.initialBankOnly) DataColumn(label: Text('تعديل عدد الأوراق')),
                 DataColumn(label: Text('الإدارة / الفرع')),
@@ -346,7 +343,6 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
                   DataCell(Text('${index + 1}')),
                   DataCell(Text(_s(r['cashbox_code']))),
                   DataCell(Text(_s(r['cashbox_name']))),
-                  DataCell(Text(_s(r['cashbox_name_en']))),
                   if (widget.initialBankOnly) DataCell(Text(_s(r['checkbook_sheet_count']))),
                   if (widget.initialBankOnly) DataCell(IconButton(tooltip:'تعديل عدد الأوراق',visualDensity: VisualDensity.compact,constraints: const BoxConstraints.tightFor(width: 32, height: 32),padding: EdgeInsets.zero,onPressed:_saving?null:()=>_editSheetCount(r),icon:const Icon(Icons.edit,color:Color(0xFFFFA015)))),
                   DataCell(SizedBox(
