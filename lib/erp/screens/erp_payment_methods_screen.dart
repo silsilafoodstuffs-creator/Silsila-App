@@ -272,7 +272,6 @@ class _ErpPaymentMethodsScreenState extends State<ErpPaymentMethodsScreen> {
   List<List<String>> _exportRows() => _filtered.map((r) => [
     _s(r['payment_method_code']),
     _s(r['name_ar']),
-    _s(r['name_en']),
     _types[_s(r['method_type'])] ?? _s(r['method_type']),
     _cashboxName(_s(r['cashbox_id']).isEmpty ? null : _s(r['cashbox_id'])),
     r['allow_receipts'] == true ? 'نعم' : 'لا',
@@ -286,7 +285,7 @@ class _ErpPaymentMethodsScreenState extends State<ErpPaymentMethodsScreen> {
     try {
       final book = excel.Excel.createExcel();
       final sheet = book['طرق الدفع'];
-      const headers = ['الكود','الاسم العربي','الاسم الإنجليزي','النوع','الخزينة المرتبطة','القبض','الصرف','مرجع','الحالة'];
+      const headers = ['الكود','اسم طريقة الدفع','النوع','الخزينة المرتبطة','القبض','الصرف','مرجع','الحالة'];
       sheet.appendRow(headers.map((v) => excel.TextCellValue(v)).toList());
       for (final row in _exportRows()) {
         sheet.appendRow(row.map((v) => excel.TextCellValue(v)).toList());
@@ -350,7 +349,7 @@ class _ErpPaymentMethodsScreenState extends State<ErpPaymentMethodsScreen> {
     final q = _search.text.trim().toLowerCase();
     if (q.isEmpty) return _rows;
     return _rows.where((r) => [
-      _s(r['payment_method_code']), _s(r['name_ar']), _s(r['name_en']), _types[_s(r['method_type'])] ?? ''
+      _s(r['payment_method_code']), _s(r['name_ar']), _types[_s(r['method_type'])] ?? ''
     ].join(' ').toLowerCase().contains(q)).toList(growable: false);
   }
 
