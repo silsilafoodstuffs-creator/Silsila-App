@@ -1693,7 +1693,8 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     switch (entity) {
       case 'فئات':
-        if (!_categoriesLoaded) loadLiveCategories();
+        // Refresh category records and image bytes whenever the browser is reopened.
+        loadLiveCategories();
         if (!_productsLoaded && !loadingLiveProducts) loadLiveProducts();
         break;
       case 'موردين':
@@ -1893,7 +1894,12 @@ class _MainShellState extends State<MainShell> {
         }
       });
     } catch (_) {
-      if (mounted) setState(() => liveCategoryNames = []);
+      if (mounted) setState(() {
+        _categoriesLoaded = false;
+        liveCategoryNames = [];
+        liveCategoryImages.clear();
+        liveCategoryImageMimes.clear();
+      });
     }
   }
 

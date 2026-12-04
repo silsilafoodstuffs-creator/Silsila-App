@@ -39,17 +39,18 @@ void main() {
     expect(screen, isNot(contains('_expandedIds.addAll(_all.map')));
   });
 
-  test('category save touches only changed rows and persists image bytes separately', () {
+  test('category save touches only changed rows and persists image bytes atomically', () {
     expect(screen, contains('final Map<String, Map<String, dynamic>> _originalCategoryRows'));
-    expect(screen, contains('final needsSave = row[\'_draft\'] == true'));
-    expect(screen, contains('if (!needsSave) continue;'));
-    expect(screen, contains("'image_data': _byteaHex(selectedBytes)"));
-    expect(screen, contains("'image_mime_type': selectedMime"));
-    expect(screen, contains('selectedBytes: selectedBytes'));
+    expect(screen, contains("if (selectedBytes != null) 'image_data': _byteaHex(selectedBytes)"));
+    expect(screen, contains("if (selectedBytes != null) 'image_mime_type': selectedMime"));
+    expect(screen, contains('selectedBytes.length > 5 * 1024 * 1024'));
+    expect(screen, contains('if (selectedMime == null)'));
+    expect(screen, contains("if (selectedBytes != null) 'image_data': _byteaHex(selectedBytes)"));
     expect(screen, contains(".select('id,image_data,image_mime_type')"));
-    expect(screen, contains("if (imageSaved == null)"));
+    expect(screen, contains("if (saved == null)"));
     expect(screen, contains("_sameImageBytes(persistedBytes, selectedBytes)"));
-    expect(screen, contains("row['image_data'] = imageSaved['image_data']"));
+    expect(screen, contains("row['image_data'] = savedRecord['image_data']"));
+    expect(screen, isNot(contains("if (imageSaved == null)")));
     expect(screen, contains("_imageBytes.remove(_s(row['id']))"));
     expect(screen, contains("_categoryImageLoaded.remove(_s(row['id']))"));
     expect(screen, contains('تعذر تحميل صور الفئات المحفوظة من قاعدة البيانات'));
