@@ -3,7 +3,7 @@ name: Silsila Full Validation - All Recent Changes
 # Full validation runs automatically for every relevant main update; manual runs remain available.
 on:
   push:
-    branches: [main, finish/one-shot-catalog-merge-latest-main]
+    branches: [main]
     paths:
       - 'lib/**'
       - 'test/**'
