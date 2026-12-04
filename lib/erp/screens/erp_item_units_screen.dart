@@ -29,6 +29,14 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
 
   String _s(dynamic v) => (v ?? '').toString();
 
+  String _cleanUnitName(String value) {
+    var cleaned = value.replaceAll(RegExp(r'\\s*[（(][^()（）]*[0-9٠-٩۰-۹]+[^()（）]*[）)]'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'[0-9٠-٩۰-۹]+'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'[（(]\\s*[）)]'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'\\s+'), ' ').trim();
+    return cleaned.replaceAll(RegExp(r'^[،,؛;:.\\-–—]+|[،,؛;:.\\-–—]+$'), '').trim();
+  }
+
   int _compareCode(String a, String b) {
     final left = RegExp(r'^(.*?)([0-9]+)$').firstMatch(a.trim());
     final right = RegExp(r'^(.*?)([0-9]+)$').firstMatch(b.trim());
@@ -76,11 +84,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
           .eq('company_id', company).eq('activity_code', activityCode);
       var maxSerial = 0;
       void inspect(dynamic value) {
-        final code = _s(value);
+        final code = _s(value).trim();
         if (!code.startsWith(activityCode)) return;
         final suffix = code.substring(activityCode.length);
         final serial = int.tryParse(suffix);
-        if (serial != null && suffix.length == 4 && serial > maxSerial) {
+        if (serial != null && suffix.length == 3 && serial > maxSerial) {
           maxSerial = serial;
         }
       }
@@ -90,8 +98,8 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       for (final row in _rows) {
         if (_s(row['activity_code']) == activityCode) inspect(row['unit_code']);
       }
-      if (maxSerial >= 9999) throw StateError('انتهى تسلسل أكواد وحدات هذا النشاط.');
-      return activityCode + (maxSerial + 1).toString().padLeft(4, '0');
+      if (maxSerial >= 999) throw StateError('انتهى تسلسل أكواد وحدات هذا النشاط (999 وحدة).');
+      return activityCode + (maxSerial + 1).toString().padLeft(3, '0');
     } catch (e) {
       if (mounted) setState(() => _message = 'تعذر معاينة كود الوحدة: ' + e.toString());
       return '';
@@ -180,8 +188,18 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     if (db == null || company == null) return;
     final current = _activityRows;
     for (final row in current) {
-      if (_s(row['unit_name_ar']).trim().isEmpty) {
-        setState(() => _message = 'الاسم العربي مطلوب لكل وحدة قبل الحفظ.');
+      final cleanedName = _cleanUnitName(_s(row['unit_name_ar']));
+      row['unit_name_ar'] = cleanedName;
+      if (cleanedName.isEmpty) {
+        setState(() => _message = 'اسم الوحدة مطلوب بعد إزالة الأرقام.');
+        return;
+      }
+    }
+    final seenNames = <String>{};
+    for (final row in current) {
+      final key = _s(row['activity_code']) + '|' + _s(row['unit_name_ar']).toLowerCase();
+      if (!seenNames.add(key)) {
+        setState(() => _message = 'يوجد اسم وحدة مكرر داخل النشاط: ${_s(row['unit_name_ar'])}. احذف التكرار قبل الحفظ.');
         return;
       }
     }
@@ -191,7 +209,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         final payload = <String, dynamic>{
           'company_id': company, 'activity_code': _s(row['activity_code']),
           'unit_code': _s(row['unit_code']),
-          'unit_name_ar': _s(row['unit_name_ar']).trim(),
+          'unit_name_ar': _cleanUnitName(_s(row['unit_name_ar'])),
           'is_active': row['is_active'] == true,
         };
         if (_s(row['id']).isNotEmpty) {
