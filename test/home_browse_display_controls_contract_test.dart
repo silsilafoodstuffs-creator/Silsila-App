@@ -15,14 +15,16 @@ void main() {
     expect(source, contains('color: selected ? Colors.white : const Color(0xFF9A1768)'));
   });
 
-  test('expanded subcategories remain vertical lists and place artwork on RTL right', () {
-    final start = source.indexOf('Widget _catalogDatabaseSubcategories');
+  test('expanded categories expose independent subcategory and brand filters', () {
+    final start = source.indexOf('Widget _catalogDatabaseSubcategories(String category)');
     final end = source.indexOf('Widget _catalogSubcategoryTree', start);
     final section = source.substring(start, end);
-    expect(section, contains('return Column(children: widgets);'));
-    expect(section, contains('_categoryArtwork(name'));
-    expect(section.indexOf('_categoryArtwork(name'), lessThan(section.indexOf('Expanded(child: Column')));
-    expect(section, isNot(contains('return Wrap(')));
+    expect(section, contains('_catalogFilterButton('));
+    expect(section, contains('selectedCatalogSubcategories[category]'));
+    expect(section, contains('selectedCatalogBrands[category]'));
+    expect(section, contains("label: 'الكل'"));
+    expect(section, contains('filteredProducts'));
+    expect(section, contains('SingleChildScrollView('));
   });
 
   test('category image visibility can be disabled independently of image enlargement', () {
