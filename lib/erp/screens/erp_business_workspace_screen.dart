@@ -1606,12 +1606,10 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       textAlignVertical: TextAlignVertical.center,controller:_branchName,decoration:const InputDecoration(labelText:'اسم الفرع'))),
       IconButton(onPressed:_addBranch,icon:const Icon(Icons.add_circle,color:_workspacePurple)),
     ]),
-    TextField(
-      textAlignVertical: TextAlignVertical.center,controller:_branchNameEn,decoration:const InputDecoration(labelText:'اسم الفرع بالإنجليزية (اختياري)')),
     ],
     const Divider(),
     ..._branches.map((b)=>ListTile(dense:true,leading:const Icon(Icons.account_tree,color:_workspacePurple),
-      title:Text(b['name_ar'].toString()),subtitle:Text('${b['branch_code']} • ${b['name_en']??''}'),
+      title:Text(b['name_ar'].toString()),subtitle:Text('${b['branch_code']}'),
       trailing:_canWorkspacePermission('master.manage') ? Switch(value:b['is_active']==true,onChanged:(v) async {try{await _db.from('erp_business_workspace_branches').update({'is_active':v}).eq('id',b['id'].toString()).eq('workspace_id',_selected!['id'].toString());await _loadStructure();}catch(e){_message('تعذر تحديث الفرع: $e');}}) : const Text('عرض فقط'))),
   ]);
 
@@ -1637,8 +1635,6 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       textAlignVertical: TextAlignVertical.center,controller:_warehouseName,decoration:const InputDecoration(labelText:'اسم المخزن'))),
       IconButton(onPressed:_addWarehouse,icon:const Icon(Icons.add_circle,color:_workspacePurple)),
     ]),
-    TextField(
-      textAlignVertical: TextAlignVertical.center,controller:_warehouseNameEn,decoration:const InputDecoration(labelText:'اسم المخزن بالإنجليزية (اختياري)')),
     ],
     const Divider(),
     ..._branches.map((branch) {
@@ -1957,8 +1953,6 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
     if (_canWorkspacePermission('items.propose')) ...[
     TextField(
       textAlignVertical: TextAlignVertical.center,controller: _proposalName, decoration: const InputDecoration(labelText: 'اسم الصنف بالعربية *')),
-    TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _proposalNameEn, decoration: const InputDecoration(labelText: 'اسم الصنف بالإنجليزية')),
     TextField(
       textAlignVertical: TextAlignVertical.center,controller: _proposalCategory, decoration: const InputDecoration(labelText: 'الفئة المقترحة')),
     TextField(

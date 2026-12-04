@@ -198,7 +198,6 @@ class _ErpUserClassificationsScreenState extends State<ErpUserClassificationsScr
         DataColumn(label: Text('م')),
         DataColumn(label: Text('كود التصنيف')),
         DataColumn(label: Text('اسم التصنيف عربي')),
-        DataColumn(label: Text('اسمه إنجليزي')),
         DataColumn(label: Text('نشط')),
         DataColumn(label: Text('ظهور في التطبيق')),
       ],
@@ -213,10 +212,6 @@ class _ErpUserClassificationsScreenState extends State<ErpUserClassificationsScr
             DataCell(SizedBox(width: 210, child: TextField(
       textAlignVertical: TextAlignVertical.center,controller: _arControllers[id], enabled: canEdit,
               decoration: const InputDecoration(isDense: true, border: InputBorder.none, hintText: 'اسم التصنيف بالعربية'),
-              onTap: () => _select(row)))),
-            DataCell(SizedBox(width: 190, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _enControllers[id], enabled: canEdit,
-              decoration: const InputDecoration(isDense: true, border: InputBorder.none, hintText: 'Classification name'),
               onTap: () => _select(row)))),
             DataCell(Checkbox(value: row['is_active'] == true, activeColor: _classPurple, visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               onChanged: canEdit ? (v) => setState(() { row['is_active'] = v == true; _selectedId = id; }) : null)),

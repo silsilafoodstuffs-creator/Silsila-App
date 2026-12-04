@@ -73,9 +73,7 @@ class _ErpHrOperationsScreenState extends State<ErpHrOperationsScreen> with Sing
     await showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:Text('${row==null?'إضافة':'تعديل'} ${isJob?'وظيفة':isLoc?'موقع عمل':'إدارة / قسم'}'),content:SizedBox(width:500,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(
       textAlignVertical: TextAlignVertical.center,controller:code,readOnly:true,decoration:const InputDecoration(labelText:'الكود (تلقائي)',helperText:'يُنشأ وفق سياسات التكويد',prefixIcon:Icon(Icons.auto_awesome))),TextField(
-      textAlignVertical: TextAlignVertical.center,controller:ar,decoration:const InputDecoration(labelText:'الاسم بالعربية *')),if(!isLoc)TextField(
-      textAlignVertical: TextAlignVertical.center,controller:en,decoration:const InputDecoration(labelText:'الاسم بالإنجليزية')),
-      if(isLoc)DropdownButtonFormField<String>(itemHeight: 48, value:locType,decoration:const InputDecoration(labelText:'نوع الموقع'),items:const [DropdownMenuItem(value:'central',child:Text('إدارة مركزية')),DropdownMenuItem(value:'branch',child:Text('فرع'))],onChanged:(v)=>refresh(()=>locType=v??locType)),
+      textAlignVertical: TextAlignVertical.center,controller:ar,decoration:const InputDecoration(labelText:'الاسم بالعربية *')),      if(isLoc)DropdownButtonFormField<String>(itemHeight: 48, value:locType,decoration:const InputDecoration(labelText:'نوع الموقع'),items:const [DropdownMenuItem(value:'central',child:Text('إدارة مركزية')),DropdownMenuItem(value:'branch',child:Text('فرع'))],onChanged:(v)=>refresh(()=>locType=v??locType)),
       if(!isLoc&&!isJob)DropdownButtonFormField<String>(itemHeight: 48, value:level,decoration:const InputDecoration(labelText:'المستوى'),items:const [DropdownMenuItem(value:'directorate',child:Text('إدارة رئيسية')),DropdownMenuItem(value:'department',child:Text('إدارة'))],onChanged:(v)=>refresh(()=>level=v??level)),
       if(!isLoc&&!isJob)DropdownButtonFormField<String>(itemHeight: 48, value:locations.any((l)=>s(l['id'])==workLocation)?workLocation:null,decoration:const InputDecoration(labelText:'موقع العمل *'),items:locations.where((l)=>l['is_active']!=false).map((l)=>DropdownMenuItem<String>(value:s(l['id']),child:Text('${s(l['location_code'])} • ${s(l['name_ar'])}'))).toList(),onChanged:(v)=>refresh(()=>workLocation=v)),
       if(!isLoc&&!isJob&&level!='directorate')DropdownButtonFormField<String>(itemHeight: 48, value:departments.any((d)=>s(d['id'])==parent)?parent:null,decoration:const InputDecoration(labelText:'يتبع الإدارة'),items:departments.where((d)=>s(d['id'])!=s(row?['id'])&&s(d['department_level'])!='section'&&d['is_active']!=false).map((d)=>DropdownMenuItem<String>(value:s(d['id']),child:Text('${s(d['department_code'])} • ${s(d['name_ar'])}'))).toList(),onChanged:(v)=>refresh(()=>parent=v)),
@@ -84,7 +82,7 @@ class _ErpHrOperationsScreenState extends State<ErpHrOperationsScreen> with Sing
     ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),FilledButton(onPressed:()async{
       if(ar.text.trim().isEmpty||(isJob&&dep==null)||(!isJob&&!isLoc&&workLocation==null)||(!isJob&&!isLoc&&level!='directorate'&&parent==null)){refresh(()=>err='أكمل الاسم والارتباط التنظيمي.');return;}
       try{final c=_company.text.trim();if(isLoc){final x={'company_id':c,'location_code':row==null?'':s(row['location_code']),'name_ar':ar.text.trim(),'location_type':locType,'is_active':true};if(row==null)await _db.from('erp_hr_work_locations').insert(x);else await _db.from('erp_hr_work_locations').update(x).eq('id',s(row['id']));}
-      else if(isJob){final x={'company_id':c,'job_code':row==null?'':s(row['job_code']),'name_ar':ar.text.trim(),'name_en':en.text.trim(),'department_id':dep,'is_active':true};if(row==null)await _db.from('erp_hr_jobs').insert(x);else await _db.from('erp_hr_jobs').update(x).eq('id',s(row['id']));}
+      else if(isJob){final x={'company_id':c,'job_code':row==null?'':s(row['job_code']),'name_ar':ar.text.trim(),'department_id':dep,'is_active':true};if(row==null)await _db.from('erp_hr_jobs').insert(x);else await _db.from('erp_hr_jobs').update(x).eq('id',s(row['id']));}
       else{final x={'company_id':c,'department_code':row==null?'':s(row['department_code']),'name_ar':ar.text.trim(),'name_en':en.text.trim(),'department_level':level,'parent_id':level=='directorate'?null:parent,'work_location_id':workLocation,'is_active':true};if(row==null)await _db.from('erp_hr_departments').insert(x);else await _db.from('erp_hr_departments').update(x).eq('id',s(row['id']));}
       if(ctx.mounted)Navigator.pop(ctx);await load();if(mounted)setState(()=>message='تم حفظ البيانات التنظيمية.');
       }catch(e){refresh(()=>err='تعذر الحفظ: $e');}
@@ -160,7 +158,6 @@ class _ErpHrOperationsScreenState extends State<ErpHrOperationsScreen> with Sing
             dense:true,
             leading:const Icon(Icons.work_outline,color:purple),
             title:Text('${s(j['job_code'])} • ${s(j['name_ar'])}'),
-            subtitle:Text(s(j['name_en'])),
             trailing:manualMode?TextButton.icon(
               onPressed:locked?null:()async{final e=await search(false);if(e!=null)setState(()=>addEmployee(e,jobId:s(j['id'])));},
               icon:const Icon(Icons.person_add_alt_1),label:const Text('اختيار موظف'),
@@ -201,17 +198,17 @@ class _ErpHrOperationsScreenState extends State<ErpHrOperationsScreen> with Sing
       const SizedBox(height:8),
       const Text('دليل الوظائف',style:TextStyle(fontWeight:FontWeight.w900)),
       SingleChildScrollView(scrollDirection:Axis.horizontal,child:DataTable(
-        columns:const [DataColumn(label:Text('كود الوظيفة')),DataColumn(label:Text('عربي')),DataColumn(label:Text('English')),DataColumn(label:Text('إجراءات'))],
+        columns:const [DataColumn(label:Text('كود الوظيفة')),DataColumn(label:Text('اسم الوظيفة')),DataColumn(label:Text('إجراءات'))],
         rows:jobs.map((j)=>DataRow(cells:[
-          DataCell(Text(s(j['job_code']))),DataCell(Text(s(j['name_ar']))),DataCell(Text(s(j['name_en']))),
+          DataCell(Text(s(j['job_code']))),DataCell(Text(s(j['name_ar']))),
           DataCell(Row(children:[IconButton(onPressed:()=>masterDialog('job',row:j),icon:const Icon(Icons.edit_outlined)),IconButton(onPressed:()=>deleteRow('job',j),icon:const Icon(Icons.delete_outline,color:Colors.red))]))
         ])).toList(),
       )),
     ],
   );
 
-  Future<Map<String,dynamic>?> search(bool job)async{final q=TextEditingController();Map<String,dynamic>? chosen;final source=job?jobs:employees;await showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh){final term=q.text.toLowerCase().trim();final rows=source.where((x){final fields=job?[x['job_code'],x['name_ar'],x['name_en']]:[x['employee_code'],x['full_name'],x['full_name_en'],x['job_title'],x['department_name'],x['governorate'],x['district'],x['locality'],branches.where((b)=>s(b['id'])==s(x['branch_id'])).map((b)=>s(b['branch_name'])).join()];return term.isEmpty||fields.any((v)=>s(v).toLowerCase().contains(term));}).toList();return AlertDialog(title:Text(job?'بحث الوظائف':'بحث الموظفين'),content:SizedBox(width:650,height:430,child:Column(children:[TextField(
-      textAlignVertical: TextAlignVertical.center,controller:q,autofocus:true,decoration:InputDecoration(labelText:job?'ابحث بالكود أو الاسم عربي/إنجليزي':'كود أو اسم أو فرع أو إدارة أو قسم أو موقع',prefixIcon:const Icon(Icons.search)),onChanged:(_)=>refresh((){})),Expanded(child:ListView(children:rows.map((x)=>ListTile(title:Text(job?'${s(x['job_code'])} • ${s(x['name_ar'])}':'${s(x['employee_code'])} • ${s(x['full_name'])}'),subtitle:Text(job?s(x['name_en']):'${s(x['department_name'])} • ${s(x['district'])}'),onTap:(){chosen=x;Navigator.pop(ctx);})).toList()))])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إغلاق'))]);}));q.dispose();return chosen;}
+  Future<Map<String,dynamic>?> search(bool job)async{final q=TextEditingController();Map<String,dynamic>? chosen;final source=job?jobs:employees;await showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh){final term=q.text.toLowerCase().trim();final rows=source.where((x){final fields=job?[x['job_code'],x['name_ar']]:[x['employee_code'],x['full_name'],x['full_name_en'],x['job_title'],x['department_name'],x['governorate'],x['district'],x['locality'],branches.where((b)=>s(b['id'])==s(x['branch_id'])).map((b)=>s(b['branch_name'])).join()];return term.isEmpty||fields.any((v)=>s(v).toLowerCase().contains(term));}).toList();return AlertDialog(title:Text(job?'بحث الوظائف':'بحث الموظفين'),content:SizedBox(width:650,height:430,child:Column(children:[TextField(
+      textAlignVertical: TextAlignVertical.center,controller:q,autofocus:true,decoration:InputDecoration(labelText:job?'ابحث بالكود أو الاسم':'كود أو اسم أو فرع أو إدارة أو قسم أو موقع',prefixIcon:const Icon(Icons.search)),onChanged:(_)=>refresh((){})),Expanded(child:ListView(children:rows.map((x)=>ListTile(title:Text(job?'${s(x['job_code'])} • ${s(x['name_ar'])}':'${s(x['employee_code'])} • ${s(x['full_name'])}'),subtitle:Text(job?'وظيفة': '${s(x['department_name'])} • ${s(x['district'])}'),onTap:(){chosen=x;Navigator.pop(ctx);})).toList()))])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إغلاق'))]);}));q.dispose();return chosen;}
   void addEmployee(Map<String,dynamic> e,{String? jobId}){final id=s(e['id']);if(!daily.containsKey(id))daily[id]={'employeeId':id,'jobId':jobId??s(e['job_id']),'present':false,'absent':false,'fraction':'يوم كامل','absenceType':'غياب بدون إذن','penalty':'بدون جزاء'};}
   Future<void> yesterday()async{if(locked)return;try{final rows=await _db.from('erp_attendance_records').select().eq('company_id',_company.text.trim()).eq('work_date',date(day.subtract(const Duration(days:1))));setState((){daily.clear();for(final raw in rows){final r=Map<String,dynamic>.from(raw);daily[s(r['employee_id'])]={'employeeId':s(r['employee_id']),'jobId':s(r['job_id']),'present':s(r['attendance_status'])!='absent','absent':s(r['attendance_status'])=='absent','fraction':fractions.entries.firstWhere((x)=>x.value==((r['attendance_fraction'] as num?)?.toDouble()??1),orElse:()=>fractions.entries.first).key,'absenceType':s(r['absence_type']).isEmpty?'غياب بدون إذن':s(r['absence_type']),'penalty':penalties.entries.firstWhere((x)=>x.value==((r['absence_penalty_days'] as num?)?.toDouble()??0),orElse:()=>penalties.entries.first).key};}message='تم استدعاء كشف أمس؛ راجعه ثم احفظ.';});}catch(e){if(mounted)setState(()=>error='تعذر استدعاء أمس: $e');}}
   Future<void> saveAttendance()async{
@@ -359,18 +356,18 @@ class _ErpHrOperationsScreenState extends State<ErpHrOperationsScreen> with Sing
     final rows = <List<String>>[];
     String status(bool present, bool absent) => absent ? 'غياب' : present ? 'حضور' : 'لم يحدد';
     if (_tabs.index == 0) {
-      headers.addAll(['نوع السجل', 'الكود', 'الاسم بالعربية', 'الاسم بالإنجليزية', 'موقع العمل', 'يتبع', 'الحالة']);
+      headers.addAll(['نوع السجل', 'الكود', 'الاسم بالعربية', 'موقع العمل', 'يتبع', 'الحالة']);
       for (final l in locations) {
-        rows.add(['موقع عمل', s(l['location_code']), s(l['name_ar']), s(l['name_en']), s(l['name_ar']), '—', l['is_active'] == false ? 'غير نشط' : 'نشط']);
+        rows.add(['موقع عمل', s(l['location_code']), s(l['name_ar']), s(l['name_ar']), '—', l['is_active'] == false ? 'غير نشط' : 'نشط']);
       }
       for (final d in departments) {
         final location = locations.where((x) => s(x['id']) == s(d['work_location_id']));
         final parent = departments.where((x) => s(x['id']) == s(d['parent_id']));
-        rows.add(['إدارة / قسم', s(d['department_code']), s(d['name_ar']), s(d['name_en']), location.isEmpty ? '—' : s(location.first['name_ar']), parent.isEmpty ? '—' : s(parent.first['name_ar']), d['is_active'] == false ? 'غير نشط' : 'نشط']);
+        rows.add(['إدارة / قسم', s(d['department_code']), s(d['name_ar']), location.isEmpty ? '—' : s(location.first['name_ar']), parent.isEmpty ? '—' : s(parent.first['name_ar']), d['is_active'] == false ? 'غير نشط' : 'نشط']);
       }
       for (final j in jobs) {
         final department = departments.where((x) => s(x['id']) == s(j['department_id']));
-        rows.add(['وظيفة', s(j['job_code']), s(j['name_ar']), s(j['name_en']), '—', department.isEmpty ? '—' : s(department.first['name_ar']), j['is_active'] == false ? 'غير نشط' : 'نشط']);
+        rows.add(['وظيفة', s(j['job_code']), s(j['name_ar']), '—', department.isEmpty ? '—' : s(department.first['name_ar']), j['is_active'] == false ? 'غير نشط' : 'نشط']);
       }
     } else if (_tabs.index == 1) {
       headers.addAll(['التاريخ', 'كود الموظف', 'اسم الموظف', 'كود الوظيفة', 'اسم الوظيفة', 'موقع العمل', 'الإدارة / القسم', 'الحالة', 'نوع الحضور', 'حالة الغياب', 'جزاء الغياب']);

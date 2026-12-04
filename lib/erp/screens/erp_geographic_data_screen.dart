@@ -320,11 +320,6 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                     controller: arabic,
                     decoration: const InputDecoration(labelText: 'الاسم بالعربي *'),
                   ),
-                  TextField(
-      textAlignVertical: TextAlignVertical.center,
-                    controller: english,
-                    decoration: const InputDecoration(labelText: 'الاسم بالإنجليزي'),
-                  ),
                   CheckboxListTile(
                     value: active,
                     onChanged: (value) => refresh(() => active = value ?? false),
@@ -512,11 +507,6 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                             color: Color(0xFF3E007D),
                           ),
                         ),
-                        if (s(row['name_en']).isNotEmpty)
-                          Text(
-                            s(row['name_en']),
-                            style: const TextStyle(fontSize: 12, color: Colors.black54),
-                          ),
                       ],
                     ),
                   ),
@@ -905,9 +895,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
               textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'كود الدولة (رقمان) *')),
             TextField(
       textAlignVertical: TextAlignVertical.center,controller: ar, decoration: const InputDecoration(labelText: 'اسم الدولة بالعربية *')),
-            TextField(
-      textAlignVertical: TextAlignVertical.center,controller: en, decoration: const InputDecoration(labelText: 'اسم الدولة بالإنجليزية')),
-            CheckboxListTile(value: active, onChanged: (v) => refresh(() => active = v ?? false),
+                  CheckboxListTile(value: active, onChanged: (v) => refresh(() => active = v ?? false),
               title: const Text('نشطة'), controlAffinity: ListTileControlAffinity.leading),
           ])),
           actions: [
@@ -962,7 +950,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                 leading: CircleAvatar(backgroundColor: const Color(0xFFF5EFFB),
                   child: Text(s(row['country_code']), style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.bold))),
                 title: Text(s(row['name_ar']), style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text(s(row['name_en']) + '  •  كود الدولة: ' + s(row['country_code'])),
+                subtitle: Text('كود الدولة: ' + s(row['country_code'])),
                 trailing: IconButton(tooltip: 'تعديل', onPressed: () => _editCountry(row: row),
                   icon: const Icon(Icons.edit_outlined, color: Color(0xFFFFA015))),
               ));

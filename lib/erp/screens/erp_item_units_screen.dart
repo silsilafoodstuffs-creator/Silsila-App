@@ -28,8 +28,38 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   static const _orange = Color(0xFFFFA015);
 
   String _s(dynamic v) => (v ?? '').toString();
-  List<Map<String, dynamic>> get _activityRows => _rows.where((r) =>
-      _activityCode.isEmpty || _s(r['_filter_activity_code'] ?? r['activity_code']) == _activityCode).toList();
+
+  String _cleanUnitName(String value) {
+    var cleaned = value.replaceAll(RegExp(r'\s*[（(][^()（）]*[0-9٠-٩۰-۹]+[^()（）]*[）)]'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'[0-9٠-٩۰-۹]+'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'[（(]\s*[）)]'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return cleaned.trim();
+  }
+
+  int _compareCode(String a, String b) {
+    final left = RegExp(r'^(.*?)([0-9]+)$').firstMatch(a.trim());
+    final right = RegExp(r'^(.*?)([0-9]+)$').firstMatch(b.trim());
+    if (left != null && right != null) {
+      final prefix = left.group(1)!.compareTo(right.group(1)!);
+      if (prefix != 0) return prefix;
+      final serial = int.parse(left.group(2)!).compareTo(int.parse(right.group(2)!));
+      if (serial != 0) return serial;
+    }
+    return a.compareTo(b);
+  }
+
+  List<Map<String, dynamic>> get _activityRows {
+    final rows = _rows.where((r) => _activityCode.isEmpty ||
+        _s(r['_filter_activity_code'] ?? r['activity_code']) == _activityCode).toList();
+    rows.sort((a, b) {
+      final activity = _compareCode(_s(a['activity_code']), _s(b['activity_code']));
+      return activity != 0
+          ? activity
+          : _compareCode(_s(a['unit_code']), _s(b['unit_code']));
+    });
+    return rows;
+  }
 
   String _activityName(String code) {
     for (final activity in _activities) {
@@ -54,11 +84,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
           .eq('company_id', company).eq('activity_code', activityCode);
       var maxSerial = 0;
       void inspect(dynamic value) {
-        final code = _s(value);
+        final code = _s(value).trim();
         if (!code.startsWith(activityCode)) return;
         final suffix = code.substring(activityCode.length);
         final serial = int.tryParse(suffix);
-        if (serial != null && suffix.length == 4 && serial > maxSerial) {
+        if (serial != null && suffix.length == 3 && serial > maxSerial) {
           maxSerial = serial;
         }
       }
@@ -68,8 +98,8 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       for (final row in _rows) {
         if (_s(row['activity_code']) == activityCode) inspect(row['unit_code']);
       }
-      if (maxSerial >= 9999) throw StateError('انتهى تسلسل أكواد وحدات هذا النشاط.');
-      return activityCode + (maxSerial + 1).toString().padLeft(4, '0');
+      if (maxSerial >= 999) throw StateError('انتهى تسلسل أكواد وحدات هذا النشاط (999 وحدة).');
+      return activityCode + (maxSerial + 1).toString().padLeft(3, '0');
     } catch (e) {
       if (mounted) setState(() => _message = 'تعذر معاينة كود الوحدة: ' + e.toString());
       return '';
@@ -93,7 +123,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       final results = await Future.wait([
         db.from('activity_types').select('code,name').eq('is_active', true).order('sort_order'),
         db.from('erp_item_unit_catalog')
-          .select('id,company_id,activity_code,unit_code,unit_name_ar,unit_name_en,is_active')
+          .select('id,company_id,activity_code,unit_code,unit_name_ar,is_active')
           .eq('company_id', company).order('activity_code').order('unit_code'),
       ]);
       if (!mounted) return;
@@ -132,7 +162,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       final row = <String, dynamic>{
         'id': null, 'company_id': _company, 'activity_code': activityCode,
         '_filter_activity_code': _activityCode.isEmpty ? activityCode : _activityCode,
-        'unit_code': previewCode, 'unit_name_ar': '', 'unit_name_en': '',
+        'unit_code': previewCode, 'unit_name_ar': '',
         'is_active': true, '_draft': true,
       };
       _rows.add(row);
@@ -158,8 +188,18 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     if (db == null || company == null) return;
     final current = _activityRows;
     for (final row in current) {
-      if (_s(row['unit_name_ar']).trim().isEmpty) {
-        setState(() => _message = 'الاسم العربي مطلوب لكل وحدة قبل الحفظ.');
+      final cleanedName = _cleanUnitName(_s(row['unit_name_ar']));
+      row['unit_name_ar'] = cleanedName;
+      if (cleanedName.isEmpty) {
+        setState(() => _message = 'اسم الوحدة مطلوب بعد إزالة الأرقام.');
+        return;
+      }
+    }
+    final seenNames = <String>{};
+    for (final row in current) {
+      final key = _s(row['activity_code']) + '|' + _s(row['unit_name_ar']).toLowerCase();
+      if (!seenNames.add(key)) {
+        setState(() => _message = 'يوجد اسم وحدة مكرر داخل النشاط: ${_s(row['unit_name_ar'])}. احذف التكرار قبل الحفظ.');
         return;
       }
     }
@@ -169,8 +209,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         final payload = <String, dynamic>{
           'company_id': company, 'activity_code': _s(row['activity_code']),
           'unit_code': _s(row['unit_code']),
-          'unit_name_ar': _s(row['unit_name_ar']).trim(),
-          'unit_name_en': _s(row['unit_name_en']).trim().isEmpty ? null : _s(row['unit_name_en']).trim(),
+          'unit_name_ar': _cleanUnitName(_s(row['unit_name_ar'])),
           'is_active': row['is_active'] == true,
         };
         if (_s(row['id']).isNotEmpty) {
@@ -221,11 +260,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     showDialog<void>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('معاينة وحدات الأنشطة'),
       content: SizedBox(width: 760, child: SingleChildScrollView(child: ErpStandardDataTable(
-        columns: const [DataColumn(label: Text('النشاط المرتبط')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الوحدة عربي')), DataColumn(label: Text('English')), DataColumn(label: Text('الحالة'))],
+        columns: const [DataColumn(label: Text('النشاط المرتبط')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الوحدة')), DataColumn(label: Text('الحالة'))],
         rows: rows.map((r) => DataRow(cells: [
           DataCell(Text(_activityName(_s(r['activity_code'])))),
           DataCell(Text(_s(r['unit_code']))), DataCell(Text(_s(r['unit_name_ar']))),
-          DataCell(Text(_s(r['unit_name_en']))), DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
+          DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
         ])).toList(),
       ))),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
@@ -236,14 +275,14 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     try {
       final book = excel.Excel.createExcel();
       final sheet = book['وحدات الأصناف'];
-      sheet.appendRow([excel.TextCellValue('م'), excel.TextCellValue('النشاط المرتبط'), excel.TextCellValue('كود الوحدة'), excel.TextCellValue('اسم الوحدة عربي'), excel.TextCellValue('اسم الوحدة إنجليزي'), excel.TextCellValue('الحالة')]);
+      sheet.appendRow([excel.TextCellValue('م'), excel.TextCellValue('النشاط المرتبط'), excel.TextCellValue('كود الوحدة'), excel.TextCellValue('اسم الوحدة'), excel.TextCellValue('الحالة')]);
       final rows = _activityRows;
       for (var i = 0; i < rows.length; i++) {
         final r = rows[i];
         sheet.appendRow([
           excel.IntCellValue(i + 1), excel.TextCellValue(_activityName(_s(r['activity_code']))),
           excel.TextCellValue(_s(r['unit_code'])),
-          excel.TextCellValue(_s(r['unit_name_ar'])), excel.TextCellValue(_s(r['unit_name_en'])),
+          excel.TextCellValue(_s(r['unit_name_ar'])),
           excel.TextCellValue(r['is_active'] == true ? 'نشط' : 'غير نشط'),
         ]);
       }
@@ -270,11 +309,11 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         ErpPrintSupport.text('وحدات الأصناف', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 10),
         pw.TableHelper.fromTextArray(
-          headers: const ['م', 'النشاط المرتبط', 'كود الوحدة', 'اسم الوحدة عربي', 'اسم الوحدة إنجليزي', 'الحالة'],
+          headers: const ['م', 'النشاط المرتبط', 'كود الوحدة', 'اسم الوحدة', 'الحالة'],
           data: ErpPrintSupport.normalizeTable(rows.asMap().entries.map((e) => [
             e.key + 1, _activityName(_s(e.value['activity_code'])),
             _s(e.value['unit_code']), _s(e.value['unit_name_ar']),
-            _s(e.value['unit_name_en']), e.value['is_active'] == true ? 'نشط' : 'غير نشط',
+            e.value['is_active'] == true ? 'نشط' : 'غير نشط',
           ]).toList()),
         ),
       ],
@@ -353,8 +392,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
               DataColumn(label: Text('م')),
               DataColumn(label: Text('النشاط المرتبط')),
               DataColumn(label: Text('كود الوحدة')),
-              DataColumn(label: Text('اسم الوحدة عربي')),
-              DataColumn(label: Text('اسم الوحدة إنجليزي')),
+              DataColumn(label: Text('اسم الوحدة')),
               DataColumn(label: Text('نشط / غير نشط')),
               DataColumn(label: Text('حذف')),
             ],
@@ -385,12 +423,6 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
                     key: ValueKey('unit-ar-$key'), initialValue: _s(row['unit_name_ar']), readOnly: !_editMode,
                     onChanged: (v) => row['unit_name_ar'] = v,
                     decoration: const InputDecoration(isDense: true, hintText: 'اسم الوحدة'),
-                  ))),
-                  DataCell(SizedBox(width: 180, child: TextFormField(
-      textAlignVertical: TextAlignVertical.center,
-                    key: ValueKey('unit-en-$key'), initialValue: _s(row['unit_name_en']), readOnly: !_editMode,
-                    onChanged: (v) => row['unit_name_en'] = v,
-                    decoration: const InputDecoration(isDense: true, hintText: 'Unit name'),
                   ))),
                   DataCell(Checkbox(
                     shape: const CircleBorder(), visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, value: row['is_active'] == true,

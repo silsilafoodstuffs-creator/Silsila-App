@@ -647,7 +647,7 @@ class _ErpCompanyProfileScreenState extends State<ErpCompanyProfileScreen> {
                   const SizedBox(width: 8),
                   Expanded(flex: 5, child: _field(_tradeName, 'اسم الشركة عربي', Icons.business)),
                   const SizedBox(width: 8),
-                  Expanded(flex: 4, child: _field(_englishName, 'اسم الشركة إنجليزي', Icons.language)),
+                  
                 ]),
                 // الصف الثاني: وسائل الاتصال والعملة.
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

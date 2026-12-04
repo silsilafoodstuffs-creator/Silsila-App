@@ -194,9 +194,6 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
               ),
               const SizedBox(height: 10),
               TextField(
-      textAlignVertical: TextAlignVertical.center,controller: nameEn, decoration: const InputDecoration(labelText: 'اسم الفرع إنجليزي', border: OutlineInputBorder())),
-              const SizedBox(height: 10),
-              TextField(
       textAlignVertical: TextAlignVertical.center,controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني', border: OutlineInputBorder())),
               const SizedBox(height: 10),
               TextField(
@@ -526,14 +523,14 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
     try {
       final rows = _rows.map((r) => <String, dynamic>{
         'كود الفرع': r['branch_code'], 'اسم الفرع': r['branch_name'],
-        'الاسم بالإنجليزية': r['branch_name_en'], 'البريد الإلكتروني': r['email'],
+        'البريد الإلكتروني': r['email'],
         'الهاتف': r['phone'], 'هاتف إضافي': r['phone2'], 'العنوان': r['address'],
         'الموقع': r['location'], 'المحافظة': _geoName(r['governorate_id']),
         'المركز': _geoName(r['district_id']), 'المنطقة': _geoName(r['area_id']),
         'فرع رئيسي': r['is_main'] == true ? 'نعم' : 'لا', 'نشط': r['is_active'] == true ? 'نعم' : 'لا',
         'خط العرض': r['latitude'], 'خط الطول': r['longitude'],
       }).toList();
-      const keys = ['كود الفرع','اسم الفرع','الاسم بالإنجليزية','البريد الإلكتروني','الهاتف','هاتف إضافي','العنوان','الموقع','المحافظة','المركز','المنطقة','فرع رئيسي','نشط','خط العرض','خط الطول'];
+      const keys = ['كود الفرع','اسم الفرع','البريد الإلكتروني','الهاتف','هاتف إضافي','العنوان','الموقع','المحافظة','المركز','المنطقة','فرع رئيسي','نشط','خط العرض','خط الطول'];
       await exportErpExcel(fileName: 'silsila_company_branches', sheets: {'فروع الشركة': rows}, columns: {'فروع الشركة': {for (final key in keys) key: key}});
       if (mounted) setState(() => _message = 'تم تصدير ${rows.length} فرعًا من الشركة الحالية.');
     } catch (e) { if (mounted) setState(() => _error = 'تعذر تصدير الفروع: $e'); }
@@ -648,7 +645,6 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
           section(1, 'البيانات الأساسية', [
             valueField('كود الفرع', _s(row['branch_code']), width: 125),
             editing ? editField('اسم الفرع عربي', 'branch_name', width: 210) : valueField('اسم الفرع عربي', _s(row['branch_name']), width: 210),
-            editing ? editField('اسم الفرع إنجليزي', 'branch_name_en', width: 210) : valueField('اسم الفرع إنجليزي', _s(row['branch_name_en']), width: 210),
           ]),
           section(2, 'الموقع الجغرافي', [
             editing

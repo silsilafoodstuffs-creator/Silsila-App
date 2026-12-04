@@ -332,10 +332,10 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
     await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('معاينة مراكز التكلفة'),
       content: SizedBox(width: 750, child: SingleChildScrollView(child: ErpStandardDataTable(
-        columns: const [DataColumn(label: Text('الكود')), DataColumn(label: Text('الاسم العربي')), DataColumn(label: Text('الاسم الإنجليزي')), DataColumn(label: Text('النوع')), DataColumn(label: Text('الفرع')), DataColumn(label: Text('الحالة'))],
+        columns: const [DataColumn(label: Text('الكود')), DataColumn(label: Text('الاسم العربي')), DataColumn(label: Text('النوع')), DataColumn(label: Text('الفرع')), DataColumn(label: Text('الحالة'))],
         rows: _tree.map((r) => DataRow(cells: [
           DataCell(Text(_s(r['center_code']))), DataCell(Text('${_child(r) ? '↳ ' : ''}${_ar(r)}')),
-          DataCell(Text(_s(r['center_name_en']))), DataCell(Text(_child(r) ? 'فرعي' : 'رئيسي')),
+          DataCell(Text(_child(r) ? 'فرعي' : 'رئيسي')),
           DataCell(Text(_branchName(r['branch_id']))), DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
         ])).toList(),
       ))),
@@ -345,10 +345,10 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
 
   Future<void> _copyReport(String format) async {
     final lines = <String>[
-      'م\tكود مركز التكلفة\tاسم عربي\tاسم إنجليزي\tالنوع\tالفرع\tالحالة',
+      'م\tكود مركز التكلفة\tاسم عربي\tالنوع\tالفرع\tالحالة',
       ..._tree.asMap().entries.map((e) {
         final r = e.value;
-        return '${e.key + 1}\t${_s(r['center_code'])}\t${_ar(r)}\t${_s(r['center_name_en'])}\t${_child(r) ? 'فرعي' : 'رئيسي'}\t${_branchName(r['branch_id'])}\t${r['is_active'] == true ? 'نشط' : 'غير نشط'}';
+        return '${e.key + 1}\t${_s(r['center_code'])}\t${_ar(r)}\t${_child(r) ? 'فرعي' : 'رئيسي'}\t${_branchName(r['branch_id'])}\t${r['is_active'] == true ? 'نشط' : 'غير نشط'}';
       }),
     ];
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));
@@ -410,7 +410,7 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
             columns: const [
               DataColumn(label: Text('تحديد')), DataColumn(label: Text('م')),
               DataColumn(label: Text('كود مركز تكلفة')), DataColumn(label: Text('اسم مركز التكلفة عربي')),
-              DataColumn(label: Text('اسم مركز التكلفة إنجليزي')), DataColumn(label: Text('نوع المركز')),
+              DataColumn(label: Text('نوع المركز')),
               DataColumn(label: Text('الفرع (اختياري)')), DataColumn(label: Text('نشط')),
               DataColumn(label: Text('إضافة فرعي')), DataColumn(label: Text('حذف')),
             ],
@@ -437,10 +437,6 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
                       decoration: _dec(isChild ? 'اسم المركز الفرعي' : 'اسم المركز الرئيسي'),
                       style: TextStyle(fontSize: 12, fontWeight: isChild ? FontWeight.normal : FontWeight.w700)),
                   ))),
-                  DataCell(SizedBox(width: 155, child: TextFormField(
-      textAlignVertical: TextAlignVertical.center,key: ValueKey('en-$id-$i'), initialValue: _s(r['center_name_en']),
-                    onChanged: (v) => r['center_name_en'] = v, decoration: _dec('Cost center name'),
-                    textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12)))),
                   DataCell(Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(color: isChild ? const Color(0xFFEDE3FA) : const Color(0xFFE5F2EA), borderRadius: BorderRadius.circular(7)),
                     child: Text(isChild ? 'فرعي' : 'رئيسي', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isChild ? _costPurple : const Color(0xFF176B3A))))),
@@ -512,7 +508,7 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
           leading: Icon(child ? Icons.subdirectory_arrow_left : Icons.account_tree_outlined, color: _costPurple),
           title: Text('${_s(row['center_code'])} — ${_ar(row)}', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('${_s(row['center_name_en'])} • ${_branchName(row['branch_id'])} • ${row['is_active'] == true ? 'نشط' : 'غير نشط'}'),
+          subtitle: Text('${_branchName(row['branch_id'])} • ${row['is_active'] == true ? 'نشط' : 'غير نشط'}'),
           selected: false,
           onTap: null,
           trailing: Wrap(spacing: 0, children: [
