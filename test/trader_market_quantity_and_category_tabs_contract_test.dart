@@ -42,7 +42,7 @@ void main() {
     expect(market, contains("? 'تفاوض' : 'بلا تفاوض'"));
     expect(market, contains("label:const Text('صلاحية جيدة')"));
     expect(market, contains("label:const Text('صلاحية قريبة')"));
-    expect(market, contains("label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تاريخ انتهاء الصلاحية')"));
+    expect(market, contains("label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تحديد تاريخ الانتهاء')"));
     expect(market, contains('_marketBrandGroups(_marketVisibleProducts()).entries.map'));
   });
 
