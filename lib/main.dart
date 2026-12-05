@@ -9758,6 +9758,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   final Set<String> _collapsedBrandKeys = <String>{};
   final Map<String,TextEditingController> _productQuantities = {};
   final Map<String,TextEditingController> _productPrices = {};
+  final Map<String,TextEditingController> _productNegotiationFloors = {};
   final Map<String,String> _productUnits = {};
   final Map<String,double> _productUnitFactors = {};
   String _selectedMarketMainCategory = 'الكل';
@@ -9827,6 +9828,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     deliveryLocationController.dispose();
     for (final controller in _productQuantities.values) { controller.dispose(); }
     for (final controller in _productPrices.values) { controller.dispose(); }
+    for (final controller in _productNegotiationFloors.values) { controller.dispose(); }
     super.dispose();
   }
 
@@ -10517,6 +10519,12 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             },
           )),
           SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'السعر المطلوب',isDense:true,border:OutlineInputBorder()))),
+          if (_productNegotiable[key] ?? isNegotiable)
+            SizedBox(width:155,child:TextField(
+              controller:_productNegotiationFloors.putIfAbsent(key,()=>TextEditingController()),
+              keyboardType:const TextInputType.numberWithOptions(decimal:true),
+              decoration:const InputDecoration(labelText:'حد التفاوض الأدنى',helperText:'اختياري',isDense:true,border:OutlineInputBorder()),
+            )),
         ]),
         Text('عدد الوحدات الداخلية: ${innerCount.toStringAsFixed(innerCount==innerCount.roundToDouble()?0:2)} • السعر المحسوب للوحدة الصغرى: ${(enteredUnitPrice/selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
         Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -10576,9 +10584,13 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       final qtyText = _productQuantities[selectedKey]?.text.trim() ?? '1';
       final qty = double.tryParse(qtyText);
       final price = double.tryParse(_productPrices[selectedKey]?.text.trim() ?? '0');
+      final negotiable = _productNegotiable[selectedKey] ?? isNegotiable;
+      final floorText = negotiable ? (_productNegotiationFloors[selectedKey]?.text.trim() ?? '') : '';
+      final floorPrice = floorText.isEmpty ? null : double.tryParse(floorText);
       if (qty == null || !qty.isFinite || qty <= 0 || qty > 9999.999 ||
           ((qty * 1000).roundToDouble() - qty * 1000).abs() > 0.000001 ||
-          price == null || !price.isFinite || price < 0) {
+          price == null || !price.isFinite || price < 0 ||
+          (floorText.isNotEmpty && (floorPrice == null || !floorPrice.isFinite || floorPrice <= 0 || floorPrice > price))) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('راجع كمية وسعر كل صنف؛ الكمية حتى 4 أرقام و3 منازل عشرية.')));
         return;
       }
@@ -10603,7 +10615,8 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         'is_offer':activeOffer!=null&&product!=null&&activeOffer<_marketNumber(product['base_price']??product['price']),
         'weight_kg':product?['weight_kg'],
         'price':price,
-        'is_negotiable':_productNegotiable[selectedKey]??isNegotiable,
+        'is_negotiable':negotiable,
+        'negotiation_min_price':floorPrice,
         'quality_preference':_productQuality[selectedKey]??'good',
         'expiry_condition_date':_productExpiryDates[selectedKey]?.toIso8601String().split('T').first,
       });
