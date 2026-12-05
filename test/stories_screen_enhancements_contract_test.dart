@@ -33,6 +33,7 @@ void main() {
     expect(mainSource, contains('storyViewCounts[(first[\'id\'] ?? \'\').toString()]'));
     expect(mainSource, contains('Icons.visibility_outlined'));
     expect(mainSource, contains('_showStoryViewers(first)'));
+    expect(mainSource, contains('onPressed: () => _showStoryViewers(active)'));
     expect(mainSource, contains("['مورد', 'عميل', 'شركة شحن']"));
     expect(mainSource, contains("viewer['classification']"));
     expect(mainSource, contains("viewer['viewed_at']"));
