@@ -6549,7 +6549,6 @@ class _StoriesScreenState extends State<StoriesScreen> {
         final id = (item['id'] ?? '').toString();
         if (id.isEmpty) continue;
         await storyService.restoreStoryForMe(id);
-        await storyService.markStoryViewed(id);
       }
       if (!mounted) return;
       setState(() {
