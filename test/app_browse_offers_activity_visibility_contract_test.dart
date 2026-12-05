@@ -55,15 +55,18 @@ void main() {
     expect(welcome, isNot(contains("Image.asset(\n                          'assets/images/silsila_logo.png'")));
   });
 
-  test('admin and guest activity catalogues include hidden master activities', () {
-    expect(app, contains('getActivityNames(includeHidden: true)'));
-    expect(app, contains('findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null)'));
+  test('administrators see the full activity master while guests see active app-published activities', () {
+    expect(app, contains('findActivity(activity, includeHidden: isAdmin)'));
     final start = app.indexOf('Future<void> _loadActivityPermissions()');
     final end = app.indexOf('Future<void> loadLiveSuppliers()', start);
     final loader = app.substring(start, end);
-    expect(loader, contains('isAdmin || authId == null'));
-    expect(loader, contains('includeHidden: isAdmin || authId == null'));
+    expect(loader, contains('includeHidden: isAdmin'));
+    expect(loader, contains('if (isAdmin || authId == null)'));
     expect(loader, contains('allowedCodes.contains(code)'));
+
+    final activityService = File('lib/services/activity_service.dart').readAsStringSync();
+    expect(activityService, contains("query = query.eq('is_active', true).eq('show_in_app', true);"));
+    expect(activityService, contains('if (!includeHidden)'));
   });
 
   test('supplier, customer and shipping classifications expand as vertical groups with artwork on the right', () {
