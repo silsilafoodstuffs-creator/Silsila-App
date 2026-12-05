@@ -35,7 +35,7 @@ class _ErpShippingCompaniesScreenState extends State<ErpShippingCompaniesScreen>
     }
     setState(() { _loading = true; _error = null; });
     try {
-      final result = await _db!.rpc('admin_list_shipping_companies');
+      final result = await _db!.rpc('admin_list_shipping_companies_with_classification');
       final rows = result is List ? result.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList() : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() { _rows = rows; _loading = false; });
@@ -53,6 +53,7 @@ class _ErpShippingCompaniesScreenState extends State<ErpShippingCompaniesScreen>
   Future<void> _edit([Map<String, dynamic>? row]) async {
     final name = TextEditingController(text: _s(row?['name']));
     final phone = TextEditingController(text: _s(row?['phone']));
+    final classification = TextEditingController(text: _s(row?['classification']).isEmpty ? 'غير مصنف' : _s(row?['classification']));
     final profile = TextEditingController(text: _s(row?['profile_id']));
     bool active = row?['is_active'] != false;
     final result = await showDialog<bool>(
@@ -68,6 +69,9 @@ class _ErpShippingCompaniesScreenState extends State<ErpShippingCompaniesScreen>
               const SizedBox(height: 10),
               TextField(
       textAlignVertical: TextAlignVertical.center,controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(
+      textAlignVertical: TextAlignVertical.center,controller: classification, decoration: const InputDecoration(labelText: 'تصنيف شركة الشحن', border: OutlineInputBorder())),
               const SizedBox(height: 10),
               TextField(
       textAlignVertical: TextAlignVertical.center,controller: profile, decoration: const InputDecoration(labelText: 'معرّف حساب شركة الشحن UUID (اختياري)', border: OutlineInputBorder())),
@@ -88,26 +92,34 @@ class _ErpShippingCompaniesScreenState extends State<ErpShippingCompaniesScreen>
       )),
     );
     if (result != true) {
-      name.dispose(); phone.dispose(); profile.dispose();
+      name.dispose(); phone.dispose(); classification.dispose(); profile.dispose();
       return;
     }
     try {
       if (name.text.trim().isEmpty) throw ArgumentError('اسم شركة الشحن مطلوب.');
       final profileId = profile.text.trim();
-      await _db!.rpc('admin_save_shipping_company', params: {
+      final saved = await _db!.rpc('admin_save_shipping_company', params: {
         'p_company_id': row == null ? null : row['id'],
         'p_profile_id': profileId.isEmpty ? null : profileId,
         'p_name': name.text.trim(),
         'p_phone': phone.text.trim(),
         'p_is_active': active,
       });
+      final savedMap = saved is Map ? Map<String, dynamic>.from(saved) : <String, dynamic>{};
+      final companyId = (savedMap['id'] ?? row?['id'] ?? '').toString();
+      if (companyId.isNotEmpty) {
+        await _db!.rpc('admin_set_shipping_company_classification', params: {
+          'p_company_id': companyId,
+          'p_classification': classification.text.trim().isEmpty ? 'غير مصنف' : classification.text.trim(),
+        });
+      }
       if (!mounted) return;
       setState(() => _message = 'تم حفظ شركة الشحن في قاعدة البيانات.');
       await _load();
     } catch (error) {
       if (mounted) setState(() => _error = 'تعذر حفظ شركة الشحن: $error');
     } finally {
-      name.dispose(); phone.dispose(); profile.dispose();
+      name.dispose(); phone.dispose(); classification.dispose(); profile.dispose();
     }
   }
 
@@ -165,7 +177,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
             child: ListTile(
               leading: CircleAvatar(backgroundColor: _shippingPurple.withValues(alpha: .09), child: const Icon(Icons.local_shipping_outlined, color: _shippingPurple)),
               title: Text(_s(row['name']), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('الهاتف: ${_s(row['phone']).isEmpty ? '—' : _s(row['phone'])}\nالحساب: ${_s(row['profile_id']).isEmpty ? 'غير مربوط' : _s(row['profile_id'])}\nالحالة: ${active ? 'نشطة' : 'موقوفة'}'),
+              subtitle: Text('التصنيف: ${_s(row['classification']).isEmpty ? 'غير مصنف' : _s(row['classification'])}\nالهاتف: ${_s(row['phone']).isEmpty ? '—' : _s(row['phone'])}\nالحساب: ${_s(row['profile_id']).isEmpty ? 'غير مربوط' : _s(row['profile_id'])}\nالحالة: ${active ? 'نشطة' : 'موقوفة'}'),
               isThreeLine: true,
               trailing: IconButton(tooltip: 'تعديل', onPressed: () => _edit(row), icon: const Icon(Icons.edit_outlined, color: _shippingPurple)),
             ),
