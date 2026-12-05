@@ -3920,7 +3920,9 @@ class _MainShellState extends State<MainShell> {
     final options = product.unitOptions.map((row) => (row['unit_name'] ?? '').toString().trim())
         .where((name) => name.isNotEmpty).toSet().toList(growable: true);
     if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
-    final selected = _catalogProductUnits.putIfAbsent(key, () => product.unit.trim().isEmpty ? options.first : product.unit.trim());
+    final baseUnit = product.unitOptions.where((row) => row['is_base_unit'] == true)
+        .map((row) => (row['unit_name'] ?? '').toString().trim()).firstWhere((name) => name.isNotEmpty, orElse: () => product.unit.trim().isEmpty ? options.first : product.unit.trim());
+    final selected = _catalogProductUnits.putIfAbsent(key, () => baseUnit);
     final valid = options.contains(selected) ? selected : options.first;
     return SizedBox(width: 72, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
       value: valid, isExpanded: true, isDense: true,
@@ -3930,7 +3932,7 @@ class _MainShellState extends State<MainShell> {
         if (value == null) return;
         setState(() {
           _catalogProductUnits[key] = value;
-          if (cart.containsKey(key)) cartProducts[key] = product.copyWith(unit: value);
+          if (cart.containsKey(key)) cartProducts[key] = _cartProductSnapshot(product);
         });
       },
     )));
