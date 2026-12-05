@@ -248,11 +248,11 @@ class Product {
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
 
-  Product copyWith({Uint8List? imageBytes}) => Product(
+  Product copyWith({Uint8List? imageBytes, String? unit, double? price}) => Product(
     name,
     category,
-    price,
-    unit,
+    price ?? this.price,
+    unit ?? this.unit,
     icon,
     id: id,
     supplierId: supplierId,
@@ -1505,6 +1505,12 @@ class _MainShellState extends State<MainShell> {
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
+  final Set<String> _favoriteUpdatingKeys = <String>{};
+  int favoritesTabIndex = 0; // 0 all, 1 products, 2 suppliers, 3 shipping
+  String selectedFavoriteCategory = 'الكل';
+  String selectedFavoriteBrand = 'الكل';
+  String selectedFavoriteClassification = 'الكل';
+  final Map<String, String> _favoriteProductUnits = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final searchController = TextEditingController();
@@ -1778,7 +1784,8 @@ class _MainShellState extends State<MainShell> {
       final keys = await favoriteService.getFavoriteKeys();
       if (!mounted) return;
       setState(() {
-        favorites.removeWhere((key) => key.startsWith('product:') || key.startsWith('supplier:'));
+        favorites.removeWhere((key) => key.startsWith('product:') ||
+            key.startsWith('supplier:') || key.startsWith('shipping:'));
         favorites.addAll(keys);
       });
     } catch (_) {
@@ -1808,17 +1815,22 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> toggleProductFavorite(Product product) async {
     final key = product.id == null ? product.name : 'product:${product.id}';
+    if (_favoriteUpdatingKeys.contains(key)) return;
     final next = !favorites.contains(key);
     setState(() {
+      _favoriteUpdatingKeys.add(key);
       if (next) {
         favorites.add(key);
       } else {
         favorites.remove(key);
+        // Remove any legacy name-based entry so one product cannot render twice.
+        favorites.remove(product.name);
       }
     });
-    if (product.id == null || database?.auth.currentUser == null) return;
     try {
-      await favoriteService.setProductFavorite(productId: product.id!, favorite: next);
+      if (product.id != null && database?.auth.currentUser != null) {
+        await favoriteService.setProductFavorite(productId: product.id!, favorite: next);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1831,34 +1843,65 @@ class _MainShellState extends State<MainShell> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر حفظ المفضلة: ${e.toString()}')),
       );
+    } finally {
+      if (mounted) setState(() => _favoriteUpdatingKeys.remove(key));
     }
   }
 
   Future<void> toggleSupplierFavorite(String supplierId) async {
-    final key = 'supplier:$supplierId';
+    final id = supplierId.trim();
+    if (id.isEmpty) return;
+    final key = 'supplier:$id';
+    if (_favoriteUpdatingKeys.contains(key)) return;
     final next = !favorites.contains(key);
     setState(() {
-      if (next) {
-        favorites.add(key);
-      } else {
-        favorites.remove(key);
-      }
+      _favoriteUpdatingKeys.add(key);
+      if (next) { favorites.add(key); } else { favorites.remove(key); }
     });
-    if (database?.auth.currentUser == null) return;
     try {
-      await favoriteService.setSupplierFavorite(supplierId: supplierId, favorite: next);
+      if (database?.auth.currentUser != null) {
+        await favoriteService.setSupplierFavorite(supplierId: id, favorite: next);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        if (next) {
-          favorites.remove(key);
-        } else {
-          favorites.add(key);
-        }
+        if (next) { favorites.remove(key); } else { favorites.add(key); }
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر حفظ المورد في المفضلة: ${e.toString()}')),
       );
+    } finally {
+      if (mounted) setState(() => _favoriteUpdatingKeys.remove(key));
+    }
+  }
+
+  Future<void> toggleShippingFavorite(String companyId) async {
+    final id = companyId.trim();
+    if (id.isEmpty) return;
+    final key = 'shipping:$id';
+    if (_favoriteUpdatingKeys.contains(key)) return;
+    final next = !favorites.contains(key);
+    setState(() {
+      _favoriteUpdatingKeys.add(key);
+      if (next) { favorites.add(key); } else { favorites.remove(key); }
+    });
+    try {
+      if (database?.auth.currentUser != null) {
+        await favoriteService.setShippingCompanyFavorite(
+          shippingCompanyId: id,
+          favorite: next,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (next) { favorites.remove(key); } else { favorites.add(key); }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ شركة الشحن في المفضلة: ${e.toString()}')),
+      );
+    } finally {
+      if (mounted) setState(() => _favoriteUpdatingKeys.remove(key));
     }
   }
 
@@ -3744,32 +3787,284 @@ class _MainShellState extends State<MainShell> {
     ),
   );
 
-  Widget favoritesPage() => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _sectionTitle('المفضلة', favorites.length),
-          const SizedBox(height: 10),
-          if (favorites.isEmpty)
-            Padding(
-              padding: EdgeInsets.all(35),
-              child: Column(
-                children: [
-                  Icon(Icons.favorite_border, color: purple, size: 54),
-                  SizedBox(height: 10),
-                  Text(silsilaText(silsilaText('لم تضف منتجات أو موردين إلى المفضلة بعد.'))),
-                ],
+  Widget favoritesPage() {
+    if (database != null) {
+      if (!_productsLoaded && !loadingLiveProducts) loadLiveProducts();
+      if (!_suppliersLoaded && !loadingLiveSuppliers) loadLiveSuppliers();
+      if (!_shippingCompaniesLoaded && !loadingLiveShippingCompanies) loadLiveShippingCompanies();
+    }
+
+    final favoriteProducts = <Product>[];
+    final seenProducts = <String>{};
+    for (final product in allProducts) {
+      final key = product.id == null ? product.name : 'product:${product.id}';
+      final isSaved = favorites.contains(key) || favorites.contains(product.name);
+      if (isSaved && seenProducts.add(product.cartKey)) favoriteProducts.add(product);
+    }
+    final favoriteSuppliers = liveSuppliers.where((row) {
+      final id = (row['id'] ?? '').toString();
+      return id.isNotEmpty && favorites.contains('supplier:$id');
+    }).toList();
+    final favoriteShipping = liveShippingCompanies.where((row) {
+      final id = (row['id'] ?? '').toString();
+      return id.isNotEmpty && favorites.contains('shipping:$id');
+    }).toList();
+
+    final productCategories = favoriteProducts.map((p) => p.category.trim())
+        .where((value) => value.isNotEmpty).toSet().toList()..sort();
+    final brandsForCategory = favoriteProducts.where((p) =>
+        selectedFavoriteCategory == 'الكل' || p.category == selectedFavoriteCategory)
+        .map((p) => (p.brand ?? '').trim()).where((value) => value.isNotEmpty)
+        .toSet().toList()..sort();
+    final supplierClasses = favoriteSuppliers.map((row) =>
+        (row['supplier_type'] ?? row['classification_name'] ?? row['classification'] ?? 'غير مصنف').toString().trim())
+        .map((value) => value.isEmpty ? 'غير مصنف' : value).toSet().toList()..sort();
+    final shippingClasses = favoriteShipping.map((row) =>
+        (row['category'] ?? row['classification'] ?? 'غير مصنف').toString().trim())
+        .map((value) => value.isEmpty ? 'غير مصنف' : value).toSet().toList()..sort();
+
+    final productRows = favoriteProducts.where((product) {
+      final categoryMatches = selectedFavoriteCategory == 'الكل' ||
+          product.category == selectedFavoriteCategory;
+      final brand = (product.brand ?? '').trim();
+      final brandMatches = selectedFavoriteBrand == 'الكل' ||
+          brand == selectedFavoriteBrand;
+      return categoryMatches && brandMatches;
+    }).toList();
+    final supplierRows = favoriteSuppliers.where((row) {
+      final classification = (row['supplier_type'] ?? row['classification_name'] ??
+          row['classification'] ?? 'غير مصنف').toString().trim();
+      final normalized = classification.isEmpty ? 'غير مصنف' : classification;
+      return selectedFavoriteClassification == 'الكل' ||
+          normalized == selectedFavoriteClassification;
+    }).toList();
+    final shippingRows = favoriteShipping.where((row) {
+      final classification = (row['category'] ?? row['classification'] ?? 'غير مصنف').toString().trim();
+      final normalized = classification.isEmpty ? 'غير مصنف' : classification;
+      return selectedFavoriteClassification == 'الكل' ||
+          normalized == selectedFavoriteClassification;
+    }).toList();
+
+    final totalCount = favoriteProducts.length + favoriteSuppliers.length + favoriteShipping.length;
+    final tabs = <Widget>[
+      _favoriteTabChip('الكل', totalCount, 0),
+      _favoriteTabChip('صنف', favoriteProducts.length, 1),
+      _favoriteTabChip('مورد', favoriteSuppliers.length, 2),
+      _favoriteTabChip('شركة شحن', favoriteShipping.length, 3),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        _sectionTitle('المفضلة', totalCount),
+        const SizedBox(height: 8),
+        Wrap(spacing: 7, runSpacing: 7, children: tabs),
+        const SizedBox(height: 10),
+        if (favorites.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(35),
+            child: Column(children: [
+              Icon(Icons.favorite_border, color: purple, size: 48),
+              SizedBox(height: 8),
+              Text('لم تضف أصنافًا أو موردين أو شركات شحن إلى المفضلة بعد.'),
+            ]),
+          )
+        else ...[
+          if (favoritesTabIndex == 1) ...[
+            _favoriteFilterRow('الفئة', <String>['الكل', ...productCategories],
+                selectedFavoriteCategory, (value) => setState(() {
+                  selectedFavoriteCategory = value;
+                  selectedFavoriteBrand = 'الكل';
+                })),
+            if (selectedFavoriteCategory != 'الكل' && brandsForCategory.isNotEmpty)
+              _favoriteFilterRow('البراند', <String>['الكل', ...brandsForCategory],
+                  selectedFavoriteBrand, (value) => setState(() => selectedFavoriteBrand = value)),
+            ...productRows.map(_favoriteProductRow),
+            if (productRows.isEmpty) _favoriteEmptyState('لا توجد أصناف في هذا التصنيف.'),
+          ],
+          if (favoritesTabIndex == 2) ...[
+            _favoriteFilterRow('تصنيف المورد', <String>['الكل', ...supplierClasses],
+                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+            ...supplierRows.map(_favoriteSupplierRow),
+            if (supplierRows.isEmpty) _favoriteEmptyState('لا يوجد موردون في هذا التصنيف.'),
+          ],
+          if (favoritesTabIndex == 3) ...[
+            _favoriteFilterRow('تصنيف شركة الشحن', <String>['الكل', ...shippingClasses],
+                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+            ...shippingRows.map(_favoriteShippingRow),
+            if (shippingRows.isEmpty) _favoriteEmptyState('لا توجد شركات شحن في هذا التصنيف.'),
+          ],
+          if (favoritesTabIndex == 0) ...[
+            ...favoriteProducts.map(_favoriteProductRow),
+            ...favoriteSuppliers.map(_favoriteSupplierRow),
+            ...favoriteShipping.map(_favoriteShippingRow),
+          ],
+        ],
+        if (loadingLiveProducts || loadingLiveSuppliers || loadingLiveShippingCompanies)
+          const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator(minHeight: 2)),
+      ],
+    );
+  }
+
+  Widget _favoriteTabChip(String label, int count, int index) => ChoiceChip(
+    label: Text('$label $count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+    selected: favoritesTabIndex == index,
+    selectedColor: const Color(0xFFFFE4F4),
+    onSelected: (_) => setState(() {
+      favoritesTabIndex = index;
+      selectedFavoriteClassification = 'الكل';
+      if (index != 1) {
+        selectedFavoriteCategory = 'الكل';
+        selectedFavoriteBrand = 'الكل';
+      }
+    }),
+  );
+
+  Widget _favoriteFilterRow(String title, List<String> values, String selected,
+      ValueChanged<String> onSelected) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(title, style: const TextStyle(color: purple, fontWeight: FontWeight.w800, fontSize: 11)),
+      const SizedBox(height: 4),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: values.map((value) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: 5),
+          child: ChoiceChip(
+            label: Text(value, style: const TextStyle(fontSize: 11)),
+            selected: selected == value,
+            selectedColor: const Color(0xFFFFE4F4),
+            onSelected: (_) => onSelected(value),
+          ),
+        )).toList()),
+      ),
+    ]),
+  );
+
+  Widget _favoriteEmptyState(String message) => Padding(
+    padding: const EdgeInsets.all(20),
+    child: Center(child: Text(message, style: const TextStyle(color: Colors.black54))),
+  );
+
+  Widget _favoriteTypeBadge(String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+    decoration: BoxDecoration(color: color.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(7), border: Border.all(color: color.withValues(alpha: .28))),
+    child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
+  );
+
+  Widget _favoriteHeart(String key, VoidCallback onPressed) => IconButton(
+    tooltip: 'إزالة من المفضلة',
+    visualDensity: VisualDensity.compact,
+    constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+    padding: EdgeInsets.zero,
+    onPressed: _favoriteUpdatingKeys.contains(key) ? null : onPressed,
+    icon: const Icon(Icons.favorite, color: Colors.red, size: 20),
+  );
+
+  Widget _favoriteProductRow(Product product) {
+    final key = product.id == null ? product.name : 'product:${product.id}';
+    final options = <String>{
+      if (product.unit.trim().isNotEmpty) product.unit.trim(),
+      if ((product.smallUnit ?? '').trim().isNotEmpty) product.smallUnit!.trim(),
+    }.toList();
+    if (options.isEmpty) options.add('وحدة');
+    final selectedUnit = _favoriteProductUnits.putIfAbsent(key, () => product.unit);
+    final validUnit = options.contains(selectedUnit) ? selectedUnit : options.first;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+        child: Row(children: [
+          _favoriteTypeBadge('صنف', orange),
+          const SizedBox(width: 6),
+          Expanded(child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          IconButton(
+            tooltip: 'إضافة للسلة بكمية 1',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+            padding: EdgeInsets.zero,
+            onPressed: () => addToCart(product.copyWith(unit: validUnit)),
+            icon: const Icon(Icons.add_shopping_cart, color: orange, size: 20),
+          ),
+          SizedBox(
+            width: 92,
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: validUnit,
+                isExpanded: true,
+                isDense: true,
+                items: options.map((unit) => DropdownMenuItem<String>(
+                  value: unit, child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10)),
+                )).toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => _favoriteProductUnits[key] = value);
+                },
               ),
             ),
-          ...favorites.map((key) => ListTile(
-                leading: Icon(
-                  key.startsWith('supplier:') ? Icons.storefront : Icons.favorite,
-                  color: pink,
-                ),
-                title: Text(favoriteLabel(key)),
-                subtitle: Text(key.startsWith('supplier:') ? 'مورد محفوظ' : 'صنف محفوظ'),
-              )),
-        ],
-      );
+          ),
+          _favoriteHeart(key, () => toggleProductFavorite(product)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _favoriteSupplierRow(Map<String, dynamic> supplier) {
+    final id = (supplier['id'] ?? '').toString();
+    final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
+    final key = 'supplier:$id';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+        child: Row(children: [
+          _favoriteTypeBadge('مورد', const Color(0xFF3E007D)),
+          const SizedBox(width: 6),
+          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          TextButton(
+            onPressed: () => openPage(name, SupplierDetailScreen(
+              supplierId: id, fallbackName: name, onAddToCart: addToCart)),
+            child: const Text('اذهب'),
+          ),
+          _favoriteHeart(key, () => toggleSupplierFavorite(id)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _favoriteShippingRow(Map<String, dynamic> company) {
+    final id = (company['id'] ?? '').toString();
+    final name = (company['name'] ?? 'شركة شحن').toString();
+    final key = 'shipping:$id';
+    final details = [
+      if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: ${company['phone']}',
+      if ((company['category'] ?? company['classification'] ?? '').toString().trim().isNotEmpty)
+        'التصنيف: ${company['category'] ?? company['classification']}',
+    ].join('\n');
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+        child: Row(children: [
+          _favoriteTypeBadge('شحن', const Color(0xFFFF27C3)),
+          const SizedBox(width: 6),
+          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          TextButton(
+            onPressed: () => openPage(name, SimpleListPage(
+              title: name,
+              details: details.isEmpty ? 'بيانات شركة الشحن المسجلة على سلسلة.' : details,
+              icon: Icons.local_shipping_outlined)),
+            child: const Text('اذهب'),
+          ),
+          _favoriteHeart(key, () => toggleShippingFavorite(id)),
+        ]),
+      ),
+    );
+  }
 
   Widget productCard(Product product) {
     final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
