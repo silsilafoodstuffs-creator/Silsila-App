@@ -23,7 +23,8 @@ void main() {
     expect(mainSource, contains('Widget _favoriteProductRow(Product product)'));
     expect(mainSource, contains('_favoriteHeart(key, () => toggleProductFavorite(product))'));
     expect(mainSource, contains('DropdownButton<String>('));
-    expect(mainSource, contains('addToCart(product.copyWith(unit: validUnit))'));
+    expect(mainSource, contains('minQuantity: 1,'));
+    expect(mainSource, contains('product.price / product.packageCount'));
     expect(mainSource, contains('favorites.remove(product.name)'));
     expect(mainSource, contains('final Set<String> _favoriteUpdatingKeys = <String>{}'));
   });
