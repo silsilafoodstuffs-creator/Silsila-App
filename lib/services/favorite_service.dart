@@ -30,7 +30,7 @@ class FavoriteService {
     return user.id;
   }
 
-  /// قراءة مفضلة المنتجات والموردين بمفاتيح ثابتة.
+  /// قراءة مفضلة الأصناف والموردين والعملاء وشركات الشحن بمفاتيح ثابتة.
   Future<Set<String>> getFavoriteKeys() async {
     final userId = _userId;
 
