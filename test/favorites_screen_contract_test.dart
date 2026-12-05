@@ -7,6 +7,10 @@ void main() {
   final favoriteService = File('lib/services/favorite_service.dart').readAsStringSync();
   final shippingFavoritesMigration =
       File('supabase/migrations/20261205030000_shipping_company_favorites.sql').readAsStringSync();
+  final shippingClassificationMigration =
+      File('supabase/migrations/20261205031000_shipping_company_classification.sql').readAsStringSync();
+  final shippingAdminScreen =
+      File('lib/erp/screens/erp_shipping_companies_screen.dart').readAsStringSync();
 
   test('Favorites screen separates all, product, supplier and shipping tabs with counts', () {
     expect(mainSource, contains("_favoriteTabChip('الكل', totalCount, 0)"));
@@ -30,6 +34,14 @@ void main() {
     expect(mainSource, contains('Widget _favoriteShippingRow(Map<String, dynamic> company)'));
     expect(mainSource, contains('toggleShippingFavorite(companyId)'));
     expect(mainSource, contains('SimpleListPage('));
+  });
+
+  test('Shipping company classifications are editable in ERP and available to app filters', () {
+    expect(shippingClassificationMigration, contains('ADD COLUMN IF NOT EXISTS classification'));
+    expect(shippingClassificationMigration, contains('admin_list_shipping_companies_with_classification'));
+    expect(shippingClassificationMigration, contains('admin_set_shipping_company_classification'));
+    expect(shippingAdminScreen, contains('controller: classification'));
+    expect(shippingAdminScreen, contains("'p_classification': classification.text.trim()"));
   });
 
   test('Shipping favorites persist per user with RLS and unique company rows', () {
