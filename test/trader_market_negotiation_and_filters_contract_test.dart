@@ -41,7 +41,7 @@ void main() {
   test('Request creation stores an optional per-item minimum negotiation price', () {
     expect(mainSource, contains("labelText:'حد التفاوض الأدنى'"));
     expect(mainSource, contains("'negotiation_min_price':floorPrice"));
-    expect(mainSource, contains('floorPrice > price'));
+    expect(mainSource, contains('حد التفاوض يجب أن يكون أكبر من صفر وألا يتجاوز السعر المطلوب للصنف.'));
     expect(service, contains('أقل سعر مقبول'));
     expect(service, contains("offeredPrice < minimumPrice"));
     expect(migration, contains('validate_trader_market_negotiation_items'));
