@@ -28,8 +28,6 @@ void main() {
     expect(source, contains('accent: purple'));
     expect(source, contains('color: selected ? purple : Colors.transparent'));
   });
-}
-
 
   test('supplier offers are filterable by the supplier directory classification', () {
     final source = File('lib/main.dart').readAsStringSync();
