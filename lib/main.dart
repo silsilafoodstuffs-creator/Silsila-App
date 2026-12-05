@@ -248,7 +248,7 @@ class Product {
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
 
-  Product copyWith({Uint8List? imageBytes, String? unit, double? price}) => Product(
+  Product copyWith({Uint8List? imageBytes, String? unit, double? price, int? minQuantity}) => Product(
     name,
     category,
     price ?? this.price,
@@ -256,7 +256,7 @@ class Product {
     icon,
     id: id,
     supplierId: supplierId,
-    minQuantity: minQuantity,
+    minQuantity: minQuantity ?? this.minQuantity,
     imageUrl: imageUrl,
     imageBytes: imageBytes ?? this.imageBytes,
     subcategory: subcategory,
@@ -4010,7 +4010,18 @@ class _MainShellState extends State<MainShell> {
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints.tightFor(width: 34, height: 34),
             padding: EdgeInsets.zero,
-            onPressed: () => addToCart(product.copyWith(unit: validUnit)),
+            onPressed: () {
+              final selectedPrice = product.smallUnit != null &&
+                      validUnit == product.smallUnit &&
+                      product.packageCount > 1
+                  ? product.price / product.packageCount
+                  : product.price;
+              addToCart(product.copyWith(
+                unit: validUnit,
+                price: selectedPrice,
+                minQuantity: 1,
+              ));
+            },
             icon: const Icon(Icons.add_shopping_cart, color: orange, size: 20),
           ),
           SizedBox(
