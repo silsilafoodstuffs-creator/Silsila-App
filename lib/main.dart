@@ -4812,6 +4812,49 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     );
   }
 
+  Widget _storyPreviewCircle(Map<String, dynamic> story, String avatar) {
+    final type = (story['media_type'] ?? 'image').toString();
+    final mediaUrl = (story['media_url'] ?? '').toString().trim();
+    final caption = (story['caption'] ?? '').toString().trim();
+    if (type == 'image' && mediaUrl.isNotEmpty) {
+      return CircleAvatar(
+        radius: 27,
+        backgroundColor: const Color(0xFFEFE6F8),
+        child: ClipOval(
+          child: Image.network(
+            mediaUrl, width: 54, height: 54, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => avatar.isNotEmpty
+                ? Image.network(avatar, width: 54, height: 54, fit: BoxFit.cover)
+                : const Icon(Icons.broken_image_outlined, color: purple),
+          ),
+        ),
+      );
+    }
+    if (type == 'video') {
+      return CircleAvatar(
+        radius: 27,
+        backgroundColor: Colors.black87,
+        backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+        child: const Icon(Icons.play_circle_fill, color: Colors.white, size: 28),
+      );
+    }
+    return CircleAvatar(
+      radius: 27,
+      backgroundColor: const Color(0xFF3E007D),
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: Center(
+          child: Text(
+            caption.isEmpty ? 'قصة نصية' : caption,
+            maxLines: 4, overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator(color: purple));
@@ -6123,12 +6166,14 @@ class _StoriesScreenState extends State<StoriesScreen> {
   final picker = ImagePicker();
   String newStoryMediaType = 'image';
   String storyFilter = 'كل';
+  String storyStatusFilter = 'الكل';
   int durationMinutes = 60;
   XFile? selectedMedia;
   List<Map<String, dynamic>> stories = [];
   final Set<String> viewedStoryIds = <String>{};
   final Set<String> hiddenStoryIds = <String>{};
   final Set<String> favoriteStoryOwnerIds = <String>{};
+  final Map<String, int> storyViewCounts = <String, int>{};
   bool loading = true;
   String? error;
 
@@ -6335,12 +6380,19 @@ class _StoriesScreenState extends State<StoriesScreen> {
       try { viewed = await storyService.getViewedStoryIds(); } catch (_) {}
       try { hidden = await storyService.getHiddenStoryIds(); } catch (_) {}
       try { favorites = await storyService.getFavoriteStoryOwnerIds(); } catch (_) {}
+      Map<String, int> viewCounts = <String, int>{};
+      final currentUserId = database?.auth.currentUser?.id ?? '';
+      final ownStoryIds = rows.where((story) =>
+          (story['user_id'] ?? '').toString() == currentUserId)
+          .map((story) => (story['id'] ?? '').toString()).toList();
+      try { viewCounts = await storyService.getStoryViewCounts(ownStoryIds); } catch (_) {}
       if (!mounted) return;
       setState(() {
         stories = rows;
         viewedStoryIds..clear()..addAll(viewed);
         hiddenStoryIds..clear()..addAll(hidden);
         favoriteStoryOwnerIds..clear()..addAll(favorites);
+        storyViewCounts..clear()..addAll(viewCounts);
       });
     } catch (_) {
       if (!mounted) return;
@@ -6526,6 +6578,156 @@ class _StoriesScreenState extends State<StoriesScreen> {
     }
   }
 
+  Future<void> _restoreStoryGroup(List<Map<String, dynamic>> items) async {
+    try {
+      for (final item in items) {
+        final id = (item['id'] ?? '').toString();
+        if (id.isEmpty) continue;
+        await storyService.restoreStoryForMe(id);
+        await storyService.markStoryViewed(id);
+      }
+      if (!mounted) return;
+      setState(() {
+        for (final item in items) {
+          final id = (item['id'] ?? '').toString();
+          hiddenStoryIds.remove(id);
+          viewedStoryIds.add(id);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تمت استعادة القصص وإضافتها إلى المقروءة.')),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذرت استعادة القصص: $e')),
+      );
+    }
+  }
+
+  Future<void> _showStoryViewers(Map<String, dynamic> story) async {
+    final storyId = (story['id'] ?? '').toString();
+    if (storyId.isEmpty) return;
+    try {
+      final viewers = await storyService.getStoryViewers(storyId);
+      if (!mounted) return;
+      final initialRole = storyFilter == 'موردون' ? 'مورد' :
+          storyFilter == 'عملاء' ? 'عميل' :
+          storyFilter == 'شركات شحن' ? 'شركة شحن' : 'الكل';
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          var selectedRole = initialRole;
+          var selectedClassification = 'الكل';
+          return StatefulBuilder(
+            builder: (dialogContext, updateDialog) {
+              final roleValues = viewers.map((viewer) =>
+                  (viewer['role'] ?? 'أخرى').toString()).toSet();
+              final roleOptions = initialRole == 'الكل'
+                  ? <String>['الكل', ...['مورد', 'عميل', 'شركة شحن']
+                      .where(roleValues.contains)]
+                  : <String>[initialRole];
+              final roleFiltered = viewers.where((viewer) =>
+                  selectedRole == 'الكل' ||
+                  (viewer['role'] ?? '').toString() == selectedRole).toList();
+              final classifications = roleFiltered.map((viewer) =>
+                  (viewer['classification'] ?? 'غير مصنف').toString())
+                  .toSet().toList()..sort();
+              final visible = roleFiltered.where((viewer) =>
+                  selectedClassification == 'الكل' ||
+                  (viewer['classification'] ?? 'غير مصنف').toString() ==
+                      selectedClassification).toList();
+              return AlertDialog(
+                title: Row(children: [
+                  const Icon(Icons.visibility_outlined, color: purple),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('المشاهدون (${viewers.length})')),
+                ]),
+                content: SizedBox(
+                  width: 420,
+                  child: viewers.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Text('لا توجد مشاهدات مسجلة لهذه القصة بعد.'),
+                        )
+                      : SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Wrap(spacing: 6, runSpacing: 6, children:
+                                roleOptions.map((role) => ChoiceChip(
+                                  label: Text(role),
+                                  selected: selectedRole == role,
+                                  onSelected: (_) => updateDialog(() {
+                                    selectedRole = role;
+                                    selectedClassification = 'الكل';
+                                  }),
+                                )).toList()),
+                              const SizedBox(height: 8),
+                              if (classifications.isNotEmpty)
+                                Wrap(spacing: 5, runSpacing: 5, children: [
+                                  'الكل', ...classifications
+                                ].map((classification) => ChoiceChip(
+                                  label: Text(classification,
+                                    style: const TextStyle(fontSize: 11)),
+                                  selected: selectedClassification == classification,
+                                  onSelected: (_) => updateDialog(() =>
+                                      selectedClassification = classification),
+                                )).toList()),
+                              const Divider(),
+                              ...visible.map((viewer) {
+                                final viewedAt = DateTime.tryParse(
+                                  (viewer['viewed_at'] ?? '').toString())?.toLocal();
+                                final timeLabel = viewedAt == null ? 'وقت غير متاح' :
+                                  '${viewedAt.hour.toString().padLeft(2, '0')}:${viewedAt.minute.toString().padLeft(2, '0')}  ${viewedAt.year}/${viewedAt.month.toString().padLeft(2, '0')}/${viewedAt.day.toString().padLeft(2, '0')}';
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: const Color(0xFFEFE6F8),
+                                    child: Icon(
+                                      viewer['role'] == 'مورد' ? Icons.storefront :
+                                      viewer['role'] == 'عميل' ? Icons.person_outline :
+                                      Icons.local_shipping_outlined,
+                                      size: 17, color: purple),
+                                  ),
+                                  title: Text((viewer['name'] ?? 'مستخدم سلسلة').toString(),
+                                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                  subtitle: Text('${viewer['role']} • ${viewer['classification']}',
+                                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 10)),
+                                  trailing: Text(timeLabel,
+                                    textAlign: TextAlign.end,
+                                    style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                                );
+                              }),
+                              if (visible.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: Text('لا يوجد مشاهدون في هذا التصنيف.'),
+                                ),
+                            ],
+                          ),
+                        ),
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('إغلاق')),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل قائمة المشاهدين: $e')),
+      );
+    }
+  }
+
   Future<void> _toggleFavoriteOwner(String ownerId) async {
     final next = !favoriteStoryOwnerIds.contains(ownerId);
     try {
@@ -6542,7 +6744,16 @@ class _StoriesScreenState extends State<StoriesScreen> {
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator(color: purple));
     final filtered = stories.where((story) {
-      if (hiddenStoryIds.contains((story['id'] ?? '').toString())) return false;
+      final id = (story['id'] ?? '').toString();
+      final isHidden = hiddenStoryIds.contains(id);
+      final isViewed = viewedStoryIds.contains(id);
+      if (storyStatusFilter == 'محذوفة') {
+        if (!isHidden) return false;
+      } else {
+        if (isHidden) return false;
+        if (storyStatusFilter == 'مقروءة' && !isViewed) return false;
+        if (storyStatusFilter == 'غير مقروءة' && isViewed) return false;
+      }
       final role = (story['user_role'] ?? story['role'] ?? '').toString().toLowerCase();
       if (storyFilter == 'موردون') return role == 'supplier' || role == 'مورد';
       if (storyFilter == 'عملاء') return role == 'customer' || role == 'client' || role == 'عميل';
@@ -6606,6 +6817,21 @@ class _StoriesScreenState extends State<StoriesScreen> {
             )).toList(),
           ),
           const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: ['الكل', 'غير مقروءة', 'مقروءة', 'محذوفة'].map((filter) =>
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: ChoiceChip(
+                  label: Text(filter),
+                  selected: storyStatusFilter == filter,
+                  selectedColor: filter == 'محذوفة'
+                      ? const Color(0xFFFFE4E4) : const Color(0xFFFFE4F4),
+                  onSelected: (_) => setState(() => storyStatusFilter = filter),
+                ),
+              )).toList()),
+          ),
+          const SizedBox(height: 8),
           Text(silsilaText('تختفي القصة تلقائيًا عند انتهاء مدتها.')),
           if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, textAlign: TextAlign.center)),
           if (groups.isEmpty && error == null)
@@ -6639,25 +6865,21 @@ class _StoriesScreenState extends State<StoriesScreen> {
                                 painter: _StoryRingPainter(segmentCount: items.length, viewed: allSeen),
                                 child: Padding(
                                   padding: const EdgeInsets.all(4),
-                                  child: CircleAvatar(
-                                    radius: 27,
-                                    backgroundColor: orange.withValues(alpha: .16),
-                                    backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
-                                    child: avatar.isEmpty ? const Icon(Icons.person_outline, color: purple, size: 27) : null,
-                                  ),
+                                  child: _storyPreviewCircle(first, avatar),
                                 ),
                               ),
-                              Positioned(
-                                top: -4, right: -5,
-                                child: Material(
-                                  color: Colors.white, shape: const CircleBorder(),
-                                  child: InkWell(
-                                    customBorder: const CircleBorder(),
-                                    onTap: () => _hideStoryGroup(items),
-                                    child: const Padding(padding: EdgeInsets.all(3), child: Icon(Icons.close, color: Colors.red, size: 14)),
+                              if (storyStatusFilter != 'محذوفة')
+                                Positioned(
+                                  top: -4, right: -5,
+                                  child: Material(
+                                    color: Colors.white, shape: const CircleBorder(),
+                                    child: InkWell(
+                                      customBorder: const CircleBorder(),
+                                      onTap: () => _hideStoryGroup(items),
+                                      child: const Padding(padding: EdgeInsets.all(3), child: Icon(Icons.close, color: Colors.red, size: 14)),
+                                    ),
                                   ),
                                 ),
-                              ),
                             ]),
                             const SizedBox(width: 12),
                             Expanded(
@@ -6688,6 +6910,25 @@ class _StoriesScreenState extends State<StoriesScreen> {
                                 color: favoriteStoryOwnerIds.contains(owner) ? orange : Colors.grey,
                               ),
                             ),
+                            if (storyStatusFilter == 'محذوفة')
+                              IconButton(
+                                tooltip: 'استعادة القصة كمقروءة',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _restoreStoryGroup(items),
+                                icon: const Icon(Icons.restore, color: Colors.green, size: 20),
+                              )
+                            else if (owner == (database?.auth.currentUser?.id ?? ''))
+                              TextButton.icon(
+                                onPressed: () => _showStoryViewers(first),
+                                icon: const Icon(Icons.visibility_outlined, size: 17),
+                                label: Text('${storyViewCounts[(first['id'] ?? '').toString()] ?? 0}',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  minimumSize: const Size(44, 34),
+                                ),
+                              ),
                           ],
                         ),
                       ),
