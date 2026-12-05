@@ -537,6 +537,100 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
     }
   }
 
+
+  Future<void> _openMissingBrandLogosPicker() async {
+    if (_saving) return;
+    final missing = _rows.where((row) => row['is_system'] != true && _logoBytes(row['logo_data']) == null).toList()..sort(_compareBrandCodes);
+    if (missing.isEmpty) { ErpCenterToast.show(context, 'كل البراندات العادية لديها صور بالفعل.'); return; }
+    final selectedIds = <String>{};
+    final staged = <String, Map<String,dynamic>>{};
+    final search = TextEditingController();
+    final accepted = await showDialog<bool>(context: context, barrierDismissible: false,
+      builder: (dialogContext) => Directionality(textDirection: TextDirection.rtl,
+        child: StatefulBuilder(builder: (context, setDialogState) {
+          final term = search.text.trim().toLowerCase();
+          final filtered = missing.where((row) {
+            final activity = _activityName(_s(row['activity_code']).isEmpty ? '01' : _s(row['activity_code']));
+            return [_s(row['brand_code']), _s(row['brand_name']), _s(row['brand_name_en']), activity].any((v) => v.toLowerCase().contains(term));
+          }).toList();
+          Future<void> chooseImage(Map<String,dynamic> row) async {
+            final picked = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: false, withData: true);
+            if (picked == null || picked.files.isEmpty) return;
+            final file = picked.files.single, bytes = file.bytes, ext = file.extension?.toLowerCase() ?? '';
+            final mime = switch (ext) { 'jpg' || 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif', _ => '' };
+            if (bytes == null || bytes.isEmpty || mime.isEmpty || bytes.length > 256 * 1024) {
+              ErpCenterToast.show(context, bytes != null && bytes.length > 256 * 1024 ? 'الحد الأقصى لحجم الشعار 256 كيلوبايت.' : 'اختر صورة JPG أو PNG أو WEBP أو GIF صالحة.', isError: true);
+              return;
+            }
+            final id = _s(row['id']);
+            setDialogState(() { staged[id] = {'bytes': bytes, 'mime': mime, 'file_name': file.name}; selectedIds.add(id); });
+          }
+          return AlertDialog(
+            title: const Text('استكمال صور البراندات الفارغة'),
+            content: SizedBox(width: 980, height: 590, child: Column(children: [
+              const Text('اختر صورة الشعار المطابقة للبراند داخل نشاطه الصحيح. لا نعتمد على تشابه الاسم وحده؛ راجع الصورة والنشاط قبل التنفيذ.', textAlign: TextAlign.center),
+              const SizedBox(height: 10),
+              TextField(controller: search, onChanged: (_) => setDialogState(() {}),
+                decoration: const InputDecoration(labelText: 'بحث باسم البراند أو الكود أو النشاط', prefixIcon: Icon(Icons.search, color: _brandPurple), isDense: true, border: OutlineInputBorder())),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: Text('بلا صورة: ' + missing.length.toString() + ' • الصور المختارة: ' + staged.length.toString() + ' • المحدد: ' + selectedIds.length.toString(), style: const TextStyle(color: _brandPurple, fontWeight: FontWeight.w800))),
+                TextButton(onPressed: filtered.isEmpty ? null : () => setDialogState(() => selectedIds.addAll(filtered.map((r) => _s(r['id'])))), child: const Text('اختيار الكل')),
+                TextButton(onPressed: selectedIds.isEmpty ? null : () => setDialogState(selectedIds.clear), child: const Text('إلغاء الاختيار')),
+              ]),
+              const Divider(height: 1),
+              Expanded(child: filtered.isEmpty ? const Center(child: Text('لا توجد نتائج مطابقة.')) : ListView.separated(
+                itemCount: filtered.length, separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final row = filtered[index], id = _s(row['id']), image = staged[id];
+                  final bytes = image?['bytes'] as Uint8List?;
+                  final activityCode = _s(row['activity_code']).isEmpty ? '01' : _s(row['activity_code']);
+                  return SizedBox(height: 82, child: Row(children: [
+                    Checkbox(value: selectedIds.contains(id), activeColor: _brandPurple, onChanged: (v) => setDialogState(() { if (v == true) { selectedIds.add(id); } else { selectedIds.remove(id); } })),
+                    Container(width: 62, height: 62, alignment: Alignment.center, decoration: BoxDecoration(color: _brandCanvas, border: Border.all(color: _brandBorder), borderRadius: BorderRadius.circular(8)),
+                      child: bytes == null ? const Icon(Icons.add_photo_alternate_outlined, color: Colors.grey, size: 28) : ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.memory(bytes, fit: BoxFit.contain, width: 58, height: 58))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_s(row['brand_name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: _brandPurple)),
+                      Text(_s(row['brand_code']) + ' • ' + _activityName(activityCode), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                      if (image != null) Text(_s(image['file_name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.green)),
+                    ])),
+                    OutlinedButton.icon(onPressed: () => chooseImage(row), icon: const Icon(Icons.image_search_outlined, size: 18), label: Text(image == null ? 'اختيار الصورة' : 'تغيير الصورة')),
+                  ]));
+                })),
+            ])),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+              FilledButton.icon(onPressed: staged.isEmpty || selectedIds.isEmpty ? null : () => Navigator.pop(dialogContext, true),
+                icon: const Icon(Icons.check_circle_outline), label: Text('تنفيذ المحدد (' + selectedIds.where(staged.containsKey).length.toString() + ')')),
+              FilledButton.icon(onPressed: staged.isEmpty ? null : () { selectedIds..clear()..addAll(staged.keys); Navigator.pop(dialogContext, true); },
+                icon: const Icon(Icons.done_all), label: Text('تنفيذ الكل (' + staged.length.toString() + ')')),
+            ],
+          );
+        })));
+    search.dispose();
+    if (accepted != true || staged.isEmpty) return;
+    final targets = staged.entries.where((entry) => selectedIds.contains(entry.key)).toList();
+    if (targets.isEmpty) return;
+    setState(() { _saving = true; _error = null; });
+    var saved = 0, failed = 0;
+    try {
+      for (final entry in targets) {
+        final item = entry.value, bytes = item['bytes'] as Uint8List;
+        final hex = r'\x' + bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+        try {
+          await _db.from('erp_brands').update({'logo_data': hex, 'logo_mime_type': item['mime']})
+            .eq('id', entry.key).eq('company_id', widget.companyId.trim()).select('id').single();
+          final index = _rows.indexWhere((row) => _s(row['id']) == entry.key);
+          if (index >= 0) _rows[index] = {..._rows[index], 'logo_data': hex, 'logo_mime_type': item['mime']};
+          saved++;
+        } catch (_) { failed++; }
+        if (mounted) setState(() {});
+      }
+      if (mounted) ErpCenterToast.show(context, 'تم حفظ ' + saved.toString() + ' شعارًا، وتعذر حفظ ' + failed.toString() + '. لم يتم إنشاء أو تعديل أي براند أو نشاط أو كود.');
+    } finally { if (mounted) setState(() => _saving = false); }
+  }
+
   Future<void> _toggle(Map<String,dynamic> row) async {
     if (row['is_system'] == true) return;
     try {
@@ -1318,6 +1412,7 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
                 ],
                 ErpQuickTaskButton(label:'شعار البراند', icon:Icons.image_outlined, onPressed:_saving || selected == null ? null : () => _showLogoDialog(selected)),
                 ErpQuickTaskButton(label:'استيراد شعارات متعددة', icon:Icons.collections_outlined, onPressed:_saving ? null : _bulkImportLogos),
+                ErpQuickTaskButton(label:'استكمال صور البراندات', icon:Icons.auto_awesome_mosaic_outlined, onPressed:_saving ? null : _openMissingBrandLogosPicker),
                 ErpQuickTaskButton(label:'حذف', icon:Icons.delete_outline, onPressed:_saving || selected == null || selected['is_system'] == true ? null : _delete),
               ]),
             ),
