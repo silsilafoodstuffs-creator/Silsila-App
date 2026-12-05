@@ -12503,7 +12503,9 @@ class _MarketCardState extends State<MarketCard> {
               Icon(widget.isNegotiable ? Icons.handshake_outlined : Icons.block, size: 15,
                 color: widget.isNegotiable ? const Color(0xFF008C72) : Colors.black54),
               const SizedBox(width: 5),
-              Text(widget.isNegotiable ? 'التفاوض البسيط مسموح' : 'التفاوض البسيط غير مسموح',
+              Text(!widget.isNegotiable ? 'التفاوض البسيط غير مسموح' :
+                  (widget.itemsData.any((item) => item.containsKey('is_negotiable')) && widget.itemsData.any((item) => item['is_negotiable'] != true)
+                    ? 'التفاوض البسيط مسموح للأصناف المحددة فقط' : 'التفاوض البسيط مسموح'),
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: widget.isNegotiable ? const Color(0xFF008C72) : Colors.black54)),
             ]),
@@ -12568,7 +12570,10 @@ class _MarketCardState extends State<MarketCard> {
             ),
             InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: () => setState(() => _detailsExpanded = !_detailsExpanded),
+              onTap: () {
+                setState(() => _detailsExpanded = !_detailsExpanded);
+                _interact('view');
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
