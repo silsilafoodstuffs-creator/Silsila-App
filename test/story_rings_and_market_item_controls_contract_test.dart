@@ -30,4 +30,24 @@ void main() {
     expect(market, contains("label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تاريخ انتهاء الصلاحية')"));
     expect(market, contains('Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:['));
   });
+  test('Favorites use role tabs with cascading category, subcategory and brand filters', () {
+    final favorites = source.split('Widget favoritesPage()').last.split('Widget productCard(').first;
+    expect(favorites, contains("_favoriteTabChip('صنف'"));
+    expect(favorites, contains("_favoriteTabChip('مورد'"));
+    expect(favorites, contains("_favoriteTabChip('شركة شحن'"));
+    expect(favorites, contains("_favoriteTabChip('عميل'"));
+    expect(favorites, isNot(contains("_favoriteTabChip('الكل'")));
+    expect(favorites, contains('selectedFavoriteSubcategory'));
+    expect(favorites, contains('subcategoriesForCategory'));
+    expect(favorites, contains('brandsForCategory'));
+    expect(favorites, contains("selectedFavoriteCategory != 'الكل'"));
+    expect(favorites, contains("selectedFavoriteSubcategory != 'الكل'"));
+    expect(favorites, isNot(contains('_favoriteTypeBadge')));
+    expect(favorites, contains('SizedBox(width: double.infinity, child: Text(product.name'));
+    expect(favorites, contains('Icons.add_shopping_cart'));
+    expect(favorites, contains('_favoriteHeart(key, () => toggleProductFavorite(product))'));
+    expect(favorites, isNot(contains("Text('تصنيف المورد'")));
+    expect(favorites, isNot(contains("Text('تصنيف العميل'")));
+  });
+
 }
