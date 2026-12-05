@@ -1511,6 +1511,7 @@ class _MainShellState extends State<MainShell> {
   final Set<String> _favoriteUpdatingKeys = <String>{};
   int favoritesTabIndex = 0; // 0 all, 1 products, 2 suppliers, 3 shipping, 4 customers
   String selectedFavoriteCategory = 'الكل';
+  String selectedFavoriteSubcategory = 'الكل';
   String selectedFavoriteBrand = 'الكل';
   String selectedFavoriteClassification = 'الكل';
   final Map<String, String> _favoriteProductUnits = <String, String>{};
@@ -3968,8 +3969,13 @@ class _MainShellState extends State<MainShell> {
 
     final productCategories = favoriteProducts.map((p) => p.category.trim())
         .where((value) => value.isNotEmpty).toSet().toList()..sort();
-    final brandsForCategory = favoriteProducts.where((p) =>
+    final subcategoriesForCategory = favoriteProducts.where((p) =>
         selectedFavoriteCategory == 'الكل' || p.category == selectedFavoriteCategory)
+        .map((p) => (p.subcategory ?? '').trim()).where((value) => value.isNotEmpty)
+        .toSet().toList()..sort();
+    final brandsForCategory = favoriteProducts.where((p) =>
+        (selectedFavoriteCategory == 'الكل' || p.category == selectedFavoriteCategory) &&
+        (selectedFavoriteSubcategory == 'الكل' || (p.subcategory ?? '').trim() == selectedFavoriteSubcategory))
         .map((p) => (p.brand ?? '').trim()).where((value) => value.isNotEmpty)
         .toSet().toList()..sort();
     final supplierClasses = favoriteSuppliers.map((row) =>
@@ -3986,9 +3992,11 @@ class _MainShellState extends State<MainShell> {
       final categoryMatches = selectedFavoriteCategory == 'الكل' ||
           product.category == selectedFavoriteCategory;
       final brand = (product.brand ?? '').trim();
+      final subcategoryMatches = selectedFavoriteSubcategory == 'الكل' ||
+          (product.subcategory ?? '').trim() == selectedFavoriteSubcategory;
       final brandMatches = selectedFavoriteBrand == 'الكل' ||
           brand == selectedFavoriteBrand;
-      return categoryMatches && brandMatches;
+      return categoryMatches && subcategoryMatches && brandMatches;
     }).toList();
     final supplierRows = favoriteSuppliers.where((row) {
       final classification = (row['supplier_type'] ?? row['classification_name'] ??
@@ -4013,11 +4021,10 @@ class _MainShellState extends State<MainShell> {
     final totalCount = favoriteProducts.length + favoriteSuppliers.length +
         favoriteCustomers.length + favoriteShipping.length;
     final tabs = <Widget>[
-      _favoriteTabChip('الكل', totalCount, 0),
-      _favoriteTabChip('صنف', favoriteProducts.length, 1),
-      _favoriteTabChip('مورد', favoriteSuppliers.length, 2),
-      _favoriteTabChip('شركة شحن', favoriteShipping.length, 3),
-      _favoriteTabChip('عميل', favoriteCustomers.length, 4),
+      _favoriteTabChip('صنف', favoriteProducts.length, 0),
+      _favoriteTabChip('مورد', favoriteSuppliers.length, 1),
+      _favoriteTabChip('شركة شحن', favoriteShipping.length, 2),
+      _favoriteTabChip('عميل', favoriteCustomers.length, 3),
     ];
 
     return ListView(
@@ -4037,41 +4044,42 @@ class _MainShellState extends State<MainShell> {
             ]),
           )
         else ...[
-          if (favoritesTabIndex == 1) ...[
-            _favoriteFilterRow('الفئة', <String>['الكل', ...productCategories],
-                selectedFavoriteCategory, (value) => setState(() {
+          if (favoritesTabIndex == 0) ...[
+            _favoriteFilterRow(<String>['الكل', ...productCategories], selectedFavoriteCategory, purple,
+                (value) => setState(() {
                   selectedFavoriteCategory = value;
+                  selectedFavoriteSubcategory = 'الكل';
                   selectedFavoriteBrand = 'الكل';
                 })),
-            if (selectedFavoriteCategory != 'الكل' && brandsForCategory.isNotEmpty)
-              _favoriteFilterRow('البراند', <String>['الكل', ...brandsForCategory],
-                  selectedFavoriteBrand, (value) => setState(() => selectedFavoriteBrand = value)),
+            if (subcategoriesForCategory.isNotEmpty)
+              _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, orange,
+                  (value) => setState(() {
+                    selectedFavoriteSubcategory = value;
+                    selectedFavoriteBrand = 'الكل';
+                  })),
+            if (brandsForCategory.isNotEmpty)
+              _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, pink,
+                  (value) => setState(() => selectedFavoriteBrand = value)),
             ...productRows.map(_favoriteProductRow),
             if (productRows.isEmpty) _favoriteEmptyState('لا توجد أصناف في هذا التصنيف.'),
           ],
-          if (favoritesTabIndex == 2) ...[
-            _favoriteFilterRow('تصنيف المورد', <String>['الكل', ...supplierClasses],
-                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+          if (favoritesTabIndex == 1) ...[
+            _favoriteFilterRow(<String>['الكل', ...supplierClasses], selectedFavoriteClassification, purple,
+                (value) => setState(() => selectedFavoriteClassification = value)),
             ...supplierRows.map(_favoriteSupplierRow),
             if (supplierRows.isEmpty) _favoriteEmptyState('لا يوجد موردون في هذا التصنيف.'),
           ],
-          if (favoritesTabIndex == 4) ...[
-            _favoriteFilterRow('تصنيف العميل', <String>['الكل', ...customerClasses],
-                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+          if (favoritesTabIndex == 3) ...[
+            _favoriteFilterRow(<String>['الكل', ...customerClasses], selectedFavoriteClassification, orange,
+                (value) => setState(() => selectedFavoriteClassification = value)),
             ...customerRows.map(_favoriteCustomerRow),
             if (customerRows.isEmpty) _favoriteEmptyState('لا يوجد عملاء في هذا التصنيف.'),
           ],
-          if (favoritesTabIndex == 3) ...[
-            _favoriteFilterRow('تصنيف شركة الشحن', <String>['الكل', ...shippingClasses],
-                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+          if (favoritesTabIndex == 2) ...[
+            _favoriteFilterRow(<String>['الكل', ...shippingClasses], selectedFavoriteClassification, pink,
+                (value) => setState(() => selectedFavoriteClassification = value)),
             ...shippingRows.map(_favoriteShippingRow),
             if (shippingRows.isEmpty) _favoriteEmptyState('لا توجد شركات شحن في هذا التصنيف.'),
-          ],
-          if (favoritesTabIndex == 0) ...[
-            ...favoriteProducts.map(_favoriteProductRow),
-            ...favoriteSuppliers.map(_favoriteSupplierRow),
-            ...favoriteCustomers.map(_favoriteCustomerRow),
-            ...favoriteShipping.map(_favoriteShippingRow),
           ],
         ],
         if (loadingLiveProducts || loadingLiveSuppliers || loadingLiveCustomers || loadingLiveShippingCompanies)
@@ -4087,44 +4095,37 @@ class _MainShellState extends State<MainShell> {
     onSelected: (_) => setState(() {
       favoritesTabIndex = index;
       selectedFavoriteClassification = 'الكل';
-      if (index != 1) {
+      selectedFavoriteClassification = 'الكل';
+      if (index != 0) {
         selectedFavoriteCategory = 'الكل';
+        selectedFavoriteSubcategory = 'الكل';
         selectedFavoriteBrand = 'الكل';
       }
     }),
   );
 
-  Widget _favoriteFilterRow(String title, List<String> values, String selected,
+  Widget _favoriteFilterRow(List<String> values, String selected, Color color,
       ValueChanged<String> onSelected) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(title, style: const TextStyle(color: purple, fontWeight: FontWeight.w800, fontSize: 11)),
-      const SizedBox(height: 4),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: values.map((value) => Padding(
-          padding: const EdgeInsetsDirectional.only(end: 5),
-          child: ChoiceChip(
-            label: Text(value, style: const TextStyle(fontSize: 11)),
-            selected: selected == value,
-            selectedColor: const Color(0xFFFFE4F4),
-            onSelected: (_) => onSelected(value),
-          ),
-        )).toList()),
-      ),
-    ]),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: values.map((value) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 5),
+        child: ChoiceChip(
+          label: Text(value, style: TextStyle(fontSize: 11, color: selected == value ? Colors.white : color, fontWeight: FontWeight.w700)),
+          selected: selected == value,
+          selectedColor: color,
+          backgroundColor: color.withValues(alpha: .08),
+          side: BorderSide(color: color.withValues(alpha: .35)),
+          onSelected: (_) => onSelected(value),
+        ),
+      )).toList()),
+    ),
   );
 
   Widget _favoriteEmptyState(String message) => Padding(
     padding: const EdgeInsets.all(20),
     child: Center(child: Text(message, style: const TextStyle(color: Colors.black54))),
-  );
-
-  Widget _favoriteTypeBadge(String label, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-    decoration: BoxDecoration(color: color.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(7), border: Border.all(color: color.withValues(alpha: .28))),
-    child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
   );
 
   Widget _favoriteHeart(String key, VoidCallback onPressed) => IconButton(
@@ -4158,45 +4159,14 @@ class _MainShellState extends State<MainShell> {
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-        child: Row(children: [
-          _favoriteTypeBadge('صنف', orange),
-          const SizedBox(width: 6),
-          Expanded(child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
-          IconButton(
-            tooltip: 'إضافة للسلة بكمية 1',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
-            padding: EdgeInsets.zero,
-            onPressed: () {
-              final selectedOption = product.unitOptions.where(
-                (unit) => (unit['unit_name'] ?? '').toString() == validUnit);
-              final selectedFactor = selectedOption.isNotEmpty &&
-                      selectedOption.first['conversion_factor'] is num
-                  ? (selectedOption.first['conversion_factor'] as num).toDouble()
-                  : null;
-              final selectedPrice = selectedFactor != null
-                  ? product.price * selectedFactor
-                  : product.smallUnit != null &&
-                          validUnit == product.smallUnit &&
-                          product.packageCount > 1
-                      ? product.price / product.packageCount
-                      : product.price;
-              addToCart(product.copyWith(
-                unit: validUnit,
-                price: selectedPrice,
-                minQuantity: 1,
-              ));
-            },
-            icon: const Icon(Icons.add_shopping_cart, color: orange, size: 20),
-          ),
-          SizedBox(
-            width: 92,
-            child: DropdownButtonHideUnderline(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(width: double.infinity, child: Text(product.name, maxLines: 1,
+            overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          const SizedBox(height: 2),
+          Row(children: [
+            Expanded(child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
-                value: validUnit,
-                isExpanded: true,
-                isDense: true,
+                value: validUnit, isExpanded: true, isDense: true,
                 items: options.map((unit) => DropdownMenuItem<String>(
                   value: unit, child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 10)),
@@ -4205,9 +4175,24 @@ class _MainShellState extends State<MainShell> {
                   if (value != null) setState(() => _favoriteProductUnits[key] = value);
                 },
               ),
+            )),
+            IconButton(
+              tooltip: 'إضافة للسلة بكمية 1', visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 34, height: 34), padding: EdgeInsets.zero,
+              onPressed: () {
+                final selectedOption = product.unitOptions.where(
+                  (unit) => (unit['unit_name'] ?? '').toString() == validUnit);
+                final selectedFactor = selectedOption.isNotEmpty && selectedOption.first['conversion_factor'] is num
+                    ? (selectedOption.first['conversion_factor'] as num).toDouble() : null;
+                final selectedPrice = selectedFactor != null ? product.price * selectedFactor
+                    : product.smallUnit != null && validUnit == product.smallUnit && product.packageCount > 1
+                        ? product.price / product.packageCount : product.price;
+                addToCart(product.copyWith(unit: validUnit, price: selectedPrice, minQuantity: 1));
+              },
+              icon: const Icon(Icons.add_shopping_cart, color: orange, size: 20),
             ),
-          ),
-          _favoriteHeart(key, () => toggleProductFavorite(product)),
+            _favoriteHeart(key, () => toggleProductFavorite(product)),
+          ]),
         ]),
       ),
     );
@@ -4222,7 +4207,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          _favoriteTypeBadge('مورد', const Color(0xFF3E007D)),
           const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
@@ -4254,7 +4238,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          _favoriteTypeBadge('عميل', const Color(0xFF008C72)),
           const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
@@ -4285,7 +4268,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          _favoriteTypeBadge('شحن', const Color(0xFFFF27C3)),
           const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
@@ -10223,7 +10205,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           onSelected: (value) => setState(() {
             final row = children.where((item) => (item['name'] ?? '').toString() == value).toList();
             _selectedMarketSubCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
-            _selectedMarketSecondaryCategory = 'الكل';
             _selectedMarketBrand = 'الكل';
             selectAllProducts = false;
           }),
