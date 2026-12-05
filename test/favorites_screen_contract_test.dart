@@ -25,6 +25,8 @@ void main() {
     expect(mainSource, contains('DropdownButton<String>('));
     expect(mainSource, contains('minQuantity: 1,'));
     expect(mainSource, contains('product.price / product.packageCount'));
+    expect(mainSource, contains('unitOptions: unitOptionsByItem['));
+    expect(mainSource, contains("from('erp_item_units')"));
     expect(mainSource, contains('favorites.remove(product.name)'));
     expect(mainSource, contains('final Set<String> _favoriteUpdatingKeys = <String>{}'));
   });
