@@ -37,7 +37,7 @@ void main() {
     expect(market, contains('tooltip:\'زيادة الكمية\''));
     expect(market, contains('tooltip:\'تقليل الكمية\''));
     expect(market, contains("labelText:'الوحدة'"));
-    expect(market, contains("labelText:'سعر الوحدة المحددة'"));
+    expect(market, contains("labelText:'السعر المطلوب'"));
     expect(market, contains("FilterChip(label:const Text('قابل للتفاوض')"));
     expect(market, contains("FilterChip(label:const Text('صلاحية جيدة')"));
     expect(market, contains("FilterChip(label:const Text('صلاحية قريبة')"));
