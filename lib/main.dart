@@ -4051,13 +4051,13 @@ class _MainShellState extends State<MainShell> {
                   selectedFavoriteSubcategory = 'الكل';
                   selectedFavoriteBrand = 'الكل';
                 })),
-            if (subcategoriesForCategory.isNotEmpty)
+            if (selectedFavoriteCategory != 'الكل' && subcategoriesForCategory.isNotEmpty)
               _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, orange,
                   (value) => setState(() {
                     selectedFavoriteSubcategory = value;
                     selectedFavoriteBrand = 'الكل';
                   })),
-            if (brandsForCategory.isNotEmpty)
+            if (selectedFavoriteSubcategory != 'الكل' && brandsForCategory.isNotEmpty)
               _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, pink,
                   (value) => setState(() => selectedFavoriteBrand = value)),
             ...productRows.map(_favoriteProductRow),
@@ -4094,7 +4094,6 @@ class _MainShellState extends State<MainShell> {
     selectedColor: const Color(0xFFFFE4F4),
     onSelected: (_) => setState(() {
       favoritesTabIndex = index;
-      selectedFavoriteClassification = 'الكل';
       selectedFavoriteClassification = 'الكل';
       if (index != 0) {
         selectedFavoriteCategory = 'الكل';
@@ -4207,7 +4206,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
           TextButton(
@@ -4238,7 +4236,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
           TextButton(
@@ -4268,7 +4265,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
           TextButton(
