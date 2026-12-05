@@ -321,6 +321,100 @@ class StoryService {
     }
   }
 
+  /// عدد المشاهدات لكل قصة يملكها المستخدم الحالي.
+  Future<Map<String, int>> getStoryViewCounts(List<String> storyIds) async {
+    final ids = storyIds.map((value) => int.tryParse(value))
+        .whereType<int>().where((value) => value > 0).toSet().toList();
+    if (ids.isEmpty) return <String, int>{};
+    final rows = await _requireClient.from('story_views')
+        .select('story_id').inFilter('story_id', ids);
+    final counts = <String, int>{};
+    for (final row in rows.whereType<Map>()) {
+      final id = row['story_id'].toString();
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// تفاصيل مشاهدي قصة يملكها المستخدم الحالي، مع نوع الحساب وتصنيفه ووقت المشاهدة.
+  Future<List<Map<String, dynamic>>> getStoryViewers(String storyId) async {
+    final id = int.tryParse(_requiredText(storyId, 'معرّف القصة غير صالح.'));
+    if (id == null || id <= 0) throw ArgumentError('معرّف القصة غير صالح.');
+    final views = await _requireClient.from('story_views')
+        .select('viewer_id,viewed_at')
+        .eq('story_id', id)
+        .order('viewed_at', ascending: false);
+    final viewerIds = views.whereType<Map>()
+        .map((row) => (row['viewer_id'] ?? '').toString())
+        .where((value) => value.isNotEmpty).toSet().toList();
+    if (viewerIds.isEmpty) return <Map<String, dynamic>>[];
+
+    final profiles = await _requireClient.from('profiles')
+        .select('id,full_name,role,account_type,supplier_type,customer_type')
+        .inFilter('id', viewerIds);
+    final profileById = <String, Map<String, dynamic>>{
+      for (final row in profiles.whereType<Map>())
+        row['id'].toString(): Map<String, dynamic>.from(row),
+    };
+
+    final supplierRows = await _requireClient.from('supplier_details')
+        .select('supplier_id,classification,supplier_type')
+        .inFilter('supplier_id', viewerIds);
+    final supplierById = <String, String>{};
+    for (final row in supplierRows.whereType<Map>()) {
+      final key = (row['supplier_id'] ?? '').toString();
+      final value = (row['classification'] ?? row['supplier_type'] ?? '').toString().trim();
+      if (key.isNotEmpty && value.isNotEmpty) supplierById[key] = value;
+    }
+
+    final shippingRows = await _requireClient.from('shipping_companies')
+        .select('profile_id,classification')
+        .inFilter('profile_id', viewerIds);
+    final shippingById = <String, String>{};
+    for (final row in shippingRows.whereType<Map>()) {
+      final key = (row['profile_id'] ?? '').toString();
+      final value = (row['classification'] ?? '').toString().trim();
+      if (key.isNotEmpty && value.isNotEmpty) shippingById[key] = value;
+    }
+
+    final result = <Map<String, dynamic>>[];
+    for (final raw in views.whereType<Map>()) {
+      final viewerId = (raw['viewer_id'] ?? '').toString();
+      final profile = profileById[viewerId];
+      if (profile == null) continue;
+      final role = (profile['role'] ?? profile['account_type'] ?? '').toString().toLowerCase();
+      final isSupplier = role == 'supplier' || role == 'مورد';
+      final isCustomer = role == 'customer' || role == 'client' || role == 'عميل';
+      final isShipping = role == 'shipping_company' || role == 'شركة شحن';
+      var classification = '';
+      if (isSupplier) {
+        classification = supplierById[viewerId] ??
+            (profile['supplier_type'] ?? '').toString();
+      } else if (isCustomer) {
+        classification = (profile['customer_type'] ?? '').toString();
+      } else if (isShipping) {
+        classification = shippingById[viewerId] ?? '';
+      }
+      result.add(<String, dynamic>{
+        'viewer_id': viewerId,
+        'name': profile['full_name'] ?? 'مستخدم سلسلة',
+        'role': isSupplier ? 'مورد' : isCustomer ? 'عميل' :
+            isShipping ? 'شركة شحن' : 'أخرى',
+        'classification': classification.trim().isEmpty ? 'غير مصنف' : classification.trim(),
+        'viewed_at': raw['viewed_at'],
+      });
+    }
+    return result;
+  }
+
+  /// استعادة قصة أخفاها المستخدم من قائمته الشخصية.
+  Future<void> restoreStoryForMe(String storyId) async {
+    final id = int.tryParse(_requiredText(storyId, 'معرّف القصة غير صالح.'));
+    if (id == null || id <= 0) throw ArgumentError('معرّف القصة غير صالح.');
+    await _requireClient.from('story_hidden')
+        .delete().eq('story_id', id).eq('viewer_id', _userId);
+  }
+
   /// إرسال رد خاص على قصة إلى صاحبها.
   Future<void> sendReply({
     required String storyId,
