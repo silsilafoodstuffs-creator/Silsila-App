@@ -10650,7 +10650,18 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
               )),
           ],
           const SizedBox(height: 8),
-          SwitchListTile(contentPadding: EdgeInsets.zero, value: isNegotiable, onChanged: (value) => setState(() => isNegotiable = value), title: Text(silsilaText(silsilaText('السعر قابل للتفاوض البسيط'))), subtitle: Text(silsilaText(silsilaText('يمكن للطرف الآخر إرسال سعر مقترح للموافقة أو الرفض أو التعديل.')))),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: isNegotiable,
+            onChanged: (value) => setState(() {
+              isNegotiable = value;
+              for (final key in selectedProducts) {
+                _productNegotiable[key] = value;
+              }
+            }),
+            title: Text(silsilaText(silsilaText('السعر قابل للتفاوض البسيط'))),
+            subtitle: Text(silsilaText(silsilaText('يمكن للطرف الآخر إرسال سعر مقترح للموافقة أو الرفض أو التعديل.'))),
+          ),
           if (type == 'transfer') ...[
             const SizedBox(height: 8),
             const Text('بيانات النقل', style: TextStyle(color: Color(0xFFFF27C3), fontWeight: FontWeight.bold)),
