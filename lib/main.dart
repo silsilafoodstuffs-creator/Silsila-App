@@ -3713,16 +3713,22 @@ class _MainShellState extends State<MainShell> {
           Text(supplierName, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
           Row(children: [
-            if (hasOffer)
-              const Text('عرض ', style: TextStyle(fontSize: 9, color: orange, fontWeight: FontWeight.bold)),
-            Text('${price.toStringAsFixed(2)} ج.م',
-              style: TextStyle(fontSize: 11, color: hasOffer ? orange : Colors.black87, fontWeight: FontWeight.bold)),
+            if (hasOffer) ...[
+              const Text('عرض ', style: TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w800)),
+              Text('${price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 4),
+              Text('${offerProduct.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 9, color: Colors.black54, decoration: TextDecoration.lineThrough)),
+            ] else Text('${price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.bold)),
           ]),
         ])),
-        Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
           _quantityControl(Icons.add, () => changeQuantity(1)),
+          const SizedBox(width: 2),
           _catalogQuantityEditor(offerProduct, quantity),
+          const SizedBox(width: 2),
           _quantityControl(Icons.remove, () => changeQuantity(-1)),
+          const SizedBox(width: 3),
+          _catalogUnitSelector(offerProduct),
         ]),
       ]),
     );
@@ -3735,10 +3741,6 @@ class _MainShellState extends State<MainShell> {
     final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final favorite = favorites.contains(favoriteKey);
     final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
-    final unitLabel = product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty
-        ? '${product.unit}=${product.packageCount}${product.smallUnit}'
-        : product.smallUnit ?? product.unit;
-
     void changeQuantity(int delta) {
       final current = int.tryParse(_catalogQuantityControllers[key]?.text.trim() ?? '') ?? cart[key] ?? 0;
       if (current == 0 && delta > 0) {
@@ -3761,7 +3763,7 @@ class _MainShellState extends State<MainShell> {
         return;
       }
       setState(() {
-        cartProducts[key] = product;
+        cartProducts[key] = product.copyWith(unit: _catalogProductUnits[key] ?? product.unit);
         cart[key] = next;
       });
       _catalogQuantityControllers[key]?.text=next.toString();
@@ -3881,7 +3883,7 @@ class _MainShellState extends State<MainShell> {
     void commit(String raw) {
       final value=int.tryParse(raw.trim());
       if(value==null||value<0||value>CartService.maxQuantityPerProduct||(value>0&&value<product.minQuantity)) {
-        controller.text=quantity.toString();
+        controller.text=(cart[key] ?? 0).toString();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:Text(value!=null&&value>0&&value<product.minQuantity
             ?'الحد الأدنى لكمية هذا الصنف هو ${product.minQuantity}.'
