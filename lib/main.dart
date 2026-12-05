@@ -2967,7 +2967,7 @@ class _MainShellState extends State<MainShell> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const SizedBox(
-              width: 58,
+              width: 48,
               child: Text(
                 'تصفح حسب',
                 textAlign: TextAlign.right,
@@ -2975,7 +2975,7 @@ class _MainShellState extends State<MainShell> {
                 style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: purple),
               ),
             ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 2),
             Expanded(
               child: SizedBox(
                 height: 34,
@@ -2984,7 +2984,7 @@ class _MainShellState extends State<MainShell> {
                     final selected = selectedEntity == entity;
                     return Expanded(
                       child: Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 5),
+                        padding: const EdgeInsetsDirectional.only(end: 2),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(9),
                           onTap: () {
@@ -3009,7 +3009,7 @@ class _MainShellState extends State<MainShell> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 9.5,
                                   height: 1.0,
                                   color: selected ? Colors.white : const Color(0xFF9A1768),
                                   fontWeight: FontWeight.w700,
