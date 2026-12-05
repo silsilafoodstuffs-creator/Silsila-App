@@ -12097,6 +12097,96 @@ class SimpleListPage extends StatelessWidget {
       );
 }
 
+class MarketNegotiationScreen extends StatefulWidget {
+  const MarketNegotiationScreen({super.key, required this.postId, required this.items});
+  final String postId;
+  final List<Map<String, dynamic>> items;
+  @override
+  State<MarketNegotiationScreen> createState() => _MarketNegotiationScreenState();
+}
+
+class _MarketNegotiationScreenState extends State<MarketNegotiationScreen> {
+  late final List<TextEditingController> _quantities;
+  late final List<TextEditingController> _prices;
+  bool _sending = false;
+  @override
+  void initState() {
+    super.initState();
+    _quantities = widget.items.map((item) => TextEditingController(text: (item['quantity'] ?? 1).toString())).toList();
+    _prices = widget.items.map((item) => TextEditingController(text: (item['price'] ?? item['offer_price'] ?? '').toString())).toList();
+  }
+  @override
+  void dispose() {
+    for (final controller in _quantities) { controller.dispose(); }
+    for (final controller in _prices) { controller.dispose(); }
+    super.dispose();
+  }
+  Future<void> _send() async {
+    if (_sending) return;
+    final offers = <Map<String, dynamic>>[];
+    var total = 0.0;
+    for (var i = 0; i < widget.items.length; i++) {
+      final original = widget.items[i];
+      final name = (original['product_name'] ?? 'الصنف').toString();
+      final quantity = double.tryParse(_quantities[i].text.trim());
+      final price = double.tryParse(_prices[i].text.trim());
+      final maximum = (original['quantity'] as num?)?.toDouble() ?? 0;
+      final minimum = (original['negotiation_min_price'] as num?)?.toDouble();
+      if (quantity == null || !quantity.isFinite || quantity <= 0 || quantity > maximum ||
+          price == null || !price.isFinite || price <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('راجع الكمية والسعر للصنف $name؛ الكمية لا تتجاوز $maximum.')));
+        return;
+      }
+      if (minimum != null && price < minimum) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('السعر خارج حدود التفاوض للصنف $name. أقل سعر مقبول ${minimum.toStringAsFixed(2)} جنيه.')));
+        return;
+      }
+      offers.add({'product_id': original['product_id'], 'product_name': name, 'quantity': quantity,
+        'unit': original['unit'] ?? '', 'price': price, 'negotiation_min_price': minimum});
+      total += quantity * price;
+    }
+    setState(() => _sending = true);
+    try {
+      await TraderMarketService().proposeNegotiation(postId: widget.postId, proposedPrice: total, itemsData: offers);
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال التفاوض: $error')));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('تفاوض على الطلب')),
+    body: ListView(padding: const EdgeInsets.all(14), children: [
+      const Text('حدد الكمية والسعر المقترح لكل صنف. لا يمكن تجاوز الكمية المعروضة أو النزول عن حد التفاوض الأدنى.'),
+      const SizedBox(height: 10),
+      ...List.generate(widget.items.length, (index) {
+        final item = widget.items[index];
+        final minimum = (item['negotiation_min_price'] as num?)?.toDouble();
+        return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text((item['product_name'] ?? 'الصنف').toString(), style: const TextStyle(fontWeight: FontWeight.w800, color: purple)),
+            Text('المتاح: ${item['quantity'] ?? 0} ${item['unit'] ?? ''} • السعر الأصلي: ${item['price'] ?? item['offer_price'] ?? '—'} جنيه'),
+            if (minimum != null) Text('أقل سعر تفاوض: ${minimum.toStringAsFixed(2)} جنيه', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: TextField(controller: _quantities[index], keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'الكمية المطلوبة', border: OutlineInputBorder(), isDense: true))),
+              const SizedBox(width: 8),
+              Expanded(child: TextField(controller: _prices[index], keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'السعر المقترح للوحدة', border: OutlineInputBorder(), isDense: true))),
+            ]),
+          ])));
+      }),
+      const SizedBox(height: 8),
+      FilledButton(onPressed: _sending ? null : _send,
+        style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: Colors.white),
+        child: _sending ? const CircularProgressIndicator(color: Colors.white) : const Text('إرسال التفاوض')),
+    ]),
+  );
+}
+
 class MarketCard extends StatefulWidget {
   const MarketCard({
     super.key,
@@ -12104,6 +12194,12 @@ class MarketCard extends StatefulWidget {
     required this.postOwnerId,
     required this.expiryDate,
     required this.isNegotiable,
+    this.isRead = false,
+    this.isDeleted = false,
+    this.itemsData = const <Map<String, dynamic>>[],
+    this.description = '',
+    this.onDeletedChanged,
+    this.onRead,
     required this.title,
     required this.type,
     required this.details,
@@ -12118,6 +12214,12 @@ class MarketCard extends StatefulWidget {
   final String postOwnerId;
   final String expiryDate;
   final bool isNegotiable;
+  final bool isRead;
+  final bool isDeleted;
+  final List<Map<String, dynamic>> itemsData;
+  final String description;
+  final ValueChanged<bool>? onDeletedChanged;
+  final VoidCallback? onRead;
   final String title;
   final String type;
   final String details;
@@ -12136,9 +12238,8 @@ class _MarketCardState extends State<MarketCard> {
   final TextEditingController _negotiationPrice = TextEditingController();
   Map<String, int> _counts = const {'view': 0, 'accept': 0, 'reject': 0};
   bool _busy = false;
-  bool _closed = false;
+  bool _deleted = false;
   bool _detailsExpanded = false;
-  bool _hasAccepted = false;
   Timer? _expiryTicker;
   String? _negotiationStatus;
   late Future<List<Map<String, dynamic>>> _negotiationsFuture;
@@ -12146,14 +12247,18 @@ class _MarketCardState extends State<MarketCard> {
   @override
   void initState() {
     super.initState();
+    _deleted = widget.isDeleted;
     _expiryTicker = Timer.periodic(const Duration(seconds: 30), (_) { if (mounted) setState(() {}); });
     _negotiationsFuture = _service.getNegotiations(widget.postId);
-    _service.hasInteraction(widget.postId, 'accept').then((value) {
-      if (mounted) setState(() => _hasAccepted = value);
-    }).catchError((_) {});
     _service.getInteractionCounts(widget.postId).then((value) {
       if (mounted) setState(() => _counts = value);
     }).catchError((_) {});
+  }
+
+  @override
+  void didUpdateWidget(covariant MarketCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isDeleted != widget.isDeleted) _deleted = widget.isDeleted;
   }
 
   @override
@@ -12184,7 +12289,7 @@ class _MarketCardState extends State<MarketCard> {
       final counts = await _service.getInteractionCounts(widget.postId);
       if (mounted) setState(() {
         _counts = counts;
-        if (action == 'accept') _hasAccepted = true;
+        if (action == 'view') widget.onRead?.call();
       });
       if (mounted && action != 'view') {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -12202,6 +12307,35 @@ class _MarketCardState extends State<MarketCard> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _toggleDeleted() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final next = !_deleted;
+    try {
+      await _service.setPostDeleted(postId: widget.postId, deleted: next);
+      if (!mounted) return;
+      setState(() => _deleted = next);
+      widget.onDeletedChanged?.call(next);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(next ? 'تم نقل الطلب إلى المحذوفات.' : 'تمت استعادة الطلب.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الطلب: $error')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openNegotiationScreen() async {
+    if (widget.itemsData.isEmpty) { await _showNegotiationDialog(); return; }
+    final sent = await Navigator.push<bool>(context, MaterialPageRoute(
+      builder: (_) => Directionality(textDirection: TextDirection.rtl,
+        child: MarketNegotiationScreen(postId: widget.postId, items: widget.itemsData)),
+    ));
+    if (sent == true && mounted) setState(() {
+      _negotiationStatus = 'تم إرسال عرض التفاوض لصاحب الطلب.';
+      _negotiationsFuture = _service.getNegotiations(widget.postId);
+    });
   }
 
   Future<void> _showNegotiationDialog() async {
@@ -12297,7 +12431,6 @@ class _MarketCardState extends State<MarketCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_closed) return const SizedBox.shrink();
     final detailLines = widget.details.split('\n').map((line) => line.trim()).where((line) => line.isNotEmpty).toList();
     final parsed = <String, String>{};
     for (final line in detailLines) {
@@ -12330,8 +12463,8 @@ class _MarketCardState extends State<MarketCard> {
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                     padding: EdgeInsets.zero,
-                    onPressed: () => setState(() => _closed = true),
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Colors.white),
+                    onPressed: _busy ? null : _toggleDeleted,
+                    icon: Icon(_deleted ? Icons.restore_rounded : Icons.delete_outline_rounded, size: 20, color: Colors.white),
                   ),
                   const SizedBox(width: 5),
                   Expanded(
@@ -12352,7 +12485,16 @@ class _MarketCardState extends State<MarketCard> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(widget.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(widget.description.trim().isEmpty ? widget.title : widget.description.trim(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.45)),
+            const SizedBox(height: 4),
+            Row(children: [
+              Icon(widget.isNegotiable ? Icons.handshake_outlined : Icons.block, size: 15,
+                color: widget.isNegotiable ? const Color(0xFF008C72) : Colors.black54),
+              const SizedBox(width: 5),
+              Text(widget.isNegotiable ? 'التفاوض البسيط مسموح' : 'التفاوض البسيط غير مسموح',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: widget.isNegotiable ? const Color(0xFF008C72) : Colors.black54)),
+            ]),
             const SizedBox(height: 7),
             if (_negotiationStatus != null)
               Padding(
@@ -12368,8 +12510,9 @@ class _MarketCardState extends State<MarketCard> {
                       setState(() => _detailsExpanded = !_detailsExpanded);
                       _interact('view');
                     },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: orange,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: orange,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
                       minimumSize: const Size(0, 36),
                     ),
@@ -12400,6 +12543,15 @@ class _MarketCardState extends State<MarketCard> {
                     child: FittedBox(fit: BoxFit.scaleDown, child: Text('رفض ${_counts['reject'] ?? 0}')),
                   ),
                 ),
+                const SizedBox(width: 5),
+                Expanded(child: FilledButton(
+                  onPressed: _busy || !widget.isNegotiable || widget.postOwnerId == database?.auth.currentUser?.id
+                      ? null : _openNegotiationScreen,
+                  style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
+                    minimumSize: const Size(0, 36)),
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('تفاوض')),
+                )),
               ],
             ),
             InkWell(
@@ -12421,10 +12573,22 @@ class _MarketCardState extends State<MarketCard> {
             ),
             if (_detailsExpanded) ...[
               const SizedBox(height: 8),
-              if (parsed['الصنف'] != null) _detailRow('اسم الصنف', parsed['الصنف']!),
-              if (parsed['الكمية'] != null) _detailRow('الكمية', parsed['الكمية']!),
-              if (parsed['تاريخ الصلاحية'] != null) _detailRow('تاريخ الصلاحية', parsed['تاريخ الصلاحية']!),
-              if (parsed['السعر'] != null) _detailRow('سعر العرض', parsed['السعر']!),
+              if (widget.itemsData.isNotEmpty) ...widget.itemsData.asMap().entries.map((entry) {
+                final item = entry.value;
+                final minimum = (item['negotiation_min_price'] as num?)?.toDouble();
+                return Card(margin: const EdgeInsets.only(bottom: 7), child: Padding(padding: const EdgeInsets.all(10), child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('${entry.key + 1}. ${item['product_name'] ?? 'صنف'}', style: const TextStyle(fontWeight: FontWeight.w800, color: purple)),
+                    _detailRow('الكمية', '${item['quantity'] ?? '—'} ${item['unit'] ?? ''}'),
+                    _detailRow('السعر', '${item['price'] ?? item['offer_price'] ?? '—'} جنيه'),
+                    if (minimum != null) _detailRow('حد التفاوض', '${minimum.toStringAsFixed(2)} جنيه'),
+                    if (item['quality_preference'] != null) _detailRow('الجودة', item['quality_preference'].toString() == 'near_expiry' ? 'صلاحية قريبة' : 'صلاحية جيدة'),
+                    if (item['expiry_condition_date'] != null) _detailRow('انتهاء الصلاحية', item['expiry_condition_date'].toString()),
+                  ])));
+              }),
+              if (widget.itemsData.isEmpty && parsed['الصنف'] != null) _detailRow('اسم الصنف', parsed['الصنف']!),
+              if (widget.itemsData.isEmpty && parsed['الكمية'] != null) _detailRow('الكمية', parsed['الكمية']!),
+              if (widget.itemsData.isEmpty && parsed['السعر'] != null) _detailRow('سعر العرض', parsed['السعر']!),
               if (parsed['التفاوض'] != null) _detailRow('التفاوض', parsed['التفاوض']!),
               _detailRow('تاريخ الصلاحية', widget.expiryDate.isEmpty ? 'غير محدد' : widget.expiryDate),
               _detailRow('السعر', widget.isNegotiable ? 'قابل للتفاوض البسيط' : 'السعر نهائي'),
@@ -12434,10 +12598,7 @@ class _MarketCardState extends State<MarketCard> {
                   child: Text(widget.details, style: const TextStyle(height: 1.5)),
                 ),
             ],
-            if (widget.isNegotiable && _hasAccepted && widget.postOwnerId != database?.auth.currentUser?.id) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: _busy ? null : _showNegotiationDialog, icon: const Icon(Icons.currency_exchange), label: Text(silsilaText(silsilaText('اقتراح سعر تفاوض')))),
-            ],
+
             if (_detailsExpanded)
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _negotiationsFuture,
