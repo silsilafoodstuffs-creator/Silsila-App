@@ -2348,6 +2348,12 @@ class _MainShellState extends State<MainShell> {
     return value;
   }
 
+  Product _cartProductSnapshot(Product product) {
+    final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
+    return product.copyWith(unit: _catalogProductUnits[product.cartKey] ?? product.unit,
+      price: hasOffer ? product.offerPrice : product.price);
+  }
+
   void addToCart(Product product) {
     const maxQuantityPerProduct = CartService.maxQuantityPerProduct;
     final key = product.cartKey;
@@ -2364,7 +2370,7 @@ class _MainShellState extends State<MainShell> {
     }
 
     setState(() {
-      cartProducts[key] = product.copyWith(unit: _catalogProductUnits[key] ?? product.unit);
+      cartProducts[key] = _cartProductSnapshot(product);
       cart[key] = nextQuantity;
     });
     _catalogQuantityControllers[key]?.text=nextQuantity.toString();
@@ -3568,9 +3574,6 @@ class _MainShellState extends State<MainShell> {
         final bPrice = b.offerPrice != null && b.offerPrice! < b.price ? b.offerPrice! : b.price;
         return aPrice.compareTo(bPrice);
       });
-    final unitLabel = product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty
-        ? '${product.unit}=${product.packageCount}${product.smallUnit}'
-        : product.smallUnit ?? product.unit;
     if (offers.isEmpty) {
       return Card(
         margin: const EdgeInsets.only(bottom: 6),
@@ -3580,7 +3583,6 @@ class _MainShellState extends State<MainShell> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-              Text(unitLabel, style: const TextStyle(fontSize: 10, color: Colors.black54)),
               const Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
                 style: TextStyle(fontSize: 10, color: Colors.black54)),
             ])),
@@ -3599,9 +3601,6 @@ class _MainShellState extends State<MainShell> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-              if (product.brand != null && product.brand!.trim().isNotEmpty)
-                Text(product.brand!, style: const TextStyle(fontSize: 10, color: Colors.black54)),
-              Text(unitLabel, style: const TextStyle(fontSize: 10, color: Colors.black54)),
             ])),
             if (showProductImages)
               Container(
@@ -3654,7 +3653,7 @@ class _MainShellState extends State<MainShell> {
         setState(() { cart.remove(key); cartProducts.remove(key); });
         _catalogQuantityControllers[key]?.text='0';
       } else if (next <= CartService.maxQuantityPerProduct) {
-        setState(() { cartProducts[key] = offerProduct.copyWith(unit: _catalogProductUnits[key] ?? offerProduct.unit); cart[key] = next; });
+        setState(() { cartProducts[key] = _cartProductSnapshot(offerProduct); cart[key] = next; });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(silsilaText(silsilaText('وصلت للحد الأقصى المسموح لكمية هذا المنتج.')))),
@@ -3763,7 +3762,7 @@ class _MainShellState extends State<MainShell> {
         return;
       }
       setState(() {
-        cartProducts[key] = product.copyWith(unit: _catalogProductUnits[key] ?? product.unit);
+        cartProducts[key] = _cartProductSnapshot(product);
         cart[key] = next;
       });
       _catalogQuantityControllers[key]?.text=next.toString();
@@ -3893,7 +3892,7 @@ class _MainShellState extends State<MainShell> {
       }
       setState((){
         if(value==0){cart.remove(key);cartProducts.remove(key);}
-        else{cartProducts[key]=product.copyWith(unit:_catalogProductUnits[key] ?? product.unit);cart[key]=value;}
+        else{cartProducts[key]=_cartProductSnapshot(product);cart[key]=value;}
       });
       controller.text=value.toString();
     }
@@ -3907,7 +3906,7 @@ class _MainShellState extends State<MainShell> {
             (value > 0 && value < product.minQuantity)) return;
         setState(() {
           if (value == 0) { cart.remove(key); cartProducts.remove(key); }
-          else { cartProducts[key] = product.copyWith(unit: _catalogProductUnits[key] ?? product.unit); cart[key] = value; }
+          else { cartProducts[key] = _cartProductSnapshot(product); cart[key] = value; }
         });
       },
       onSubmitted:commit,
