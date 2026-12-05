@@ -3919,7 +3919,7 @@ class _MainShellState extends State<MainShell> {
   Widget _catalogUnitSelector(Product product) {
     final key = product.cartKey;
     final options = product.unitOptions.map((row) => (row['unit_name'] ?? '').toString().trim())
-        .where((name) => name.isNotEmpty).toSet().toList(growable: false);
+        .where((name) => name.isNotEmpty).toSet().toList(growable: true);
     if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
     final selected = _catalogProductUnits.putIfAbsent(key, () => product.unit.trim().isEmpty ? options.first : product.unit.trim());
     final valid = options.contains(selected) ? selected : options.first;
