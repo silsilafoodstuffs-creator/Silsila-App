@@ -23,13 +23,12 @@ void main() {
   test('Trader Market filters products by main, sub, secondary category and brand tabs', () {
     expect(market, contains('_selectedMarketMainCategory'));
     expect(market, contains('_selectedMarketSubCategory'));
-    expect(market, contains('_selectedMarketSecondaryCategory'));
+    expect(market, isNot(contains("label: 'الفئة الثانوية'")));
     expect(market, contains('_selectedMarketBrand'));
     expect(market, contains("label: 'الفئة الرئيسية'"));
     expect(market, contains("label: 'الفئة الفرعية'"));
-    expect(market, contains("label: 'الفئة الثانوية'"));
     expect(market, contains("label: 'البراند'"));
-    expect(market, contains('_marketVisibleProducts().map(_marketProductNode)'));
+    expect(market, contains('_marketBrandGroups(_marketVisibleProducts()).entries.map'));
   });
 
   test('Each selected market item has quantity, unit, price, negotiation and quality fields', () {
@@ -38,10 +37,13 @@ void main() {
     expect(market, contains('tooltip:\'تقليل الكمية\''));
     expect(market, contains("labelText:'الوحدة'"));
     expect(market, contains("labelText:'السعر المطلوب'"));
-    expect(market, contains("FilterChip(label:const Text('قابل للتفاوض')"));
-    expect(market, contains("FilterChip(label:const Text('صلاحية جيدة')"));
-    expect(market, contains("FilterChip(label:const Text('صلاحية قريبة')"));
-    expect(market, contains('تاريخ انتهاء الصلاحية (اختياري)'));
+    expect(market, contains('Icons.handshake_outlined'));
+    expect(market, contains('مسموح بالتفاوض البسيط في سعر هذا الصنف.'));
+    expect(market, contains("? 'تفاوض' : 'بلا تفاوض'"));
+    expect(market, contains("label:const Text('صلاحية جيدة')"));
+    expect(market, contains("label:const Text('صلاحية قريبة')"));
+    expect(market, contains("label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تحديد تاريخ الانتهاء'"));
+    expect(market, contains('_marketBrandGroups(_marketVisibleProducts()).entries.map'));
   });
 
   test('Market request has one description field, retains simple negotiation and transport data', () {

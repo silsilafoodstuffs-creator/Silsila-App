@@ -1512,8 +1512,9 @@ class _MainShellState extends State<MainShell> {
   final favorites = <String>{};
   final favoriteService = FavoriteService();
   final Set<String> _favoriteUpdatingKeys = <String>{};
-  int favoritesTabIndex = 0; // 0 all, 1 products, 2 suppliers, 3 shipping, 4 customers
+  int favoritesTabIndex = 0; // 0 products, 1 suppliers, 2 shipping, 3 customers
   String selectedFavoriteCategory = 'الكل';
+  String selectedFavoriteSubcategory = 'الكل';
   String selectedFavoriteBrand = 'الكل';
   String selectedFavoriteClassification = 'الكل';
   final Map<String, String> _favoriteProductUnits = <String, String>{};
@@ -3975,8 +3976,13 @@ class _MainShellState extends State<MainShell> {
 
     final productCategories = favoriteProducts.map((p) => p.category.trim())
         .where((value) => value.isNotEmpty).toSet().toList()..sort();
-    final brandsForCategory = favoriteProducts.where((p) =>
+    final subcategoriesForCategory = favoriteProducts.where((p) =>
         selectedFavoriteCategory == 'الكل' || p.category == selectedFavoriteCategory)
+        .map((p) => (p.subcategory ?? '').trim()).where((value) => value.isNotEmpty)
+        .toSet().toList()..sort();
+    final brandsForCategory = favoriteProducts.where((p) =>
+        (selectedFavoriteCategory == 'الكل' || p.category == selectedFavoriteCategory) &&
+        (selectedFavoriteSubcategory == 'الكل' || (p.subcategory ?? '').trim() == selectedFavoriteSubcategory))
         .map((p) => (p.brand ?? '').trim()).where((value) => value.isNotEmpty)
         .toSet().toList()..sort();
     final supplierClasses = favoriteSuppliers.map((row) =>
@@ -3993,9 +3999,11 @@ class _MainShellState extends State<MainShell> {
       final categoryMatches = selectedFavoriteCategory == 'الكل' ||
           product.category == selectedFavoriteCategory;
       final brand = (product.brand ?? '').trim();
+      final subcategoryMatches = selectedFavoriteSubcategory == 'الكل' ||
+          (product.subcategory ?? '').trim() == selectedFavoriteSubcategory;
       final brandMatches = selectedFavoriteBrand == 'الكل' ||
           brand == selectedFavoriteBrand;
-      return categoryMatches && brandMatches;
+      return categoryMatches && subcategoryMatches && brandMatches;
     }).toList();
     final supplierRows = favoriteSuppliers.where((row) {
       final classification = (row['supplier_type'] ?? row['classification_name'] ??
@@ -4020,11 +4028,10 @@ class _MainShellState extends State<MainShell> {
     final totalCount = favoriteProducts.length + favoriteSuppliers.length +
         favoriteCustomers.length + favoriteShipping.length;
     final tabs = <Widget>[
-      _favoriteTabChip('الكل', totalCount, 0),
-      _favoriteTabChip('صنف', favoriteProducts.length, 1),
-      _favoriteTabChip('مورد', favoriteSuppliers.length, 2),
-      _favoriteTabChip('شركة شحن', favoriteShipping.length, 3),
-      _favoriteTabChip('عميل', favoriteCustomers.length, 4),
+      _favoriteTabChip('صنف', favoriteProducts.length, 0),
+      _favoriteTabChip('مورد', favoriteSuppliers.length, 1),
+      _favoriteTabChip('شركة شحن', favoriteShipping.length, 2),
+      _favoriteTabChip('عميل', favoriteCustomers.length, 3),
     ];
 
     return ListView(
@@ -4044,41 +4051,42 @@ class _MainShellState extends State<MainShell> {
             ]),
           )
         else ...[
-          if (favoritesTabIndex == 1) ...[
-            _favoriteFilterRow('الفئة', <String>['الكل', ...productCategories],
-                selectedFavoriteCategory, (value) => setState(() {
+          if (favoritesTabIndex == 0) ...[
+            _favoriteFilterRow(<String>['الكل', ...productCategories], selectedFavoriteCategory, purple,
+                (value) => setState(() {
                   selectedFavoriteCategory = value;
+                  selectedFavoriteSubcategory = 'الكل';
                   selectedFavoriteBrand = 'الكل';
                 })),
-            if (selectedFavoriteCategory != 'الكل' && brandsForCategory.isNotEmpty)
-              _favoriteFilterRow('البراند', <String>['الكل', ...brandsForCategory],
-                  selectedFavoriteBrand, (value) => setState(() => selectedFavoriteBrand = value)),
+            if (selectedFavoriteCategory != 'الكل' && subcategoriesForCategory.isNotEmpty)
+              _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, orange,
+                  (value) => setState(() {
+                    selectedFavoriteSubcategory = value;
+                    selectedFavoriteBrand = 'الكل';
+                  })),
+            if (selectedFavoriteSubcategory != 'الكل' && brandsForCategory.isNotEmpty)
+              _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, pink,
+                  (value) => setState(() => selectedFavoriteBrand = value)),
             ...productRows.map(_favoriteProductRow),
             if (productRows.isEmpty) _favoriteEmptyState('لا توجد أصناف في هذا التصنيف.'),
           ],
-          if (favoritesTabIndex == 2) ...[
-            _favoriteFilterRow('تصنيف المورد', <String>['الكل', ...supplierClasses],
-                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+          if (favoritesTabIndex == 1) ...[
+            _favoriteFilterRow(<String>['الكل', ...supplierClasses], selectedFavoriteClassification, purple,
+                (value) => setState(() => selectedFavoriteClassification = value)),
             ...supplierRows.map(_favoriteSupplierRow),
             if (supplierRows.isEmpty) _favoriteEmptyState('لا يوجد موردون في هذا التصنيف.'),
           ],
-          if (favoritesTabIndex == 4) ...[
-            _favoriteFilterRow('تصنيف العميل', <String>['الكل', ...customerClasses],
-                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+          if (favoritesTabIndex == 3) ...[
+            _favoriteFilterRow(<String>['الكل', ...customerClasses], selectedFavoriteClassification, orange,
+                (value) => setState(() => selectedFavoriteClassification = value)),
             ...customerRows.map(_favoriteCustomerRow),
             if (customerRows.isEmpty) _favoriteEmptyState('لا يوجد عملاء في هذا التصنيف.'),
           ],
-          if (favoritesTabIndex == 3) ...[
-            _favoriteFilterRow('تصنيف شركة الشحن', <String>['الكل', ...shippingClasses],
-                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+          if (favoritesTabIndex == 2) ...[
+            _favoriteFilterRow(<String>['الكل', ...shippingClasses], selectedFavoriteClassification, pink,
+                (value) => setState(() => selectedFavoriteClassification = value)),
             ...shippingRows.map(_favoriteShippingRow),
             if (shippingRows.isEmpty) _favoriteEmptyState('لا توجد شركات شحن في هذا التصنيف.'),
-          ],
-          if (favoritesTabIndex == 0) ...[
-            ...favoriteProducts.map(_favoriteProductRow),
-            ...favoriteSuppliers.map(_favoriteSupplierRow),
-            ...favoriteCustomers.map(_favoriteCustomerRow),
-            ...favoriteShipping.map(_favoriteShippingRow),
           ],
         ],
         if (loadingLiveProducts || loadingLiveSuppliers || loadingLiveCustomers || loadingLiveShippingCompanies)
@@ -4094,44 +4102,36 @@ class _MainShellState extends State<MainShell> {
     onSelected: (_) => setState(() {
       favoritesTabIndex = index;
       selectedFavoriteClassification = 'الكل';
-      if (index != 1) {
+      if (index != 0) {
         selectedFavoriteCategory = 'الكل';
+        selectedFavoriteSubcategory = 'الكل';
         selectedFavoriteBrand = 'الكل';
       }
     }),
   );
 
-  Widget _favoriteFilterRow(String title, List<String> values, String selected,
+  Widget _favoriteFilterRow(List<String> values, String selected, Color color,
       ValueChanged<String> onSelected) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(title, style: const TextStyle(color: purple, fontWeight: FontWeight.w800, fontSize: 11)),
-      const SizedBox(height: 4),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: values.map((value) => Padding(
-          padding: const EdgeInsetsDirectional.only(end: 5),
-          child: ChoiceChip(
-            label: Text(value, style: const TextStyle(fontSize: 11)),
-            selected: selected == value,
-            selectedColor: const Color(0xFFFFE4F4),
-            onSelected: (_) => onSelected(value),
-          ),
-        )).toList()),
-      ),
-    ]),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: values.map((value) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 5),
+        child: ChoiceChip(
+          label: Text(value, style: TextStyle(fontSize: 11, color: selected == value ? Colors.white : color, fontWeight: FontWeight.w700)),
+          selected: selected == value,
+          selectedColor: color,
+          backgroundColor: color.withValues(alpha: .08),
+          side: BorderSide(color: color.withValues(alpha: .35)),
+          onSelected: (_) => onSelected(value),
+        ),
+      )).toList()),
+    ),
   );
 
   Widget _favoriteEmptyState(String message) => Padding(
     padding: const EdgeInsets.all(20),
     child: Center(child: Text(message, style: const TextStyle(color: Colors.black54))),
-  );
-
-  Widget _favoriteTypeBadge(String label, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-    decoration: BoxDecoration(color: color.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(7), border: Border.all(color: color.withValues(alpha: .28))),
-    child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
   );
 
   Widget _favoriteHeart(String key, VoidCallback onPressed) => IconButton(
@@ -4165,45 +4165,14 @@ class _MainShellState extends State<MainShell> {
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-        child: Row(children: [
-          _favoriteTypeBadge('صنف', orange),
-          const SizedBox(width: 6),
-          Expanded(child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
-          IconButton(
-            tooltip: 'إضافة للسلة بكمية 1',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
-            padding: EdgeInsets.zero,
-            onPressed: () {
-              final selectedOption = product.unitOptions.where(
-                (unit) => (unit['unit_name'] ?? '').toString() == validUnit);
-              final selectedFactor = selectedOption.isNotEmpty &&
-                      selectedOption.first['conversion_factor'] is num
-                  ? (selectedOption.first['conversion_factor'] as num).toDouble()
-                  : null;
-              final selectedPrice = selectedFactor != null
-                  ? product.price * selectedFactor
-                  : product.smallUnit != null &&
-                          validUnit == product.smallUnit &&
-                          product.packageCount > 1
-                      ? product.price / product.packageCount
-                      : product.price;
-              addToCart(product.copyWith(
-                unit: validUnit,
-                price: selectedPrice,
-                minQuantity: 1,
-              ));
-            },
-            icon: const Icon(Icons.add_shopping_cart, color: orange, size: 20),
-          ),
-          SizedBox(
-            width: 92,
-            child: DropdownButtonHideUnderline(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(width: double.infinity, child: Text(product.name, maxLines: 1,
+            overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          const SizedBox(height: 2),
+          Row(children: [
+            Expanded(child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
-                value: validUnit,
-                isExpanded: true,
-                isDense: true,
+                value: validUnit, isExpanded: true, isDense: true,
                 items: options.map((unit) => DropdownMenuItem<String>(
                   value: unit, child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 10)),
@@ -4212,9 +4181,24 @@ class _MainShellState extends State<MainShell> {
                   if (value != null) setState(() => _favoriteProductUnits[key] = value);
                 },
               ),
+            )),
+            IconButton(
+              tooltip: 'إضافة للسلة بكمية 1', visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 34, height: 34), padding: EdgeInsets.zero,
+              onPressed: () {
+                final selectedOption = product.unitOptions.where(
+                  (unit) => (unit['unit_name'] ?? '').toString() == validUnit);
+                final selectedFactor = selectedOption.isNotEmpty && selectedOption.first['conversion_factor'] is num
+                    ? (selectedOption.first['conversion_factor'] as num).toDouble() : null;
+                final selectedPrice = selectedFactor != null ? product.price * selectedFactor
+                    : product.smallUnit != null && validUnit == product.smallUnit && product.packageCount > 1
+                        ? product.price / product.packageCount : product.price;
+                addToCart(product.copyWith(unit: validUnit, price: selectedPrice, minQuantity: 1));
+              },
+              icon: const Icon(Icons.add_shopping_cart, color: orange, size: 20),
             ),
-          ),
-          _favoriteHeart(key, () => toggleProductFavorite(product)),
+            _favoriteHeart(key, () => toggleProductFavorite(product)),
+          ]),
         ]),
       ),
     );
@@ -4222,15 +4206,13 @@ class _MainShellState extends State<MainShell> {
 
   Widget _favoriteSupplierRow(Map<String, dynamic> supplier) {
     final id = (supplier['id'] ?? '').toString();
-    final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
+    final name = (supplier['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'supplier:$id';
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          _favoriteTypeBadge('مورد', const Color(0xFF3E007D)),
-          const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
           TextButton(
@@ -4246,7 +4228,7 @@ class _MainShellState extends State<MainShell> {
 
   Widget _favoriteCustomerRow(Map<String, dynamic> customer) {
     final id = (customer['id'] ?? '').toString();
-    final name = (customer['full_name'] ?? 'عميل سلسلة').toString();
+    final name = (customer['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'customer:$id';
     final location = [customer['governorate'], customer['district']]
         .where((value) => value != null && value.toString().trim().isNotEmpty)
@@ -4261,8 +4243,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          _favoriteTypeBadge('عميل', const Color(0xFF008C72)),
-          const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
           TextButton(
@@ -4280,7 +4260,7 @@ class _MainShellState extends State<MainShell> {
 
   Widget _favoriteShippingRow(Map<String, dynamic> company) {
     final id = (company['id'] ?? '').toString();
-    final name = (company['name'] ?? 'شركة شحن').toString();
+    final name = (company['name'] ?? 'حساب سلسلة').toString();
     final key = 'shipping:$id';
     final details = [
       if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: ${company['phone']}',
@@ -4292,8 +4272,6 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          _favoriteTypeBadge('شحن', const Color(0xFFFF27C3)),
-          const SizedBox(width: 6),
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
           TextButton(
@@ -4585,7 +4563,7 @@ class _MainShellState extends State<MainShell> {
         builder: (_) => Directionality(
           textDirection: SilsilaLanguage.isEnglish ? TextDirection.ltr : TextDirection.rtl,
           child: Scaffold(
-            appBar: AppBar(title: Text(type == 'buy' ? 'عايز أشتري' : 'عايز أبيع')),
+            appBar: AppBar(title: Text(type == 'buy' ? 'عايز أشتري' : type == 'sell' ? 'عايز أبيع' : 'عايز أنقل')),
             body: MarketPostScreen(initialType: type, availableProducts: allProducts),
           ),
         ),
@@ -7000,7 +6978,6 @@ class _StoriesScreenState extends State<StoriesScreen> {
                 final owner = entry.key;
                 final items = entry.value;
                 final first = items.first;
-                final allSeen = items.every((s) => viewedStoryIds.contains((s['id'] ?? '').toString()));
                 final avatar = (first['avatar_url'] ?? '').toString();
                 final name = (first['display_name'] ?? first['full_name'] ?? 'مستخدم سلسلة').toString();
                 final latestCaption = (first['caption'] ?? '').toString().trim();
@@ -7020,7 +6997,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
                           children: [
                             Stack(clipBehavior: Clip.none, children: [
                               CustomPaint(
-                                painter: _StoryRingPainter(segmentCount: items.length, viewed: allSeen),
+                                painter: _StoryRingPainter(viewedSegments: items.map((story) => viewedStoryIds.contains((story['id'] ?? '').toString())).toList()),
                                 child: Padding(
                                   padding: const EdgeInsets.all(4),
                                   child: _storyPreviewCircle(first, avatar),
@@ -7106,22 +7083,21 @@ class _StoriesScreenState extends State<StoriesScreen> {
 }
 
 class _StoryRingPainter extends CustomPainter {
-  const _StoryRingPainter({required this.segmentCount, required this.viewed});
-  final int segmentCount;
-  final bool viewed;
+  const _StoryRingPainter({required this.viewedSegments});
+  final List<bool> viewedSegments;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final count = segmentCount.clamp(1, 30);
+    final count = viewedSegments.length.clamp(1, 30);
     final rect = Offset.zero & size;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2
-      ..strokeCap = StrokeCap.round
-      ..color = viewed ? Colors.grey.shade400 : orange;
     const full = 6.283185307179586;
     const gap = .10;
     for (var i = 0; i < count; i++) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round
+        ..color = viewedSegments[i] ? Colors.grey.shade400 : orange;
       canvas.drawArc(rect.deflate(1.6), -1.5707963267948966 + i * full / count,
         full / count - gap, false, paint);
     }
@@ -7129,7 +7105,16 @@ class _StoryRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StoryRingPainter oldDelegate) =>
-      oldDelegate.segmentCount != segmentCount || oldDelegate.viewed != viewed;
+      oldDelegate.viewedSegments.length != viewedSegments.length ||
+      !_listEquals(oldDelegate.viewedSegments, viewedSegments);
+
+  bool _listEquals(List<bool> a, List<bool> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 
@@ -9577,22 +9562,49 @@ class MarketPostsSection extends StatefulWidget {
 
 class _MarketPostsSectionState extends State<MarketPostsSection> {
   late Future<List<Map<String, dynamic>>> postsFuture;
+  String _selectedPostType = 'buy';
+  String _selectedPostStatus = 'all';
+  Map<String, Set<String>> _postStatuses = <String, Set<String>>{};
 
   @override
   void initState() {
     super.initState();
     postsFuture = TraderMarketService().getPosts();
+    postsFuture.then(_loadPostStatuses).catchError((_) {});
+  }
+
+  Future<void> _loadPostStatuses(List<Map<String, dynamic>> posts) async {
+    try {
+      final statuses = await TraderMarketService().getMyPostStatuses(
+        posts.map((post) => (post['id'] ?? '').toString()).toList(),
+      );
+      if (mounted) setState(() => _postStatuses = statuses);
+    } catch (_) {}
   }
 
   Future<void> refresh() async {
     final nextFuture = TraderMarketService().getPosts();
-    setState(() => postsFuture = nextFuture);
+    setState(() { postsFuture = nextFuture; _postStatuses = <String, Set<String>>{}; });
     try {
-      await nextFuture;
+      final rows = await nextFuture;
+      await _loadPostStatuses(rows);
     } catch (_) {
       // يعرض FutureBuilder رسالة الخطأ وزر إعادة المحاولة.
     }
   }
+
+  Widget _marketSectionChip(String label, String value, String selected, Color color, VoidCallback onTap) =>
+      ChoiceChip(
+        label: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
+          color: selected == value ? Colors.white : color)),
+        selected: selected == value,
+        selectedColor: color,
+        backgroundColor: color.withValues(alpha: .08),
+        side: BorderSide(color: color.withValues(alpha: .35)),
+        onSelected: (_) => onTap(),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -9624,21 +9636,61 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
           );
         }
         final posts = snapshot.data ?? const <Map<String, dynamic>>[];
-        if (posts.isEmpty) {
-          return Card(
-            child: Padding(
-              padding: EdgeInsets.all(22),
-              child: Center(child: Text(silsilaText(silsilaText('لا توجد إعلانات منشورة حتى الآن.')))),
-            ),
-          );
-        }
+        final typedPosts = posts.where((post) {
+          final type = (post['post_type'] ?? '').toString();
+          return _selectedPostType == 'buy'
+              ? type == 'buy' || type == 'request'
+              : type == _selectedPostType;
+        }).toList();
+        final visiblePosts = typedPosts.where((post) {
+          final id = (post['id'] ?? '').toString();
+          final status = _postStatuses[id] ?? <String>{};
+          final read = status.contains('view');
+          final deleted = status.contains('delete');
+          switch (_selectedPostStatus) {
+            case 'unread': return !read && !deleted;
+            case 'read': return read && !deleted;
+            case 'deleted': return deleted;
+            default: return !deleted;
+          }
+        }).toList();
         return Column(
-          children: posts.map((post) {
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(spacing: 6, runSpacing: 5, children: [
+              _marketSectionChip('عايز أشتري', 'buy', _selectedPostType, purple, () => setState(() => _selectedPostType = 'buy')),
+              _marketSectionChip('عايز أبيع', 'sell', _selectedPostType, orange, () => setState(() => _selectedPostType = 'sell')),
+              _marketSectionChip('عايز أنقل', 'transfer', _selectedPostType, pink, () => setState(() => _selectedPostType = 'transfer')),
+            ]),
+            const SizedBox(height: 7),
+            Wrap(spacing: 6, runSpacing: 5, children: [
+              _marketSectionChip('الكل', 'all', _selectedPostStatus, purple, () => setState(() => _selectedPostStatus = 'all')),
+              _marketSectionChip('غير مقروءة', 'unread', _selectedPostStatus, orange, () => setState(() => _selectedPostStatus = 'unread')),
+              _marketSectionChip('مقروءة', 'read', _selectedPostStatus, const Color(0xFF008C72), () => setState(() => _selectedPostStatus = 'read')),
+              _marketSectionChip('محذوفة', 'deleted', _selectedPostStatus, const Color(0xFF7B2CBF), () => setState(() => _selectedPostStatus = 'deleted')),
+            ]),
+            const SizedBox(height: 8),
+            if (visiblePosts.isEmpty)
+              Card(child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Center(child: Text(_selectedPostStatus == 'deleted'
+                    ? 'لا توجد طلبات محذوفة.'
+                    : _selectedPostStatus == 'read'
+                        ? 'لا توجد طلبات مقروءة.'
+                        : _selectedPostStatus == 'unread'
+                            ? 'لا توجد طلبات غير مقروءة.'
+                            : 'لا توجد طلبات في هذا التبويب.')),
+              ))
+            else
+              ...visiblePosts.map((post) {
             final type = (post['post_type'] ?? '').toString();
             final isBuy = type == 'buy' || type == 'request';
             final color = type == 'transfer' ? const Color(0xFFFF27C3) : isBuy ? purple : orange;
             final title = (post['title'] ?? 'إعلان').toString();
             final details = (post['description'] ?? post['details'] ?? '').toString();
+            final itemRows = (post['items_data'] as List?)?.whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item)).toList() ?? <Map<String, dynamic>>[];
+            final postStatus = _postStatuses[(post['id'] ?? '').toString()] ?? <String>{};
             final quantity = post['quantity'];
             final targetPrice = post['target_price'];
             final category = (post['category'] ?? '').toString();
@@ -9662,7 +9714,21 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               postId: (post['id'] ?? '').toString(),
               postOwnerId: (post['user_id'] ?? '').toString(),
               expiryDate: (post['expires_at'] ?? '').toString(),
-              isNegotiable: post['is_negotiable'] == true,
+              isNegotiable: post['is_negotiable'] == true || itemRows.any((item) => item['is_negotiable'] == true),
+              isRead: postStatus.contains('view'),
+              isDeleted: postStatus.contains('delete'),
+              itemsData: itemRows,
+              description: details,
+              onDeletedChanged: (deleted) => setState(() {
+                final id = (post['id'] ?? '').toString();
+                final next = Set<String>.from(_postStatuses[id] ?? <String>{});
+                if (deleted) { next.add('delete'); } else { next.remove('delete'); }
+                _postStatuses[id] = next;
+              }),
+              onRead: () {
+                final id = (post['id'] ?? '').toString();
+                _postStatuses.putIfAbsent(id, () => <String>{}).add('view');
+              },
               title: title,
               type: type == 'transfer' ? 'عايز أنقل' : isBuy ? 'عايز أشتري' : 'عايز أبيع',
               details: subtitle,
@@ -9672,7 +9738,8 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               publishedAt: (post['published_at'] ?? post['created_at'] ?? '').toString(),
               color: color,
             );
-          }).toList(),
+            }),
+          ],
         );
       },
     );
@@ -9700,13 +9767,14 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   final Set<String> _expandedCategoryIds = <String>{};
   String? _marketCatalogError;
   final Set<String> _expandedBrandKeys = <String>{};
+  final Set<String> _collapsedBrandKeys = <String>{};
   final Map<String,TextEditingController> _productQuantities = {};
   final Map<String,TextEditingController> _productPrices = {};
+  final Map<String,TextEditingController> _productNegotiationFloors = {};
   final Map<String,String> _productUnits = {};
   final Map<String,double> _productUnitFactors = {};
   String _selectedMarketMainCategory = 'الكل';
   String _selectedMarketSubCategory = 'الكل';
-  String _selectedMarketSecondaryCategory = 'الكل';
   String _selectedMarketBrand = 'الكل';
   final Map<String,double> _productBasePrices = {};
   final Map<String,String> _productQuality = {};
@@ -9772,6 +9840,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     deliveryLocationController.dispose();
     for (final controller in _productQuantities.values) { controller.dispose(); }
     for (final controller in _productPrices.values) { controller.dispose(); }
+    for (final controller in _productNegotiationFloors.values) { controller.dispose(); }
     super.dispose();
   }
 
@@ -10150,9 +10219,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     if (_selectedMarketSubCategory != 'الكل') {
       rows = _marketDescendantProducts(_selectedMarketSubCategory);
     }
-    if (_selectedMarketSecondaryCategory != 'الكل') {
-      rows = _marketDescendantProducts(_selectedMarketSecondaryCategory);
-    }
     if (_selectedMarketBrand != 'الكل') {
       rows = rows.where((product) {
         final brand = (product['brand'] ?? product['brand_name'] ?? '').toString().trim();
@@ -10197,13 +10263,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     final roots = _marketCategoryChildren(null);
     final selectedMain = roots.where((row) => _marketCategoryId(row) == _selectedMarketMainCategory).toList();
     final children = selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketMainCategory);
-    final selectedSub = children.where((row) => _marketCategoryId(row) == _selectedMarketSubCategory).toList();
-    final secondary = selectedSub.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketSubCategory);
-    final brandProducts = _selectedMarketSecondaryCategory != 'الكل'
-        ? _marketDescendantProducts(_selectedMarketSecondaryCategory)
-        : _selectedMarketSubCategory != 'الكل'
-            ? _marketDescendantProducts(_selectedMarketSubCategory)
-            : (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory));
+    final brandProducts = _selectedMarketSubCategory != 'الكل'
+        ? _marketDescendantProducts(_selectedMarketSubCategory)
+        : (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory));
     final brands = _marketBrandGroups(brandProducts).keys.toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _marketChoiceTabs(
@@ -10215,7 +10277,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           final row = roots.where((item) => (item['name'] ?? '').toString() == value).toList();
           _selectedMarketMainCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
           _selectedMarketSubCategory = 'الكل';
-          _selectedMarketSecondaryCategory = 'الكل';
           _selectedMarketBrand = 'الكل';
           selectAllProducts = false;
         }),
@@ -10231,26 +10292,10 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           onSelected: (value) => setState(() {
             final row = children.where((item) => (item['name'] ?? '').toString() == value).toList();
             _selectedMarketSubCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
-            _selectedMarketSecondaryCategory = 'الكل';
             _selectedMarketBrand = 'الكل';
             selectAllProducts = false;
           }),
           color: orange,
-        ),
-      if (selectedSub.isNotEmpty && secondary.isNotEmpty)
-        _marketChoiceTabs(
-          label: 'الفئة الثانوية',
-          values: ['الكل', ...secondary.map((row) => (row['name'] ?? '').toString()).where((name) => name.isNotEmpty)],
-          selected: _selectedMarketSecondaryCategory == 'الكل'
-              ? 'الكل'
-              : (secondary.where((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory).map((row) => row['name']).toList().isEmpty ? 'الكل' : secondary.firstWhere((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory)['name']).toString(),
-          onSelected: (value) => setState(() {
-            final row = secondary.where((item) => (item['name'] ?? '').toString() == value).toList();
-            _selectedMarketSecondaryCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
-            _selectedMarketBrand = 'الكل';
-            selectAllProducts = false;
-          }),
-          color: const Color(0xFF008C72),
         ),
       if (selectedMain.isNotEmpty && brands.isNotEmpty)
         _marketChoiceTabs(
@@ -10265,7 +10310,8 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
 
   Widget _marketBrandNode(String brand, List<Map<String,dynamic>> products) {
     final key='brand:'+brand+':'+products.map((p)=>(p['id']??'').toString()).join(',');
-    final expanded=_expandedBrandKeys.contains(key);
+    final expanded=_expandedBrandKeys.contains(key) ||
+        (_selectedMarketSubCategory != 'الكل' && !_collapsedBrandKeys.contains(key));
     final selectedCount=products.where((product) {
       final id=(product['id']??'').toString();
       final productKey=id.isEmpty?(product['name']??'').toString():id;
@@ -10288,11 +10334,11 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             IconButton(
               tooltip: expanded ? 'طي الماركة' : 'فتح الماركة',
               visualDensity: VisualDensity.compact,
-              onPressed: () => setState(() => expanded ? _expandedBrandKeys.remove(key) : _expandedBrandKeys.add(key)),
+              onPressed: () => setState(() { if (expanded) { _expandedBrandKeys.remove(key); _collapsedBrandKeys.add(key); } else { _collapsedBrandKeys.remove(key); _expandedBrandKeys.add(key); } }),
               icon: Icon(expanded?Icons.expand_more:Icons.chevron_left,color:const Color(0xFFFF27C3),size:18),
             ),
             Expanded(child: InkWell(
-              onTap:()=>setState(()=>expanded?_expandedBrandKeys.remove(key):_expandedBrandKeys.add(key)),
+              onTap:()=>setState(() { if (expanded) { _expandedBrandKeys.remove(key); _collapsedBrandKeys.add(key); } else { _collapsedBrandKeys.remove(key); _expandedBrandKeys.add(key); } }),
               child: Text(brand,style:const TextStyle(color:Color(0xFFFF27C3),fontWeight:FontWeight.w800)),
             )),
             Text('$selectedCount/${products.length}',style:const TextStyle(fontSize:10,color:Colors.black54)),
@@ -10342,6 +10388,24 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             materialTapTargetSize:MaterialTapTargetSize.shrinkWrap,
             value:selected,
             onChanged:(value)=>setState(()=>_selectMarketProducts([product],value==true)),
+          ),
+          IconButton(
+            visualDensity:VisualDensity.compact,
+            constraints:const BoxConstraints.tightFor(width:30,height:26),
+            padding:EdgeInsets.zero,
+            tooltip:(_productNegotiable[key] ?? isNegotiable) ? 'التفاوض البسيط مسموح' : 'بلا تفاوض',
+            onPressed:() {
+              final next = !(_productNegotiable[key] ?? isNegotiable);
+              setState(() => _productNegotiable[key] = next);
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content:Text(next
+                  ? 'مسموح بالتفاوض البسيط في سعر هذا الصنف.'
+                  : 'تم إيقاف التفاوض على سعر هذا الصنف.'),
+                duration:const Duration(seconds:2),
+              ));
+            },
+            icon:Icon(Icons.handshake_outlined,
+              color:(_productNegotiable[key] ?? isNegotiable)?const Color(0xFF008C72):Colors.grey,size:18),
           ),
           IconButton(
             visualDensity:VisualDensity.compact,
@@ -10432,6 +10496,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         ),
       ]),
       Padding(padding:const EdgeInsetsDirectional.only(start:42,end:4,bottom:4),child:Wrap(spacing:8,runSpacing:3,crossAxisAlignment:WrapCrossAlignment.center,children:[
+        Text((_productNegotiable[key] ?? isNegotiable) ? 'تفاوض' : 'بلا تفاوض',
+          style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,
+            color:(_productNegotiable[key] ?? isNegotiable)?const Color(0xFF008C72):Colors.black54)),
         if(hasOffer)Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:orange.withValues(alpha:.15),borderRadius:BorderRadius.circular(6)),child:const Text('عرض خاص',style:TextStyle(color:Color(0xFF9A5700),fontWeight:FontWeight.w800,fontSize:10))),
         Text('السعر الأساسي: ',style:const TextStyle(fontSize:10,color:Colors.black54)),
         if(hasOffer)Text('${(originalBasePrice*selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:11,color:Colors.black54,decoration:TextDecoration.lineThrough)),
@@ -10464,15 +10531,38 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             },
           )),
           SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'السعر المطلوب',isDense:true,border:OutlineInputBorder()))),
+          if (_productNegotiable[key] ?? isNegotiable)
+            SizedBox(width:155,child:TextField(
+              controller:_productNegotiationFloors.putIfAbsent(key,()=>TextEditingController()),
+              keyboardType:const TextInputType.numberWithOptions(decimal:true),
+              decoration:const InputDecoration(labelText:'حد التفاوض الأدنى',helperText:'اختياري',isDense:true,border:OutlineInputBorder()),
+            )),
         ]),
         Text('عدد الوحدات الداخلية: ${innerCount.toStringAsFixed(innerCount==innerCount.roundToDouble()?0:2)} • السعر المحسوب للوحدة الصغرى: ${(enteredUnitPrice/selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
-        Wrap(spacing:8,runSpacing:4,children:[
-          FilterChip(label:const Text('قابل للتفاوض'),selected:_productNegotiable[key]==true,onSelected:(value)=>setState(()=>_productNegotiable[key]=value)),
-          FilterChip(label:const Text('صلاحية جيدة'),selected:(_productQuality[key]??'good')=='good',onSelected:(value)=>setState(()=>_productQuality[key]=value?'good':'near_expiry')),
-          FilterChip(label:const Text('صلاحية قريبة'),selected:(_productQuality[key]??'good')=='near_expiry',onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good')),
+        Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Align(alignment:AlignmentDirectional.centerStart,child:FilterChip(
+            label:const Text('صلاحية جيدة'),
+            selected:(_productQuality[key]??'good')=='good',
+            onSelected:(value)=>setState(()=>_productQuality[key]=value?'good':'near_expiry'),
+          )),
+          Row(children:[
+            FilterChip(
+              label:const Text('صلاحية قريبة'),
+              selected:(_productQuality[key]??'good')=='near_expiry',
+              onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good'),
+            ),
+            if((_productQuality[key]??'good')=='near_expiry')...[
+              const SizedBox(width:4),
+              Expanded(child:TextButton.icon(
+                style:TextButton.styleFrom(visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:4)),
+                onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);},
+                icon:const Icon(Icons.calendar_month,size:16),
+                label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تحديد تاريخ الانتهاء',maxLines:1,overflow:TextOverflow.ellipsis),
+              )),
+            ],
+          ]),
         ]),
       ])),
-      if(selected&&(_productQuality[key]??'good')=='near_expiry')ListTile(contentPadding:const EdgeInsetsDirectional.only(start:42),dense:true,title:const Text('تاريخ انتهاء الصلاحية (اختياري)'),subtitle:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'لم يتم تحديد التاريخ'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);})),
     ]);
   }
   Future<void> savePost() async {
@@ -10506,10 +10596,20 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       final qtyText = _productQuantities[selectedKey]?.text.trim() ?? '1';
       final qty = double.tryParse(qtyText);
       final price = double.tryParse(_productPrices[selectedKey]?.text.trim() ?? '0');
+      final negotiable = _productNegotiable[selectedKey] ?? isNegotiable;
+      final floorText = negotiable ? (_productNegotiationFloors[selectedKey]?.text.trim() ?? '') : '';
+      final floorPrice = floorText.isEmpty ? null : double.tryParse(floorText);
       if (qty == null || !qty.isFinite || qty <= 0 || qty > 9999.999 ||
           ((qty * 1000).roundToDouble() - qty * 1000).abs() > 0.000001 ||
           price == null || !price.isFinite || price < 0) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('راجع كمية وسعر كل صنف؛ الكمية حتى 4 أرقام و3 منازل عشرية.')));
+        return;
+      }
+      if (floorText.isNotEmpty &&
+          (floorPrice == null || !floorPrice.isFinite || floorPrice <= 0 || floorPrice > price)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('حد التفاوض يجب أن يكون أكبر من صفر وألا يتجاوز السعر المطلوب للصنف.'),
+        ));
         return;
       }
       final unitFactor=(_productUnitFactors[selectedKey]??1).clamp(0.000001,1000000).toDouble();
@@ -10520,7 +10620,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       final innerQuantity=selectedUnitRow.isEmpty?unitFactor:_marketNumber(selectedUnitRow.first['inner_quantity'],unitFactor);
       final activeOffer=_marketOfferPrices[selectedKey];
       itemsData.add({
-        'product_id':product?['id'],'product_name':name,'quantity':qty,
+        'product_id':product?['id'],'product_name':name,
+        'brand_name':product?['brand_name'] ?? product?['brand'],
+        'quantity':qty,
         'unit':selectedUnitName,
         'unit_factor':unitFactor,
         'base_unit_quantity':qty*unitFactor,
@@ -10533,7 +10635,8 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         'is_offer':activeOffer!=null&&product!=null&&activeOffer<_marketNumber(product['base_price']??product['price']),
         'weight_kg':product?['weight_kg'],
         'price':price,
-        'is_negotiable':_productNegotiable[selectedKey]??isNegotiable,
+        'is_negotiable':negotiable,
+        'negotiation_min_price':floorPrice,
         'quality_preference':_productQuality[selectedKey]??'good',
         'expiry_condition_date':_productExpiryDates[selectedKey]?.toIso8601String().split('T').first,
       });
@@ -10557,10 +10660,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       if (preview != true) return;
       await TraderMarketService().createPost(
         title: type == 'buy' ? 'طلب شراء' : type == 'transfer' ? 'طلب نقل' : 'عرض بيع',
-        description: [
-          detailsController.text.trim(),
-          if (itemsData.isNotEmpty) 'الأصناف: ' + itemsData.map((p)=>p['product_name'].toString()).join('، '),
-        ].join('\n'),
+        description: detailsController.text.trim(),
         postType: type,
         activityType: 'مواد غذائية',
         quantity: itemsData.fold<double>(0,(sum,item)=>sum+(item['quantity'] as double)),
@@ -10579,7 +10679,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         freightCollectionPoint: type == 'transfer' ? freightPoint : null,
         pickupLocation: pickupLocationController.text.trim(),
         deliveryLocation: deliveryLocationController.text.trim(),
-        isNegotiable: isNegotiable,
+        isNegotiable: itemsData.isEmpty ? isNegotiable : itemsData.any((item) => item['is_negotiable'] == true),
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم نشر الطلب وتسجيل وقت النشر.')));
@@ -10650,7 +10750,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
               ),
             ]),
             if(_marketCategories.isNotEmpty) _marketCategorySelector(),
-            if(_marketProducts.isNotEmpty) ..._marketVisibleProducts().map(_marketProductNode),
+            if(_marketProducts.isNotEmpty) ..._marketBrandGroups(_marketVisibleProducts()).entries.map((entry)=>_marketBrandNode(entry.key,entry.value)),
             if(_marketProducts.isEmpty && widget.availableProducts.isNotEmpty)
               ...widget.availableProducts.map((product)=>CheckboxListTile(
                 dense:true,contentPadding:EdgeInsets.zero,
@@ -12027,6 +12127,96 @@ class SimpleListPage extends StatelessWidget {
       );
 }
 
+class MarketNegotiationScreen extends StatefulWidget {
+  const MarketNegotiationScreen({super.key, required this.postId, required this.items});
+  final String postId;
+  final List<Map<String, dynamic>> items;
+  @override
+  State<MarketNegotiationScreen> createState() => _MarketNegotiationScreenState();
+}
+
+class _MarketNegotiationScreenState extends State<MarketNegotiationScreen> {
+  late final List<TextEditingController> _quantities;
+  late final List<TextEditingController> _prices;
+  bool _sending = false;
+  @override
+  void initState() {
+    super.initState();
+    _quantities = widget.items.map((item) => TextEditingController(text: (item['quantity'] ?? 1).toString())).toList();
+    _prices = widget.items.map((item) => TextEditingController(text: (item['price'] ?? item['offer_price'] ?? '').toString())).toList();
+  }
+  @override
+  void dispose() {
+    for (final controller in _quantities) { controller.dispose(); }
+    for (final controller in _prices) { controller.dispose(); }
+    super.dispose();
+  }
+  Future<void> _send() async {
+    if (_sending) return;
+    final offers = <Map<String, dynamic>>[];
+    var total = 0.0;
+    for (var i = 0; i < widget.items.length; i++) {
+      final original = widget.items[i];
+      final name = (original['product_name'] ?? 'الصنف').toString();
+      final quantity = double.tryParse(_quantities[i].text.trim());
+      final price = double.tryParse(_prices[i].text.trim());
+      final maximum = (original['quantity'] as num?)?.toDouble() ?? 0;
+      final minimum = (original['negotiation_min_price'] as num?)?.toDouble();
+      if (quantity == null || !quantity.isFinite || quantity <= 0 || quantity > maximum ||
+          price == null || !price.isFinite || price <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('راجع الكمية والسعر للصنف $name؛ الكمية لا تتجاوز $maximum.')));
+        return;
+      }
+      if (minimum != null && price < minimum) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('السعر خارج حدود التفاوض للصنف $name. أقل سعر مقبول ${minimum.toStringAsFixed(2)} جنيه.')));
+        return;
+      }
+      offers.add({'product_id': original['product_id'], 'product_name': name, 'quantity': quantity,
+        'unit': original['unit'] ?? '', 'price': price, 'negotiation_min_price': minimum});
+      total += quantity * price;
+    }
+    setState(() => _sending = true);
+    try {
+      await TraderMarketService().proposeNegotiation(postId: widget.postId, proposedPrice: total, itemsData: offers);
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال التفاوض: $error')));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('تفاوض على الطلب')),
+    body: ListView(padding: const EdgeInsets.all(14), children: [
+      const Text('حدد الكمية والسعر المقترح لكل صنف. لا يمكن تجاوز الكمية المعروضة أو النزول عن حد التفاوض الأدنى.'),
+      const SizedBox(height: 10),
+      ...List.generate(widget.items.length, (index) {
+        final item = widget.items[index];
+        final minimum = (item['negotiation_min_price'] as num?)?.toDouble();
+        return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text((item['product_name'] ?? 'الصنف').toString(), style: const TextStyle(fontWeight: FontWeight.w800, color: purple)),
+            Text('المتاح: ${item['quantity'] ?? 0} ${item['unit'] ?? ''} • السعر الأصلي: ${item['price'] ?? item['offer_price'] ?? '—'} جنيه'),
+            if (minimum != null) Text('أقل سعر تفاوض: ${minimum.toStringAsFixed(2)} جنيه', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: TextField(controller: _quantities[index], keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'الكمية المطلوبة', border: OutlineInputBorder(), isDense: true))),
+              const SizedBox(width: 8),
+              Expanded(child: TextField(controller: _prices[index], keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'السعر المقترح للوحدة', border: OutlineInputBorder(), isDense: true))),
+            ]),
+          ])));
+      }),
+      const SizedBox(height: 8),
+      FilledButton(onPressed: _sending ? null : _send,
+        style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: Colors.white),
+        child: _sending ? const CircularProgressIndicator(color: Colors.white) : const Text('إرسال التفاوض')),
+    ]),
+  );
+}
+
 class MarketCard extends StatefulWidget {
   const MarketCard({
     super.key,
@@ -12034,6 +12224,12 @@ class MarketCard extends StatefulWidget {
     required this.postOwnerId,
     required this.expiryDate,
     required this.isNegotiable,
+    this.isRead = false,
+    this.isDeleted = false,
+    this.itemsData = const <Map<String, dynamic>>[],
+    this.description = '',
+    this.onDeletedChanged,
+    this.onRead,
     required this.title,
     required this.type,
     required this.details,
@@ -12048,6 +12244,12 @@ class MarketCard extends StatefulWidget {
   final String postOwnerId;
   final String expiryDate;
   final bool isNegotiable;
+  final bool isRead;
+  final bool isDeleted;
+  final List<Map<String, dynamic>> itemsData;
+  final String description;
+  final ValueChanged<bool>? onDeletedChanged;
+  final VoidCallback? onRead;
   final String title;
   final String type;
   final String details;
@@ -12066,9 +12268,8 @@ class _MarketCardState extends State<MarketCard> {
   final TextEditingController _negotiationPrice = TextEditingController();
   Map<String, int> _counts = const {'view': 0, 'accept': 0, 'reject': 0};
   bool _busy = false;
-  bool _closed = false;
+  bool _deleted = false;
   bool _detailsExpanded = false;
-  bool _hasAccepted = false;
   Timer? _expiryTicker;
   String? _negotiationStatus;
   late Future<List<Map<String, dynamic>>> _negotiationsFuture;
@@ -12076,14 +12277,18 @@ class _MarketCardState extends State<MarketCard> {
   @override
   void initState() {
     super.initState();
+    _deleted = widget.isDeleted;
     _expiryTicker = Timer.periodic(const Duration(seconds: 30), (_) { if (mounted) setState(() {}); });
     _negotiationsFuture = _service.getNegotiations(widget.postId);
-    _service.hasInteraction(widget.postId, 'accept').then((value) {
-      if (mounted) setState(() => _hasAccepted = value);
-    }).catchError((_) {});
     _service.getInteractionCounts(widget.postId).then((value) {
       if (mounted) setState(() => _counts = value);
     }).catchError((_) {});
+  }
+
+  @override
+  void didUpdateWidget(covariant MarketCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isDeleted != widget.isDeleted) _deleted = widget.isDeleted;
   }
 
   @override
@@ -12114,7 +12319,7 @@ class _MarketCardState extends State<MarketCard> {
       final counts = await _service.getInteractionCounts(widget.postId);
       if (mounted) setState(() {
         _counts = counts;
-        if (action == 'accept') _hasAccepted = true;
+        if (action == 'view') widget.onRead?.call();
       });
       if (mounted && action != 'view') {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -12132,6 +12337,37 @@ class _MarketCardState extends State<MarketCard> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _toggleDeleted() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final next = !_deleted;
+    try {
+      await _service.setPostDeleted(postId: widget.postId, deleted: next);
+      if (!mounted) return;
+      setState(() => _deleted = next);
+      widget.onDeletedChanged?.call(next);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(next ? 'تم نقل الطلب إلى المحذوفات.' : 'تمت استعادة الطلب.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة الطلب: $error')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openNegotiationScreen() async {
+    if (widget.itemsData.isEmpty) { await _showNegotiationDialog(); return; }
+    final eligibleItems = widget.itemsData.where((item) => item['is_negotiable'] != false).toList();
+    if (eligibleItems.isEmpty) return;
+    final sent = await Navigator.push<bool>(context, MaterialPageRoute(
+      builder: (_) => Directionality(textDirection: TextDirection.rtl,
+        child: MarketNegotiationScreen(postId: widget.postId, items: eligibleItems)),
+    ));
+    if (sent == true && mounted) setState(() {
+      _negotiationStatus = 'تم إرسال عرض التفاوض لصاحب الطلب.';
+      _negotiationsFuture = _service.getNegotiations(widget.postId);
+    });
   }
 
   Future<void> _showNegotiationDialog() async {
@@ -12227,7 +12463,6 @@ class _MarketCardState extends State<MarketCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_closed) return const SizedBox.shrink();
     final detailLines = widget.details.split('\n').map((line) => line.trim()).where((line) => line.isNotEmpty).toList();
     final parsed = <String, String>{};
     for (final line in detailLines) {
@@ -12256,12 +12491,12 @@ class _MarketCardState extends State<MarketCard> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'إغلاق هذا الطلب من القائمة',
+                    tooltip: _deleted ? 'استعادة الطلب' : 'نقل الطلب إلى المحذوفات',
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                     padding: EdgeInsets.zero,
-                    onPressed: () => setState(() => _closed = true),
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Colors.white),
+                    onPressed: _busy ? null : _toggleDeleted,
+                    icon: Icon(_deleted ? Icons.restore_rounded : Icons.delete_outline_rounded, size: 20, color: Colors.white),
                   ),
                   const SizedBox(width: 5),
                   Expanded(
@@ -12282,7 +12517,18 @@ class _MarketCardState extends State<MarketCard> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(widget.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(widget.description.trim().isEmpty ? widget.title : widget.description.trim(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.45)),
+            const SizedBox(height: 4),
+            Row(children: [
+              Icon(widget.isNegotiable ? Icons.handshake_outlined : Icons.block, size: 15,
+                color: widget.isNegotiable ? const Color(0xFF008C72) : Colors.black54),
+              const SizedBox(width: 5),
+              Text(!widget.isNegotiable ? 'التفاوض البسيط غير مسموح' :
+                  (widget.itemsData.any((item) => item.containsKey('is_negotiable')) && widget.itemsData.any((item) => item['is_negotiable'] != true)
+                    ? 'التفاوض البسيط مسموح للأصناف المحددة فقط' : 'التفاوض البسيط مسموح'),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: widget.isNegotiable ? const Color(0xFF008C72) : Colors.black54)),
+            ]),
             const SizedBox(height: 7),
             if (_negotiationStatus != null)
               Padding(
@@ -12293,13 +12539,14 @@ class _MarketCardState extends State<MarketCard> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: FilledButton(
                     onPressed: _busy ? null : () {
                       setState(() => _detailsExpanded = !_detailsExpanded);
                       _interact('view');
                     },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: orange,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: orange,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
                       minimumSize: const Size(0, 36),
                     ),
@@ -12312,6 +12559,7 @@ class _MarketCardState extends State<MarketCard> {
                     onPressed: _busy ? null : () => _interact('accept'),
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.green.shade700,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
                       minimumSize: const Size(0, 36),
                     ),
@@ -12324,17 +12572,30 @@ class _MarketCardState extends State<MarketCard> {
                     onPressed: _busy ? null : () => _interact('reject'),
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.red.shade700,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
                       minimumSize: const Size(0, 36),
                     ),
                     child: FittedBox(fit: BoxFit.scaleDown, child: Text('رفض ${_counts['reject'] ?? 0}')),
                   ),
                 ),
+                const SizedBox(width: 5),
+                Expanded(child: FilledButton(
+                  onPressed: _busy || !widget.isNegotiable || widget.postOwnerId == database?.auth.currentUser?.id
+                      ? null : _openNegotiationScreen,
+                  style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
+                    minimumSize: const Size(0, 36)),
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('تفاوض')),
+                )),
               ],
             ),
             InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: () => setState(() => _detailsExpanded = !_detailsExpanded),
+              onTap: () {
+                setState(() => _detailsExpanded = !_detailsExpanded);
+                _interact('view');
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
@@ -12351,23 +12612,39 @@ class _MarketCardState extends State<MarketCard> {
             ),
             if (_detailsExpanded) ...[
               const SizedBox(height: 8),
-              if (parsed['الصنف'] != null) _detailRow('اسم الصنف', parsed['الصنف']!),
-              if (parsed['الكمية'] != null) _detailRow('الكمية', parsed['الكمية']!),
-              if (parsed['تاريخ الصلاحية'] != null) _detailRow('تاريخ الصلاحية', parsed['تاريخ الصلاحية']!),
-              if (parsed['السعر'] != null) _detailRow('سعر العرض', parsed['السعر']!),
+              if (widget.itemsData.isNotEmpty) ...widget.itemsData.asMap().entries.map((entry) {
+                final item = entry.value;
+                final minimum = (item['negotiation_min_price'] as num?)?.toDouble();
+                return Card(margin: const EdgeInsets.only(bottom: 7), child: Padding(padding: const EdgeInsets.all(10), child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('${entry.key + 1}. ${item['product_name'] ?? 'صنف'}', style: const TextStyle(fontWeight: FontWeight.w800, color: purple)),
+                    if ((item['brand_name'] ?? '').toString().trim().isNotEmpty) _detailRow('البراند', item['brand_name'].toString()),
+                    _detailRow('الكمية', '${item['quantity'] ?? '—'} ${item['unit'] ?? ''}'),
+                    if (item['base_unit_quantity'] != null && (item['base_unit'] ?? '').toString().isNotEmpty)
+                      _detailRow('المعادل بالوحدة الأساسية', '${item['base_unit_quantity']} ${item['base_unit']}'),
+                    _detailRow('السعر المطلوب', '${item['price'] ?? '—'} جنيه'),
+                    if (item['is_offer'] == true && item['offer_price'] != null) _detailRow('سعر العرض الخاص', '${item['offer_price']} جنيه'),
+                    if (item['is_offer'] == true && item['original_price'] != null) _detailRow('السعر قبل العرض', '${item['original_price']} جنيه'),
+                    if (item['weight_kg'] != null) _detailRow('الوزن', '${item['weight_kg']} كجم'),
+                    _detailRow('التفاوض على الصنف', item['is_negotiable'] == true ? 'مسموح' : 'غير مسموح'),
+                    if (minimum != null) _detailRow('حد التفاوض الأدنى', '${minimum.toStringAsFixed(2)} جنيه'),
+                    if (item['quality_preference'] != null) _detailRow('الجودة', item['quality_preference'].toString() == 'near_expiry' ? 'صلاحية قريبة' : 'صلاحية جيدة'),
+                    if (item['expiry_condition_date'] != null) _detailRow('انتهاء الصلاحية', item['expiry_condition_date'].toString()),
+                  ])));
+              }),
+              if (widget.itemsData.isEmpty && parsed['الصنف'] != null) _detailRow('اسم الصنف', parsed['الصنف']!),
+              if (widget.itemsData.isEmpty && parsed['الكمية'] != null) _detailRow('الكمية', parsed['الكمية']!),
+              if (widget.itemsData.isEmpty && parsed['السعر'] != null) _detailRow('سعر العرض', parsed['السعر']!),
               if (parsed['التفاوض'] != null) _detailRow('التفاوض', parsed['التفاوض']!),
               _detailRow('تاريخ الصلاحية', widget.expiryDate.isEmpty ? 'غير محدد' : widget.expiryDate),
               _detailRow('السعر', widget.isNegotiable ? 'قابل للتفاوض البسيط' : 'السعر نهائي'),
-              if (parsed.isEmpty || detailLines.any((line) => !line.contains(':')))
+              if (widget.itemsData.isEmpty && (parsed.isEmpty || detailLines.any((line) => !line.contains(':'))))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(widget.details, style: const TextStyle(height: 1.5)),
                 ),
             ],
-            if (widget.isNegotiable && _hasAccepted && widget.postOwnerId != database?.auth.currentUser?.id) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: _busy ? null : _showNegotiationDialog, icon: const Icon(Icons.currency_exchange), label: Text(silsilaText(silsilaText('اقتراح سعر تفاوض')))),
-            ],
+
             if (_detailsExpanded)
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _negotiationsFuture,
