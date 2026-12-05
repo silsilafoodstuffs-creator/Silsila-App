@@ -3075,17 +3075,36 @@ class _MainShellState extends State<MainShell> {
               classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
               icon: Icons.local_shipping_outlined,
               countLabel: 'شركة شحن',
-              itemBuilder: (company) => Card(
-                color: Colors.white,
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEFE6F8),
-                    child: Icon(Icons.local_shipping_outlined, color: purple),
+              itemBuilder: (company) {
+                final companyId = (company['id'] ?? '').toString();
+                final companyName = (company['name'] ?? 'شركة شحن').toString();
+                final companyKey = 'shipping:$companyId';
+                final isFavorite = favorites.contains(companyKey);
+                return Card(
+                  color: Colors.white,
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFEFE6F8),
+                      child: Icon(Icons.local_shipping_outlined, color: purple),
+                    ),
+                    title: Text(companyName),
+                    subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                    trailing: IconButton(
+                      tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                      onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
+                      icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: isFavorite ? Colors.red : purple),
+                    ),
+                    onTap: () => openPage(companyName, SimpleListPage(
+                      title: companyName,
+                      details: (company['phone'] ?? '').toString().trim().isEmpty
+                          ? 'بيانات شركة الشحن المسجلة على سلسلة.'
+                          : 'الهاتف: ${company['phone']}',
+                      icon: Icons.local_shipping_outlined,
+                    )),
                   ),
-                  title: Text((company['name'] ?? 'شركة شحن').toString()),
-                  subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
-                ),
-              ),
+                );
+              },
             )
           else if (!loadingLiveShippingCompanies)
             const Padding(
@@ -3969,7 +3988,8 @@ class _MainShellState extends State<MainShell> {
       if ((product.smallUnit ?? '').trim().isNotEmpty) product.smallUnit!.trim(),
     }.toList();
     if (options.isEmpty) options.add('وحدة');
-    final selectedUnit = _favoriteProductUnits.putIfAbsent(key, () => product.unit);
+    final defaultUnit = product.unit.trim().isNotEmpty ? product.unit.trim() : options.first;
+    final selectedUnit = _favoriteProductUnits.putIfAbsent(key, () => defaultUnit);
     final validUnit = options.contains(selectedUnit) ? selectedUnit : options.first;
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
