@@ -10054,7 +10054,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         _productPrices.putIfAbsent(key,()=>TextEditingController(text:(effectiveBasePrice*factor).toStringAsFixed(2)));
         _productUnits[key]=(defaultUnit['unit_name']??product['unit']??'وحدة').toString();
         _productQuality[key]='good';
-        _productNegotiable[key]=false;
+        _productNegotiable[key]=isNegotiable;
       } else {
         selectedProducts.remove(key);
         _productQuantities[key]?.text='0';
@@ -10529,9 +10529,12 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16,16,16,12),
+          children: [
           Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:type=='buy'?purple:type=='transfer'?const Color(0xFFFF27C3):orange,borderRadius:BorderRadius.circular(14)),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             Text(type=='buy'?'عايز أشتري':type=='transfer'?'عايز أنقل':'عايز أبيع',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:18)),
             const SizedBox(height:9),
@@ -10601,13 +10604,24 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             TextField(controller:deliveryLocationController,decoration:const InputDecoration(labelText:'مكان التنزيل')),
           ],
 
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: busy ? null : savePost,
-            child: Text(busy ? 'جارٍ الحفظ...' : 'حفظ ومعاينة الطلب'),
+          ],
+        ),
+      ),
+      SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16,6,16,10),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: busy ? null : savePost,
+              child: Text(busy ? 'جارٍ الحفظ...' : 'معاينة وإتمام الطلب'),
+            ),
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }
 
 
