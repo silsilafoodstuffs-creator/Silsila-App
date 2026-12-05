@@ -12,7 +12,8 @@ void main() {
     final catalog = source.substring(catalogStart, catalogEnd);
 
     expect(source, contains('onChanged:(raw)'));
-    expect(source, contains('cartProducts[key] = product.copyWith(unit:'));
+    expect(source, contains('cartProducts[key] = _cartProductSnapshot(product);'));
+    expect(source, contains('price: hasOffer ? product.offerPrice : product.price'));
     expect(source, contains('_catalogProductUnits[key] = value'));
     expect(catalog, contains('_catalogUnitSelector(product)'));
     expect(catalog, contains('color: pink'));
