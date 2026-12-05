@@ -101,7 +101,8 @@ create policy trader_market_negotiations_recipient_update
   using (recipient_id = (select auth.uid()) and status = 'pending')
   with check (recipient_id = (select auth.uid()));
 
-grant select, insert, update on public.trader_market_negotiations to authenticated;
+grant select, insert on public.trader_market_negotiations to authenticated;
+grant update (status) on public.trader_market_negotiations to authenticated;
 
 create or replace function public.validate_trader_market_negotiation_items()
 returns trigger
