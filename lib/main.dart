@@ -12471,7 +12471,7 @@ class _MarketCardState extends State<MarketCard> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'إغلاق هذا الطلب من القائمة',
+                    tooltip: _deleted ? 'استعادة الطلب' : 'نقل الطلب إلى المحذوفات',
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                     padding: EdgeInsets.zero,
