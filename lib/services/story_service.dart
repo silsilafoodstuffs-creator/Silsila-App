@@ -413,6 +413,11 @@ class StoryService {
   Future<void> restoreStoryForMe(String storyId) async {
     final id = int.tryParse(_requiredText(storyId, 'معرّف القصة غير صالح.'));
     if (id == null || id <= 0) throw ArgumentError('معرّف القصة غير صالح.');
+    await _requireClient.from('story_views').upsert(
+      {'story_id': id, 'viewer_id': _userId},
+      onConflict: 'story_id,viewer_id',
+      ignoreDuplicates: true,
+    );
     await _requireClient.from('story_hidden')
         .delete().eq('story_id', id).eq('viewer_id', _userId);
   }
