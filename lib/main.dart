@@ -3640,7 +3640,7 @@ class _MainShellState extends State<MainShell> {
     final price = hasOffer ? offerProduct.offerPrice! : offerProduct.price;
 
     void changeQuantity(int delta) {
-      final current = cart[key] ?? 0;
+      final current = int.tryParse(_catalogQuantityControllers[key]?.text.trim() ?? '') ?? cart[key] ?? 0;
       if (current == 0 && delta > 0) {
         addToCart(offerProduct);
         return;
@@ -3736,7 +3736,7 @@ class _MainShellState extends State<MainShell> {
         : product.smallUnit ?? product.unit;
 
     void changeQuantity(int delta) {
-      final current = cart[key] ?? 0;
+      final current = int.tryParse(_catalogQuantityControllers[key]?.text.trim() ?? '') ?? cart[key] ?? 0;
       if (current == 0 && delta > 0) {
         addToCart(product);
         return;
@@ -3925,7 +3925,7 @@ class _MainShellState extends State<MainShell> {
     return SizedBox(width:48,child:TextField(
       controller:controller,focusNode:focusNode,keyboardType:TextInputType.number,
       textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800),
-      onSubmitted:commit,onEditingComplete:()=>commit(controller.text),
+      onSubmitted:commit,
       decoration:const InputDecoration(isDense:true,hintText:'0',
         contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:6),border:OutlineInputBorder()),
     ));
@@ -10456,7 +10456,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
               });
             },
           )),
-          SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'سعر الوحدة المحددة',isDense:true,border:OutlineInputBorder()))),
+          SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'السعر المطلوب',isDense:true,border:OutlineInputBorder()))),
         ]),
         Text('عدد الوحدات الداخلية: ${innerCount.toStringAsFixed(innerCount==innerCount.roundToDouble()?0:2)} • السعر المحسوب للوحدة الصغرى: ${(enteredUnitPrice/selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
         Wrap(spacing:8,runSpacing:4,children:[
