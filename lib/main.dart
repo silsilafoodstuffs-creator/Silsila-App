@@ -1516,6 +1516,8 @@ class _MainShellState extends State<MainShell> {
   final Map<String, String> _favoriteProductUnits = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
+  final Map<String,TextEditingController> _catalogQuantityControllers = {};
+  final Map<String,FocusNode> _catalogQuantityFocusNodes = {};
   final searchController = TextEditingController();
   final GlobalKey<_MarketPostsSectionState> marketPostsKey =
       GlobalKey<_MarketPostsSectionState>();
@@ -1557,6 +1559,8 @@ class _MainShellState extends State<MainShell> {
   void dispose() {
     _closeStartupAdvertisement();
     searchController.dispose();
+    for(final controller in _catalogQuantityControllers.values){controller.dispose();}
+    for(final node in _catalogQuantityFocusNodes.values){node.dispose();}
     super.dispose();
   }
 
@@ -3650,6 +3654,7 @@ class _MainShellState extends State<MainShell> {
           SnackBar(content: Text(silsilaText(silsilaText('وصلت للحد الأقصى المسموح لكمية هذا المنتج.')))),
         );
       }
+      _catalogQuantityControllers[key]?.text=(cart[key]??0).toString();
     }
 
     return Padding(
@@ -3709,8 +3714,7 @@ class _MainShellState extends State<MainShell> {
         ])),
         Column(mainAxisSize: MainAxisSize.min, children: [
           _quantityControl(Icons.add, () => changeQuantity(1)),
-          Padding(padding: const EdgeInsets.symmetric(vertical: 1),
-            child: Text('$quantity', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
+          _catalogQuantityEditor(offerProduct, quantity),
           _quantityControl(Icons.remove, () => changeQuantity(-1)),
         ]),
       ]),
@@ -3752,6 +3756,7 @@ class _MainShellState extends State<MainShell> {
         cartProducts[key] = product;
         cart[key] = next;
       });
+      _catalogQuantityControllers[key]?.text=next.toString();
     }
 
     return Card(
@@ -3879,10 +3884,7 @@ class _MainShellState extends State<MainShell> {
                 _quantityControl(Icons.add, () => changeQuantity(1)),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(
-                    '$quantity',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                  ),
+                  child: _catalogQuantityEditor(product, quantity),
                 ),
                 _quantityControl(Icons.remove, () => changeQuantity(-1)),
               ],
@@ -3891,6 +3893,37 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
     );
+  }
+
+  Widget _catalogQuantityEditor(Product product, int quantity) {
+    final key=product.cartKey;
+    final controller=_catalogQuantityControllers.putIfAbsent(key,()=>TextEditingController(text:quantity.toString()));
+    final focusNode=_catalogQuantityFocusNodes.putIfAbsent(key,()=>FocusNode());
+    if(!focusNode.hasFocus&&controller.text!=quantity.toString())controller.text=quantity.toString();
+    void commit(String raw) {
+      final value=int.tryParse(raw.trim());
+      if(value==null||value<0||value>CartService.maxQuantityPerProduct||(value>0&&value<product.minQuantity)) {
+        controller.text=quantity.toString();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content:Text(value!=null&&value>0&&value<product.minQuantity
+            ?'الحد الأدنى لكمية هذا الصنف هو ${product.minQuantity}.'
+            :'أدخل كمية صحيحة من صفر إلى ${CartService.maxQuantityPerProduct}.'),
+        ));
+        return;
+      }
+      setState((){
+        if(value==0){cart.remove(key);cartProducts.remove(key);}
+        else{cartProducts[key]=product;cart[key]=value;}
+      });
+      controller.text=value.toString();
+    }
+    return SizedBox(width:48,child:TextField(
+      controller:controller,focusNode:focusNode,keyboardType:TextInputType.number,
+      textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800),
+      onSubmitted:commit,onEditingComplete:()=>commit(controller.text),
+      decoration:const InputDecoration(isDense:true,hintText:'0',
+        contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:6),border:OutlineInputBorder()),
+    ));
   }
 
   Widget _quantityControl(IconData icon, VoidCallback onPressed) => InkWell(
