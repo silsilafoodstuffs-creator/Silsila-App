@@ -10047,7 +10047,8 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         final originalBasePrice=_marketNumber(product['base_price']??product['price']);
         final activeOffer=_marketOfferPrices[id];
         final effectiveBasePrice=activeOffer!=null&&activeOffer>0&&activeOffer<originalBasePrice?activeOffer:originalBasePrice;
-        _productQuantities.putIfAbsent(key,()=>TextEditingController(text:'1'));
+        final quantityController=_productQuantities.putIfAbsent(key,()=>TextEditingController(text:'1'));
+        if(quantityController.text.trim().isEmpty||quantityController.text.trim()=='0')quantityController.text='1';
         _productBasePrices[key]=effectiveBasePrice;
         _productUnitFactors[key]=factor;
         _productPrices.putIfAbsent(key,()=>TextEditingController(text:(effectiveBasePrice*factor).toStringAsFixed(2)));
@@ -10056,9 +10057,13 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         _productNegotiable[key]=false;
       } else {
         selectedProducts.remove(key);
+        _productQuantities[key]?.text='0';
       }
     }
-    selectAllProducts=_marketProducts.isNotEmpty&&selectedProducts.length==_marketProducts.length;
+    selectAllProducts=products.isNotEmpty&&products.every((product) {
+      final id=(product['id']??'').toString();
+      return selectedProducts.contains(id.isEmpty?(product['name']??'').toString():id);
+    });
   }
 
   Future<void> _toggleMarketFavorite(String productId) async {
@@ -10234,6 +10239,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     final name=(product['name']??'').toString();
     final key=id.isEmpty?name:id;
     final selected=selectedProducts.contains(key);
+    final quantityController=_productQuantities.putIfAbsent(
+      key, () => TextEditingController(text:selected?'1':'0'),
+    );
     final imageBytes=_marketImageBytes(product['image_data']);
     final units=_marketUnitOptions(product);
     final originalBasePrice=_marketNumber(product['base_price']??product['price']);
@@ -10258,16 +10266,100 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     ].join(' • ');
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
-        Checkbox(visualDensity:VisualDensity.compact,value:selected,onChanged:(value)=>setState(()=>_selectMarketProducts([product],value==true))),
-        ClipRRect(borderRadius:BorderRadius.circular(8),child:Container(width:48,height:48,color:Colors.white,child:imageBytes!=null?Image.memory(imageBytes,fit:BoxFit.cover):((product['image_url']??'').toString().trim().isEmpty?const Icon(Icons.inventory_2_outlined,color:purple):Image.network(product['image_url'].toString(),fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.inventory_2_outlined,color:purple))))),
-        const SizedBox(width:7),
-        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(name,style:const TextStyle(fontWeight:FontWeight.w800)),
-          Text('كود: ${product['item_code']??'—'} • الوحدة الأساسية: ${product['unit']??'وحدة'}',style:const TextStyle(fontSize:10,color:Colors.black54)),
-          if(weight>0||dimensions.isNotEmpty||reorderLevel>0) Text([if(weight>0)'الوزن ${weight.toStringAsFixed(2)} كجم',if(dimensions.isNotEmpty)dimensions,if(reorderLevel>0)'حد إعادة الطلب ${reorderLevel.toStringAsFixed(2)}'].join(' • '),style:const TextStyle(fontSize:10,color:Colors.black54)),
-        ])),
-        IconButton(tooltip:_marketFavoriteIds.contains(id)?'إزالة من المفضلة':'إضافة للمفضلة',onPressed:_favoriteUpdatingIds.contains(id)?null:()=>_toggleMarketFavorite(id),icon:Icon(_marketFavoriteIds.contains(id)?Icons.favorite:Icons.favorite_border,color:_marketFavoriteIds.contains(id)?Colors.red:purple,size:20)),
-        IconButton(tooltip:selected?'إزالة من الطلب':'إضافة للطلب',onPressed:()=>setState(()=>_selectMarketProducts([product],!selected)),icon:Icon(selected?Icons.shopping_cart_checkout:Icons.add_shopping_cart,color:orange,size:21)),
+        Column(mainAxisSize:MainAxisSize.min,children:[
+          Checkbox(
+            visualDensity:VisualDensity.compact,
+            materialTapTargetSize:MaterialTapTargetSize.shrinkWrap,
+            value:selected,
+            onChanged:(value)=>setState(()=>_selectMarketProducts([product],value==true)),
+          ),
+          IconButton(
+            visualDensity:VisualDensity.compact,
+            constraints:const BoxConstraints.tightFor(width:30,height:26),
+            padding:EdgeInsets.zero,
+            tooltip:_marketFavoriteIds.contains(id)?'إزالة من المفضلة':'إضافة للمفضلة',
+            onPressed:_favoriteUpdatingIds.contains(id)?null:()=>_toggleMarketFavorite(id),
+            icon:Icon(_marketFavoriteIds.contains(id)?Icons.favorite:Icons.favorite_border,
+              color:_marketFavoriteIds.contains(id)?Colors.red:purple,size:17),
+          ),
+        ]),
+        ClipRRect(
+          borderRadius:BorderRadius.circular(8),
+          child:Container(
+            width:44,height:44,color:Colors.white,
+            child:imageBytes!=null?Image.memory(imageBytes,fit:BoxFit.cover):
+              ((product['image_url']??'').toString().trim().isEmpty
+                ?const Icon(Icons.inventory_2_outlined,color:purple)
+                :Image.network(product['image_url'].toString(),fit:BoxFit.cover,
+                  errorBuilder:(_,__,___)=>const Icon(Icons.inventory_2_outlined,color:purple))),
+          ),
+        ),
+        const SizedBox(width:5),
+        Expanded(child:Text(name,maxLines:2,overflow:TextOverflow.ellipsis,
+          style:const TextStyle(fontWeight:FontWeight.w800,fontSize:11))),
+        IconButton(
+          visualDensity:VisualDensity.compact,
+          constraints:const BoxConstraints.tightFor(width:27,height:30),
+          padding:EdgeInsets.zero,
+          tooltip:'زيادة الكمية',
+          onPressed:()=>setState((){
+            if(!selected) {
+              _selectMarketProducts([product],true);
+            } else {
+              _adjustMarketQuantity(key,1);
+            }
+          }),
+          icon:const Icon(Icons.add_circle_outline,size:19,color:purple),
+        ),
+        SizedBox(
+          width:48,
+          child:TextField(
+            controller:quantityController,
+            keyboardType:const TextInputType.numberWithOptions(decimal:true),
+            textAlign:TextAlign.center,
+            style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800),
+            onSubmitted:(raw){
+              final value=double.tryParse(raw.trim());
+              if(value==null||!value.isFinite||value<0||value>9999.999||
+                ((value*1000).roundToDouble()-value*1000).abs()>0.000001) {
+                quantityController.text=selected?'1':'0';
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content:Text('أدخل كمية صحيحة حتى 3 منازل عشرية.')),
+                );
+                return;
+              }
+              setState((){
+                if(value==0) {
+                  _selectMarketProducts([product],false);
+                } else {
+                  if(!selected)_selectMarketProducts([product],true);
+                  quantityController.text=value.toStringAsFixed(value==value.roundToDouble()?0:3);
+                }
+              });
+            },
+            decoration:const InputDecoration(
+              isDense:true,
+              hintText:'0',
+              contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:8),
+              border:OutlineInputBorder(),
+            ),
+          ),
+        ),
+        IconButton(
+          visualDensity:VisualDensity.compact,
+          constraints:const BoxConstraints.tightFor(width:27,height:30),
+          padding:EdgeInsets.zero,
+          tooltip:'تقليل الكمية',
+          onPressed:selected?()=>setState((){
+            final value=double.tryParse(quantityController.text.trim())??1;
+            if(value<=1) {
+              _selectMarketProducts([product],false);
+            } else {
+              _adjustMarketQuantity(key,-1);
+            }
+          }):null,
+          icon:const Icon(Icons.remove_circle_outline,size:19,color:purple),
+        ),
       ]),
       Padding(padding:const EdgeInsetsDirectional.only(start:42,end:4,bottom:4),child:Wrap(spacing:8,runSpacing:3,crossAxisAlignment:WrapCrossAlignment.center,children:[
         if(hasOffer)Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:orange.withValues(alpha:.15),borderRadius:BorderRadius.circular(6)),child:const Text('عرض خاص',style:TextStyle(color:Color(0xFF9A5700),fontWeight:FontWeight.w800,fontSize:10))),
@@ -10301,14 +10393,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
               });
             },
           )),
-          SizedBox(width:155,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('الكمية',style:TextStyle(fontSize:10,color:Colors.black54)),
-            Row(mainAxisSize:MainAxisSize.min,children:[
-              IconButton(visualDensity:VisualDensity.compact,constraints:const BoxConstraints(minWidth:30,minHeight:30),padding:EdgeInsets.zero,onPressed:()=>setState(()=>_adjustMarketQuantity(key,-1)),icon:const Icon(Icons.remove_circle_outline,size:19)),
-              SizedBox(width:66,child:TextField(controller:_productQuantities[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),textAlign:TextAlign.center,decoration:const InputDecoration(hintText:'1',isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:7)))),
-              IconButton(visualDensity:VisualDensity.compact,constraints:const BoxConstraints(minWidth:30,minHeight:30),padding:EdgeInsets.zero,onPressed:()=>setState(()=>_adjustMarketQuantity(key,1)),icon:const Icon(Icons.add_circle_outline,size:19)),
-            ]),
-          ])),
           SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'سعر الوحدة المحددة',isDense:true,border:OutlineInputBorder()))),
         ]),
         Text('عدد الوحدات الداخلية: ${innerCount.toStringAsFixed(innerCount==innerCount.roundToDouble()?0:2)} • السعر المحسوب للوحدة الصغرى: ${(enteredUnitPrice/selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
@@ -10318,7 +10402,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           FilterChip(label:const Text('صلاحية قريبة'),selected:(_productQuality[key]??'good')=='near_expiry',onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good')),
         ]),
       ])),
-      if(selected&&type=='sell'&&(_productQuality[key]??'good')=='near_expiry')ListTile(contentPadding:const EdgeInsetsDirectional.only(start:42),dense:true,title:const Text('تاريخ انتهاء الصلاحية'),subtitle:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'مطلوب عند اختيار صلاحية قريبة'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);})),
+      if(selected&&(_productQuality[key]??'good')=='near_expiry')ListTile(contentPadding:const EdgeInsetsDirectional.only(start:42),dense:true,title:const Text('تاريخ انتهاء الصلاحية (اختياري)'),subtitle:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'مطلوب عند اختيار صلاحية قريبة'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);})),
     ]);
   }
   Future<void> savePost() async {
