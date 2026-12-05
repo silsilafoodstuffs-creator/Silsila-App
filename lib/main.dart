@@ -7013,7 +7013,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
                           children: [
                             Stack(clipBehavior: Clip.none, children: [
                               CustomPaint(
-                                painter: _StoryRingPainter(segmentCount: items.length, viewed: allSeen),
+                                painter: _StoryRingPainter(viewedSegments: items.map((story) => viewedStoryIds.contains((story['id'] ?? '').toString())).toList()),
                                 child: Padding(
                                   padding: const EdgeInsets.all(4),
                                   child: _storyPreviewCircle(first, avatar),
@@ -7099,22 +7099,21 @@ class _StoriesScreenState extends State<StoriesScreen> {
 }
 
 class _StoryRingPainter extends CustomPainter {
-  const _StoryRingPainter({required this.segmentCount, required this.viewed});
-  final int segmentCount;
-  final bool viewed;
+  const _StoryRingPainter({required this.viewedSegments});
+  final List<bool> viewedSegments;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final count = segmentCount.clamp(1, 30);
+    final count = viewedSegments.length.clamp(1, 30);
     final rect = Offset.zero & size;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2
-      ..strokeCap = StrokeCap.round
-      ..color = viewed ? Colors.grey.shade400 : orange;
     const full = 6.283185307179586;
     const gap = .10;
     for (var i = 0; i < count; i++) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round
+        ..color = viewedSegments[i] ? Colors.grey.shade400 : orange;
       canvas.drawArc(rect.deflate(1.6), -1.5707963267948966 + i * full / count,
         full / count - gap, false, paint);
     }
@@ -7122,7 +7121,16 @@ class _StoryRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StoryRingPainter oldDelegate) =>
-      oldDelegate.segmentCount != segmentCount || oldDelegate.viewed != viewed;
+      oldDelegate.viewedSegments.length != viewedSegments.length ||
+      !_listEquals(oldDelegate.viewedSegments, viewedSegments);
+
+  bool _listEquals(List<bool> a, List<bool> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 
@@ -9693,6 +9701,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   final Set<String> _expandedCategoryIds = <String>{};
   String? _marketCatalogError;
   final Set<String> _expandedBrandKeys = <String>{};
+  final Set<String> _collapsedBrandKeys = <String>{};
   final Map<String,TextEditingController> _productQuantities = {};
   final Map<String,TextEditingController> _productPrices = {};
   final Map<String,String> _productUnits = {};
@@ -10191,12 +10200,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     final selectedMain = roots.where((row) => _marketCategoryId(row) == _selectedMarketMainCategory).toList();
     final children = selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketMainCategory);
     final selectedSub = children.where((row) => _marketCategoryId(row) == _selectedMarketSubCategory).toList();
-    final secondary = selectedSub.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketSubCategory);
-    final brandProducts = _selectedMarketSecondaryCategory != 'الكل'
-        ? _marketDescendantProducts(_selectedMarketSecondaryCategory)
-        : _selectedMarketSubCategory != 'الكل'
-            ? _marketDescendantProducts(_selectedMarketSubCategory)
-            : (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory));
+    final brandProducts = _selectedMarketSubCategory != 'الكل'
+        ? _marketDescendantProducts(_selectedMarketSubCategory)
+        : (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory));
     final brands = _marketBrandGroups(brandProducts).keys.toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _marketChoiceTabs(
@@ -10230,21 +10236,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           }),
           color: orange,
         ),
-      if (selectedSub.isNotEmpty && secondary.isNotEmpty)
-        _marketChoiceTabs(
-          label: 'الفئة الثانوية',
-          values: ['الكل', ...secondary.map((row) => (row['name'] ?? '').toString()).where((name) => name.isNotEmpty)],
-          selected: _selectedMarketSecondaryCategory == 'الكل'
-              ? 'الكل'
-              : (secondary.where((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory).map((row) => row['name']).toList().isEmpty ? 'الكل' : secondary.firstWhere((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory)['name']).toString(),
-          onSelected: (value) => setState(() {
-            final row = secondary.where((item) => (item['name'] ?? '').toString() == value).toList();
-            _selectedMarketSecondaryCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
-            _selectedMarketBrand = 'الكل';
-            selectAllProducts = false;
-          }),
-          color: const Color(0xFF008C72),
-        ),
       if (selectedMain.isNotEmpty && brands.isNotEmpty)
         _marketChoiceTabs(
           label: 'البراند',
@@ -10258,7 +10249,8 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
 
   Widget _marketBrandNode(String brand, List<Map<String,dynamic>> products) {
     final key='brand:'+brand+':'+products.map((p)=>(p['id']??'').toString()).join(',');
-    final expanded=_expandedBrandKeys.contains(key);
+    final expanded=_expandedBrandKeys.contains(key) ||
+        (_selectedMarketSubCategory != 'الكل' && !_collapsedBrandKeys.contains(key));
     final selectedCount=products.where((product) {
       final id=(product['id']??'').toString();
       final productKey=id.isEmpty?(product['name']??'').toString():id;
@@ -10281,11 +10273,11 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             IconButton(
               tooltip: expanded ? 'طي الماركة' : 'فتح الماركة',
               visualDensity: VisualDensity.compact,
-              onPressed: () => setState(() => expanded ? _expandedBrandKeys.remove(key) : _expandedBrandKeys.add(key)),
+              onPressed: () => setState(() { if (expanded) { _expandedBrandKeys.remove(key); _collapsedBrandKeys.add(key); } else { _collapsedBrandKeys.remove(key); _expandedBrandKeys.add(key); } }),
               icon: Icon(expanded?Icons.expand_more:Icons.chevron_left,color:const Color(0xFFFF27C3),size:18),
             ),
             Expanded(child: InkWell(
-              onTap:()=>setState(()=>expanded?_expandedBrandKeys.remove(key):_expandedBrandKeys.add(key)),
+              onTap:()=>setState(() { if (expanded) { _expandedBrandKeys.remove(key); _collapsedBrandKeys.add(key); } else { _collapsedBrandKeys.remove(key); _expandedBrandKeys.add(key); } }),
               child: Text(brand,style:const TextStyle(color:Color(0xFFFF27C3),fontWeight:FontWeight.w800)),
             )),
             Text('$selectedCount/${products.length}',style:const TextStyle(fontSize:10,color:Colors.black54)),
@@ -10335,6 +10327,24 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             materialTapTargetSize:MaterialTapTargetSize.shrinkWrap,
             value:selected,
             onChanged:(value)=>setState(()=>_selectMarketProducts([product],value==true)),
+          ),
+          IconButton(
+            visualDensity:VisualDensity.compact,
+            constraints:const BoxConstraints.tightFor(width:30,height:26),
+            padding:EdgeInsets.zero,
+            tooltip:(_productNegotiable[key] ?? isNegotiable) ? 'التفاوض البسيط مسموح' : 'بلا تفاوض',
+            onPressed:() {
+              final next = !(_productNegotiable[key] ?? isNegotiable);
+              setState(() => _productNegotiable[key] = next);
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content:Text(next
+                  ? 'مسموح بالتفاوض البسيط في سعر هذا الصنف.'
+                  : 'تم إيقاف التفاوض على سعر هذا الصنف.'),
+                duration:const Duration(seconds:2),
+              ));
+            },
+            icon:Icon(Icons.handshake_outlined,
+              color:(_productNegotiable[key] ?? isNegotiable)?const Color(0xFF008C72):Colors.grey,size:18),
           ),
           IconButton(
             visualDensity:VisualDensity.compact,
@@ -10425,6 +10435,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         ),
       ]),
       Padding(padding:const EdgeInsetsDirectional.only(start:42,end:4,bottom:4),child:Wrap(spacing:8,runSpacing:3,crossAxisAlignment:WrapCrossAlignment.center,children:[
+        Text((_productNegotiable[key] ?? isNegotiable) ? 'تفاوض' : 'بلا تفاوض',
+          style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,
+            color:(_productNegotiable[key] ?? isNegotiable)?const Color(0xFF008C72):Colors.black54)),
         if(hasOffer)Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:orange.withValues(alpha:.15),borderRadius:BorderRadius.circular(6)),child:const Text('عرض خاص',style:TextStyle(color:Color(0xFF9A5700),fontWeight:FontWeight.w800,fontSize:10))),
         Text('السعر الأساسي: ',style:const TextStyle(fontSize:10,color:Colors.black54)),
         if(hasOffer)Text('${(originalBasePrice*selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:11,color:Colors.black54,decoration:TextDecoration.lineThrough)),
@@ -10459,13 +10472,18 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'السعر المطلوب',isDense:true,border:OutlineInputBorder()))),
         ]),
         Text('عدد الوحدات الداخلية: ${innerCount.toStringAsFixed(innerCount==innerCount.roundToDouble()?0:2)} • السعر المحسوب للوحدة الصغرى: ${(enteredUnitPrice/selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
-        Wrap(spacing:8,runSpacing:4,children:[
-          FilterChip(label:const Text('قابل للتفاوض'),selected:_productNegotiable[key]==true,onSelected:(value)=>setState(()=>_productNegotiable[key]=value)),
+        Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
           FilterChip(label:const Text('صلاحية جيدة'),selected:(_productQuality[key]??'good')=='good',onSelected:(value)=>setState(()=>_productQuality[key]=value?'good':'near_expiry')),
           FilterChip(label:const Text('صلاحية قريبة'),selected:(_productQuality[key]??'good')=='near_expiry',onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good')),
+          if((_productQuality[key]??'good')=='near_expiry')
+            TextButton.icon(
+              style:TextButton.styleFrom(visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:6)),
+              onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);},
+              icon:const Icon(Icons.calendar_month,size:16),
+              label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تاريخ انتهاء الصلاحية'),
+            ),
         ]),
       ])),
-      if(selected&&(_productQuality[key]??'good')=='near_expiry')ListTile(contentPadding:const EdgeInsetsDirectional.only(start:42),dense:true,title:const Text('تاريخ انتهاء الصلاحية (اختياري)'),subtitle:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'لم يتم تحديد التاريخ'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);})),
     ]);
   }
   Future<void> savePost() async {
@@ -10643,7 +10661,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
               ),
             ]),
             if(_marketCategories.isNotEmpty) _marketCategorySelector(),
-            if(_marketProducts.isNotEmpty) ..._marketVisibleProducts().map(_marketProductNode),
+            if(_marketProducts.isNotEmpty) ..._marketBrandGroups(_marketVisibleProducts()).entries.map((entry)=>_marketBrandNode(entry.key,entry.value)),
             if(_marketProducts.isEmpty && widget.availableProducts.isNotEmpty)
               ...widget.availableProducts.map((product)=>CheckboxListTile(
                 dense:true,contentPadding:EdgeInsets.zero,
