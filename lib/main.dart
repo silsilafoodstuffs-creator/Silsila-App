@@ -6993,7 +6993,6 @@ class _StoriesScreenState extends State<StoriesScreen> {
                 final owner = entry.key;
                 final items = entry.value;
                 final first = items.first;
-                final allSeen = items.every((s) => viewedStoryIds.contains((s['id'] ?? '').toString()));
                 final avatar = (first['avatar_url'] ?? '').toString();
                 final name = (first['display_name'] ?? first['full_name'] ?? 'مستخدم سلسلة').toString();
                 final latestCaption = (first['caption'] ?? '').toString().trim();
