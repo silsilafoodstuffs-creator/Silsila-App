@@ -10406,31 +10406,24 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     ]);
   }
   Future<void> savePost() async {
-    if (titleController.text.trim().isEmpty ||
-        detailsController.text.trim().isEmpty) {
+    if (detailsController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(silsilaText(silsilaText('أدخل عنوان الإعلان والتفاصيل.')))),
+        const SnackBar(content:Text('اكتب وصف الطلب أولاً.')),
       );
       return;
     }
 
-    final quantityText = quantityController.text.trim();
-    final priceText = priceController.text.trim();
     final contactText = contactPhoneController.text.trim();
     final normalizedContact = contactText.isEmpty ? null : normalizePhoneForAuth(contactText);
-    final quantity = quantityText.isEmpty ? null : double.tryParse(quantityText);
-    final targetPrice = priceText.isEmpty ? null : double.tryParse(priceText);
+    final quantity = selectedProducts.fold<double>(0,(sum,key) =>
+      sum + (double.tryParse(_productQuantities[key]?.text.trim() ?? '1') ?? 0));
+    final itemPrices = selectedProducts.map((key) =>
+      double.tryParse(_productPrices[key]?.text.trim() ?? '')).whereType<double>().toList();
+    final targetPrice = itemPrices.length == 1 ? itemPrices.first : null;
     if (contactText.isNotEmpty &&
         !RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(normalizedContact ?? '')) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(silsilaText(silsilaText('أدخل رقم تواصل صحيحًا أو اترك الحقل فارغًا.')))),
-      );
-      return;
-    }
-    if ((quantityText.isNotEmpty && (quantity == null || !quantity.isFinite || quantity <= 0)) ||
-        (priceText.isNotEmpty && (targetPrice == null || !targetPrice.isFinite || targetPrice < 0))) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(silsilaText(silsilaText('راجع الكمية والسعر؛ يجب إدخال أرقام صحيحة.')))),
       );
       return;
     }
@@ -10447,12 +10440,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           ((qty * 1000).roundToDouble() - qty * 1000).abs() > 0.000001 ||
           price == null || !price.isFinite || price < 0) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('راجع كمية وسعر كل صنف؛ الكمية حتى 4 أرقام و3 منازل عشرية.')));
-        return;
-      }
-      if (type == 'sell' && (_productQuality[selectedKey] ?? 'good') == 'near_expiry' && _productExpiryDates[selectedKey] == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('حدد تاريخ انتهاء الصلاحية للصنف: $name')),
-        );
         return;
       }
       final unitFactor=(_productUnitFactors[selectedKey]??1).clamp(0.000001,1000000).toDouble();
@@ -10490,7 +10477,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       final preview = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text(type=='buy'?'معاينة طلب عايز أشتري':type=='transfer'?'معاينة طلب عايز أنقل':'معاينة طلب عايز أبيع'),
         content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text(titleController.text.trim(),style:const TextStyle(fontWeight:FontWeight.bold)),
+          Text(type=='buy'?'طلب شراء':type=='transfer'?'طلب نقل':'عرض بيع',style:const TextStyle(fontWeight:FontWeight.bold)),
           Text(detailsController.text.trim()),
           const Divider(),
           ...itemsData.map((item)=>ListTile(contentPadding:const EdgeInsets.all(0),title:Text(item['product_name'].toString()),subtitle:Text('${item['quantity']} ${item['unit']} • ${item['price']} ج.م'))),
@@ -10499,7 +10486,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       ));
       if (preview != true) return;
       await TraderMarketService().createPost(
-        title: titleController.text.trim(),
+        title: type == 'buy' ? 'طلب شراء' : type == 'transfer' ? 'طلب نقل' : 'عرض بيع',
         description: [
           detailsController.text.trim(),
           if (itemsData.isNotEmpty) 'الأصناف: ' + itemsData.map((p)=>p['product_name'].toString()).join('، '),
@@ -10509,8 +10496,8 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         quantity: itemsData.fold<double>(0,(sum,item)=>sum+(item['quantity'] as double)),
         unit: itemsData.length==1?itemsData.first['unit'] as String:null,
         targetPrice: itemsData.length==1?itemsData.first['price'] as double:targetPrice,
-        governorate: governorateController.text.trim().isEmpty ? null : governorateController.text.trim(),
-        category: categoryController.text.trim().isEmpty ? null : categoryController.text.trim(),
+        governorate: null,
+        category: null,
         contactPhone: (_publisherProfile['phone'] ?? '').toString().trim().isEmpty ? null : normalizePhoneForAuth((_publisherProfile['phone'] ?? '').toString()),
         durationHours: 24,
         requestedAt: type == 'transfer' ? _transportAt : null,
@@ -10564,61 +10551,43 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             ]),
           ])),
           const SizedBox(height: 12),
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'عنوان الطلب')),
-          const SizedBox(height: 10),
           TextField(
             controller: detailsController,
-            maxLines: 4,
-            decoration: const InputDecoration(labelText: 'الملاحظات أو التفاصيل'),
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'وصف الطلب'),
           ),
           if (_marketCatalogError != null) Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Text(_marketCatalogError!,style:const TextStyle(color:Colors.red,fontSize:12))),
           if (widget.availableProducts.isNotEmpty || _marketProducts.isNotEmpty || _marketCategories.isNotEmpty) ...[
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: Text(silsilaText(silsilaText('اختيار الأصناف')), style: TextStyle(fontWeight: FontWeight.bold))),
+              const Expanded(child: Text('اختيار الأصناف',style:TextStyle(fontWeight:FontWeight.w900))),
               TextButton(
                 onPressed: () => setState(() {
-                  selectAllProducts = !selectAllProducts;
-                  selectedProducts.clear();
-                  if(selectAllProducts) { if(_marketProducts.isNotEmpty) { _selectMarketProducts(_marketProducts,true); } else { selectedProducts.addAll(widget.availableProducts.map((p)=>p.name)); } }
+                  final visible = _marketVisibleProducts();
+                  final allVisible = visible.isNotEmpty && visible.every((product) {
+                    final id=(product['id']??'').toString();
+                    return selectedProducts.contains(id.isEmpty?(product['name']??'').toString():id);
+                  });
+                  _selectMarketProducts(visible,!allVisible);
                 }),
-                child: Text(selectAllProducts ? 'إلغاء تحديد الكل' : 'تحديد الكل'),
+                child: Text(_marketVisibleProducts().isNotEmpty && _marketVisibleProducts().every((product) {
+                  final id=(product['id']??'').toString();
+                  return selectedProducts.contains(id.isEmpty?(product['name']??'').toString():id);
+                }) ? 'إلغاء تحديد الظاهر' : 'تحديد الظاهر'),
               ),
             ]),
-            if (_marketCategories.isNotEmpty) ..._marketCategories.where((category) { final parentId=_marketCategoryParentId(category); return parentId==null || !_marketCategories.any((candidate)=>_marketCategoryId(candidate)==parentId); }).map((category) => _marketCategoryNode(category, 0))
-            else if (_marketProducts.isNotEmpty) ..._marketProducts.map(_marketProductNode)
-            else ...widget.availableProducts.map((product) => CheckboxListTile(dense:true,contentPadding:const EdgeInsets.all(0),value:selectedProducts.contains(product.name),title:Text(product.name),subtitle:Text(product.category),onChanged:(checked)=>setState((){if(checked==true){selectedProducts.add(product.name);}else{selectedProducts.remove(product.name);}selectAllProducts=selectedProducts.length==widget.availableProducts.length;}))),
+            if(_marketCategories.isNotEmpty) _marketCategorySelector(),
+            if(_marketProducts.isNotEmpty) ..._marketVisibleProducts().map(_marketProductNode),
+            if(_marketProducts.isEmpty && widget.availableProducts.isNotEmpty)
+              ...widget.availableProducts.map((product)=>CheckboxListTile(
+                dense:true,contentPadding:EdgeInsets.zero,
+                value:selectedProducts.contains(product.name),
+                title:Text(product.name),subtitle:Text(product.category),
+                onChanged:(checked)=>setState(() {
+                  if(checked==true)selectedProducts.add(product.name);else selectedProducts.remove(product.name);
+                }),
+              )),
           ],
-          const SizedBox(height: 12),
-
-          const SizedBox(height: 12),
-          TextField(
-            controller: quantityController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'الكمية (اختياري)'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: unitController,
-            decoration: const InputDecoration(labelText: 'وحدة القياس (كرتونة، كيلو...)'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: priceController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: type == 'buy' ? 'السعر المستهدف بالجنيه (اختياري)' : 'سعر العرض بالجنيه (اختياري)'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: categoryController,
-            decoration: const InputDecoration(labelText: 'القسم أو الصنف (اختياري)'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: governorateController,
-            decoration: const InputDecoration(labelText: 'المحافظة (اختياري)'),
-          ),
-          const SizedBox(height: 12),
           const SizedBox(height: 8),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: isNegotiable, onChanged: (value) => setState(() => isNegotiable = value), title: Text(silsilaText(silsilaText('السعر قابل للتفاوض البسيط'))), subtitle: Text(silsilaText(silsilaText('يمكن للطرف الآخر إرسال سعر مقترح للموافقة أو الرفض أو التعديل.')))),
           if (type == 'transfer') ...[
