@@ -8386,10 +8386,10 @@ class _OffersScreenState extends State<OffersScreen> {
     }
   }
 
-  List<String> get _supplierClassificationTabs => <String>[
-        'الكل',
-        ..._offerSupplierClassifications.values.toSet().toList()..sort(),
-      ];
+  List<String> get _supplierClassificationTabs {
+    final classifications = _offerSupplierClassifications.values.toSet().toList()..sort();
+    return <String>['الكل', ...classifications];
+  }
 
   List<Map<String, dynamic>> get _visibleOffers => offers.where((offer) {
         if (_selectedSupplierClassification == 'الكل') return true;
