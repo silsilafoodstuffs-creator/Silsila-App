@@ -44,6 +44,10 @@ class FavoriteService {
           .select('supplier_id')
           .eq('user_id', userId),
       _requireClient
+          .from('customer_favorites')
+          .select('customer_id')
+          .eq('user_id', userId),
+      _requireClient
           .from('shipping_company_favorites')
           .select('shipping_company_id')
           .eq('user_id', userId),
@@ -72,6 +76,13 @@ class FavoriteService {
     }
 
     for (final item in results[2]) {
+      final customerId = item['customer_id'];
+      if (customerId == null) continue;
+      final normalizedId = customerId.toString().trim();
+      if (normalizedId.isNotEmpty) keys.add('customer:$normalizedId');
+    }
+
+    for (final item in results[3]) {
       final companyId = item['shipping_company_id'];
       if (companyId == null) continue;
 
@@ -147,6 +158,28 @@ class FavoriteService {
           .delete()
           .eq('user_id', userId)
           .eq('supplier_id', id);
+    }
+  }
+
+  /// إضافة عميل إلى المفضلة أو إزالته منها.
+  Future<void> setCustomerFavorite({
+    required String customerId,
+    required bool favorite,
+  }) async {
+    final id = customerId.trim();
+    if (id.isEmpty) throw ArgumentError('معرّف العميل غير صالح.');
+    final client = _requireClient;
+    final userId = _userId;
+    if (id == userId) throw ArgumentError('لا يمكن إضافة حسابك إلى مفضلة العملاء.');
+    if (favorite) {
+      await client.from('customer_favorites').upsert(
+        {'user_id': userId, 'customer_id': id},
+        onConflict: 'user_id,customer_id',
+        ignoreDuplicates: true,
+      );
+    } else {
+      await client.from('customer_favorites')
+          .delete().eq('user_id', userId).eq('customer_id', id);
     }
   }
 
