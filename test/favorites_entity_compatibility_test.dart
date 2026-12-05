@@ -28,7 +28,7 @@ void main() {
   });
 
   test('Customer directory rows expose a removable favorite heart', () {
-    expect(mainSource, contains("final key = 'customer:$customerId'"));
+    expect(mainSource, contains(r"final key = 'customer:$customerId'"));
     expect(mainSource, contains('toggleCustomerFavorite(customerId)'));
     expect(mainSource, contains("favorites.removeWhere((key) => key.startsWith('product:')"));
   });
