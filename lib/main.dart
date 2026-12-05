@@ -1509,7 +1509,7 @@ class _MainShellState extends State<MainShell> {
   final favorites = <String>{};
   final favoriteService = FavoriteService();
   final Set<String> _favoriteUpdatingKeys = <String>{};
-  int favoritesTabIndex = 0; // 0 all, 1 products, 2 suppliers, 3 shipping, 4 customers
+  int favoritesTabIndex = 0; // 0 products, 1 suppliers, 2 shipping, 3 customers
   String selectedFavoriteCategory = 'الكل';
   String selectedFavoriteSubcategory = 'الكل';
   String selectedFavoriteBrand = 'الكل';
@@ -4199,7 +4199,7 @@ class _MainShellState extends State<MainShell> {
 
   Widget _favoriteSupplierRow(Map<String, dynamic> supplier) {
     final id = (supplier['id'] ?? '').toString();
-    final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
+    final name = (supplier['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'supplier:$id';
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
@@ -4221,7 +4221,7 @@ class _MainShellState extends State<MainShell> {
 
   Widget _favoriteCustomerRow(Map<String, dynamic> customer) {
     final id = (customer['id'] ?? '').toString();
-    final name = (customer['full_name'] ?? 'عميل سلسلة').toString();
+    final name = (customer['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'customer:$id';
     final location = [customer['governorate'], customer['district']]
         .where((value) => value != null && value.toString().trim().isNotEmpty)
@@ -4253,7 +4253,7 @@ class _MainShellState extends State<MainShell> {
 
   Widget _favoriteShippingRow(Map<String, dynamic> company) {
     final id = (company['id'] ?? '').toString();
-    final name = (company['name'] ?? 'شركة شحن').toString();
+    final name = (company['name'] ?? 'حساب سلسلة').toString();
     final key = 'shipping:$id';
     final details = [
       if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: ${company['phone']}',
