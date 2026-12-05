@@ -10594,9 +10594,15 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       final floorPrice = floorText.isEmpty ? null : double.tryParse(floorText);
       if (qty == null || !qty.isFinite || qty <= 0 || qty > 9999.999 ||
           ((qty * 1000).roundToDouble() - qty * 1000).abs() > 0.000001 ||
-          price == null || !price.isFinite || price < 0 ||
-          (floorText.isNotEmpty && (floorPrice == null || !floorPrice.isFinite || floorPrice <= 0 || floorPrice > price))) {
+          price == null || !price.isFinite || price < 0) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('راجع كمية وسعر كل صنف؛ الكمية حتى 4 أرقام و3 منازل عشرية.')));
+        return;
+      }
+      if (floorText.isNotEmpty &&
+          (floorPrice == null || !floorPrice.isFinite || floorPrice <= 0 || floorPrice > price)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('حد التفاوض يجب أن يكون أكبر من صفر وألا يتجاوز السعر المطلوب للصنف.'),
+        ));
         return;
       }
       final unitFactor=(_productUnitFactors[selectedKey]??1).clamp(0.000001,1000000).toDouble();
