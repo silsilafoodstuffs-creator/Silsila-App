@@ -10613,7 +10613,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       final innerQuantity=selectedUnitRow.isEmpty?unitFactor:_marketNumber(selectedUnitRow.first['inner_quantity'],unitFactor);
       final activeOffer=_marketOfferPrices[selectedKey];
       itemsData.add({
-        'product_id':product?['id'],'product_name':name,'quantity':qty,
+        'product_id':product?['id'],'product_name':name,
+        'brand_name':product?['brand_name'] ?? product?['brand'],
+        'quantity':qty,
         'unit':selectedUnitName,
         'unit_factor':unitFactor,
         'base_unit_quantity':qty*unitFactor,
@@ -12609,9 +12611,16 @@ class _MarketCardState extends State<MarketCard> {
                 return Card(margin: const EdgeInsets.only(bottom: 7), child: Padding(padding: const EdgeInsets.all(10), child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text('${entry.key + 1}. ${item['product_name'] ?? 'صنف'}', style: const TextStyle(fontWeight: FontWeight.w800, color: purple)),
+                    if ((item['brand_name'] ?? '').toString().trim().isNotEmpty) _detailRow('البراند', item['brand_name'].toString()),
                     _detailRow('الكمية', '${item['quantity'] ?? '—'} ${item['unit'] ?? ''}'),
-                    _detailRow('السعر', '${item['price'] ?? item['offer_price'] ?? '—'} جنيه'),
-                    if (minimum != null) _detailRow('حد التفاوض', '${minimum.toStringAsFixed(2)} جنيه'),
+                    if (item['base_unit_quantity'] != null && (item['base_unit'] ?? '').toString().isNotEmpty)
+                      _detailRow('المعادل بالوحدة الأساسية', '${item['base_unit_quantity']} ${item['base_unit']}'),
+                    _detailRow('السعر المطلوب', '${item['price'] ?? '—'} جنيه'),
+                    if (item['is_offer'] == true && item['offer_price'] != null) _detailRow('سعر العرض الخاص', '${item['offer_price']} جنيه'),
+                    if (item['is_offer'] == true && item['original_price'] != null) _detailRow('السعر قبل العرض', '${item['original_price']} جنيه'),
+                    if (item['weight_kg'] != null) _detailRow('الوزن', '${item['weight_kg']} كجم'),
+                    _detailRow('التفاوض على الصنف', item['is_negotiable'] == true ? 'مسموح' : 'غير مسموح'),
+                    if (minimum != null) _detailRow('حد التفاوض الأدنى', '${minimum.toStringAsFixed(2)} جنيه'),
                     if (item['quality_preference'] != null) _detailRow('الجودة', item['quality_preference'].toString() == 'near_expiry' ? 'صلاحية قريبة' : 'صلاحية جيدة'),
                     if (item['expiry_condition_date'] != null) _detailRow('انتهاء الصلاحية', item['expiry_condition_date'].toString()),
                   ])));
