@@ -2581,6 +2581,14 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  void _loadFavoritesScreenData() {
+    if (database == null) return;
+    if (!_productsLoaded && !loadingLiveProducts) loadLiveProducts();
+    if (!_suppliersLoaded && !loadingLiveSuppliers) loadLiveSuppliers();
+    if (!_shippingCompaniesLoaded && !loadingLiveShippingCompanies) loadLiveShippingCompanies();
+    loadFavoriteKeys();
+  }
+
   Widget _quickTask(
     IconData icon,
     String label,
@@ -2610,7 +2618,10 @@ class _MainShellState extends State<MainShell> {
               : null,
           child: InkWell(
             borderRadius: BorderRadius.circular(17),
-            onTap: () => setState(() => tab = index),
+            onTap: () {
+              setState(() => tab = index);
+              if (index == 5) _loadFavoritesScreenData();
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 1),
               child: Column(
@@ -3807,12 +3818,6 @@ class _MainShellState extends State<MainShell> {
   );
 
   Widget favoritesPage() {
-    if (database != null) {
-      if (!_productsLoaded && !loadingLiveProducts) loadLiveProducts();
-      if (!_suppliersLoaded && !loadingLiveSuppliers) loadLiveSuppliers();
-      if (!_shippingCompaniesLoaded && !loadingLiveShippingCompanies) loadLiveShippingCompanies();
-    }
-
     final favoriteProducts = <Product>[];
     final seenProducts = <String>{};
     for (final product in allProducts) {
