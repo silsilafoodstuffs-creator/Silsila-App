@@ -47,3 +47,4 @@ void main() {
     expect(source, contains("final canBrowseAllActivities = isAdmin || authId == null;"));
     expect(source, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames] : allowedNames"));
   });
+}
