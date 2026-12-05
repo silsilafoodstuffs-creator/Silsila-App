@@ -6405,6 +6405,14 @@ class _StoriesScreenState extends State<StoriesScreen> {
                       maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                     )),
+                    if ((active['user_id'] ?? '').toString() ==
+                        (database?.auth.currentUser?.id ?? ''))
+                      TextButton.icon(
+                        onPressed: () => _showStoryViewers(active),
+                        icon: const Icon(Icons.visibility_outlined, color: Colors.white, size: 17),
+                        label: Text('${storyViewCounts[(active['id'] ?? '').toString()] ?? 0}',
+                          style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      ),
                     Text('${current + 1}/${group.length}',
                       style: const TextStyle(color: Colors.white70)),
                     const SizedBox(width: 14),
