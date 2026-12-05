@@ -9713,10 +9713,10 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
                 if (deleted) { next.add('delete'); } else { next.remove('delete'); }
                 _postStatuses[id] = next;
               }),
-              onRead: () => setState(() {
+              onRead: () {
                 final id = (post['id'] ?? '').toString();
                 _postStatuses.putIfAbsent(id, () => <String>{}).add('view');
-              }),
+              },
               title: title,
               type: type == 'transfer' ? 'عايز أنقل' : isBuy ? 'عايز أشتري' : 'عايز أبيع',
               details: subtitle,
