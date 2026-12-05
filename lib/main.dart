@@ -4556,7 +4556,7 @@ class _MainShellState extends State<MainShell> {
         builder: (_) => Directionality(
           textDirection: SilsilaLanguage.isEnglish ? TextDirection.ltr : TextDirection.rtl,
           child: Scaffold(
-            appBar: AppBar(title: Text(type == 'buy' ? 'عايز أشتري' : 'عايز أبيع')),
+            appBar: AppBar(title: Text(type == 'buy' ? 'عايز أشتري' : type == 'sell' ? 'عايز أبيع' : 'عايز أنقل')),
             body: MarketPostScreen(initialType: type, availableProducts: allProducts),
           ),
         ),
