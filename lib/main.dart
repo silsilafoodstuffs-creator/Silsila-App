@@ -9555,22 +9555,49 @@ class MarketPostsSection extends StatefulWidget {
 
 class _MarketPostsSectionState extends State<MarketPostsSection> {
   late Future<List<Map<String, dynamic>>> postsFuture;
+  String _selectedPostType = 'buy';
+  String _selectedPostStatus = 'all';
+  Map<String, Set<String>> _postStatuses = <String, Set<String>>{};
 
   @override
   void initState() {
     super.initState();
     postsFuture = TraderMarketService().getPosts();
+    postsFuture.then(_loadPostStatuses).catchError((_) {});
+  }
+
+  Future<void> _loadPostStatuses(List<Map<String, dynamic>> posts) async {
+    try {
+      final statuses = await TraderMarketService().getMyPostStatuses(
+        posts.map((post) => (post['id'] ?? '').toString()).toList(),
+      );
+      if (mounted) setState(() => _postStatuses = statuses);
+    } catch (_) {}
   }
 
   Future<void> refresh() async {
     final nextFuture = TraderMarketService().getPosts();
-    setState(() => postsFuture = nextFuture);
+    setState(() { postsFuture = nextFuture; _postStatuses = <String, Set<String>>{}; });
     try {
-      await nextFuture;
+      final rows = await nextFuture;
+      await _loadPostStatuses(rows);
     } catch (_) {
       // يعرض FutureBuilder رسالة الخطأ وزر إعادة المحاولة.
     }
   }
+
+  Widget _marketSectionChip(String label, String value, String selected, Color color, VoidCallback onTap) =>
+      ChoiceChip(
+        label: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
+          color: selected == value ? Colors.white : color)),
+        selected: selected == value,
+        selectedColor: color,
+        backgroundColor: color.withValues(alpha: .08),
+        side: BorderSide(color: color.withValues(alpha: .35)),
+        onSelected: (_) => onTap(),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -9602,21 +9629,56 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
           );
         }
         final posts = snapshot.data ?? const <Map<String, dynamic>>[];
-        if (posts.isEmpty) {
-          return Card(
-            child: Padding(
-              padding: EdgeInsets.all(22),
-              child: Center(child: Text(silsilaText(silsilaText('لا توجد إعلانات منشورة حتى الآن.')))),
-            ),
-          );
-        }
+        final typedPosts = posts.where((post) => (post['post_type'] ?? '').toString() == _selectedPostType).toList();
+        final visiblePosts = typedPosts.where((post) {
+          final id = (post['id'] ?? '').toString();
+          final status = _postStatuses[id] ?? <String>{};
+          final read = status.contains('view');
+          final deleted = status.contains('delete');
+          switch (_selectedPostStatus) {
+            case 'unread': return !read && !deleted;
+            case 'read': return read && !deleted;
+            case 'deleted': return deleted;
+            default: return !deleted;
+          }
+        }).toList();
         return Column(
-          children: posts.map((post) {
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(spacing: 6, runSpacing: 5, children: [
+              _marketSectionChip('عايز أشتري', 'buy', _selectedPostType, purple, () => setState(() => _selectedPostType = 'buy')),
+              _marketSectionChip('عايز أبيع', 'sell', _selectedPostType, orange, () => setState(() => _selectedPostType = 'sell')),
+              _marketSectionChip('عايز أنقل', 'transfer', _selectedPostType, pink, () => setState(() => _selectedPostType = 'transfer')),
+            ]),
+            const SizedBox(height: 7),
+            Wrap(spacing: 6, runSpacing: 5, children: [
+              _marketSectionChip('الكل', 'all', _selectedPostStatus, purple, () => setState(() => _selectedPostStatus = 'all')),
+              _marketSectionChip('غير مقروءة', 'unread', _selectedPostStatus, orange, () => setState(() => _selectedPostStatus = 'unread')),
+              _marketSectionChip('مقروءة', 'read', _selectedPostStatus, const Color(0xFF008C72), () => setState(() => _selectedPostStatus = 'read')),
+              _marketSectionChip('محذوفة', 'deleted', _selectedPostStatus, const Color(0xFF7B2CBF), () => setState(() => _selectedPostStatus = 'deleted')),
+            ]),
+            const SizedBox(height: 8),
+            if (visiblePosts.isEmpty)
+              Card(child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Center(child: Text(_selectedPostStatus == 'deleted'
+                    ? 'لا توجد طلبات محذوفة.'
+                    : _selectedPostStatus == 'read'
+                        ? 'لا توجد طلبات مقروءة.'
+                        : _selectedPostStatus == 'unread'
+                            ? 'لا توجد طلبات غير مقروءة.'
+                            : 'لا توجد طلبات في هذا التبويب.')),
+              ))
+            else
+              ...visiblePosts.map((post) {
             final type = (post['post_type'] ?? '').toString();
             final isBuy = type == 'buy' || type == 'request';
             final color = type == 'transfer' ? const Color(0xFFFF27C3) : isBuy ? purple : orange;
             final title = (post['title'] ?? 'إعلان').toString();
             final details = (post['description'] ?? post['details'] ?? '').toString();
+            final itemRows = (post['items_data'] as List?)?.whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item)).toList() ?? <Map<String, dynamic>>[];
+            final postStatus = _postStatuses[(post['id'] ?? '').toString()] ?? <String>{};
             final quantity = post['quantity'];
             final targetPrice = post['target_price'];
             final category = (post['category'] ?? '').toString();
@@ -9641,6 +9703,20 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               postOwnerId: (post['user_id'] ?? '').toString(),
               expiryDate: (post['expires_at'] ?? '').toString(),
               isNegotiable: post['is_negotiable'] == true,
+              isRead: postStatus.contains('view'),
+              isDeleted: postStatus.contains('delete'),
+              itemsData: itemRows,
+              description: details,
+              onDeletedChanged: (deleted) => setState(() {
+                final id = (post['id'] ?? '').toString();
+                final next = Set<String>.from(_postStatuses[id] ?? <String>{});
+                if (deleted) { next.add('delete'); } else { next.remove('delete'); }
+                _postStatuses[id] = next;
+              }),
+              onRead: () => setState(() {
+                final id = (post['id'] ?? '').toString();
+                _postStatuses.putIfAbsent(id, () => <String>{}).add('view');
+              }),
               title: title,
               type: type == 'transfer' ? 'عايز أنقل' : isBuy ? 'عايز أشتري' : 'عايز أبيع',
               details: subtitle,
@@ -9650,7 +9726,8 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               publishedAt: (post['published_at'] ?? post['created_at'] ?? '').toString(),
               color: color,
             );
-          }).toList(),
+            }),
+          ],
         );
       },
     );
