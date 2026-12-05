@@ -10640,10 +10640,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
       if (preview != true) return;
       await TraderMarketService().createPost(
         title: type == 'buy' ? 'طلب شراء' : type == 'transfer' ? 'طلب نقل' : 'عرض بيع',
-        description: [
-          detailsController.text.trim(),
-          if (itemsData.isNotEmpty) 'الأصناف: ' + itemsData.map((p)=>p['product_name'].toString()).join('، '),
-        ].join('\n'),
+        description: detailsController.text.trim(),
         postType: type,
         activityType: 'مواد غذائية',
         quantity: itemsData.fold<double>(0,(sum,item)=>sum+(item['quantity'] as double)),
