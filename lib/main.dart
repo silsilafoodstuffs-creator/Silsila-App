@@ -1509,7 +1509,7 @@ class _MainShellState extends State<MainShell> {
   final favorites = <String>{};
   final favoriteService = FavoriteService();
   final Set<String> _favoriteUpdatingKeys = <String>{};
-  int favoritesTabIndex = 0; // 0 all, 1 products, 2 suppliers, 3 shipping
+  int favoritesTabIndex = 0; // 0 all, 1 products, 2 suppliers, 3 shipping, 4 customers
   String selectedFavoriteCategory = 'الكل';
   String selectedFavoriteBrand = 'الكل';
   String selectedFavoriteClassification = 'الكل';
@@ -1788,7 +1788,8 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       setState(() {
         favorites.removeWhere((key) => key.startsWith('product:') ||
-            key.startsWith('supplier:') || key.startsWith('shipping:'));
+            key.startsWith('supplier:') || key.startsWith('customer:') ||
+            key.startsWith('shipping:'));
         favorites.addAll(keys);
       });
     } catch (_) {
@@ -1812,6 +1813,15 @@ class _MainShellState extends State<MainShell> {
         }
       }
       return 'مورد محفوظ';
+    }
+    if (key.startsWith('customer:')) {
+      final id = key.substring('customer:'.length);
+      for (final customer in liveCustomers) {
+        if ((customer['id'] ?? '').toString() == id) {
+          return (customer['full_name'] ?? 'عميل محفوظ').toString();
+        }
+      }
+      return 'عميل محفوظ';
     }
     return key;
   }
@@ -1872,6 +1882,33 @@ class _MainShellState extends State<MainShell> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر حفظ المورد في المفضلة: ${e.toString()}')),
+      );
+    } finally {
+      if (mounted) setState(() => _favoriteUpdatingKeys.remove(key));
+    }
+  }
+
+  Future<void> toggleCustomerFavorite(String customerId) async {
+    final id = customerId.trim();
+    if (id.isEmpty) return;
+    final key = 'customer:$id';
+    if (_favoriteUpdatingKeys.contains(key)) return;
+    final next = !favorites.contains(key);
+    setState(() {
+      _favoriteUpdatingKeys.add(key);
+      if (next) { favorites.add(key); } else { favorites.remove(key); }
+    });
+    try {
+      if (database?.auth.currentUser != null) {
+        await favoriteService.setCustomerFavorite(customerId: id, favorite: next);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (next) { favorites.remove(key); } else { favorites.add(key); }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ العميل في المفضلة: ${e.toString()}')),
       );
     } finally {
       if (mounted) setState(() => _favoriteUpdatingKeys.remove(key));
@@ -2625,6 +2662,7 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     if (!_productsLoaded && !loadingLiveProducts) loadLiveProducts();
     if (!_suppliersLoaded && !loadingLiveSuppliers) loadLiveSuppliers();
+    if (!_customersLoaded && !loadingLiveCustomers) loadLiveCustomers();
     if (!_shippingCompaniesLoaded && !loadingLiveShippingCompanies) loadLiveShippingCompanies();
     loadFavoriteKeys();
   }
@@ -3103,6 +3141,18 @@ class _MainShellState extends State<MainShell> {
                       customer['customer_type'],
                       location,
                     ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')),
+                    trailing: Builder(builder: (_) {
+                      final customerId = (customer['id'] ?? '').toString();
+                      final key = 'customer:$customerId';
+                      final saved = favorites.contains(key);
+                      return IconButton(
+                        tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                        onPressed: customerId.isEmpty || _favoriteUpdatingKeys.contains(key)
+                            ? null : () => toggleCustomerFavorite(customerId),
+                        icon: Icon(saved ? Icons.favorite : Icons.favorite_border,
+                          color: saved ? Colors.red : purple),
+                      );
+                    }),
                   ),
                 );
               },
@@ -3869,6 +3919,10 @@ class _MainShellState extends State<MainShell> {
       final id = (row['id'] ?? '').toString();
       return id.isNotEmpty && favorites.contains('supplier:$id');
     }).toList();
+    final favoriteCustomers = liveCustomers.where((row) {
+      final id = (row['id'] ?? '').toString();
+      return id.isNotEmpty && favorites.contains('customer:$id');
+    }).toList();
     final favoriteShipping = liveShippingCompanies.where((row) {
       final id = (row['id'] ?? '').toString();
       return id.isNotEmpty && favorites.contains('shipping:$id');
@@ -3882,6 +3936,9 @@ class _MainShellState extends State<MainShell> {
         .toSet().toList()..sort();
     final supplierClasses = favoriteSuppliers.map((row) =>
         (row['supplier_type'] ?? row['classification_name'] ?? row['classification'] ?? 'غير مصنف').toString().trim())
+        .map((value) => value.isEmpty ? 'غير مصنف' : value).toSet().toList()..sort();
+    final customerClasses = favoriteCustomers.map((row) =>
+        (row['customer_type'] ?? 'غير مصنف').toString().trim())
         .map((value) => value.isEmpty ? 'غير مصنف' : value).toSet().toList()..sort();
     final shippingClasses = favoriteShipping.map((row) =>
         (row['category'] ?? row['classification'] ?? 'غير مصنف').toString().trim())
@@ -3902,6 +3959,12 @@ class _MainShellState extends State<MainShell> {
       return selectedFavoriteClassification == 'الكل' ||
           normalized == selectedFavoriteClassification;
     }).toList();
+    final customerRows = favoriteCustomers.where((row) {
+      final classification = (row['customer_type'] ?? 'غير مصنف').toString().trim();
+      final normalized = classification.isEmpty ? 'غير مصنف' : classification;
+      return selectedFavoriteClassification == 'الكل' ||
+          normalized == selectedFavoriteClassification;
+    }).toList();
     final shippingRows = favoriteShipping.where((row) {
       final classification = (row['category'] ?? row['classification'] ?? 'غير مصنف').toString().trim();
       final normalized = classification.isEmpty ? 'غير مصنف' : classification;
@@ -3909,12 +3972,14 @@ class _MainShellState extends State<MainShell> {
           normalized == selectedFavoriteClassification;
     }).toList();
 
-    final totalCount = favoriteProducts.length + favoriteSuppliers.length + favoriteShipping.length;
+    final totalCount = favoriteProducts.length + favoriteSuppliers.length +
+        favoriteCustomers.length + favoriteShipping.length;
     final tabs = <Widget>[
       _favoriteTabChip('الكل', totalCount, 0),
       _favoriteTabChip('صنف', favoriteProducts.length, 1),
       _favoriteTabChip('مورد', favoriteSuppliers.length, 2),
       _favoriteTabChip('شركة شحن', favoriteShipping.length, 3),
+      _favoriteTabChip('عميل', favoriteCustomers.length, 4),
     ];
 
     return ListView(
@@ -3930,7 +3995,7 @@ class _MainShellState extends State<MainShell> {
             child: Column(children: [
               Icon(Icons.favorite_border, color: purple, size: 48),
               SizedBox(height: 8),
-              Text('لم تضف أصنافًا أو موردين أو شركات شحن إلى المفضلة بعد.'),
+              Text('لم تضف أصنافًا أو موردين أو عملاء أو شركات شحن إلى المفضلة بعد.'),
             ]),
           )
         else ...[
@@ -3952,6 +4017,12 @@ class _MainShellState extends State<MainShell> {
             ...supplierRows.map(_favoriteSupplierRow),
             if (supplierRows.isEmpty) _favoriteEmptyState('لا يوجد موردون في هذا التصنيف.'),
           ],
+          if (favoritesTabIndex == 4) ...[
+            _favoriteFilterRow('تصنيف العميل', <String>['الكل', ...customerClasses],
+                selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
+            ...customerRows.map(_favoriteCustomerRow),
+            if (customerRows.isEmpty) _favoriteEmptyState('لا يوجد عملاء في هذا التصنيف.'),
+          ],
           if (favoritesTabIndex == 3) ...[
             _favoriteFilterRow('تصنيف شركة الشحن', <String>['الكل', ...shippingClasses],
                 selectedFavoriteClassification, (value) => setState(() => selectedFavoriteClassification = value)),
@@ -3961,10 +4032,11 @@ class _MainShellState extends State<MainShell> {
           if (favoritesTabIndex == 0) ...[
             ...favoriteProducts.map(_favoriteProductRow),
             ...favoriteSuppliers.map(_favoriteSupplierRow),
+            ...favoriteCustomers.map(_favoriteCustomerRow),
             ...favoriteShipping.map(_favoriteShippingRow),
           ],
         ],
-        if (loadingLiveProducts || loadingLiveSuppliers || loadingLiveShippingCompanies)
+        if (loadingLiveProducts || loadingLiveSuppliers || loadingLiveCustomers || loadingLiveShippingCompanies)
           const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator(minHeight: 2)),
       ],
     );
@@ -4122,6 +4194,40 @@ class _MainShellState extends State<MainShell> {
             child: const Text('اذهب'),
           ),
           _favoriteHeart(key, () => toggleSupplierFavorite(id)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _favoriteCustomerRow(Map<String, dynamic> customer) {
+    final id = (customer['id'] ?? '').toString();
+    final name = (customer['full_name'] ?? 'عميل سلسلة').toString();
+    final key = 'customer:$id';
+    final location = [customer['governorate'], customer['district']]
+        .where((value) => value != null && value.toString().trim().isNotEmpty)
+        .join(' • ');
+    final details = [
+      if ((customer['customer_type'] ?? '').toString().trim().isNotEmpty)
+        'التصنيف: ${customer['customer_type']}',
+      if (location.isNotEmpty) 'العنوان: $location',
+    ].join('\n');
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+        child: Row(children: [
+          _favoriteTypeBadge('عميل', const Color(0xFF008C72)),
+          const SizedBox(width: 6),
+          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          TextButton(
+            onPressed: () => openPage(name, SimpleListPage(
+              title: name,
+              details: details.isEmpty ? 'بيانات العميل المسجلة على سلسلة.' : details,
+              icon: Icons.person_outline)),
+            child: const Text('اذهب'),
+          ),
+          _favoriteHeart(key, () => toggleCustomerFavorite(id)),
         ]),
       ),
     );
