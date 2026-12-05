@@ -228,6 +228,7 @@ class Product {
     this.packageCount = 1,
     this.smallUnit,
     this.offerPrice,
+    this.masterItemId,
     this.unitOptions = const <Map<String, dynamic>>[],
   });
 
@@ -246,6 +247,7 @@ class Product {
   final int packageCount;
   final String? smallUnit;
   final double? offerPrice;
+  final String? masterItemId;
   final List<Map<String, dynamic>> unitOptions;
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
@@ -266,6 +268,7 @@ class Product {
     packageCount: packageCount,
     smallUnit: smallUnit,
     offerPrice: offerPrice,
+    masterItemId: masterItemId,
     unitOptions: unitOptions ?? this.unitOptions,
   );
 }
@@ -1514,6 +1517,7 @@ class _MainShellState extends State<MainShell> {
   String selectedFavoriteBrand = 'الكل';
   String selectedFavoriteClassification = 'الكل';
   final Map<String, String> _favoriteProductUnits = <String, String>{};
+  final Map<String, String> _catalogProductUnits = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final Map<String,TextEditingController> _catalogQuantityControllers = {};
@@ -2266,6 +2270,7 @@ class _MainShellState extends State<MainShell> {
               (row['offer_price'] is num
                   ? (row['offer_price'] as num).toDouble()
                   : double.tryParse((row['offer_price'] ?? '').toString())),
+          masterItemId: row['_erp_master_item_id']?.toString(),
           unitOptions: unitOptionsByItem[
                 (row['_erp_master_item_id'] ?? id ?? '').toString()] ??
               const <Map<String, dynamic>>[],
@@ -2359,7 +2364,7 @@ class _MainShellState extends State<MainShell> {
     }
 
     setState(() {
-      cartProducts[key] = product;
+      cartProducts[key] = product.copyWith(unit: _catalogProductUnits[key] ?? product.unit);
       cart[key] = nextQuantity;
     });
     _catalogQuantityControllers[key]?.text=nextQuantity.toString();
@@ -3246,22 +3251,21 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _loadProductImagesForProducts(List<Product> productsToShow) async {
     if (hideCategoryImages || !showProductImages) return;
-    final pending = productsToShow.where((product) {
-      final id = product.id?.trim() ?? '';
-      return id.isNotEmpty &&
-          product.imageBytes == null &&
-          !_productImageRequests.contains(id);
-    }).toList(growable: false);
+    final pending = productsToShow.where((product) => product.imageBytes == null &&
+        <String?>[product.id, product.masterItemId].any((rawId) {
+          final id = rawId?.trim() ?? '';
+          return id.isNotEmpty && !_productImageRequests.contains(id);
+        })).toList(growable: false);
     if (pending.isEmpty) return;
-
-    final ids = pending.map((product) => product.id!).toList(growable: false);
+    final ids = pending.expand((product) => <String?>[product.id, product.masterItemId])
+        .map((id) => id?.trim() ?? '').where((id) => id.isNotEmpty).toSet().toList(growable: false);
     _productImageRequests.addAll(ids);
     try {
       final imageRows = await productService.getProductImageRowsByIds(ids);
       if (!mounted || imageRows.isEmpty) return;
       setState(() {
         liveProducts = liveProducts.map((product) {
-          final raw = imageRows[product.id];
+          final raw = imageRows[product.id] ?? imageRows[product.masterItemId];
           if (raw == null || product.imageBytes != null) return product;
           final bytes = _decodeDatabaseBytea(raw);
           return bytes == null ? product : product.copyWith(imageBytes: bytes);
@@ -3650,7 +3654,7 @@ class _MainShellState extends State<MainShell> {
         setState(() { cart.remove(key); cartProducts.remove(key); });
         _catalogQuantityControllers[key]?.text='0';
       } else if (next <= CartService.maxQuantityPerProduct) {
-        setState(() { cartProducts[key] = offerProduct; cart[key] = next; });
+        setState(() { cartProducts[key] = offerProduct.copyWith(unit: _catalogProductUnits[key] ?? offerProduct.unit); cart[key] = next; });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(silsilaText(silsilaText('وصلت للحد الأقصى المسموح لكمية هذا المنتج.')))),
@@ -3840,60 +3844,29 @@ class _MainShellState extends State<MainShell> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                   ),
-                  if (product.brand != null && product.brand!.trim().isNotEmpty)
-                    Text(
-                      product.brand!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: Colors.black54),
-                    ),
-                  Text(
-                    unitLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 2),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 4,
-                    children: [
-                      if (hasOffer)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                          decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(4)),
-                          child: const Text('عرض', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                        ),
-                      if (hasOffer)
-                        Text(
-                          '${product.price.toStringAsFixed(2)} ج.م',
-                          style: const TextStyle(fontSize: 10, color: Colors.black45, decoration: TextDecoration.lineThrough),
-                        ),
-                      Text(
-                        '${(hasOffer ? product.offerPrice! : product.price).toStringAsFixed(2)} ج.م',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: hasOffer ? orange : Colors.black87,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (hasOffer) ...[
+                        const Text('عرض ', style: TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w800)),
+                        Text('${product.offerPrice!.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w800)),
+                        const SizedBox(width: 4),
+                        Flexible(child: Text('${product.price.toStringAsFixed(2)} ج.م', maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 9, color: Colors.black54, decoration: TextDecoration.lineThrough))),
+                      ] else Text('${product.price.toStringAsFixed(2)} ج.م', style: const TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.bold)),
+                    ])),
+                    _quantityControl(Icons.add, () => changeQuantity(1)),
+                    const SizedBox(width: 2),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: _catalogQuantityEditor(product, quantity)),
+                    const SizedBox(width: 2),
+                    _quantityControl(Icons.remove, () => changeQuantity(-1)),
+                    const SizedBox(width: 3),
+                    _catalogUnitSelector(product),
+                  ]),
                 ],
               ),
             ),
-            const SizedBox(width: 5),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _quantityControl(Icons.add, () => changeQuantity(1)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: _catalogQuantityEditor(product, quantity),
-                ),
-                _quantityControl(Icons.remove, () => changeQuantity(-1)),
-              ],
-            ),
+
           ],
         ),
       ),
@@ -3918,17 +3891,48 @@ class _MainShellState extends State<MainShell> {
       }
       setState((){
         if(value==0){cart.remove(key);cartProducts.remove(key);}
-        else{cartProducts[key]=product;cart[key]=value;}
+        else{cartProducts[key]=product.copyWith(unit:_catalogProductUnits[key] ?? product.unit);cart[key]=value;}
       });
       controller.text=value.toString();
     }
-    return SizedBox(width:48,child:TextField(
+    return SizedBox(width:42,child:TextField(
       controller:controller,focusNode:focusNode,keyboardType:TextInputType.number,
-      textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800),
+      textAlign:TextAlign.center,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w800),
+      onChanged:(raw) {
+        if (raw.trim().isEmpty) return;
+        final value=int.tryParse(raw.trim());
+        if (value == null || value < 0 || value > CartService.maxQuantityPerProduct ||
+            (value > 0 && value < product.minQuantity)) return;
+        setState(() {
+          if (value == 0) { cart.remove(key); cartProducts.remove(key); }
+          else { cartProducts[key] = product.copyWith(unit: _catalogProductUnits[key] ?? product.unit); cart[key] = value; }
+        });
+      },
       onSubmitted:commit,
       decoration:const InputDecoration(isDense:true,hintText:'0',
         contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:6),border:OutlineInputBorder()),
     ));
+  }
+
+  Widget _catalogUnitSelector(Product product) {
+    final key = product.cartKey;
+    final options = product.unitOptions.map((row) => (row['unit_name'] ?? '').toString().trim())
+        .where((name) => name.isNotEmpty).toSet().toList(growable: false);
+    if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
+    final selected = _catalogProductUnits.putIfAbsent(key, () => product.unit.trim().isEmpty ? options.first : product.unit.trim());
+    final valid = options.contains(selected) ? selected : options.first;
+    return SizedBox(width: 72, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
+      value: valid, isExpanded: true, isDense: true,
+      items: options.map((unit) => DropdownMenuItem<String>(value: unit,
+        child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)))).toList(growable: false),
+      onChanged: (value) {
+        if (value == null) return;
+        setState(() {
+          _catalogProductUnits[key] = value;
+          if (cart.containsKey(key)) cartProducts[key] = product.copyWith(unit: value);
+        });
+      },
+    )));
   }
 
   Widget _quantityControl(IconData icon, VoidCallback onPressed) => InkWell(
