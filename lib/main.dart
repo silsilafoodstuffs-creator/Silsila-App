@@ -1584,7 +1584,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
-    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
+    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
@@ -2035,14 +2035,14 @@ class _MainShellState extends State<MainShell> {
   Future<void> _loadActivityPermissions() async {
     final client = database;
     final authId = client?.auth.currentUser?.id;
-    // Load the full master catalogue for administrators and guests. A regular
-    // signed-in user still starts from the public catalogue and is narrowed
-    // below to the activity codes explicitly assigned to that account.
+    // Administrators can inspect the full master catalogue. Guests receive every
+    // active activity published in the app; signed-in non-admin users are
+    // narrowed below to the activity codes explicitly assigned to the account.
     if (client != null && (activityTypes.isEmpty || isAdmin || authId == null)) {
       try {
         activityTypes = List<String>.unmodifiable(
           await ActivityService().getActivityNames(
-            includeHidden: isAdmin || authId == null,
+            includeHidden: isAdmin,
           ),
         );
       } catch (_) {}
@@ -2054,8 +2054,9 @@ class _MainShellState extends State<MainShell> {
     var hasExplicitActivityScope = false;
 
     if (isAdmin || authId == null) {
-      // Administrators and guests can browse the complete activity catalogue.
-      // Authenticated non-admin users remain restricted to their explicit scope.
+      // Administrators can browse the complete master catalogue. Guests can browse
+      // every active activity published in the app. Authenticated non-admin
+      // users remain restricted to their explicit scope.
       allowedNames = List<String>.from(activityTypes);
     } else if (client != null && authId != null) {
       try {
