@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final mainSource = File('lib/main.dart').readAsStringSync();
   final service = File('lib/services/trader_market_service.dart').readAsStringSync();
-  final migration = File('supabase/migrations/20261205050000_trader_market_negotiation_limits_and_status.sql').readAsStringSync();
+  final migration = File('supabase/migrations/20261205025903_trader_market_negotiation_limits_and_status.sql').readAsStringSync();
 
   test('Trader market separates buy, sell and transfer with read-state sub-tabs', () {
     expect(mainSource, contains("_selectedPostType = 'buy'"));
