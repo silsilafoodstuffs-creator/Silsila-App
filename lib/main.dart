@@ -4812,49 +4812,6 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     );
   }
 
-  Widget _storyPreviewCircle(Map<String, dynamic> story, String avatar) {
-    final type = (story['media_type'] ?? 'image').toString();
-    final mediaUrl = (story['media_url'] ?? '').toString().trim();
-    final caption = (story['caption'] ?? '').toString().trim();
-    if (type == 'image' && mediaUrl.isNotEmpty) {
-      return CircleAvatar(
-        radius: 27,
-        backgroundColor: const Color(0xFFEFE6F8),
-        child: ClipOval(
-          child: Image.network(
-            mediaUrl, width: 54, height: 54, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => avatar.isNotEmpty
-                ? Image.network(avatar, width: 54, height: 54, fit: BoxFit.cover)
-                : const Icon(Icons.broken_image_outlined, color: purple),
-          ),
-        ),
-      );
-    }
-    if (type == 'video') {
-      return CircleAvatar(
-        radius: 27,
-        backgroundColor: Colors.black87,
-        backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
-        child: const Icon(Icons.play_circle_fill, color: Colors.white, size: 28),
-      );
-    }
-    return CircleAvatar(
-      radius: 27,
-      backgroundColor: const Color(0xFF3E007D),
-      child: Padding(
-        padding: const EdgeInsets.all(5),
-        child: Center(
-          child: Text(
-            caption.isEmpty ? 'قصة نصية' : caption,
-            maxLines: 4, overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator(color: purple));
@@ -6738,6 +6695,49 @@ class _StoriesScreenState extends State<StoriesScreen> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المفضلة: $e')));
     }
+  }
+
+  Widget _storyPreviewCircle(Map<String, dynamic> story, String avatar) {
+    final type = (story['media_type'] ?? 'image').toString();
+    final mediaUrl = (story['media_url'] ?? '').toString().trim();
+    final caption = (story['caption'] ?? '').toString().trim();
+    if (type == 'image' && mediaUrl.isNotEmpty) {
+      return CircleAvatar(
+        radius: 27,
+        backgroundColor: const Color(0xFFEFE6F8),
+        child: ClipOval(
+          child: Image.network(
+            mediaUrl, width: 54, height: 54, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => avatar.isNotEmpty
+                ? Image.network(avatar, width: 54, height: 54, fit: BoxFit.cover)
+                : const Icon(Icons.broken_image_outlined, color: purple),
+          ),
+        ),
+      );
+    }
+    if (type == 'video') {
+      return CircleAvatar(
+        radius: 27,
+        backgroundColor: Colors.black87,
+        backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+        child: const Icon(Icons.play_circle_fill, color: Colors.white, size: 28),
+      );
+    }
+    return CircleAvatar(
+      radius: 27,
+      backgroundColor: const Color(0xFF3E007D),
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: Center(
+          child: Text(
+            caption.isEmpty ? 'قصة نصية' : caption,
+            maxLines: 4, overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
