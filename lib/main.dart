@@ -9659,6 +9659,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   final Map<String,TextEditingController> _productPrices = {};
   final Map<String,String> _productUnits = {};
   final Map<String,double> _productUnitFactors = {};
+  String _selectedMarketMainCategory = 'الكل';
+  String _selectedMarketSubCategory = 'الكل';
+  String _selectedMarketBrand = 'الكل';
   final Map<String,double> _productBasePrices = {};
   final Map<String,String> _productQuality = {};
   final Set<String> _marketFavoriteIds = <String>{};
@@ -10085,6 +10088,104 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     final current=double.tryParse(controller.text.trim())??1;
     final next=(current+delta).clamp(1,999999);
     controller.text=next.toStringAsFixed(next==next.roundToDouble()?0:3);
+  }
+
+
+  List<Map<String,dynamic>> _marketVisibleProducts() {
+    var rows = List<Map<String,dynamic>>.from(_marketProducts);
+    if (_selectedMarketMainCategory != 'الكل') {
+      rows = _marketDescendantProducts(_selectedMarketMainCategory);
+    }
+    if (_selectedMarketSubCategory != 'الكل') {
+      rows = _marketDescendantProducts(_selectedMarketSubCategory);
+    }
+    if (_selectedMarketBrand != 'الكل') {
+      rows = rows.where((product) {
+        final brand = (product['brand'] ?? product['brand_name'] ?? '').toString().trim();
+        return (brand.isEmpty ? 'بدون ماركة' : brand) == _selectedMarketBrand;
+      }).toList();
+    }
+    return rows;
+  }
+
+  Widget _marketChoiceTabs({
+    required String label,
+    required List<String> values,
+    required String selected,
+    required ValueChanged<String> onSelected,
+    required Color color,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: values.map((value) => Padding(
+            padding: const EdgeInsetsDirectional.only(end: 5),
+            child: ChoiceChip(
+              label: Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+              selected: selected == value,
+              selectedColor: color.withValues(alpha: .16),
+              side: BorderSide(color: selected == value ? color : color.withValues(alpha: .24)),
+              onSelected: (_) => onSelected(value),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          )).toList()),
+        ),
+      ]),
+    );
+  }
+
+  Widget _marketCategorySelector() {
+    final roots = _marketCategoryChildren(null);
+    final selectedMain = roots.where((row) => _marketCategoryId(row) == _selectedMarketMainCategory).toList();
+    final children = selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketMainCategory);
+    final brandProducts = _selectedMarketSubCategory == 'الكل'
+        ? (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory))
+        : _marketDescendantProducts(_selectedMarketSubCategory);
+    final brands = _marketBrandGroups(brandProducts).keys.toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _marketChoiceTabs(
+        label: 'الفئة الرئيسية',
+        values: ['الكل', ...roots.map((row) => (row['name'] ?? '').toString()).where((name) => name.isNotEmpty)],
+        selected: _selectedMarketMainCategory == 'الكل' || selectedMain.isEmpty
+            ? 'الكل' : (selectedMain.first['name'] ?? '').toString(),
+        onSelected: (value) => setState(() {
+          final row = roots.where((item) => (item['name'] ?? '').toString() == value).toList();
+          _selectedMarketMainCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
+          _selectedMarketSubCategory = 'الكل';
+          _selectedMarketBrand = 'الكل';
+          selectAllProducts = false;
+        }),
+        color: purple,
+      ),
+      if (selectedMain.isNotEmpty && children.isNotEmpty)
+        _marketChoiceTabs(
+          label: 'الفئة الفرعية',
+          values: ['الكل', ...children.map((row) => (row['name'] ?? '').toString()).where((name) => name.isNotEmpty)],
+          selected: _selectedMarketSubCategory == 'الكل'
+              ? 'الكل'
+              : (children.where((row) => _marketCategoryId(row) == _selectedMarketSubCategory).firstOrNull?['name'] ?? 'الكل').toString(),
+          onSelected: (value) => setState(() {
+            final row = children.where((item) => (item['name'] ?? '').toString() == value).toList();
+            _selectedMarketSubCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
+            _selectedMarketBrand = 'الكل';
+            selectAllProducts = false;
+          }),
+          color: orange,
+        ),
+      if (selectedMain.isNotEmpty && brands.isNotEmpty)
+        _marketChoiceTabs(
+          label: 'البراند',
+          values: ['الكل', ...brands],
+          selected: _selectedMarketBrand,
+          onSelected: (value) => setState(() { _selectedMarketBrand = value; selectAllProducts = false; }),
+          color: const Color(0xFFFF27C3),
+        ),
+    ]);
   }
 
   Widget _marketBrandNode(String brand, List<Map<String,dynamic>> products) {
