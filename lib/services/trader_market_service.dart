@@ -357,6 +357,9 @@ class TraderMarketService {
         }).toList();
         if (matches.isEmpty) throw StateError('أحد الأصناف غير موجود في الطلب الأصلي.');
         final original = matches.first;
+        if (original.containsKey('is_negotiable') && original['is_negotiable'] != true) {
+          throw StateError('التفاوض غير متاح للصنف $offeredName.');
+        }
         final offeredQty = (offered['quantity'] as num?)?.toDouble() ?? 0;
         final maximumQty = (original['quantity'] as num?)?.toDouble() ?? 0;
         final offeredPrice = (offered['price'] as num?)?.toDouble() ?? 0;
