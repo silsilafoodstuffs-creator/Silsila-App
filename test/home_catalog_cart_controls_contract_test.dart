@@ -23,5 +23,26 @@ void main() {
 
     expect(source, contains('masterItemId: row[\'_erp_master_item_id\']?.toString()'));
     expect(source, contains('imageRows[product.id] ?? imageRows[product.masterItemId]'));
+    expect(source, contains('cartProducts[entry.key] = snapshot.copyWith(imageBytes: bytes)'));
+    expect(source, contains('Image.memory(product.imageBytes!'));
+    expect(source, contains('accent: purple'));
+    expect(source, contains('color: selected ? purple : Colors.transparent'));
   });
 }
+
+
+  test('supplier offers are filterable by the supplier directory classification', () {
+    final source = File('lib/main.dart').readAsStringSync();
+    expect(source, contains("directoryService.getSuppliers("));
+    expect(source, contains("'supplier_type'"));
+    expect(source, contains("_supplierClassificationTabs"));
+    expect(source, contains("_selectedSupplierClassification"));
+    expect(source, contains("..._visibleOffers.map((offer)"));
+  });
+
+  test('visitor activity selector includes the complete activity catalogue', () {
+    final source = File('lib/main.dart').readAsStringSync();
+    expect(source, contains("getActivityNames(\n            includeHidden: isAdmin || authId == null,"));
+    expect(source, contains("final canBrowseAllActivities = isAdmin || authId == null;"));
+    expect(source, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames] : allowedNames"));
+  });
