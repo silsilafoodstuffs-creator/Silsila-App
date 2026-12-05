@@ -12530,7 +12530,7 @@ class _MarketCardState extends State<MarketCard> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: FilledButton(
                     onPressed: _busy ? null : () {
                       setState(() => _detailsExpanded = !_detailsExpanded);
                       _interact('view');
@@ -12550,6 +12550,7 @@ class _MarketCardState extends State<MarketCard> {
                     onPressed: _busy ? null : () => _interact('accept'),
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.green.shade700,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
                       minimumSize: const Size(0, 36),
                     ),
@@ -12562,6 +12563,7 @@ class _MarketCardState extends State<MarketCard> {
                     onPressed: _busy ? null : () => _interact('reject'),
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.red.shade700,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
                       minimumSize: const Size(0, 36),
                     ),
