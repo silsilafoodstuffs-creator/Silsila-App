@@ -10215,7 +10215,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           values: ['الكل', ...children.map((row) => (row['name'] ?? '').toString()).where((name) => name.isNotEmpty)],
           selected: _selectedMarketSubCategory == 'الكل'
               ? 'الكل'
-              : (children.where((row) => _marketCategoryId(row) == _selectedMarketSubCategory).firstOrNull?['name'] ?? 'الكل').toString(),
+              : (children.where((row) => _marketCategoryId(row) == _selectedMarketSubCategory).map((row) => row['name']).toList().isEmpty ? 'الكل' : children.firstWhere((row) => _marketCategoryId(row) == _selectedMarketSubCategory)['name']).toString(),
           onSelected: (value) => setState(() {
             final row = children.where((item) => (item['name'] ?? '').toString() == value).toList();
             _selectedMarketSubCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
@@ -10231,7 +10231,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           values: ['الكل', ...secondary.map((row) => (row['name'] ?? '').toString()).where((name) => name.isNotEmpty)],
           selected: _selectedMarketSecondaryCategory == 'الكل'
               ? 'الكل'
-              : (secondary.where((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory).firstOrNull?['name'] ?? 'الكل').toString(),
+              : (secondary.where((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory).map((row) => row['name']).toList().isEmpty ? 'الكل' : secondary.firstWhere((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory)['name']).toString(),
           onSelected: (value) => setState(() {
             final row = secondary.where((item) => (item['name'] ?? '').toString() == value).toList();
             _selectedMarketSecondaryCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
@@ -10460,7 +10460,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           FilterChip(label:const Text('صلاحية قريبة'),selected:(_productQuality[key]??'good')=='near_expiry',onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good')),
         ]),
       ])),
-      if(selected&&(_productQuality[key]??'good')=='near_expiry')ListTile(contentPadding:const EdgeInsetsDirectional.only(start:42),dense:true,title:const Text('تاريخ انتهاء الصلاحية (اختياري)'),subtitle:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'مطلوب عند اختيار صلاحية قريبة'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);})),
+      if(selected&&(_productQuality[key]??'good')=='near_expiry')ListTile(contentPadding:const EdgeInsetsDirectional.only(start:42),dense:true,title:const Text('تاريخ انتهاء الصلاحية (اختياري)'),subtitle:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'لم يتم تحديد التاريخ'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);})),
     ]);
   }
   Future<void> savePost() async {
