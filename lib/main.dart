@@ -9694,6 +9694,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   final Map<String,double> _productUnitFactors = {};
   String _selectedMarketMainCategory = 'الكل';
   String _selectedMarketSubCategory = 'الكل';
+  String _selectedMarketSecondaryCategory = 'الكل';
   String _selectedMarketBrand = 'الكل';
   final Map<String,double> _productBasePrices = {};
   final Map<String,String> _productQuality = {};
@@ -10137,6 +10138,9 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     if (_selectedMarketSubCategory != 'الكل') {
       rows = _marketDescendantProducts(_selectedMarketSubCategory);
     }
+    if (_selectedMarketSecondaryCategory != 'الكل') {
+      rows = _marketDescendantProducts(_selectedMarketSecondaryCategory);
+    }
     if (_selectedMarketBrand != 'الكل') {
       rows = rows.where((product) {
         final brand = (product['brand'] ?? product['brand_name'] ?? '').toString().trim();
@@ -10181,9 +10185,13 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     final roots = _marketCategoryChildren(null);
     final selectedMain = roots.where((row) => _marketCategoryId(row) == _selectedMarketMainCategory).toList();
     final children = selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketMainCategory);
-    final brandProducts = _selectedMarketSubCategory == 'الكل'
-        ? (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory))
-        : _marketDescendantProducts(_selectedMarketSubCategory);
+    final selectedSub = children.where((row) => _marketCategoryId(row) == _selectedMarketSubCategory).toList();
+    final secondary = selectedSub.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketSubCategory);
+    final brandProducts = _selectedMarketSecondaryCategory != 'الكل'
+        ? _marketDescendantProducts(_selectedMarketSecondaryCategory)
+        : _selectedMarketSubCategory != 'الكل'
+            ? _marketDescendantProducts(_selectedMarketSubCategory)
+            : (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory));
     final brands = _marketBrandGroups(brandProducts).keys.toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _marketChoiceTabs(
@@ -10195,6 +10203,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           final row = roots.where((item) => (item['name'] ?? '').toString() == value).toList();
           _selectedMarketMainCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
           _selectedMarketSubCategory = 'الكل';
+          _selectedMarketSecondaryCategory = 'الكل';
           _selectedMarketBrand = 'الكل';
           selectAllProducts = false;
         }),
@@ -10210,10 +10219,26 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           onSelected: (value) => setState(() {
             final row = children.where((item) => (item['name'] ?? '').toString() == value).toList();
             _selectedMarketSubCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
+            _selectedMarketSecondaryCategory = 'الكل';
             _selectedMarketBrand = 'الكل';
             selectAllProducts = false;
           }),
           color: orange,
+        ),
+      if (selectedSub.isNotEmpty && secondary.isNotEmpty)
+        _marketChoiceTabs(
+          label: 'الفئة الثانوية',
+          values: ['الكل', ...secondary.map((row) => (row['name'] ?? '').toString()).where((name) => name.isNotEmpty)],
+          selected: _selectedMarketSecondaryCategory == 'الكل'
+              ? 'الكل'
+              : (secondary.where((row) => _marketCategoryId(row) == _selectedMarketSecondaryCategory).firstOrNull?['name'] ?? 'الكل').toString(),
+          onSelected: (value) => setState(() {
+            final row = secondary.where((item) => (item['name'] ?? '').toString() == value).toList();
+            _selectedMarketSecondaryCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
+            _selectedMarketBrand = 'الكل';
+            selectAllProducts = false;
+          }),
+          color: const Color(0xFF008C72),
         ),
       if (selectedMain.isNotEmpty && brands.isNotEmpty)
         _marketChoiceTabs(
