@@ -23,7 +23,7 @@ void main() {
     expect(service, contains("from('customer_favorites')"));
     expect(service, contains('setCustomerFavorite'));
     expect(mainSource, contains('toggleCustomerFavorite(String customerId)'));
-    expect(mainSource, contains("_favoriteTabChip('عميل', favoriteCustomers.length, 4)"));
+    expect(mainSource, contains("_favoriteTabChip('عميل', favoriteCustomers.length, 3)"));
     expect(mainSource, contains('...customerRows.map(_favoriteCustomerRow)'));
   });
 
