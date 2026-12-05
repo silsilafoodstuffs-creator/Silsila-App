@@ -43,6 +43,10 @@ class FavoriteService {
           .from('supplier_favorites')
           .select('supplier_id')
           .eq('user_id', userId),
+      _requireClient
+          .from('shipping_company_favorites')
+          .select('shipping_company_id')
+          .eq('user_id', userId),
     ]);
 
     final keys = <String>{};
@@ -64,6 +68,16 @@ class FavoriteService {
       final normalizedId = supplierId.toString().trim();
       if (normalizedId.isNotEmpty) {
         keys.add('supplier:$normalizedId');
+      }
+    }
+
+    for (final item in results[2]) {
+      final companyId = item['shipping_company_id'];
+      if (companyId == null) continue;
+
+      final normalizedId = companyId.toString().trim();
+      if (normalizedId.isNotEmpty) {
+        keys.add('shipping:$normalizedId');
       }
     }
 
@@ -135,4 +149,29 @@ class FavoriteService {
           .eq('supplier_id', id);
     }
   }
+
+  /// إضافة شركة شحن إلى المفضلة أو إزالتها منها.
+  Future<void> setShippingCompanyFavorite({
+    required String shippingCompanyId,
+    required bool favorite,
+  }) async {
+    final id = shippingCompanyId.trim();
+    if (id.isEmpty) throw ArgumentError('معرّف شركة الشحن غير صالح.');
+
+    final client = _requireClient;
+    final userId = _userId;
+    if (favorite) {
+      await client.from('shipping_company_favorites').upsert(
+        {'user_id': userId, 'shipping_company_id': id},
+        onConflict: 'user_id,shipping_company_id',
+        ignoreDuplicates: true,
+      );
+    } else {
+      await client.from('shipping_company_favorites')
+          .delete()
+          .eq('user_id', userId)
+          .eq('shipping_company_id', id);
+    }
+  }
+
 }
