@@ -2362,6 +2362,7 @@ class _MainShellState extends State<MainShell> {
       cartProducts[key] = product;
       cart[key] = nextQuantity;
     });
+    _catalogQuantityControllers[key]?.text=nextQuantity.toString();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('تمت إضافة ${product.name} إلى السلة'),
@@ -3647,6 +3648,7 @@ class _MainShellState extends State<MainShell> {
       final next = current + delta;
       if (next <= 0) {
         setState(() { cart.remove(key); cartProducts.remove(key); });
+        _catalogQuantityControllers[key]?.text='0';
       } else if (next <= CartService.maxQuantityPerProduct) {
         setState(() { cartProducts[key] = offerProduct; cart[key] = next; });
       } else {
@@ -3689,6 +3691,7 @@ class _MainShellState extends State<MainShell> {
                 addToCart(offerProduct);
               } else if (selected != true && quantity > 0) {
                 setState(() { cart.remove(key); cartProducts.remove(key); });
+                _catalogQuantityControllers[key]?.text='0';
               }
             },
           ),
@@ -3744,6 +3747,7 @@ class _MainShellState extends State<MainShell> {
           cart.remove(key);
           cartProducts.remove(key);
         });
+        _catalogQuantityControllers[key]?.text='0';
         return;
       }
       if (next > CartService.maxQuantityPerProduct) {
@@ -3783,6 +3787,7 @@ class _MainShellState extends State<MainShell> {
                         cart.remove(key);
                         cartProducts.remove(key);
                       });
+                      _catalogQuantityControllers[key]?.text='0';
                     }
                   },
                 ),
