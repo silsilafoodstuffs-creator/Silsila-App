@@ -9629,7 +9629,12 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
           );
         }
         final posts = snapshot.data ?? const <Map<String, dynamic>>[];
-        final typedPosts = posts.where((post) => (post['post_type'] ?? '').toString() == _selectedPostType).toList();
+        final typedPosts = posts.where((post) {
+          final type = (post['post_type'] ?? '').toString();
+          return _selectedPostType == 'buy'
+              ? type == 'buy' || type == 'request'
+              : type == _selectedPostType;
+        }).toList();
         final visiblePosts = typedPosts.where((post) {
           final id = (post['id'] ?? '').toString();
           final status = _postStatuses[id] ?? <String>{};
