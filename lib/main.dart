@@ -9707,7 +9707,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   final Map<String,double> _productUnitFactors = {};
   String _selectedMarketMainCategory = 'الكل';
   String _selectedMarketSubCategory = 'الكل';
-  String _selectedMarketSecondaryCategory = 'الكل';
   String _selectedMarketBrand = 'الكل';
   final Map<String,double> _productBasePrices = {};
   final Map<String,String> _productQuality = {};
@@ -10151,9 +10150,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     if (_selectedMarketSubCategory != 'الكل') {
       rows = _marketDescendantProducts(_selectedMarketSubCategory);
     }
-    if (_selectedMarketSecondaryCategory != 'الكل') {
-      rows = _marketDescendantProducts(_selectedMarketSecondaryCategory);
-    }
     if (_selectedMarketBrand != 'الكل') {
       rows = rows.where((product) {
         final brand = (product['brand'] ?? product['brand_name'] ?? '').toString().trim();
@@ -10198,7 +10194,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
     final roots = _marketCategoryChildren(null);
     final selectedMain = roots.where((row) => _marketCategoryId(row) == _selectedMarketMainCategory).toList();
     final children = selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketCategoryChildren(_selectedMarketMainCategory);
-    final selectedSub = children.where((row) => _marketCategoryId(row) == _selectedMarketSubCategory).toList();
     final brandProducts = _selectedMarketSubCategory != 'الكل'
         ? _marketDescendantProducts(_selectedMarketSubCategory)
         : (selectedMain.isEmpty ? <Map<String,dynamic>>[] : _marketDescendantProducts(_selectedMarketMainCategory));
@@ -10213,7 +10208,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           final row = roots.where((item) => (item['name'] ?? '').toString() == value).toList();
           _selectedMarketMainCategory = row.isEmpty ? 'الكل' : _marketCategoryId(row.first);
           _selectedMarketSubCategory = 'الكل';
-          _selectedMarketSecondaryCategory = 'الكل';
           _selectedMarketBrand = 'الكل';
           selectAllProducts = false;
         }),
@@ -10471,16 +10465,28 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
           SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'السعر المطلوب',isDense:true,border:OutlineInputBorder()))),
         ]),
         Text('عدد الوحدات الداخلية: ${innerCount.toStringAsFixed(innerCount==innerCount.roundToDouble()?0:2)} • السعر المحسوب للوحدة الصغرى: ${(enteredUnitPrice/selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
-        Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
-          FilterChip(label:const Text('صلاحية جيدة'),selected:(_productQuality[key]??'good')=='good',onSelected:(value)=>setState(()=>_productQuality[key]=value?'good':'near_expiry')),
-          FilterChip(label:const Text('صلاحية قريبة'),selected:(_productQuality[key]??'good')=='near_expiry',onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good')),
-          if((_productQuality[key]??'good')=='near_expiry')
-            TextButton.icon(
-              style:TextButton.styleFrom(visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:6)),
-              onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);},
-              icon:const Icon(Icons.calendar_month,size:16),
-              label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تاريخ انتهاء الصلاحية'),
+        Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Align(alignment:AlignmentDirectional.centerStart,child:FilterChip(
+            label:const Text('صلاحية جيدة'),
+            selected:(_productQuality[key]??'good')=='good',
+            onSelected:(value)=>setState(()=>_productQuality[key]=value?'good':'near_expiry'),
+          )),
+          Row(children:[
+            FilterChip(
+              label:const Text('صلاحية قريبة'),
+              selected:(_productQuality[key]??'good')=='near_expiry',
+              onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good'),
             ),
+            if((_productQuality[key]??'good')=='near_expiry')...[
+              const SizedBox(width:4),
+              Expanded(child:TextButton.icon(
+                style:TextButton.styleFrom(visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:4)),
+                onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);},
+                icon:const Icon(Icons.calendar_month,size:16),
+                label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تحديد تاريخ الانتهاء',maxLines:1,overflow:TextOverflow.ellipsis),
+              )),
+            ],
+          ]),
         ]),
       ])),
     ]);
