@@ -6894,12 +6894,13 @@ class _StoriesScreenState extends State<StoriesScreen> {
                                 ],
                               ),
                             ),
-                            IconButton(
-                              tooltip: 'تحديد كل القصص كمقروءة',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => _markStoryGroupViewed(items),
-                              icon: const Icon(Icons.done, size: 19, color: Colors.grey),
-                            ),
+                            if (storyStatusFilter != 'محذوفة')
+                              IconButton(
+                                tooltip: 'تحديد كل القصص كمقروءة',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _markStoryGroupViewed(items),
+                                icon: const Icon(Icons.done, size: 19, color: Colors.grey),
+                              ),
                             IconButton(
                               tooltip: 'إضافة للمفضلة',
                               visualDensity: VisualDensity.compact,
