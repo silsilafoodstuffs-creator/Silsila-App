@@ -237,6 +237,40 @@ class TraderMarketService {
     return Map<String, dynamic>.from(response);
   }
 
+  /// حالات القراءة والحذف الخاصة بالمستخدم الحالي لمنشورات السوق.
+  Future<Map<String, Set<String>>> getMyPostStatuses(List<String> postIds) async {
+    final ids = postIds.map((value) => int.tryParse(value)).whereType<int>().toSet().toList();
+    if (ids.isEmpty) return <String, Set<String>>{};
+    final rows = await _requireClient.from('trader_market_post_interactions')
+        .select('post_id,interaction_type')
+        .eq('user_id', _userId)
+        .inFilter('post_id', ids)
+        .inFilter('interaction_type', const ['view', 'delete']);
+    final result = <String, Set<String>>{};
+    for (final row in rows.whereType<Map>()) {
+      final id = (row['post_id'] ?? '').toString();
+      final type = (row['interaction_type'] ?? '').toString();
+      (result[id] ??= <String>{}).add(type);
+    }
+    return result;
+  }
+
+  /// نقل المنشور بين القائمة النشطة وسلة المحذوفات للمستخدم الحالي فقط.
+  Future<void> setPostDeleted({required String postId, required bool deleted}) async {
+    final id = int.tryParse(postId.trim());
+    if (id == null || id <= 0) throw ArgumentError('معرّف المنشور غير صالح.');
+    final client = _requireClient;
+    final userId = _userId;
+    if (deleted) {
+      await client.from('trader_market_post_interactions').upsert({
+        'post_id': id, 'user_id': userId, 'interaction_type': 'delete',
+      }, onConflict: 'post_id,user_id,interaction_type', ignoreDuplicates: true);
+    } else {
+      await client.from('trader_market_post_interactions').delete()
+          .eq('post_id', id).eq('user_id', userId).eq('interaction_type', 'delete');
+    }
+  }
+
   /// تسجيل مشاهدة أو قبول أو رفض منشور سوق التجار.
   Future<void> recordInteraction({
     required String postId,
@@ -246,7 +280,7 @@ class TraderMarketService {
     if (id == null || id <= 0) {
       throw ArgumentError('معرّف المنشور غير صالح.');
     }
-    if (!const {'view', 'accept', 'reject'}.contains(interactionType)) {
+    if (!const {'view', 'accept', 'reject', 'delete'}.contains(interactionType)) {
       throw ArgumentError('نوع التفاعل غير صالح.');
     }
     final client = _requireClient;
@@ -287,6 +321,7 @@ class TraderMarketService {
   Future<Map<String, dynamic>> proposeNegotiation({
     required String postId,
     required double proposedPrice,
+    List<Map<String, dynamic>> itemsData = const [],
   }) async {
     if (!proposedPrice.isFinite || proposedPrice <= 0) {
       throw ArgumentError('سعر التفاوض يجب أن يكون أكبر من صفر.');
@@ -296,7 +331,7 @@ class TraderMarketService {
     final client = _requireClient;
     final userId = _userId;
     final post = await client.from('trader_market_posts')
-        .select('user_id,is_negotiable,is_active')
+        .select('user_id,is_negotiable,is_active,items_data')
         .eq('id', id).maybeSingle();
     if (post == null || post['is_active'] == false) {
       throw StateError('الطلب غير موجود أو تم إغلاقه.');
@@ -308,11 +343,41 @@ class TraderMarketService {
     if (ownerId.isEmpty || ownerId == userId) {
       throw StateError('لا يمكن إرسال تفاوض إلى نفس حسابك.');
     }
+    if (itemsData.isNotEmpty) {
+      final postedItems = (post['items_data'] as List?)?.whereType<Map>()
+          .map((value) => Map<String, dynamic>.from(value)).toList() ?? <Map<String, dynamic>>[];
+      if (postedItems.isEmpty) throw StateError('تفاصيل الأصناف غير متاحة لهذا الطلب.');
+      for (final offered in itemsData) {
+        final offeredId = (offered['product_id'] ?? '').toString();
+        final offeredName = (offered['product_name'] ?? '').toString();
+        final matches = postedItems.where((item) {
+          final itemId = (item['product_id'] ?? '').toString();
+          final itemName = (item['product_name'] ?? '').toString();
+          return offeredId.isNotEmpty ? itemId == offeredId : itemName == offeredName;
+        }).toList();
+        if (matches.isEmpty) throw StateError('أحد الأصناف غير موجود في الطلب الأصلي.');
+        final original = matches.first;
+        final offeredQty = (offered['quantity'] as num?)?.toDouble() ?? 0;
+        final maximumQty = (original['quantity'] as num?)?.toDouble() ?? 0;
+        final offeredPrice = (offered['price'] as num?)?.toDouble() ?? 0;
+        if (!offeredQty.isFinite || offeredQty <= 0 || offeredQty > maximumQty) {
+          throw StateError('الكمية المطلوبة تتجاوز الكمية المعروضة للصنف $offeredName.');
+        }
+        if (!offeredPrice.isFinite || offeredPrice <= 0) {
+          throw StateError('أدخل سعرًا صحيحًا للصنف $offeredName.');
+        }
+        final minimumPrice = (original['negotiation_min_price'] as num?)?.toDouble();
+        if (minimumPrice != null && offeredPrice < minimumPrice) {
+          throw StateError('السعر خارج حدود التفاوض للصنف $offeredName. أقل سعر مقبول ${minimumPrice.toStringAsFixed(2)} جنيه.');
+        }
+      }
+    }
     final row = await client.from('trader_market_negotiations').insert({
       'post_id': id,
       'proposer_id': userId,
       'recipient_id': ownerId,
       'proposed_price': proposedPrice,
+      'items_data': itemsData,
       'status': 'pending',
     }).select().single();
     return Map<String, dynamic>.from(row);
@@ -360,7 +425,7 @@ class TraderMarketService {
   Future<bool> hasInteraction(String postId, String interactionType) async {
     final id = int.tryParse(postId.trim());
     if (id == null || id <= 0) return false;
-    if (!const {'view', 'accept', 'reject'}.contains(interactionType)) return false;
+    if (!const {'view', 'accept', 'reject', 'delete'}.contains(interactionType)) return false;
     final rows = await _requireClient
         .from('trader_market_post_interactions')
         .select('interaction_type')
