@@ -228,6 +228,7 @@ class Product {
     this.packageCount = 1,
     this.smallUnit,
     this.offerPrice,
+    this.unitOptions = const <Map<String, dynamic>>[],
   });
 
   final String name;
@@ -245,10 +246,11 @@ class Product {
   final int packageCount;
   final String? smallUnit;
   final double? offerPrice;
+  final List<Map<String, dynamic>> unitOptions;
 
   String get cartKey => id == null ? 'demo:$name' : 'product:$id';
 
-  Product copyWith({Uint8List? imageBytes, String? unit, double? price, int? minQuantity}) => Product(
+  Product copyWith({Uint8List? imageBytes, String? unit, double? price, int? minQuantity, List<Map<String, dynamic>>? unitOptions}) => Product(
     name,
     category,
     price ?? this.price,
@@ -264,6 +266,7 @@ class Product {
     packageCount: packageCount,
     smallUnit: smallUnit,
     offerPrice: offerPrice,
+    unitOptions: unitOptions ?? this.unitOptions,
   );
 }
 
@@ -2154,6 +2157,40 @@ class _MainShellState extends State<MainShell> {
       } catch (_) {
         // Product browsing should remain available if offer data is unavailable.
       }
+      final unitOptionsByItem = <String, List<Map<String, dynamic>>>{};
+      final masterItemIds = rows
+          .map((row) => (row['_erp_master_item_id'] ?? row['id'] ?? '').toString())
+          .where((id) => id.isNotEmpty).toSet().toList();
+      for (var start = 0; start < masterItemIds.length; start += 200) {
+        final end = start + 200 < masterItemIds.length ? start + 200 : masterItemIds.length;
+        try {
+          final unitRows = await database!
+              .from('erp_item_units')
+              .select('item_id,unit_name,conversion_factor,inner_quantity,is_base_unit,is_selectable')
+              .eq('is_active', true)
+              .eq('is_selectable', true)
+              .inFilter('item_id', masterItemIds.sublist(start, end));
+          for (final rawUnit in unitRows.whereType<Map>()) {
+            final unit = Map<String, dynamic>.from(rawUnit);
+            final unitName = (unit['unit_name'] ?? '').toString().trim();
+            final factor = unit['conversion_factor'];
+            if (unitName.isEmpty || factor is! num || factor <= 0) continue;
+            (unitOptionsByItem[(unit['item_id'] ?? '').toString()] ??=
+                <Map<String, dynamic>>[]).add(unit);
+          }
+        } catch (_) {
+          // Keep the catalog usable with its base unit if unit metadata is unavailable.
+        }
+      }
+      for (final options in unitOptionsByItem.values) {
+        options.sort((a, b) {
+          final factorA = (a['conversion_factor'] as num).toDouble();
+          final factorB = (b['conversion_factor'] as num).toDouble();
+          return factorB.compareTo(factorA);
+        });
+        final seenNames = <String>{};
+        options.removeWhere((unit) => !seenNames.add((unit['unit_name'] ?? '').toString()));
+      }
       final mapped = rows.map((row) {
         final category = (row['category'] ??
                 row['category_name'] ??
@@ -2188,6 +2225,9 @@ class _MainShellState extends State<MainShell> {
               (row['offer_price'] is num
                   ? (row['offer_price'] as num).toDouble()
                   : double.tryParse((row['offer_price'] ?? '').toString())),
+          unitOptions: unitOptionsByItem[
+                (row['_erp_master_item_id'] ?? id ?? '').toString()] ??
+              const <Map<String, dynamic>>[],
         );
       }).where((p) => p.id != null && p.name.trim().isNotEmpty).toList();
       if (!mounted) return;
@@ -3988,12 +4028,20 @@ class _MainShellState extends State<MainShell> {
 
   Widget _favoriteProductRow(Product product) {
     final key = product.id == null ? product.name : 'product:${product.id}';
-    final options = <String>{
-      if (product.unit.trim().isNotEmpty) product.unit.trim(),
-      if ((product.smallUnit ?? '').trim().isNotEmpty) product.smallUnit!.trim(),
-    }.toList();
+    final unitNames = product.unitOptions
+        .map((unit) => (unit['unit_name'] ?? '').toString().trim())
+        .where((name) => name.isNotEmpty).toSet().toList();
+    final options = unitNames.isNotEmpty
+        ? unitNames
+        : <String>{
+            if (product.unit.trim().isNotEmpty) product.unit.trim(),
+            if ((product.smallUnit ?? '').trim().isNotEmpty) product.smallUnit!.trim(),
+          }.toList();
     if (options.isEmpty) options.add('وحدة');
-    final defaultUnit = product.unit.trim().isNotEmpty ? product.unit.trim() : options.first;
+    final baseOption = product.unitOptions.where((unit) => unit['is_base_unit'] == true);
+    final defaultUnit = baseOption.isNotEmpty
+        ? (baseOption.first['unit_name'] ?? options.first).toString()
+        : (product.unit.trim().isNotEmpty ? product.unit.trim() : options.first);
     final selectedUnit = _favoriteProductUnits.putIfAbsent(key, () => defaultUnit);
     final validUnit = options.contains(selectedUnit) ? selectedUnit : options.first;
     return Card(
@@ -4011,11 +4059,19 @@ class _MainShellState extends State<MainShell> {
             constraints: const BoxConstraints.tightFor(width: 34, height: 34),
             padding: EdgeInsets.zero,
             onPressed: () {
-              final selectedPrice = product.smallUnit != null &&
-                      validUnit == product.smallUnit &&
-                      product.packageCount > 1
-                  ? product.price / product.packageCount
-                  : product.price;
+              final selectedOption = product.unitOptions.where(
+                (unit) => (unit['unit_name'] ?? '').toString() == validUnit);
+              final selectedFactor = selectedOption.isNotEmpty &&
+                      selectedOption.first['conversion_factor'] is num
+                  ? (selectedOption.first['conversion_factor'] as num).toDouble()
+                  : null;
+              final selectedPrice = selectedFactor != null
+                  ? product.price * selectedFactor
+                  : product.smallUnit != null &&
+                          validUnit == product.smallUnit &&
+                          product.packageCount > 1
+                      ? product.price / product.packageCount
+                      : product.price;
               addToCart(product.copyWith(
                 unit: validUnit,
                 price: selectedPrice,
