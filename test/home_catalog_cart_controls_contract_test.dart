@@ -43,7 +43,9 @@ void main() {
   test('visitor activity selector includes the complete activity catalogue', () {
     final source = File('lib/main.dart').readAsStringSync();
     expect(source, contains("getActivityNames(\n            includeHidden: isAdmin,"));
-    expect(source, contains("includeHidden: isAdmin || database?.auth.currentUser == null") == false);
+    final activityService = File('lib/services/activity_service.dart').readAsStringSync();
+    expect(activityService, contains("if (!includeHidden)"));
+    expect(activityService, contains("query = query.eq('is_active', true).eq('show_in_app', true);"));
     expect(source, contains("final canBrowseAllActivities = isAdmin || authId == null;"));
     expect(source, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames] : allowedNames"));
   });
