@@ -12,11 +12,12 @@ void main() {
   final shippingAdminScreen =
       File('lib/erp/screens/erp_shipping_companies_screen.dart').readAsStringSync();
 
-  test('Favorites screen separates all, product, supplier and shipping tabs with counts', () {
-    expect(mainSource, contains("_favoriteTabChip('الكل', totalCount, 0)"));
-    expect(mainSource, contains("_favoriteTabChip('صنف', favoriteProducts.length, 1)"));
-    expect(mainSource, contains("_favoriteTabChip('مورد', favoriteSuppliers.length, 2)"));
-    expect(mainSource, contains("_favoriteTabChip('شركة شحن', favoriteShipping.length, 3)"));
+  test('Favorites screen exposes only the four role tabs', () {
+    expect(mainSource, isNot(contains("_favoriteTabChip('الكل'")));
+    expect(mainSource, contains("_favoriteTabChip('صنف', favoriteProducts.length, 0)"));
+    expect(mainSource, contains("_favoriteTabChip('مورد', favoriteSuppliers.length, 1)"));
+    expect(mainSource, contains("_favoriteTabChip('شركة شحن', favoriteShipping.length, 2)"));
+    expect(mainSource, contains("_favoriteTabChip('عميل', favoriteCustomers.length, 3)"));
   });
 
   test('Favorite product rows use one removable heart and selectable cart unit', () {
