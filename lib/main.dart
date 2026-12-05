@@ -2937,9 +2937,9 @@ class _MainShellState extends State<MainShell> {
             Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFE4F4),
+                color: purple.withValues(alpha: .08),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: pink.withValues(alpha: .55)),
+                border: Border.all(color: purple.withValues(alpha: .55)),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 _viewModeButton(
@@ -3276,6 +3276,13 @@ class _MainShellState extends State<MainShell> {
           final bytes = _decodeDatabaseBytea(raw);
           return bytes == null ? product : product.copyWith(imageBytes: bytes);
         }).toList(growable: false);
+        for (final entry in cartProducts.entries.toList(growable: false)) {
+          final snapshot = entry.value;
+          final raw = imageRows[snapshot.id] ?? imageRows[snapshot.masterItemId];
+          if (raw == null || snapshot.imageBytes != null) continue;
+          final bytes = _decodeDatabaseBytea(raw);
+          if (bytes != null) cartProducts[entry.key] = snapshot.copyWith(imageBytes: bytes);
+        }
       });
     } catch (_) {
       // Product text, pricing, and ordering remain usable without images.
@@ -3302,6 +3309,7 @@ class _MainShellState extends State<MainShell> {
     required String label,
     required bool selected,
     required VoidCallback onTap,
+    Color accent = pink,
   }) {
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 6),
@@ -3311,14 +3319,14 @@ class _MainShellState extends State<MainShell> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: selected ? pink : const Color(0xFFFFE4F4),
+            color: selected ? accent : accent.withValues(alpha: .10),
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: selected ? pink : const Color(0xFFF5B9DE)),
+            border: Border.all(color: accent.withValues(alpha: selected ? 1 : .45)),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : const Color(0xFF9A1768),
+              color: selected ? Colors.white : accent,
               fontSize: 11,
               fontWeight: FontWeight.w800,
             ),
@@ -3390,6 +3398,7 @@ class _MainShellState extends State<MainShell> {
               label: brand,
               selected: selectedBrand == brand,
               onTap: () => setState(() => selectedCatalogBrands[category] = brand),
+              accent: purple,
             )),
           ]),
         ),
@@ -3505,14 +3514,14 @@ class _MainShellState extends State<MainShell> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? pink : Colors.transparent,
+          color: selected ? purple : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: selected ? Colors.white : const Color(0xFF9A1768)),
+          Icon(icon, size: 14, color: selected ? Colors.white : purple),
           const SizedBox(width: 4),
           Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : const Color(0xFF9A1768))),
+            color: selected ? Colors.white : purple)),
         ]),
       ),
     );
@@ -4623,7 +4632,21 @@ class _MainShellState extends State<MainShell> {
           return Card(
             color: Colors.white,
             child: ListTile(
-              leading: Icon(product.icon, color: purple),
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 58,
+                  height: 58,
+                  child: product.imageBytes != null
+                      ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(product.icon, color: purple))
+                      : (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty
+                          ? Image.network(product.imageUrl!, fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Icon(product.icon, color: purple))
+                          : Container(color: const Color(0xFFF5EFFB),
+                              alignment: Alignment.center, child: Icon(product.icon, color: purple))),
+                ),
+              ),
               title: Text(product.name),
               subtitle: Text(
                 '${product.price.toStringAsFixed(0)} ج.م × ${entry.value}',
@@ -7308,6 +7331,9 @@ class _OffersScreenState extends State<OffersScreen> {
   final Map<String, TextEditingController> offerPrices = <String, TextEditingController>{};
   final Map<String, TextEditingController> minimumQuantities = <String, TextEditingController>{};
   final Map<int, Future<List<Map<String, dynamic>>>> _offerItemsCache = {};
+  final directoryService = SupplierService();
+  final Map<String, String> _offerSupplierClassifications = <String, String>{};
+  String _selectedSupplierClassification = 'الكل';
 
   @override
   void dispose() {
@@ -8325,9 +8351,33 @@ class _OffersScreenState extends State<OffersScreen> {
   Future<void> loadOffers() async {
     setState(() { loading = true; error = null; _offerItemsCache.clear(); });
     try {
-      final result = await service.getOffers(activityType: widget.activityType);
+      final result = await service.getOffers(activityType: widget.activityType == 'الكل' ? null : widget.activityType);
+      final supplierIds = result.map((offer) => (offer['supplier_id'] ?? '').toString().trim())
+          .where((id) => id.isNotEmpty).toSet();
+      final supplierRows = supplierIds.isEmpty
+          ? <Map<String, dynamic>>[]
+          : await directoryService.getSuppliers(
+              activityType: widget.activityType == 'الكل' ? null : widget.activityType,
+              limit: 200,
+            );
+      final classifications = <String, String>{};
+      for (final supplier in supplierRows) {
+        final id = (supplier['id'] ?? '').toString();
+        if (!supplierIds.contains(id)) continue;
+        final raw = (supplier['supplier_type'] ?? '').toString().trim();
+        classifications[id] = raw.isEmpty ? 'غير مصنف' : raw;
+      }
       if (!mounted) return;
-      setState(() => offers = result);
+      setState(() {
+        offers = result;
+        _offerSupplierClassifications
+          ..clear()
+          ..addAll(classifications);
+        if (_selectedSupplierClassification != 'الكل' &&
+            !classifications.values.contains(_selectedSupplierClassification)) {
+          _selectedSupplierClassification = 'الكل';
+        }
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() { offers = []; error = 'تعذر تحميل العروض. تأكد من الاتصال بقاعدة البيانات.'; });
@@ -8335,6 +8385,17 @@ class _OffersScreenState extends State<OffersScreen> {
       if (mounted) setState(() => loading = false);
     }
   }
+
+  List<String> get _supplierClassificationTabs => <String>[
+        'الكل',
+        ..._offerSupplierClassifications.values.toSet().toList()..sort(),
+      ];
+
+  List<Map<String, dynamic>> get _visibleOffers => offers.where((offer) {
+        if (_selectedSupplierClassification == 'الكل') return true;
+        final id = (offer['supplier_id'] ?? '').toString();
+        return (_offerSupplierClassifications[id] ?? 'غير مصنف') == _selectedSupplierClassification;
+      }).toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
@@ -8401,6 +8462,31 @@ class _OffersScreenState extends State<OffersScreen> {
             ),
           ),
           if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, textAlign: TextAlign.center)),
+          if (offers.isNotEmpty) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: _supplierClassificationTabs.map((classification) => Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: ChoiceChip(
+                  label: Text(classification),
+                  selected: _selectedSupplierClassification == classification,
+                  selectedColor: purple,
+                  labelStyle: TextStyle(
+                    color: _selectedSupplierClassification == classification ? Colors.white : purple,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                  onSelected: (_) => setState(() => _selectedSupplierClassification = classification),
+                ),
+              )).toList()),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (_visibleOffers.isEmpty && offers.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('لا توجد عروض ضمن تصنيف المورد المحدد.', textAlign: TextAlign.center),
+            ),
           if (offers.isEmpty && error == null)
             Card(
               child: Padding(
@@ -8422,7 +8508,7 @@ class _OffersScreenState extends State<OffersScreen> {
                 ]),
               ),
             ),
-          ...offers.map((offer) {
+          ..._visibleOffers.map((offer) {
             final title = (offer['title'] ?? 'عرض من المورد').toString();
             final description = (offer['description'] ?? '').toString();
             final discount = offer['discount_percentage'];
