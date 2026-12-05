@@ -9702,7 +9702,7 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               postId: (post['id'] ?? '').toString(),
               postOwnerId: (post['user_id'] ?? '').toString(),
               expiryDate: (post['expires_at'] ?? '').toString(),
-              isNegotiable: post['is_negotiable'] == true,
+              isNegotiable: post['is_negotiable'] == true || itemRows.any((item) => item['is_negotiable'] == true),
               isRead: postStatus.contains('view'),
               isDeleted: postStatus.contains('delete'),
               itemsData: itemRows,
@@ -10659,7 +10659,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
         freightCollectionPoint: type == 'transfer' ? freightPoint : null,
         pickupLocation: pickupLocationController.text.trim(),
         deliveryLocation: deliveryLocationController.text.trim(),
-        isNegotiable: isNegotiable,
+        isNegotiable: itemsData.isEmpty ? isNegotiable : itemsData.any((item) => item['is_negotiable'] == true),
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم نشر الطلب وتسجيل وقت النشر.')));
@@ -12338,9 +12338,11 @@ class _MarketCardState extends State<MarketCard> {
 
   Future<void> _openNegotiationScreen() async {
     if (widget.itemsData.isEmpty) { await _showNegotiationDialog(); return; }
+    final eligibleItems = widget.itemsData.where((item) => item['is_negotiable'] != false).toList();
+    if (eligibleItems.isEmpty) return;
     final sent = await Navigator.push<bool>(context, MaterialPageRoute(
       builder: (_) => Directionality(textDirection: TextDirection.rtl,
-        child: MarketNegotiationScreen(postId: widget.postId, items: widget.itemsData)),
+        child: MarketNegotiationScreen(postId: widget.postId, items: eligibleItems)),
     ));
     if (sent == true && mounted) setState(() {
       _negotiationStatus = 'تم إرسال عرض التفاوض لصاحب الطلب.';
@@ -12602,7 +12604,7 @@ class _MarketCardState extends State<MarketCard> {
               if (parsed['التفاوض'] != null) _detailRow('التفاوض', parsed['التفاوض']!),
               _detailRow('تاريخ الصلاحية', widget.expiryDate.isEmpty ? 'غير محدد' : widget.expiryDate),
               _detailRow('السعر', widget.isNegotiable ? 'قابل للتفاوض البسيط' : 'السعر نهائي'),
-              if (parsed.isEmpty || detailLines.any((line) => !line.contains(':')))
+              if (widget.itemsData.isEmpty && (parsed.isEmpty || detailLines.any((line) => !line.contains(':'))))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(widget.details, style: const TextStyle(height: 1.5)),
