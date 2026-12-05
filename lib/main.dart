@@ -2997,7 +2997,7 @@ class _MainShellState extends State<MainShell> {
                           },
                           child: Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+                            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 7),
                             decoration: BoxDecoration(
                               color: selected ? pink : const Color(0xFFFFE4F4),
                               borderRadius: BorderRadius.circular(9),
@@ -3009,7 +3009,7 @@ class _MainShellState extends State<MainShell> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: 10.5,
                                   height: 1.0,
                                   color: selected ? Colors.white : const Color(0xFF9A1768),
                                   fontWeight: FontWeight.w700,
