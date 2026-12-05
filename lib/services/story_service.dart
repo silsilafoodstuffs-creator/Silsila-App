@@ -327,7 +327,8 @@ class StoryService {
         .whereType<int>().where((value) => value > 0).toSet().toList();
     if (ids.isEmpty) return <String, int>{};
     final rows = await _requireClient.from('story_views')
-        .select('story_id').inFilter('story_id', ids);
+        .select('story_id').inFilter('story_id', ids)
+        .neq('viewer_id', _userId);
     final counts = <String, int>{};
     for (final row in rows.whereType<Map>()) {
       final id = row['story_id'].toString();
@@ -343,6 +344,7 @@ class StoryService {
     final views = await _requireClient.from('story_views')
         .select('viewer_id,viewed_at')
         .eq('story_id', id)
+        .neq('viewer_id', _userId)
         .order('viewed_at', ascending: false);
     final viewerIds = views.whereType<Map>()
         .map((row) => (row['viewer_id'] ?? '').toString())
