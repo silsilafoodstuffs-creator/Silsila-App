@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/erp_geographic_data_repository.dart';
+import '../services/erp_excel_export_service.dart';
 import '../widgets/erp_quick_task_button.dart';
 class ErpGeographicDataScreen extends StatefulWidget {
   const ErpGeographicDataScreen({
@@ -26,6 +27,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   String? error;
   String? message;
   bool loading = false;
+  bool _exporting = false;
   int _loadGeneration = 0;
   String? _activeCompanyId;
   final TextEditingController _searchController = TextEditingController();
@@ -462,6 +464,152 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     }
   }
 
+  Future<void> _exportGeographicExcel() async {
+    final companyId = (_activeCompanyId ?? widget.companyId ?? '').trim();
+    if (db == null || companyId.isEmpty || _exporting) return;
+
+    setState(() {
+      _exporting = true;
+      error = null;
+      message = null;
+    });
+
+    try {
+      const fields = 'id,company_id,parent_id,geo_code,hierarchical_code,name_ar,name_en,level,admin_type,admin_type_source,is_active,latitude,longitude,source_name,source_url,name_source_name,name_source_url,logo_url,logo_source_url,created_at,updated_at';
+      final allRows = <Map<String, dynamic>>[];
+      const pageSize = 1000;
+      var offset = 0;
+      while (true) {
+        final page = await db!
+            .from('erp_geographic_data')
+            .select(fields)
+            .eq('company_id', companyId)
+            .order('geo_code')
+            .range(offset, offset + pageSize - 1);
+        final mapped = List<Map<String, dynamic>>.from(
+          (page as List).map((item) => Map<String, dynamic>.from(item as Map)),
+        );
+        allRows.addAll(mapped);
+        if (mapped.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      if (allRows.isEmpty) {
+        throw StateError('لا توجد سجلات جغرافية لتصديرها.');
+      }
+
+      final byId = <String, Map<String, dynamic>>{
+        for (final row in allRows) s(row['id']): row,
+      };
+      final flatRows = allRows.map((row) {
+        final parent = byId[s(row['parent_id'])];
+        final governorate = s(row['level']) == 'governorate'
+            ? row
+            : (s(parent?['level']) == 'governorate'
+                ? parent
+                : byId[s(parent?['parent_id'])]);
+        final district = s(row['level']) == 'district'
+            ? row
+            : (s(parent?['level']) == 'district' ? parent : null);
+        return <String, dynamic>{
+          ...row,
+          'parent_name_ar': s(parent?['name_ar']),
+          'parent_geo_code': s(parent?['geo_code']),
+          'governorate_name_ar': s(governorate?['name_ar']),
+          'district_name_ar': s(district?['name_ar']),
+          'level_ar': label(s(row['level']), s(row['admin_type'])),
+          'status_ar': row['is_active'] == true ? 'نشط' : 'غير نشط',
+        };
+      }).toList();
+
+      final countriesResult = await db!
+          .from('erp_countries')
+          .select('id,country_code,name_ar,name_en,is_active')
+          .eq('company_id', companyId)
+          .order('country_code');
+      final countryRows = List<Map<String, dynamic>>.from(
+        (countriesResult as List)
+            .map((item) => Map<String, dynamic>.from(item as Map)),
+      );
+
+      const geoColumns = <String, String>{
+        'الكود الجغرافي': 'geo_code',
+        'الكود الهرمي': 'hierarchical_code',
+        'الاسم بالعربية': 'name_ar',
+        'الاسم بالإنجليزية': 'name_en',
+        'المستوى': 'level_ar',
+        'التصنيف الإداري': 'admin_type',
+        'مصدر التصنيف': 'admin_type_source',
+        'اسم المستوى الأعلى': 'parent_name_ar',
+        'كود المستوى الأعلى': 'parent_geo_code',
+        'المحافظة': 'governorate_name_ar',
+        'المركز / القسم / الحي': 'district_name_ar',
+        'الحالة': 'status_ar',
+        'خط العرض': 'latitude',
+        'خط الطول': 'longitude',
+        'مصدر البيانات': 'source_name',
+        'رابط المصدر': 'source_url',
+        'مصدر تدقيق الاسم': 'name_source_name',
+        'رابط مصدر الاسم': 'name_source_url',
+        'رابط الشعار': 'logo_url',
+        'رابط مصدر الشعار': 'logo_source_url',
+        'معرّف السجل': 'id',
+        'معرّف المستوى الأعلى': 'parent_id',
+        'معرّف الشركة': 'company_id',
+        'تاريخ الإنشاء': 'created_at',
+        'آخر تحديث': 'updated_at',
+      };
+      const countryColumns = <String, String>{
+        'كود الدولة': 'country_code',
+        'اسم الدولة بالعربية': 'name_ar',
+        'اسم الدولة بالإنجليزية': 'name_en',
+        'الحالة': 'is_active',
+        'معرّف السجل': 'id',
+      };
+      const summaryColumns = <String, String>{
+        'البيان': 'item',
+        'القيمة': 'value',
+      };
+      final sheets = <String, List<Map<String, dynamic>>>{
+        'ملخص': [
+          {'item': 'إجمالي السجلات الجغرافية', 'value': allRows.length},
+          {'item': 'المحافظات', 'value': allRows.where((r) => s(r['level']) == 'governorate').length},
+          {'item': 'المراكز والأقسام والأحياء', 'value': allRows.where((r) => s(r['level']) == 'district').length},
+          {'item': 'القرى والشياخات والمناطق', 'value': allRows.where((r) => s(r['level']) == 'area').length},
+          {'item': 'الدول', 'value': countryRows.length},
+          {'item': 'الشركة', 'value': companyId},
+          {'item': 'تاريخ التصدير', 'value': DateTime.now().toIso8601String()},
+        ],
+        'كل التقسيمات': flatRows,
+        'المحافظات': flatRows.where((r) => s(r['level']) == 'governorate').toList(),
+        'المراكز والأقسام': flatRows.where((r) => s(r['level']) == 'district').toList(),
+        'المناطق والقرى': flatRows.where((r) => s(r['level']) == 'area').toList(),
+        'الدول': countryRows,
+      };
+      const columns = <String, Map<String, String>>{
+        'ملخص': summaryColumns,
+        'كل التقسيمات': geoColumns,
+        'المحافظات': geoColumns,
+        'المراكز والأقسام': geoColumns,
+        'المناطق والقرى': geoColumns,
+        'الدول': countryColumns,
+      };
+
+      await exportErpExcel(
+        fileName: 'Silsila_Geographic_Data_\${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: sheets,
+        columns: columns,
+      );
+      if (mounted) {
+        setState(() => message = 'تم تجهيز ملف Excel بنجاح (\${allRows.length} سجل جغرافي و\${countryRows.length} دولة).');
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر تصدير ملف Excel: $e');
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   Widget task(String title, IconData icon, Color color, VoidCallback? action) =>
       ErpQuickTaskButton(
         label: title,
@@ -684,6 +832,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                     runSpacing: 4,
                     children: [
                         task('تحديث', Icons.refresh, Colors.blue, loading ? null : load),
+                        task(_exporting ? 'جارٍ التصدير' : 'تصدير Excel', Icons.file_download_outlined, const Color(0xFF168447), (loading || _exporting || rows.isEmpty) ? null : _exportGeographicExcel),
                         task(
                           'إضافة محافظة',
                           Icons.add_location_alt,
