@@ -596,12 +596,12 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       };
 
       await exportErpExcel(
-        fileName: 'Silsila_Geographic_Data_\${DateTime.now().toIso8601String().substring(0, 10)}',
+        fileName: 'Silsila_Geographic_Data_${DateTime.now().toIso8601String().substring(0, 10)}',
         sheets: sheets,
         columns: columns,
       );
       if (mounted) {
-        setState(() => message = 'تم تجهيز ملف Excel بنجاح (\${allRows.length} سجل جغرافي و\${countryRows.length} دولة).');
+        setState(() => message = 'تم تجهيز ملف Excel بنجاح (${allRows.length} سجل جغرافي و${countryRows.length} دولة).');
       }
     } catch (e) {
       if (mounted) setState(() => error = 'تعذر تصدير ملف Excel: $e');
