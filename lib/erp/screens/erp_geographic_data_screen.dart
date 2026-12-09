@@ -87,12 +87,16 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     if (level == 'district') {
       switch (adminType) {
         case 'markaz':
+        case 'مركز':
           return 'مركز';
         case 'qism':
+        case 'قسم':
           return 'قسم';
         case 'neighborhood':
+        case 'حي':
           return 'حي';
         case 'city':
+        case 'مدينة':
           return 'مدينة';
         case 'outlying_area':
           return 'خارج الزمام';
@@ -103,10 +107,13 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     if (level == 'area') {
       switch (adminType) {
         case 'shiyakha':
+        case 'شياخة':
           return 'شياخة';
         case 'urban_locality':
+        case 'منطقة حضرية':
           return 'منطقة حضرية (تصنيف مبدئي)';
         case 'rural_locality':
+        case 'قرية':
           return 'قرية/منطقة ريفية (تصنيف مبدئي)';
         default:
           return 'منطقة محلية';
