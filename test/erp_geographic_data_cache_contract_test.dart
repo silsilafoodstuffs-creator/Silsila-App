@@ -12,9 +12,10 @@ void main() {
     expect(repository, contains('static const int _parallelPages = 4'));
     expect(repository, contains('Future.wait<List<dynamic>>'));
     expect(repository, contains("from('erp_geographic_data')"));
-    expect(repository, contains("const fields = 'id,parent_id,geo_code,name_ar,name_en,level,is_active'"));
+    expect(repository, contains("const fields = 'id,country_id,parent_id,geo_code,name_ar,name_en,level,is_active,show_in_app,admin_type,short_ar,short_en'"));
     expect(repository, isNot(contains('latitude,longitude')));
     expect(repository, contains("eq('is_active', true)"));
+    expect(repository, contains("eq('show_in_app', true)"));
     expect(repository, contains('static void invalidate(String companyId)'));
   });
 
