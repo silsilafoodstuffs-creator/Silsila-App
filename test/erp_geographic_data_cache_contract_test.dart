@@ -38,4 +38,24 @@ void main() {
     expect(source, contains('ErpGeographicDataRepository.invalidate(writeCompanyId)'));
     expect(source, contains('ErpGeographicDataRepository.invalidate(companyId)'));
   });
+  test('geographic display prefixes are fixed per level and never inherited', () {
+    final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
+        .readAsStringSync();
+    final policies = File('lib/erp/screens/erp_program_policies_screen.dart')
+        .readAsStringSync();
+
+    expect(screen, contains("case 'governorate': return 'Gov'"));
+    expect(screen, contains("case 'district': return 'Dis'"));
+    expect(screen, contains("case 'area': return 'Rig'"));
+    expect(screen, contains("_displayGeoCode(level, row['geo_code'])"));
+    expect(screen, contains("'الكود الجغرافي': 'geo_code_display'"));
+    expect(policies, contains("'geo_code.country'"));
+    expect(policies, contains("'prefix':'Con'"));
+    expect(policies, contains("'prefix':'Gov'"));
+    expect(policies, contains("'prefix':'Dis'"));
+    expect(policies, contains("'prefix':'Rig'"));
+    expect(screen, isNot(contains("'Dst'")));
+    expect(screen, isNot(contains("'Are'")));
+  });
+
 }
