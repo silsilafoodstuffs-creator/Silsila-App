@@ -1049,7 +1049,12 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     final companyId = (_activeCompanyId ?? widget.companyId ?? '').trim();
     if (companyId.isEmpty) return;
     final code = TextEditingController(text: s(row?['country_code']));
-    final ar = TextEditingController(text: s(row?['name_ar']));
+    final shortName = TextEditingController(
+      text: s(row?['short_ar'] ?? row?['name_ar']),
+    );
+    final fullName = TextEditingController(
+      text: s(row?['full_name_ar'] ?? row?['name_ar']),
+    );
     final nationality = TextEditingController(text: s(row?['nationality_ar']));
     final en = TextEditingController(text: s(row?['name_en']));
     var active = row?['is_active'] != false;
@@ -1064,9 +1069,25 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
               textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'كود الدولة (رقمان) *')),
             TextField(
-      textAlignVertical: TextAlignVertical.center,controller: ar, decoration: const InputDecoration(labelText: 'اسم الدولة بالعربية *')),
-            TextField(textAlignVertical: TextAlignVertical.center, controller: nationality,
-              decoration: const InputDecoration(labelText: 'اسم الجنسية *')),
+              textAlignVertical: TextAlignVertical.center,
+              controller: fullName,
+              decoration: const InputDecoration(labelText: 'اسم الدولة الرسمي بالعربية *'),
+            ),
+            TextField(
+              textAlignVertical: TextAlignVertical.center,
+              controller: shortName,
+              decoration: const InputDecoration(labelText: 'اسم الدولة المختصر بالعربية *'),
+            ),
+            TextField(
+              textAlignVertical: TextAlignVertical.center,
+              controller: nationality,
+              decoration: const InputDecoration(labelText: 'اسم الجنسية *'),
+            ),
+            TextField(
+              textAlignVertical: TextAlignVertical.center,
+              controller: en,
+              decoration: const InputDecoration(labelText: 'اسم الدولة بالإنجليزية'),
+            ),
                   CheckboxListTile(value: active, onChanged: (v) => refresh(() => active = v ?? false),
               title: const Text('نشطة'), controlAffinity: ListTileControlAffinity.leading),
           ])),
@@ -1079,12 +1100,14 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     if (ok == true) {
       try {
         if (!RegExp(r'^[0-9]{2}$').hasMatch(code.text.trim()) ||
-            ar.text.trim().isEmpty || nationality.text.trim().isEmpty) {
-          throw ArgumentError('كود الدولة يجب أن يتكون من رقمين، واسم الدولة والجنسية مطلوبان.');
+            shortName.text.trim().isEmpty || fullName.text.trim().isEmpty || nationality.text.trim().isEmpty) {
+          throw ArgumentError('كود الدولة يجب أن يتكون من رقمين، واسم الدولة الرسمي والمختصر والجنسية مطلوبة.');
         }
         final payload = {
           'company_id': companyId, 'country_code': code.text.trim(),
-          'name_ar': ar.text.trim(), 'full_name_ar': ar.text.trim(),
+          'name_ar': shortName.text.trim(),
+          'short_ar': shortName.text.trim(),
+          'full_name_ar': fullName.text.trim(),
           'nationality_ar': nationality.text.trim(),
           'name_en': en.text.trim().isEmpty ? null : en.text.trim(),
           'is_active': active, 'updated_at': DateTime.now().toUtc().toIso8601String(),
@@ -1100,7 +1123,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         if (mounted) setState(() => error = 'تعذر حفظ الدولة: $e');
       }
     }
-    code.dispose(); ar.dispose(); nationality.dispose(); en.dispose();
+    code.dispose(); shortName.dispose(); fullName.dispose(); nationality.dispose(); en.dispose();
   }
 
   Future<void> _saveGeoField(Map<String, dynamic> row, String field, Object? value) async {
