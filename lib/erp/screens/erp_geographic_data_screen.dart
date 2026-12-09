@@ -1161,6 +1161,19 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       ]));
   }
 
+  String _displayAdminType(String level, dynamic raw) {
+    final value = s(raw);
+    const mappings = <String, String>{
+      'markaz': 'مركز', 'qism': 'قسم', 'neighborhood': 'حي',
+      'city': 'مدينة', 'outlying_area': 'منطقة إدارية',
+      'shiyakha': 'شياخة', 'urban_locality': 'منطقة حضرية',
+      'rural_locality': 'قرية',
+    };
+    if (mappings.containsKey(value)) return mappings[value]!;
+    if (value.isNotEmpty) return value;
+    return level == 'governorate' ? 'محافظة' : level == 'district' ? 'مركز' : 'منطقة حضرية';
+  }
+
   Widget _buildLevelTab(String level) {
     final governorate = level == 'governorate';
     final district = level == 'district';
@@ -1229,7 +1242,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         DataCell(Text(s(row['geo_code']))),
         DataCell(Text(s(row['name_ar']))),
         DataCell(DropdownButton<String>(
-          value: types.contains(s(row['admin_type'])) ? s(row['admin_type']) : types.first,
+          value: types.contains(_displayAdminType(level, row['admin_type'])) ? _displayAdminType(level, row['admin_type']) : types.first,
           underline: const SizedBox.shrink(),
           items: types.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
           onChanged: (v) { if (v != null) _saveGeoField(row, 'admin_type', v); },
