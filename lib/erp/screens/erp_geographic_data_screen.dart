@@ -1070,6 +1070,26 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     code.dispose(); ar.dispose(); en.dispose();
   }
 
+  Future<void> _saveGeoField(Map<String, dynamic> row, String field, Object? value) async {
+    final id = s(row['id']);
+    final companyId = s(row['company_id']);
+    try {
+      await db!.from('erp_geographic_data')
+          .update({field: value, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', id).eq('company_id', companyId);
+      ErpGeographicDataRepository.invalidate(companyId);
+      if (!mounted) return;
+      setState(() {
+        final index = rows.indexWhere((item) => s(item['id']) == id);
+        if (index >= 0) rows[index][field] = value;
+        error = null;
+        message = 'تم حفظ التعديل.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر حفظ التعديل: $e');
+    }
+  }
+
   Future<void> _setCountryFlag(Map<String, dynamic> row, String field, bool value) async {
     await db!.from('erp_countries').update({field: value}).eq('id', row['id']);
     await _loadCountries();
