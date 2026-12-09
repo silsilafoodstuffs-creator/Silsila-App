@@ -73,6 +73,9 @@ where c.company_id=g.company_id
   and c.country_display_code='Con01'
   and g.country_id is null;
 
+update public.erp_geographic_data set show_in_app=true where show_in_app=false;
+update public.erp_countries set show_in_app=(country_display_code='Con01') where show_in_app is distinct from (country_display_code='Con01');
+
 -- Deterministic new visible geographic codes. The legacy hierarchical_code is
 -- deliberately retained because issued customer codes depend on it.
 with ranked as (
