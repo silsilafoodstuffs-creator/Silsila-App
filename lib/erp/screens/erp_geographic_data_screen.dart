@@ -563,7 +563,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
 
       const geoColumns = <String, String>{
         'الكود الجغرافي': 'geo_code_display',
-        'الكود الهرمي': 'hierarchical_code',
+        'الكود الهرمي المرجعي القديم': 'hierarchical_code',
         'الاسم بالعربية': 'name_ar',
         'الاسم بالإنجليزية': 'name_en',
         'المستوى': 'level_ar',
