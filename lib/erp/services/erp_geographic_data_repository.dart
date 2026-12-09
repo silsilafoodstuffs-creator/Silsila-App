@@ -8,6 +8,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class ErpGeographicDataRepository {
   ErpGeographicDataRepository._();
 
+  /// Compare geographic identifiers by their numeric code, not by name or
+  /// lexicographic text order (so 2 sorts before 10 and Gov02 before Gov10).
+  static int compareCodes(dynamic left, dynamic right) {
+    final a = (left ?? '').toString().trim();
+    final b = (right ?? '').toString().trim();
+    final aDigits = a.replaceAll(RegExp(r'[^0-9]'), '');
+    final bDigits = b.replaceAll(RegExp(r'[^0-9]'), '');
+    if (aDigits.isNotEmpty && bDigits.isNotEmpty) {
+      final numeric = BigInt.parse(aDigits).compareTo(BigInt.parse(bDigits));
+      if (numeric != 0) return numeric;
+    }
+    return a.compareTo(b);
+  }
+
   static const int _pageSize = 1000;
   static const int _parallelPages = 4;
   static const Duration _cacheTtl = Duration(minutes: 3);
@@ -90,6 +104,7 @@ class ErpGeographicDataRepository {
       offset += _parallelPages * _pageSize;
     }
 
+    all.sort((a, b) => compareCodes(a['geo_code'], b['geo_code']));
     return List<Map<String, dynamic>>.unmodifiable(all);
   }
 
