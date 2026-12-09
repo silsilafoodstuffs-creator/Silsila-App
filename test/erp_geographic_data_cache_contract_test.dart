@@ -58,4 +58,15 @@ void main() {
     expect(screen, isNot(contains("'Are'")));
   });
 
+  test('country master includes persisted Arabic nationality names after country name', () {
+    final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
+        .readAsStringSync();
+
+    expect(screen, contains("nationality_ar"));
+    expect(screen, contains("DataColumn(label: Text('اسم الجنسية'))"));
+    expect(screen, contains("DataCell(Text(s(row['nationality_ar'])))"));
+    expect(screen, contains("'اسم الجنسية': 'nationality_ar'"));
+    expect(screen, contains("decoration: const InputDecoration(labelText: 'اسم الجنسية *')"));
+  });
+
 }
