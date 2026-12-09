@@ -50,10 +50,10 @@ void main() {
     expect(screen, contains("_displayGeoCode(level, row['geo_code'])"));
     expect(screen, contains("'الكود الجغرافي': 'geo_code_display'"));
     expect(policies, contains("'geo_code.country'"));
-    expect(policies, contains("'prefix':'Con'"));
-    expect(policies, contains("'prefix':'Gov'"));
-    expect(policies, contains("'prefix':'Dis'"));
-    expect(policies, contains("'prefix':'Rig'"));
+    expect(policies, contains(r'\"prefix\":\"Con\"'));
+    expect(policies, contains(r'\"prefix\":\"Gov\"'));
+    expect(policies, contains(r'\"prefix\":\"Dis\"'));
+    expect(policies, contains(r'\"prefix\":\"Rig\"'));
     expect(screen, isNot(contains("'Dst'")));
     expect(screen, isNot(contains("'Are'")));
   });
