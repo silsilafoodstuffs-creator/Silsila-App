@@ -1090,6 +1090,11 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     }
   }
 
+  Future<void> _setCountryField(Map<String, dynamic> row, String field, Object? value) async {
+    await db!.from('erp_countries').update({field: value}).eq('id', row['id']);
+    await _loadCountries();
+  }
+
   Future<void> _setCountryFlag(Map<String, dynamic> row, String field, bool value) async {
     await db!.from('erp_countries').update({field: value}).eq('id', row['id']);
     await _loadCountries();
@@ -1100,6 +1105,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   }
 
   Widget _buildCountriesTab() {
+    const countryTypes = ['جمهورية','مملكة','إمارة','اتحاد إمارات','سلطنة','إمبراطورية','دولة','اتحاد فيدرالي'];
     final dataRows = <DataRow>[];
     for (var i = 0; i < _countries.length; i++) {
       final row = _countries[i];
@@ -1107,7 +1113,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         DataCell(Text((i + 1).toString())),
         DataCell(Text(s(row['country_display_code']))),
         DataCell(Text(s(row['full_name_ar']))),
-        DataCell(Text(s(row['level_classification']))),
+        DataCell(DropdownButton<String>(value: countryTypes.contains(s(row['level_classification'])) ? s(row['level_classification']) : countryTypes.first, underline: const SizedBox.shrink(), items: countryTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) { if (v != null) _setCountryField(row, 'level_classification', v); })),
         DataCell(Text(s(row['short_ar']))),
         DataCell(Text(s(row['short_en']))),
         DataCell(Checkbox(value: row['is_active'] == true, onChanged: (v) => _setCountryFlag(row, 'is_active', v ?? false), shape: const CircleBorder())),
@@ -1191,8 +1197,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       DataColumn(label: Text(governorate ? 'كود المحافظة' : district ? 'كود المركز / الحي' : 'كود المنطقة')),
       DataColumn(label: Text(governorate ? 'اسم المحافظة' : district ? 'اسم المركز / الحي' : 'اسم المنطقة')),
       const DataColumn(label: Text('التصنيف')),
-      if (area) const DataColumn(label: Text('مختصر عربي')),
-      if (area) const DataColumn(label: Text('مختصر إنجليزي')),
+      if (area || governorate) const DataColumn(label: Text('مختصر عربي')),
+      if (area || governorate) const DataColumn(label: Text('مختصر إنجليزي')),
       const DataColumn(label: Text('نشط أو لا')),
       const DataColumn(label: Text('يظهر في التطبيق أو لا')),
     ];
@@ -1221,8 +1227,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           items: types.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
           onChanged: (v) { if (v != null) _saveGeoField(row, 'admin_type', v); },
         )),
-        if (area) DataCell(Text(s(row['short_ar']))),
-        if (area) DataCell(Text(s(row['short_en']))),
+        if (area || governorate) DataCell(Text(s(row['short_ar']))),
+        if (area || governorate) DataCell(Text(s(row['short_en']))),
         DataCell(Checkbox(value: row['is_active'] == true, onChanged: (_) => toggle(row), shape: const CircleBorder())),
         DataCell(Checkbox(value: row['show_in_app'] == true, onChanged: (v) => _setGeoFlag(row, 'show_in_app', v ?? false), shape: const CircleBorder())),
       ];
