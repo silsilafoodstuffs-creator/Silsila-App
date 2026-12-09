@@ -404,7 +404,7 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, runSpacing: 8, children: [
           const Icon(Icons.account_tree_outlined, color: _orange, size: 24),
-          const Text('فروع الشركة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('فروع الشركة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)), Text('إدارة بيانات الفروع الفعلية ومواقعها ووسائل الاتصال والمخازن التابعة', style: TextStyle(color: Colors.white70, fontSize: 11))]),
           SizedBox(width: 230, child: DropdownButtonFormField<String>(
             value: _companies.any((c) => _s(c['id']) == _companyId) ? _companyId : null,
             isExpanded: true, dropdownColor: Colors.white,
