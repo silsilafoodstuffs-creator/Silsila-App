@@ -42,6 +42,7 @@ void main() {
     expect(end, greaterThan(start));
     final welcome = app.substring(start, end);
     expect(welcome, contains('mainAxisAlignment: MainAxisAlignment.start'));
+    expect(welcome, contains('alignment: Alignment.topCenter'));
     expect(welcome, contains('const SilsilaWhiteLogo('));
     expect(welcome.indexOf('SilsilaWhiteLogo'), lessThan(welcome.indexOf("silsilaText('ابدأ')")));
     expect(welcome, contains('width: 160,'));
