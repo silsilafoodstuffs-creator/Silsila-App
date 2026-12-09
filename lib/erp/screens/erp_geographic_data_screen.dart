@@ -177,7 +177,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       (_children[parentId] ??= <Map<String, dynamic>>[]).add(row);
     }
     for (final children in _children.values) {
-      children.sort((a, b) => s(a['geo_code']).compareTo(s(b['geo_code'])));
+      children.sort((a, b) => ErpGeographicDataRepository.compareCodes(a['geo_code'], b['geo_code']));
     }
     _expandedIds.removeWhere(
       (id) => !rows.any((row) => s(row['id']) == id),
@@ -297,6 +297,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _activeCompanyId = resolvedCompanyId;
+        loadedRows.sort((a, b) => ErpGeographicDataRepository.compareCodes(a['geo_code'], b['geo_code']));
         rows = loadedRows;
         _rebuildChildren();
         // Keep the initial tree compact: show all governorates immediately,
@@ -559,7 +560,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       final countryRows = List<Map<String, dynamic>>.from(
         (countriesResult as List)
             .map((item) => Map<String, dynamic>.from(item as Map)),
-      );
+      )..sort((a, b) => ErpGeographicDataRepository.compareCodes(a['country_display_code'], b['country_display_code']));
 
       const geoColumns = <String, String>{
         'الكود الجغرافي': 'geo_code_display',
@@ -823,7 +824,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
             s(row['name_en']).toLowerCase().contains(_searchQuery) ||
             s(row['geo_code']).toLowerCase().contains(_searchQuery) ||
             s(row['hierarchical_code']).toLowerCase().contains(_searchQuery)).toList()
-          ..sort((a, b) => s(a['geo_code']).compareTo(s(b['geo_code'])));
+          ..sort((a, b) => ErpGeographicDataRepository.compareCodes(a['geo_code'], b['geo_code']));
     final visibleRows = _viewMode == 'tree' && _searchQuery.isEmpty
         ? roots
         : matchedRows;
@@ -1038,7 +1039,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       var result = await db!.from('erp_countries')
           .select('id,company_id,country_code,country_display_code,full_name_ar,nationality_ar,level_classification,short_ar,short_en,name_ar,name_en,is_active,show_in_app')
           .eq('company_id', companyId).order('country_display_code');
-      var items = List<Map<String, dynamic>>.from(result as List);
+      var items = List<Map<String, dynamic>>.from(result as List)
+        ..sort((a, b) => ErpGeographicDataRepository.compareCodes(a['country_display_code'], b['country_display_code']));
       if (mounted) setState(() { _countries = items; _countriesLoading = false; });
     } catch (e) {
       if (mounted) setState(() { _countriesLoading = false; error = 'تعذر تحميل بيانات الدول: $e'; });
@@ -1239,7 +1241,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     if (area && _selectedDistrictId != 'all') {
       visible = visible.where((r) => s(r['parent_id']) == _selectedDistrictId).toList();
     }
-    visible.sort((a, b) => s(a['geo_code']).compareTo(s(b['geo_code'])));
+    visible.sort((a, b) => ErpGeographicDataRepository.compareCodes(a['geo_code'], b['geo_code']));
     final countryOptions = <DropdownMenuItem<String>>[
       const DropdownMenuItem(value: 'all', child: Text('كل الدول')),
       ..._countries.map((c) => DropdownMenuItem(value: s(c['id']), child: Text(s(c['short_ar'])))),
