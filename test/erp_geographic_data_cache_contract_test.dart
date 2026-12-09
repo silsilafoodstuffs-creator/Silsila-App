@@ -1,8 +1,17 @@
 import 'dart:io';
 
+import 'package:silsila_app/erp/services/erp_geographic_data_repository.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('geographic codes use numeric ordering across prefixed and unprefixed levels', () {
+    expect(ErpGeographicDataRepository.compareCodes('2', '10'), lessThan(0));
+    expect(ErpGeographicDataRepository.compareCodes('Gov02', 'Gov10'), lessThan(0));
+    expect(ErpGeographicDataRepository.compareCodes('Con01', 'Con02'), lessThan(0));
+    expect(ErpGeographicDataRepository.compareCodes('0101', '0102'), lessThan(0));
+  });
+
   test('geographic hierarchy pages are fetched concurrently and cached briefly', () {
     final repository = File('lib/erp/services/erp_geographic_data_repository.dart')
         .readAsStringSync();
