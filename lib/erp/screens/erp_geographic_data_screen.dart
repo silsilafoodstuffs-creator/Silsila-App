@@ -1078,7 +1078,10 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     );
     if (ok == true) {
       try {
-        if (!RegExp(r'^[0-9]{2}
+        if (!RegExp(r'^[0-9]{2}$').hasMatch(code.text.trim()) ||
+            ar.text.trim().isEmpty || nationality.text.trim().isEmpty) {
+          throw ArgumentError('كود الدولة يجب أن يتكون من رقمين، واسم الدولة والجنسية مطلوبان.');
+        }
         final payload = {
           'company_id': companyId, 'country_code': code.text.trim(),
           'name_ar': ar.text.trim(), 'full_name_ar': ar.text.trim(),
