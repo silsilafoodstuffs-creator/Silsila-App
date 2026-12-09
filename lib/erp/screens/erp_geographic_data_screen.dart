@@ -1347,17 +1347,17 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         indicatorColor: Color(0xFFFFA015),
         tabs: [
           Tab(icon: Icon(Icons.flag_outlined), text: 'الدول'),
-          Tab(icon: Icon(Icons.map_outlined), text: 'المناطق والقرى'),
           Tab(icon: Icon(Icons.location_city_outlined), text: 'المحافظات'),
           Tab(icon: Icon(Icons.apartment_outlined), text: 'المراكز والأحياء'),
+          Tab(icon: Icon(Icons.map_outlined), text: 'المناطق والقرى'),
           Tab(icon: Icon(Icons.account_tree_outlined), text: 'التقسيم الجغرافي'),
         ],
       )),
       Expanded(child: TabBarView(children: [
         _buildCountriesTab(),
-        _buildLevelTab('area'),
         _buildLevelTab('governorate'),
         _buildLevelTab('district'),
+        _buildLevelTab('area'),
         _buildGeographicTab(),
       ])),
     ]));
