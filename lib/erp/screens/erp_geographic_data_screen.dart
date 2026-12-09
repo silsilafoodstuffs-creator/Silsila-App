@@ -40,6 +40,23 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
 
   String s(dynamic value) => (value ?? '').toString();
 
+  // Prefixes are presentation-only. geo_code remains numeric in the database
+  // so parent-child joins, sorting, and existing integrations stay compatible.
+  String _geoPrefix(String level) {
+    switch (level) {
+      case 'governorate': return 'Gov';
+      case 'district': return 'Dis';
+      case 'area': return 'Rig';
+      default: return '';
+    }
+  }
+
+  String _displayGeoCode(String level, dynamic rawCode) {
+    final digits = s(rawCode).replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return '';
+    return '${_geoPrefix(level)}$digits';
+  }
+
   Uint8List? _decodeLogoBytes(dynamic value) {
     if (value is Uint8List) return value;
     var raw = s(value).trim();
@@ -325,7 +342,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                   TextField(
       textAlignVertical: TextAlignVertical.center,
                     controller: code,
-                    decoration: InputDecoration(labelText: 'كود ${label(level)} *'),
+                    decoration: InputDecoration(labelText: 'كود ${label(level)} *', prefixText: _geoPrefix(level)),
                   ),
                   TextField(
       textAlignVertical: TextAlignVertical.center,
@@ -525,6 +542,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           ...row,
           'parent_name_ar': s(parent?['name_ar']),
           'parent_geo_code': s(parent?['geo_code']),
+          'geo_code_display': _displayGeoCode(s(row['level']), row['geo_code']),
+          'parent_geo_code_display': parent == null ? '' : _displayGeoCode(s(parent['level']), parent['geo_code']),
           'governorate_name_ar': s(governorate?['name_ar']),
           'district_name_ar': s(district?['name_ar']),
           'level_ar': label(s(row['level']), s(row['admin_type'])),
@@ -543,7 +562,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       );
 
       const geoColumns = <String, String>{
-        'الكود الجغرافي': 'geo_code',
+        'الكود الجغرافي': 'geo_code_display',
         'الكود الهرمي': 'hierarchical_code',
         'الاسم بالعربية': 'name_ar',
         'الاسم بالإنجليزية': 'name_en',
@@ -551,7 +570,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         'التصنيف الإداري': 'admin_type',
         'مصدر التصنيف': 'admin_type_source',
         'اسم المستوى الأعلى': 'parent_name_ar',
-        'كود المستوى الأعلى': 'parent_geo_code',
+        'كود المستوى الأعلى': 'parent_geo_code_display',
         'المحافظة': 'governorate_name_ar',
         'المركز / القسم / الحي': 'district_name_ar',
         'الحالة': 'status_ar',
@@ -659,7 +678,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          '${level == 'area' && !s(row['hierarchical_code']).startsWith('Rig') ? 'Rig' : ''}${s(row['hierarchical_code']).isEmpty ? s(row['geo_code']) : s(row['hierarchical_code'])}  •  ${label(level, s(row['admin_type']))}',
+                          '${_displayGeoCode(level, row['geo_code'])}  •  ${label(level, s(row['admin_type']))}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF3E007D),
@@ -751,7 +770,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
             child: Text(s(row['name_ar']), maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
-          Expanded(flex: 2, child: Text('${level == 'area' && !s(row['hierarchical_code']).startsWith('Rig') ? 'Rig' : ''}${s(row['hierarchical_code']).isEmpty ? s(row['geo_code']) : s(row['hierarchical_code'])}')),
+          Expanded(flex: 2, child: Text('${_displayGeoCode(level, row['geo_code'])}')),
           Expanded(flex: 2, child: Text(label(level, s(row['admin_type'])))),
           SizedBox(
             width: 82,
@@ -1157,7 +1176,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                 ],
                 rows: dataRows,
               )),
-            )),
+            ))),
       ]));
   }
 
@@ -1237,9 +1256,9 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         DataCell(Text((i + 1).toString())),
         DataCell(Text(s(country?['country_display_code']))),
         DataCell(Text(s(country?['full_name_ar']))),
-        if (!governorate) DataCell(Text(s(parent?['geo_code']))),
+        if (!governorate) DataCell(Text(_displayGeoCode(s(parent?['level']), parent?['geo_code']))),
         if (!governorate) DataCell(Text(s(parent?['name_ar']))),
-        DataCell(Text(s(row['geo_code']))),
+        DataCell(Text(_displayGeoCode(level, row['geo_code']))),
         DataCell(Text(s(row['name_ar']))),
         DataCell(DropdownButton<String>(
           value: types.contains(_displayAdminType(level, row['admin_type'])) ? _displayAdminType(level, row['admin_type']) : types.first,
