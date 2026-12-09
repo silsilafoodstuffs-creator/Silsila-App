@@ -756,7 +756,8 @@ class WelcomeScreen extends StatelessWidget {
               ),
             ),
             SafeArea(
-              child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
                   child: ConstrainedBox(
