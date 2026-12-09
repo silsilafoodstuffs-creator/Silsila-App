@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/activity_service.dart';
@@ -25,17 +26,20 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+  static const _savedEmailKey = 'silsila_erp_login_email';
+  static const _savedPasswordKey = 'silsila_erp_login_password';
+  static const _rememberKey = 'silsila_erp_login_remember';
   StreamSubscription<AuthState>? _authSubscription;
   bool _signedIn = false;
   bool _loading = true;
   bool _busy = false;
   bool _obscurePassword = true;
-  bool _rememberPassword = false;
+  bool _rememberPassword = true;
   bool _recoveryInProgress = false;
   bool _newActivityPending = false;
   String _activity = 'food';
   String _accountType = 'إدارة نشاط';
-  String _activityUserType = 'مستخدم رئيسي للنشاط';
   String? _error;
   List<Map<String, String>> _activityTypes = const <Map<String, String>>[];
   bool _activitiesLoading = true;
@@ -88,7 +92,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
 
   Future<void> _loadActivityTypes() async {
     try {
-      final rows = await ActivityService().getActivities();
+      final rows = await ActivityService().getActivities(includeHidden: true);
       final activities = rows
           .map((row) => <String, String>{
                 'code': row['code']?.toString().trim() ?? '',
@@ -115,11 +119,60 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
     }
   }
 
+  Future<void> _loadRememberedCredentials() async {
+    try {
+      final remember = await _secureStorage.read(key: _rememberKey);
+      final enabled = remember == null || remember == 'true';
+      if (!enabled) {
+        if (mounted) setState(() => _rememberPassword = false);
+        return;
+      }
+      final savedEmail = await _secureStorage.read(key: _savedEmailKey);
+      final savedPassword = await _secureStorage.read(key: _savedPasswordKey);
+      if (!mounted) return;
+      setState(() {
+        _rememberPassword = true;
+        _email.text = savedEmail ?? '';
+        _password.text = savedPassword ?? '';
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveRememberedCredentials(String email) async {
+    try {
+      if (_rememberPassword) {
+        await _secureStorage.write(key: _savedEmailKey, value: email);
+        await _secureStorage.write(key: _savedPasswordKey, value: _password.text);
+        await _secureStorage.write(key: _rememberKey, value: 'true');
+      } else {
+        await _secureStorage.delete(key: _savedEmailKey);
+        await _secureStorage.delete(key: _savedPasswordKey);
+        await _secureStorage.write(key: _rememberKey, value: 'false');
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذر حفظ بيانات الدخول الآمنة على هذا الجهاز.');
+    }
+  }
+
+  Future<void> _setRememberPassword(bool value) async {
+    if (mounted) setState(() => _rememberPassword = value);
+    try {
+      await _secureStorage.write(key: _rememberKey, value: value ? 'true' : 'false');
+      if (!value) {
+        await _secureStorage.delete(key: _savedEmailKey);
+        await _secureStorage.delete(key: _savedPasswordKey);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذر تحديث إعداد تذكرني على هذا الجهاز.');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _loadActivityTypes();
     _loadVisibleUserTypes();
+    _loadRememberedCredentials();
     try {
       final client = Supabase.instance.client;
       _signedIn = client.auth.currentSession != null;
@@ -175,6 +228,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
         email: email,
         password: _password.text,
       );
+      await _saveRememberedCredentials(email);
       if (!mounted) return;
       setState(() {
         _signedIn = client.auth.currentSession != null;
@@ -374,7 +428,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                           'contact_phone': _normalizePhone(_asciiDigits(phone.text)),
                           'account_type': newActivity ? 'إدارة نشاط' : _profileAccountType(accountType),
                           'activity_type': activity,
-                          'activity_user_type': newActivity ? 'مستخدم رئيسي للنشاط' : _activityUserType,
+                          'activity_user_type': 'مستخدم',
                         },
                       );
                       if (response.user == null) throw StateError('لم يتم إنشاء الحساب.');
@@ -568,17 +622,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(silsilaText('تسجيل دخول النشاط'), style: TextStyle(color: _silsilaPurple, fontSize: 15, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 10),
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment(value: 'مستخدم رئيسي للنشاط', label: Text(silsilaText('مستخدم رئيسي')), icon: Icon(Icons.admin_panel_settings_outlined)),
-                    ButtonSegment(value: 'مستخدم فرعي للنشاط', label: Text(silsilaText('مستخدم فرعي')), icon: Icon(Icons.person_outline)),
-                  ],
-                  selected: {_activityUserType},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (values) => setState(() => _activityUserType = values.first),
-                ),
+                Text(silsilaText('تسجيل دخول'), style: TextStyle(color: _silsilaPurple, fontSize: 15, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 12),
                 TextField(
       textAlignVertical: TextAlignVertical.center,
@@ -611,9 +655,9 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                   controlAffinity: ListTileControlAffinity.leading,
                   value: _rememberPassword,
                   activeColor: _silsilaPurple,
-                  title: Text(silsilaText('تذكر بيانات الدخول'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  subtitle: Text(silsilaText('استخدم مدير كلمات المرور في المتصفح لحفظها بأمان'), style: TextStyle(fontSize: 11)),
-                  onChanged: (value) => setState(() => _rememberPassword = value ?? false),
+                  title: Text(silsilaText('تذكرني'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  subtitle: Text(silsilaText('احفظ البريد الإلكتروني وكلمة المرور بأمان على هذا الجهاز.'), style: TextStyle(fontSize: 11)),
+                  onChanged: (value) => _setRememberPassword(value ?? false),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 4),

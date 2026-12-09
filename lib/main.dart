@@ -756,22 +756,23 @@ class WelcomeScreen extends StatelessWidget {
               ),
             ),
             SafeArea(
-              child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         // Official Silsila logo on the second welcome screen
                         // (the screen containing the prominent "ابدأ" button).
                         const SilsilaWhiteLogo(
-                          width: 190,
-                          height: 190,
+                          width: 160,
+                          height: 160,
                           fit: BoxFit.contain,
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 14),
                         Text(
                           silsilaText('سلسلة Silsila'),
                           textAlign: TextAlign.center,
@@ -2097,13 +2098,18 @@ class _MainShellState extends State<MainShell> {
       }
     }
 
-    if (!isAdmin && allowedNames.isEmpty && (!hasErpUserRow || !hasExplicitActivityScope)) {
-      final fallback = widget.initialActivity != null && activityTypes.contains(widget.initialActivity)
+    // Guest preview and administrators can browse the complete activity
+    // catalogue. Regular signed-in users remain limited to their assigned scope.
+    if (isAdmin || authId == null) {
+      allowedNames = List<String>.from(activityTypes);
+    } else if (allowedNames.isEmpty &&
+        (!hasErpUserRow || !hasExplicitActivityScope)) {
+      final fallback = widget.initialActivity != null &&
+              activityTypes.contains(widget.initialActivity)
           ? widget.initialActivity!
           : (activityTypes.isNotEmpty ? activityTypes.first : '');
       if (fallback.isNotEmpty) allowedNames = [fallback];
     }
-    if (isAdmin && allowedNames.isEmpty) allowedNames = List<String>.from(activityTypes);
 
     if (!mounted) return;
     setState(() {
@@ -2120,7 +2126,7 @@ class _MainShellState extends State<MainShell> {
       }
     });
     if (activity.isNotEmpty) _ensureBrowseEntityLoaded(selectedEntity);
-    final selected = activity == 'الكل' ? null : await ActivityService().findActivity(activity);
+    final selected = activity == 'الكل' ? null : await ActivityService().findActivity(activity, includeHidden: isAdmin || authId == null);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
@@ -9124,12 +9130,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   bool busy = false;
   bool obscurePassword = true;
-  bool rememberEmail = false;
+  bool rememberEmail = true;
   String activity = activityTypes.isNotEmpty ? activityTypes.first : '';
   String accountType = 'عميل';
 
   static const _emailKey = 'silsila_login_email';
-  static const _legacyPasswordKey = 'silsila_login_password';
+  static const _passwordKey = 'silsila_login_password';
   static const _rememberKey = 'silsila_login_remember';
 
   @override
@@ -9139,19 +9145,24 @@ class _LoginScreenState extends State<LoginScreen> {
       accountType = widget.initialAccountType!;
     }
     _loadRememberedCredentials();
+    _loadAllActivityChoices();
   }
 
   Future<void> _loadRememberedCredentials() async {
     try {
-      // Remove passwords stored by older versions; only the email may be remembered.
-      await _secureStorage.delete(key: _legacyPasswordKey);
-      final remembered = await _secureStorage.read(key: _rememberKey) == 'true';
-      if (!remembered) return;
+      final rememberValue = await _secureStorage.read(key: _rememberKey);
+      final remembered = rememberValue == null || rememberValue == 'true';
+      if (!remembered) {
+        if (mounted) setState(() => rememberEmail = false);
+        return;
+      }
       final savedEmail = await _secureStorage.read(key: _emailKey);
+      final savedPassword = await _secureStorage.read(key: _passwordKey);
       if (!mounted) return;
       setState(() {
         rememberEmail = true;
         email.text = savedEmail ?? '';
+        password.text = savedPassword ?? '';
       });
     } catch (_) {
       // A device without secure-storage support can still log in normally.
@@ -9160,19 +9171,49 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _saveOrClearCredentials() async {
     try {
-      await _secureStorage.delete(key: _legacyPasswordKey);
       if (rememberEmail) {
         await _secureStorage.write(key: _emailKey, value: email.text.trim().toLowerCase());
+        await _secureStorage.write(key: _passwordKey, value: password.text);
         await _secureStorage.write(key: _rememberKey, value: 'true');
       } else {
         await _secureStorage.delete(key: _emailKey);
-        await _secureStorage.delete(key: _rememberKey);
+        await _secureStorage.delete(key: _passwordKey);
+        await _secureStorage.write(key: _rememberKey, value: 'false');
       }
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(silsilaText(silsilaText('تعذر حفظ إعداد تذكّر البريد على هذا الجهاز.')))),
+        SnackBar(content: Text(silsilaText('تعذر حفظ بيانات الدخول الآمنة على هذا الجهاز.'))),
       );
+    }
+  }
+
+  Future<void> _setRememberMe(bool value) async {
+    if (mounted) setState(() => rememberEmail = value);
+    try {
+      await _secureStorage.write(key: _rememberKey, value: value ? 'true' : 'false');
+      if (!value) {
+        await _secureStorage.delete(key: _emailKey);
+        await _secureStorage.delete(key: _passwordKey);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(silsilaText('تعذر تحديث إعداد تذكرني على هذا الجهاز.'))),
+      );
+    }
+  }
+
+  Future<void> _loadAllActivityChoices() async {
+    try {
+      final names = await ActivityService().getActivityNames(includeHidden: true);
+      if (!mounted || names.isEmpty) return;
+      setState(() {
+        activityTypes = List<String>.unmodifiable(names);
+        if (!names.contains(activity)) activity = names.first;
+      });
+    } catch (_) {
+      // Keep the currently available activity list if the refresh is unavailable.
     }
   }
 
@@ -9396,7 +9437,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(silsilaText(silsilaText('تسجيل دخول (نشاط حالي)')),
+                        Text(silsilaText('تسجيل دخول'),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
@@ -9443,15 +9484,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           controlAffinity: ListTileControlAffinity.leading,
                           value: rememberEmail,
                           activeColor: purple,
-                          title: Text(silsilaText(silsilaText('تذكر البريد الإلكتروني')),
+                          title: Text(silsilaText('تذكرني'),
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
-                          subtitle: Text(silsilaText(silsilaText('يتم حفظ البريد فقط؛ لا يتم تخزين كلمة المرور على الجهاز.')),
+                          subtitle: Text(silsilaText('احفظ البريد الإلكتروني وكلمة المرور بأمان على هذا الجهاز.'),
                             style: TextStyle(fontSize: 12),
                           ),
-                          onChanged: (value) => setState(
-                            () => rememberEmail = value ?? false,
-                          ),
+                          onChanged: (value) => _setRememberMe(value ?? false),
                         ),
                         const SizedBox(height: 8),
                         Row(

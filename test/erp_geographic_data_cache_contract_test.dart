@@ -12,9 +12,10 @@ void main() {
     expect(repository, contains('static const int _parallelPages = 4'));
     expect(repository, contains('Future.wait<List<dynamic>>'));
     expect(repository, contains("from('erp_geographic_data')"));
-    expect(repository, contains("const fields = 'id,parent_id,geo_code,name_ar,name_en,level,is_active'"));
+    expect(repository, contains("const fields = 'id,country_id,parent_id,geo_code,name_ar,name_en,level,is_active,show_in_app,admin_type,short_ar,short_en'"));
     expect(repository, isNot(contains('latitude,longitude')));
     expect(repository, contains("eq('is_active', true)"));
+    expect(repository, contains("eq('show_in_app', true)"));
     expect(repository, contains('static void invalidate(String companyId)'));
   });
 
@@ -37,4 +38,35 @@ void main() {
     expect(source, contains('ErpGeographicDataRepository.invalidate(writeCompanyId)'));
     expect(source, contains('ErpGeographicDataRepository.invalidate(companyId)'));
   });
+  test('geographic display prefixes are fixed per level and never inherited', () {
+    final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
+        .readAsStringSync();
+    final policies = File('lib/erp/screens/erp_program_policies_screen.dart')
+        .readAsStringSync();
+
+    expect(screen, contains("case 'governorate': return 'Gov'"));
+    expect(screen, contains("case 'district': return 'Dis'"));
+    expect(screen, contains("case 'area': return 'Rig'"));
+    expect(screen, contains("_displayGeoCode(level, row['geo_code'])"));
+    expect(screen, contains("'الكود الجغرافي': 'geo_code_display'"));
+    expect(policies, contains("'geo_code.country'"));
+    expect(policies, contains(r'"prefix":"Con"'));
+    expect(policies, contains(r'"prefix":"Gov"'));
+    expect(policies, contains(r'"prefix":"Dis"'));
+    expect(policies, contains(r'"prefix":"Rig"'));
+    expect(screen, isNot(contains("'Dst'")));
+    expect(screen, isNot(contains("'Are'")));
+  });
+
+  test('country master includes persisted Arabic nationality names after country name', () {
+    final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
+        .readAsStringSync();
+
+    expect(screen, contains("nationality_ar"));
+    expect(screen, contains("DataColumn(label: Text('اسم الجنسية'))"));
+    expect(screen, contains("DataCell(Text(s(row['nationality_ar'])))"));
+    expect(screen, contains("'اسم الجنسية': 'nationality_ar'"));
+    expect(screen, contains("decoration: const InputDecoration(labelText: 'اسم الجنسية *')"));
+  });
+
 }

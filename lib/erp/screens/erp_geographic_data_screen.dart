@@ -34,8 +34,28 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   String _searchQuery = '';
   String _viewMode = 'tree';
   String? _membershipDiagnostic;
+  String _selectedCountryId = 'all';
+  String _selectedGovernorateId = 'all';
+  String _selectedDistrictId = 'all';
 
   String s(dynamic value) => (value ?? '').toString();
+
+  // Prefixes are presentation-only. geo_code remains numeric in the database
+  // so parent-child joins, sorting, and existing integrations stay compatible.
+  String _geoPrefix(String level) {
+    switch (level) {
+      case 'governorate': return 'Gov';
+      case 'district': return 'Dis';
+      case 'area': return 'Rig';
+      default: return '';
+    }
+  }
+
+  String _displayGeoCode(String level, dynamic rawCode) {
+    final digits = s(rawCode).replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return '';
+    return '${_geoPrefix(level)}$digits';
+  }
 
   Uint8List? _decodeLogoBytes(dynamic value) {
     if (value is Uint8List) return value;
@@ -84,12 +104,16 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     if (level == 'district') {
       switch (adminType) {
         case 'markaz':
+        case 'مركز':
           return 'مركز';
         case 'qism':
+        case 'قسم':
           return 'قسم';
         case 'neighborhood':
+        case 'حي':
           return 'حي';
         case 'city':
+        case 'مدينة':
           return 'مدينة';
         case 'outlying_area':
           return 'خارج الزمام';
@@ -100,10 +124,13 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     if (level == 'area') {
       switch (adminType) {
         case 'shiyakha':
+        case 'شياخة':
           return 'شياخة';
         case 'urban_locality':
+        case 'منطقة حضرية':
           return 'منطقة حضرية (تصنيف مبدئي)';
         case 'rural_locality':
+        case 'قرية':
           return 'قرية/منطقة ريفية (تصنيف مبدئي)';
         default:
           return 'منطقة محلية';
@@ -210,8 +237,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       List<Map<String, dynamic>> loadedRows = <Map<String, dynamic>>[];
       String? resolvedCompanyId;
       const fields =
-          'id,company_id,parent_id,geo_code,name_ar,name_en,level,is_active,'
-          'latitude,longitude,admin_type,hierarchical_code';
+          'id,company_id,country_id,parent_id,geo_code,name_ar,name_en,level,is_active,'
+          'latitude,longitude,admin_type,hierarchical_code,show_in_app,short_ar,short_en';
 
       // Read only rows belonging to a company the signed-in user is linked to.
       // Try all active memberships in case the dashboard passed an old company id.
@@ -315,7 +342,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                   TextField(
       textAlignVertical: TextAlignVertical.center,
                     controller: code,
-                    decoration: InputDecoration(labelText: 'كود ${label(level)} *'),
+                    decoration: InputDecoration(labelText: 'كود ${label(level)} *', prefixText: _geoPrefix(level)),
                   ),
                   TextField(
       textAlignVertical: TextAlignVertical.center,
@@ -515,6 +542,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           ...row,
           'parent_name_ar': s(parent?['name_ar']),
           'parent_geo_code': s(parent?['geo_code']),
+          'geo_code_display': _displayGeoCode(s(row['level']), row['geo_code']),
+          'parent_geo_code_display': parent == null ? '' : _displayGeoCode(s(parent['level']), parent['geo_code']),
           'governorate_name_ar': s(governorate?['name_ar']),
           'district_name_ar': s(district?['name_ar']),
           'level_ar': label(s(row['level']), s(row['admin_type'])),
@@ -524,7 +553,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
 
       final countriesResult = await db!
           .from('erp_countries')
-          .select('id,country_code,name_ar,name_en,is_active')
+          .select('id,country_code,country_display_code,full_name_ar,nationality_ar,level_classification,short_ar,short_en,name_ar,name_en,is_active,show_in_app')
           .eq('company_id', companyId)
           .order('country_code');
       final countryRows = List<Map<String, dynamic>>.from(
@@ -533,15 +562,15 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       );
 
       const geoColumns = <String, String>{
-        'الكود الجغرافي': 'geo_code',
-        'الكود الهرمي': 'hierarchical_code',
+        'الكود الجغرافي': 'geo_code_display',
+        'الكود الهرمي المرجعي القديم': 'hierarchical_code',
         'الاسم بالعربية': 'name_ar',
         'الاسم بالإنجليزية': 'name_en',
         'المستوى': 'level_ar',
         'التصنيف الإداري': 'admin_type',
         'مصدر التصنيف': 'admin_type_source',
         'اسم المستوى الأعلى': 'parent_name_ar',
-        'كود المستوى الأعلى': 'parent_geo_code',
+        'كود المستوى الأعلى': 'parent_geo_code_display',
         'المحافظة': 'governorate_name_ar',
         'المركز / القسم / الحي': 'district_name_ar',
         'الحالة': 'status_ar',
@@ -560,8 +589,9 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         'آخر تحديث': 'updated_at',
       };
       const countryColumns = <String, String>{
-        'كود الدولة': 'country_code',
-        'اسم الدولة بالعربية': 'name_ar',
+        'كود الدولة': 'country_display_code',
+        'اسم الدولة': 'full_name_ar',
+        'اسم الجنسية': 'nationality_ar',
         'اسم الدولة بالإنجليزية': 'name_en',
         'الحالة': 'is_active',
         'معرّف السجل': 'id',
@@ -649,7 +679,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          '${level == 'area' && !s(row['hierarchical_code']).startsWith('Rig') ? 'Rig' : ''}${s(row['hierarchical_code']).isEmpty ? s(row['geo_code']) : s(row['hierarchical_code'])}  •  ${label(level, s(row['admin_type']))}',
+                          '${_displayGeoCode(level, row['geo_code'])}  •  ${label(level, s(row['admin_type']))}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF3E007D),
@@ -741,7 +771,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
             child: Text(s(row['name_ar']), maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
-          Expanded(flex: 2, child: Text('${level == 'area' && !s(row['hierarchical_code']).startsWith('Rig') ? 'Rig' : ''}${s(row['hierarchical_code']).isEmpty ? s(row['geo_code']) : s(row['hierarchical_code'])}')),
+          Expanded(flex: 2, child: Text('${_displayGeoCode(level, row['geo_code'])}')),
           Expanded(flex: 2, child: Text(label(level, s(row['admin_type'])))),
           SizedBox(
             width: 82,
@@ -1006,19 +1036,9 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     }
     try {
       var result = await db!.from('erp_countries')
-          .select('id,company_id,country_code,name_ar,name_en,is_active')
-          .eq('company_id', companyId).order('country_code');
+          .select('id,company_id,country_code,country_display_code,full_name_ar,level_classification,short_ar,short_en,name_ar,name_en,is_active,show_in_app')
+          .eq('company_id', companyId).order('country_display_code');
       var items = List<Map<String, dynamic>>.from(result as List);
-      if (!items.any((row) => s(row['name_ar']).trim() == 'مصر')) {
-        await db!.from('erp_countries').upsert({
-          'company_id': companyId, 'country_code': '20',
-          'name_ar': 'مصر', 'name_en': 'Egypt', 'is_active': true,
-        }, onConflict: 'company_id,country_code');
-        result = await db!.from('erp_countries')
-            .select('id,company_id,country_code,name_ar,name_en,is_active')
-            .eq('company_id', companyId).order('country_code');
-        items = List<Map<String, dynamic>>.from(result as List);
-      }
       if (mounted) setState(() { _countries = items; _countriesLoading = false; });
     } catch (e) {
       if (mounted) setState(() { _countriesLoading = false; error = 'تعذر تحميل بيانات الدول: $e'; });
@@ -1029,7 +1049,13 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     final companyId = (_activeCompanyId ?? widget.companyId ?? '').trim();
     if (companyId.isEmpty) return;
     final code = TextEditingController(text: s(row?['country_code']));
-    final ar = TextEditingController(text: s(row?['name_ar']));
+    final shortName = TextEditingController(
+      text: s(row?['short_ar'] ?? row?['name_ar']),
+    );
+    final fullName = TextEditingController(
+      text: s(row?['full_name_ar'] ?? row?['name_ar']),
+    );
+    final nationality = TextEditingController(text: s(row?['nationality_ar']));
     final en = TextEditingController(text: s(row?['name_en']));
     var active = row?['is_active'] != false;
     final ok = await showDialog<bool>(
@@ -1043,7 +1069,25 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
               textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'كود الدولة (رقمان) *')),
             TextField(
-      textAlignVertical: TextAlignVertical.center,controller: ar, decoration: const InputDecoration(labelText: 'اسم الدولة بالعربية *')),
+              textAlignVertical: TextAlignVertical.center,
+              controller: fullName,
+              decoration: const InputDecoration(labelText: 'اسم الدولة الرسمي بالعربية *'),
+            ),
+            TextField(
+              textAlignVertical: TextAlignVertical.center,
+              controller: shortName,
+              decoration: const InputDecoration(labelText: 'اسم الدولة المختصر بالعربية *'),
+            ),
+            TextField(
+              textAlignVertical: TextAlignVertical.center,
+              controller: nationality,
+              decoration: const InputDecoration(labelText: 'اسم الجنسية *'),
+            ),
+            TextField(
+              textAlignVertical: TextAlignVertical.center,
+              controller: en,
+              decoration: const InputDecoration(labelText: 'اسم الدولة بالإنجليزية'),
+            ),
                   CheckboxListTile(value: active, onChanged: (v) => refresh(() => active = v ?? false),
               title: const Text('نشطة'), controlAffinity: ListTileControlAffinity.leading),
           ])),
@@ -1055,12 +1099,17 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     );
     if (ok == true) {
       try {
-        if (!RegExp(r'^[0-9]{2}$').hasMatch(code.text.trim()) || ar.text.trim().isEmpty) {
-          throw ArgumentError('كود الدولة يجب أن يتكون من رقمين، واسم الدولة مطلوب.');
+        if (!RegExp(r'^[0-9]{2}$').hasMatch(code.text.trim()) ||
+            shortName.text.trim().isEmpty || fullName.text.trim().isEmpty || nationality.text.trim().isEmpty) {
+          throw ArgumentError('كود الدولة يجب أن يتكون من رقمين، واسم الدولة الرسمي والمختصر والجنسية مطلوبة.');
         }
         final payload = {
           'company_id': companyId, 'country_code': code.text.trim(),
-          'name_ar': ar.text.trim(), 'name_en': en.text.trim().isEmpty ? null : en.text.trim(),
+          'name_ar': shortName.text.trim(),
+          'short_ar': shortName.text.trim(),
+          'full_name_ar': fullName.text.trim(),
+          'nationality_ar': nationality.text.trim(),
+          'name_en': en.text.trim().isEmpty ? null : en.text.trim(),
           'is_active': active, 'updated_at': DateTime.now().toUtc().toIso8601String(),
         };
         if (row == null) {
@@ -1074,51 +1123,243 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         if (mounted) setState(() => error = 'تعذر حفظ الدولة: $e');
       }
     }
-    code.dispose(); ar.dispose(); en.dispose();
+    code.dispose(); shortName.dispose(); fullName.dispose(); nationality.dispose(); en.dispose();
+  }
+
+  Future<void> _saveGeoField(Map<String, dynamic> row, String field, Object? value) async {
+    final id = s(row['id']);
+    final companyId = s(row['company_id']);
+    try {
+      await db!.from('erp_geographic_data')
+          .update({field: value, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', id).eq('company_id', companyId);
+      ErpGeographicDataRepository.invalidate(companyId);
+      if (!mounted) return;
+      setState(() {
+        final index = rows.indexWhere((item) => s(item['id']) == id);
+        if (index >= 0) rows[index][field] = value;
+        error = null;
+        message = 'تم حفظ التعديل.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر حفظ التعديل: $e');
+    }
+  }
+
+  Future<void> _setCountryField(Map<String, dynamic> row, String field, Object? value) async {
+    await db!.from('erp_countries').update({field: value}).eq('id', row['id']);
+    await _loadCountries();
+  }
+
+  Future<void> _setCountryFlag(Map<String, dynamic> row, String field, bool value) async {
+    await db!.from('erp_countries').update({field: value}).eq('id', row['id']);
+    await _loadCountries();
+  }
+
+  Future<void> _setGeoFlag(Map<String, dynamic> row, String field, bool value) async {
+    await _saveGeoField(row, field, value);
   }
 
   Widget _buildCountriesTab() {
+    const countryTypes = ['جمهورية','مملكة','إمارة','اتحاد إمارات','سلطنة','إمبراطورية','دولة','اتحاد فيدرالي'];
+    final dataRows = <DataRow>[];
+    for (var i = 0; i < _countries.length; i++) {
+      final row = _countries[i];
+      dataRows.add(DataRow(cells: [
+        DataCell(Text((i + 1).toString())),
+        DataCell(Text(s(row['country_display_code']))),
+        DataCell(Text(s(row['full_name_ar']))),
+        DataCell(Text(s(row['nationality_ar']))),
+        DataCell(DropdownButton<String>(value: countryTypes.contains(s(row['level_classification'])) ? s(row['level_classification']) : countryTypes.first, underline: const SizedBox.shrink(), items: countryTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) { if (v != null) _setCountryField(row, 'level_classification', v); })),
+        DataCell(Text(s(row['short_ar']))),
+        DataCell(Text(s(row['short_en']))),
+        DataCell(Checkbox(value: row['is_active'] == true, onChanged: (v) => _setCountryFlag(row, 'is_active', v ?? false), shape: const CircleBorder())),
+        DataCell(Checkbox(value: row['show_in_app'] == true, onChanged: (v) => _setCountryFlag(row, 'show_in_app', v ?? false), shape: const CircleBorder())),
+      ]));
+    }
     return Directionality(textDirection: TextDirection.rtl, child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Card(color: const Color(0xFF3E007D), child: Padding(
           padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [
             Text('بيانات الدول', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('مرجع أكواد الدول المستخدم في بناء الأكواد الجغرافية.', style: TextStyle(color: Colors.white70)),
+            Text('الدول وتصنيف المستوى والأكواد المعتمدة.', style: TextStyle(color: Colors.white70)),
           ]))),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Wrap(spacing: 6, children: [
             task('تحديث', Icons.refresh, Colors.blue, _countriesLoading ? null : _loadCountries),
-            task('إضافة دولة', Icons.add, const Color(0xFF168447), () => _editCountry()),
           ])),
         if (_countriesLoading) const LinearProgressIndicator(),
         Expanded(child: _countries.isEmpty && !_countriesLoading
           ? const Center(child: Text('لا توجد دول مسجلة.'))
-          : ListView.builder(itemCount: _countries.length, itemBuilder: (context, index) {
-              final row = _countries[index];
-              return Card(margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), child: ListTile(
-                leading: CircleAvatar(backgroundColor: const Color(0xFFF5EFFB),
-                  child: Text(s(row['country_code']), style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.bold))),
-                title: Text(s(row['name_ar']), style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('كود الدولة: ' + s(row['country_code'])),
-                trailing: IconButton(tooltip: 'تعديل', onPressed: () => _editCountry(row: row),
-                  icon: const Icon(Icons.edit_outlined, color: Color(0xFFFFA015))),
-              ));
-            })),
+          : Scrollbar(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child:
+              SingleChildScrollView(child: DataTable(
+                headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
+                columnSpacing: 22,
+                columns: const [
+                  DataColumn(label: Text('م')),
+                  DataColumn(label: Text('كود الدولة')),
+                  DataColumn(label: Text('اسم الدولة')),
+                  DataColumn(label: Text('اسم الجنسية')),
+                  DataColumn(label: Text('تصنيف المستوى')),
+                  DataColumn(label: Text('مختصر عربي')),
+                  DataColumn(label: Text('مختصر إنجليزي')),
+                  DataColumn(label: Text('نشط أو لا')),
+                  DataColumn(label: Text('يظهر في التطبيق أو لا')),
+                ],
+                rows: dataRows,
+              )),
+            ))),
       ]));
+  }
+
+  String _displayAdminType(String level, dynamic raw) {
+    final value = s(raw);
+    const mappings = <String, String>{
+      'markaz': 'مركز', 'qism': 'قسم', 'neighborhood': 'حي',
+      'city': 'مدينة', 'outlying_area': 'منطقة إدارية',
+      'shiyakha': 'شياخة', 'urban_locality': 'منطقة حضرية',
+      'rural_locality': 'قرية',
+    };
+    if (mappings.containsKey(value)) return mappings[value]!;
+    if (value.isNotEmpty) return value;
+    return level == 'governorate' ? 'محافظة' : level == 'district' ? 'مركز' : 'منطقة حضرية';
+  }
+
+  Widget _buildLevelTab(String level) {
+    final governorate = level == 'governorate';
+    final district = level == 'district';
+    final area = level == 'area';
+    var visible = rows.where((r) => s(r['level']) == level).toList();
+    if (_selectedCountryId != 'all') {
+      visible = visible.where((r) => s(r['country_id']) == _selectedCountryId).toList();
+    }
+    if (district && _selectedGovernorateId != 'all') {
+      visible = visible.where((r) => s(r['parent_id']) == _selectedGovernorateId).toList();
+    }
+    if (area && _selectedDistrictId != 'all') {
+      visible = visible.where((r) => s(r['parent_id']) == _selectedDistrictId).toList();
+    }
+    visible.sort((a, b) => s(a['geo_code']).compareTo(s(b['geo_code'])));
+    final countryOptions = <DropdownMenuItem<String>>[
+      const DropdownMenuItem(value: 'all', child: Text('كل الدول')),
+      ..._countries.map((c) => DropdownMenuItem(value: s(c['id']), child: Text(s(c['short_ar'])))),
+    ];
+    final govOptions = <DropdownMenuItem<String>>[
+      const DropdownMenuItem(value: 'all', child: Text('كل المحافظات')),
+      ...rows.where((r) => s(r['level']) == 'governorate').map((r) =>
+        DropdownMenuItem(value: s(r['id']), child: Text(s(r['name_ar'])))),
+    ];
+    final districtOptions = <DropdownMenuItem<String>>[
+      const DropdownMenuItem(value: 'all', child: Text('كل المراكز والأحياء')),
+      ...rows.where((r) => s(r['level']) == 'district').map((r) =>
+        DropdownMenuItem(value: s(r['id']), child: Text(s(r['name_ar'])))),
+    ];
+    final types = governorate
+      ? const ['محافظة', 'إمارة', 'مقاطعة', 'ولاية', 'إقليم']
+      : district
+        ? const ['مركز', 'قسم', 'شياخة', 'حي', 'مدينة', 'منطقة إدارية']
+        : const ['منطقة حضرية', 'قرية', 'عزبة', 'نجع', 'تجمع سكني', 'شياخة'];
+    final columns = <DataColumn>[
+      const DataColumn(label: Text('م')),
+      const DataColumn(label: Text('كود الدولة')),
+      const DataColumn(label: Text('اسم الدولة')),
+      if (!governorate) const DataColumn(label: Text('كود المستوى الأعلى')),
+      if (!governorate) const DataColumn(label: Text('اسم المستوى الأعلى')),
+      DataColumn(label: Text(governorate ? 'كود المحافظة' : district ? 'كود المركز / الحي' : 'كود المنطقة')),
+      DataColumn(label: Text(governorate ? 'اسم المحافظة' : district ? 'اسم المركز / الحي' : 'اسم المنطقة')),
+      const DataColumn(label: Text('التصنيف')),
+      if (area || governorate) const DataColumn(label: Text('مختصر عربي')),
+      if (area || governorate) const DataColumn(label: Text('مختصر إنجليزي')),
+      const DataColumn(label: Text('نشط أو لا')),
+      const DataColumn(label: Text('يظهر في التطبيق أو لا')),
+    ];
+    final dataRows = <DataRow>[];
+    for (var i = 0; i < visible.length; i++) {
+      final row = visible[i];
+      Map<String, dynamic>? parent;
+      for (final candidate in rows) {
+        if (s(candidate['id']) == s(row['parent_id'])) { parent = candidate; break; }
+      }
+      Map<String, dynamic>? country;
+      for (final candidate in _countries) {
+        if (s(candidate['id']) == s(row['country_id'])) { country = candidate; break; }
+      }
+      final cells = <DataCell>[
+        DataCell(Text((i + 1).toString())),
+        DataCell(Text(s(country?['country_display_code']))),
+        DataCell(Text(s(country?['full_name_ar']))),
+        if (!governorate) DataCell(Text(_displayGeoCode(s(parent?['level']), parent?['geo_code']))),
+        if (!governorate) DataCell(Text(s(parent?['name_ar']))),
+        DataCell(Text(_displayGeoCode(level, row['geo_code']))),
+        DataCell(Text(s(row['name_ar']))),
+        DataCell(DropdownButton<String>(
+          value: types.contains(_displayAdminType(level, row['admin_type'])) ? _displayAdminType(level, row['admin_type']) : types.first,
+          underline: const SizedBox.shrink(),
+          items: types.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (v) { if (v != null) _saveGeoField(row, 'admin_type', v); },
+        )),
+        if (area || governorate) DataCell(Text(s(row['short_ar']))),
+        if (area || governorate) DataCell(Text(s(row['short_en']))),
+        DataCell(Checkbox(value: row['is_active'] == true, onChanged: (_) => toggle(row), shape: const CircleBorder())),
+        DataCell(Checkbox(value: row['show_in_app'] == true, onChanged: (v) => _setGeoFlag(row, 'show_in_app', v ?? false), shape: const CircleBorder())),
+      ];
+      dataRows.add(DataRow(cells: cells));
+    }
+    return Directionality(textDirection: TextDirection.rtl, child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.all(8), child: Wrap(spacing: 8, runSpacing: 8, children: [
+          SizedBox(width: 210, child: DropdownButtonFormField<String>(
+            value: _selectedCountryId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'الدولة', isDense: true, border: OutlineInputBorder()),
+            items: countryOptions,
+            onChanged: (v) => setState(() { _selectedCountryId = v ?? 'all'; _selectedGovernorateId = 'all'; _selectedDistrictId = 'all'; }),
+          )),
+          if (district) SizedBox(width: 210, child: DropdownButtonFormField<String>(
+            value: _selectedGovernorateId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'المحافظة', isDense: true, border: OutlineInputBorder()),
+            items: govOptions, onChanged: (v) => setState(() => _selectedGovernorateId = v ?? 'all'),
+          )),
+          if (area) SizedBox(width: 230, child: DropdownButtonFormField<String>(
+            value: _selectedDistrictId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'المركز أو الحي', isDense: true, border: OutlineInputBorder()),
+            items: districtOptions, onChanged: (v) => setState(() => _selectedDistrictId = v ?? 'all'),
+          )),
+        ])),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text('عدد السجلات: ' + visible.length.toString(), style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.bold))),
+        Expanded(child: visible.isEmpty ? const Center(child: Text('لا توجد سجلات مطابقة للفلاتر.')) :
+          Scrollbar(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child:
+            SingleChildScrollView(child: DataTable(
+              headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
+              columnSpacing: 20, columns: columns, rows: dataRows,
+            )),
+          ))),
+      ]),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(length: 2, child: Column(children: [
+    return DefaultTabController(length: 5, child: Column(children: [
       Material(color: Colors.white, child: const TabBar(
+        isScrollable: true,
         labelColor: Color(0xFF3E007D), unselectedLabelColor: Colors.black54,
         indicatorColor: Color(0xFFFFA015),
         tabs: [
-          Tab(icon: Icon(Icons.flag_outlined), text: 'بيانات الدول'),
-          Tab(icon: Icon(Icons.account_tree_outlined), text: 'تقسيم جغرافي'),
+          Tab(icon: Icon(Icons.flag_outlined), text: 'الدول'),
+          Tab(icon: Icon(Icons.location_city_outlined), text: 'المحافظات'),
+          Tab(icon: Icon(Icons.apartment_outlined), text: 'المراكز والأحياء'),
+          Tab(icon: Icon(Icons.map_outlined), text: 'المناطق والقرى'),
+          Tab(icon: Icon(Icons.account_tree_outlined), text: 'التقسيم الجغرافي'),
         ],
       )),
-      Expanded(child: TabBarView(children: [_buildCountriesTab(), _buildGeographicTab()])),
+      Expanded(child: TabBarView(children: [
+        _buildCountriesTab(),
+        _buildLevelTab('governorate'),
+        _buildLevelTab('district'),
+        _buildLevelTab('area'),
+        _buildGeographicTab(),
+      ])),
     ]));
   }
 
