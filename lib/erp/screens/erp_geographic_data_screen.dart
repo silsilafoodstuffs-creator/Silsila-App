@@ -522,6 +522,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         offset += pageSize;
       }
 
+      allRows.sort((a, b) => ErpGeographicDataRepository.compareCodes(a['geo_code'], b['geo_code']));
+
       if (allRows.isEmpty) {
         throw StateError('لا توجد سجلات جغرافية لتصديرها.');
       }
