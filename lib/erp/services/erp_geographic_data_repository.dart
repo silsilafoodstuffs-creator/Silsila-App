@@ -57,7 +57,7 @@ class ErpGeographicDataRepository {
     // These are the only fields required by party, employee, inventory,
     // and branch selectors. Keep binary/map and administrative metadata out
     // of this shared lookup payload.
-    const fields = 'id,parent_id,geo_code,name_ar,name_en,level,is_active';
+    const fields = 'id,country_id,parent_id,geo_code,name_ar,name_en,level,is_active,show_in_app,admin_type,short_ar,short_en';
     final all = <Map<String, dynamic>>[];
     var offset = 0;
 
@@ -70,6 +70,7 @@ class ErpGeographicDataRepository {
               .select(fields)
               .eq('company_id', companyId)
               .eq('is_active', true)
+              .eq('show_in_app', true)
               .order('geo_code')
               .range(start, start + _pageSize - 1)
               .then((value) => value as List<dynamic>);
