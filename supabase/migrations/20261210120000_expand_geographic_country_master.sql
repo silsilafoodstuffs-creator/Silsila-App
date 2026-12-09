@@ -101,7 +101,7 @@ from ranked r where r.id=g.id;
 with ranked as (
   select g.id,
          'Con01-ARE-'||
-         lpad(row_number() over(partition by g.company_id order by p.geo_code,p.name_ar,p.id)::text,3,'0')||
+         lpad(row_number() over(partition by g.company_id order by p.geo_code,p.name_ar,p.id)::text,4,'0')||
          '-'||lpad(row_number() over(partition by g.parent_id order by g.geo_code,g.name_ar,g.id)::text,3,'0') as new_code
   from public.erp_geographic_data g
   join public.erp_geographic_data p on p.id=g.parent_id and p.company_id=g.company_id
