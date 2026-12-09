@@ -1,0 +1,56 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final app = File('lib/main.dart').readAsStringSync();
+  final erpLogin = File('lib/erp/screens/erp_login_gate.dart').readAsStringSync();
+  final language = File('lib/services/app_language.dart').readAsStringSync();
+
+  test('LoginScreen remembers email and password securely when Remember me is enabled', () {
+    expect(app, contains("static const _passwordKey = 'silsila_login_password';"));
+    expect(app, contains("final savedPassword = await _secureStorage.read(key: _passwordKey);"));
+    expect(app, contains("await _secureStorage.write(key: _passwordKey, value: password.text);"));
+    expect(app, contains("await _secureStorage.delete(key: _passwordKey);"));
+    expect(app, contains("title: Text(silsilaText('تذكرني'),"));
+    expect(app, contains("onChanged: (value) => _setRememberMe(value ?? false)"));
+    expect(app, isNot(contains('يتم حفظ البريد فقط')));
+    expect(app, isNot(contains('تسجيل دخول (نشاط حالي)')));
+  });
+
+  test('ERP login removes primary and secondary user choices and remembers credentials', () {
+    expect(erpLogin, isNot(contains('مستخدم رئيسي')));
+    expect(erpLogin, isNot(contains('مستخدم فرعي')));
+    expect(erpLogin, isNot(contains('SegmentedButton<String>')));
+    expect(erpLogin, contains("'activity_user_type': 'مستخدم'"));
+    expect(erpLogin, contains("write(key: _savedPasswordKey, value: _password.text)"));
+    expect(erpLogin, contains("title: Text(silsilaText('تذكرني')"));
+    expect(erpLogin, contains("getActivities(includeHidden: true)"));
+  });
+
+  test('guest preview and administrators can browse the complete activity catalogue', () {
+    expect(app, contains("getActivityNames(includeHidden: true)"));
+    expect(app, contains("if (isAdmin || authId == null) {\n      allowedNames = List<String>.from(activityTypes);"));
+    expect(app, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames]"));
+    expect(app, contains("includeHidden: isAdmin || authId == null"));
+  });
+
+  test('second welcome screen places the Silsila logo at the top above Start', () {
+    final start = app.indexOf('class WelcomeScreen extends StatelessWidget');
+    final end = app.indexOf('\nclass ', start + 20);
+    expect(start, greaterThanOrEqualTo(0));
+    expect(end, greaterThan(start));
+    final welcome = app.substring(start, end);
+    expect(welcome, contains('mainAxisAlignment: MainAxisAlignment.start'));
+    expect(welcome, contains('const SilsilaWhiteLogo('));
+    expect(welcome.indexOf('SilsilaWhiteLogo'), lessThan(welcome.indexOf("silsilaText('ابدأ')")));
+    expect(welcome, contains('width: 160,'));
+    expect(welcome, contains('height: 160,'));
+  });
+
+  test('login translations use the Remember me wording and plain sign-in title', () {
+    expect(language, contains('"تذكرني": "Remember me"'));
+    expect(language, contains('"تسجيل دخول": "Sign in"'));
+    expect(language, isNot(contains('"تسجيل دخول (نشاط حالي)"')));
+  });
+}
