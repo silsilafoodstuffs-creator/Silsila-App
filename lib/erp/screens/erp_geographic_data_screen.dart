@@ -1036,7 +1036,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     }
     try {
       var result = await db!.from('erp_countries')
-          .select('id,company_id,country_code,country_display_code,full_name_ar,level_classification,short_ar,short_en,name_ar,name_en,is_active,show_in_app')
+          .select('id,company_id,country_code,country_display_code,full_name_ar,nationality_ar,level_classification,short_ar,short_en,name_ar,name_en,is_active,show_in_app')
           .eq('company_id', companyId).order('country_display_code');
       var items = List<Map<String, dynamic>>.from(result as List);
       if (mounted) setState(() { _countries = items; _countriesLoading = false; });
