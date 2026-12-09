@@ -2099,18 +2099,15 @@ class _MainShellState extends State<MainShell> {
 
     // Guest preview and administrators can browse the complete activity
     // catalogue. Regular signed-in users remain limited to their assigned scope.
-    if (authId == null) {
+    if (isAdmin || authId == null) {
       allowedNames = List<String>.from(activityTypes);
-    } else if (!isAdmin && allowedNames.isEmpty &&
+    } else if (allowedNames.isEmpty &&
         (!hasErpUserRow || !hasExplicitActivityScope)) {
       final fallback = widget.initialActivity != null &&
               activityTypes.contains(widget.initialActivity)
           ? widget.initialActivity!
           : (activityTypes.isNotEmpty ? activityTypes.first : '');
       if (fallback.isNotEmpty) allowedNames = [fallback];
-    }
-    if (isAdmin && allowedNames.isEmpty) {
-      allowedNames = List<String>.from(activityTypes);
     }
 
     if (!mounted) return;
