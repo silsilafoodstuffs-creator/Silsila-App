@@ -284,9 +284,9 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
   Widget _quick(String label, IconData icon, Color color, VoidCallback? onTap) =>
       ErpQuickTaskButton(label: label, icon: icon, onPressed: onTap, fallbackColor: color);
 
-  Widget _editorField(String key, String label, {TextInputType? keyboard, int lines = 1}) => Padding(
+  Widget _editorField(String key, String label, {TextInputType? keyboard, int lines = 1, bool readOnly = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
-    child: TextField(controller: _fields[key], keyboardType: keyboard, maxLines: lines, textAlignVertical: TextAlignVertical.center,
+    child: TextField(controller: _fields[key], keyboardType: keyboard, maxLines: lines, readOnly: readOnly, textAlignVertical: TextAlignVertical.center,
       decoration: InputDecoration(labelText: label, isDense: true, border: const OutlineInputBorder(), contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12))),
   );
 
@@ -314,7 +314,7 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
             IconButton(onPressed: _saving ? null : _closeEditor, icon: const Icon(Icons.close, color: Colors.white)),
           ])),
           Expanded(child: ListView(padding: const EdgeInsets.all(15), children: [
-            _editorField('branch_code', 'كود الفرع', keyboard: TextInputType.text),
+            _editorField('branch_code', 'كود الفرع', keyboard: TextInputType.text, readOnly: true),
             _editorField('branch_name', 'اسم الفرع *'),
             const Divider(),
             const Text('بيانات الاتصال', style: TextStyle(color: _purple, fontWeight: FontWeight.w900)),
