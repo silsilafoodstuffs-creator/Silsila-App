@@ -31,6 +31,64 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   int _loadGeneration = 0;
   String? _activeCompanyId;
   final TextEditingController _searchController = TextEditingController();
+  final Map<String, TextEditingController> _columnSearchControllers = {};
+  final Map<String, String> _columnSearchValues = {};
+
+  TextEditingController _columnController(String key) =>
+      _columnSearchControllers.putIfAbsent(key, TextEditingController.new);
+
+  Widget _columnHeader(String scope, String field, String title) {
+    final key = '$scope:$field';
+    return SizedBox(
+      width: 132,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          SizedBox(
+            height: 34,
+            child: TextField(
+              controller: _columnController(key),
+              textAlign: TextAlign.right,
+              textAlignVertical: TextAlignVertical.center,
+              style: const TextStyle(fontSize: 12),
+              decoration: InputDecoration(
+                hintText: 'بحث...',
+                hintStyle: const TextStyle(fontSize: 11),
+                prefixIcon: const Icon(Icons.search, size: 15),
+                prefixIconConstraints: const BoxConstraints(minWidth: 25),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                isDense: true,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+              ),
+              onChanged: (value) => setState(() => _columnSearchValues[key] = value.trim().toLowerCase()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _matchesColumnSearch(String scope, Map<String, dynamic> values) {
+    for (final entry in _columnSearchValues.entries) {
+      if (!entry.key.startsWith('$scope:') || entry.value.trim().isEmpty) continue;
+      final field = entry.key.substring(scope.length + 1);
+      final actual = s(values[field]).toLowerCase();
+      if (!actual.contains(entry.value)) return false;
+    }
+    return true;
+  }
+
+  void _clearColumnSearch(String scope) {
+    final keys = _columnSearchControllers.keys.where((key) => key.startsWith('$scope:')).toList();
+    for (final key in keys) {
+      _columnSearchControllers[key]?.clear();
+      _columnSearchValues.remove(key);
+    }
+  }
+
   String _searchQuery = '';
   String _viewMode = 'tree';
   String? _membershipDiagnostic;
@@ -145,6 +203,10 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    for (final controller in _columnSearchControllers.values) {
+      controller.dispose();
+    }
+
     super.dispose();
   }
 
@@ -1166,9 +1228,20 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
 
   Widget _buildCountriesTab() {
     const countryTypes = ['جمهورية','مملكة','إمارة','اتحاد إمارات','سلطنة','إمبراطورية','دولة','اتحاد فيدرالي'];
+    final filteredCountries = _countries.where((row) => _matchesColumnSearch('countries', {
+      'number': _countries.indexOf(row) + 1,
+      'code': row['country_display_code'],
+      'name': row['full_name_ar'],
+      'nationality': row['nationality_ar'],
+      'classification': row['level_classification'],
+      'short_ar': row['short_ar'],
+      'short_en': row['short_en'],
+      'active': row['is_active'] == true ? 'نشط' : 'غير نشط',
+      'show_in_app': row['show_in_app'] == true ? 'يظهر' : 'لا يظهر',
+    })).toList();
     final dataRows = <DataRow>[];
-    for (var i = 0; i < _countries.length; i++) {
-      final row = _countries[i];
+    for (var i = 0; i < filteredCountries.length; i++) {
+      final row = filteredCountries[i];
       dataRows.add(DataRow(cells: [
         DataCell(Text((i + 1).toString())),
         DataCell(Text(s(row['country_display_code']))),
@@ -1193,22 +1266,22 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
             task('تحديث', Icons.refresh, Colors.blue, _countriesLoading ? null : _loadCountries),
           ])),
         if (_countriesLoading) const LinearProgressIndicator(),
-        Expanded(child: _countries.isEmpty && !_countriesLoading
-          ? const Center(child: Text('لا توجد دول مسجلة.'))
+        Expanded(child: filteredCountries.isEmpty && !_countriesLoading
+          ? Center(child: Text(_countries.isEmpty ? 'لا توجد دول مسجلة.' : 'لا توجد نتائج مطابقة للبحث في أعمدة الدول.'))
           : Scrollbar(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child:
               SingleChildScrollView(child: DataTable(
                 headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
                 columnSpacing: 22,
                 columns: const [
-                  DataColumn(label: Text('م')),
-                  DataColumn(label: Text('كود الدولة')),
-                  DataColumn(label: Text('اسم الدولة')),
-                  DataColumn(label: Text('اسم الجنسية')),
-                  DataColumn(label: Text('تصنيف المستوى')),
-                  DataColumn(label: Text('مختصر عربي')),
-                  DataColumn(label: Text('مختصر إنجليزي')),
-                  DataColumn(label: Text('نشط أو لا')),
-                  DataColumn(label: Text('يظهر في التطبيق أو لا')),
+                  DataColumn(label: _columnHeader('countries', 'number', 'م')),
+                  DataColumn(label: _columnHeader('countries', 'code', 'كود الدولة')),
+                  DataColumn(label: _columnHeader('countries', 'name', 'اسم الدولة')),
+                  DataColumn(label: _columnHeader('countries', 'nationality', 'اسم الجنسية')),
+                  DataColumn(label: _columnHeader('countries', 'classification', 'تصنيف المستوى')),
+                  DataColumn(label: _columnHeader('countries', 'short_ar', 'مختصر عربي')),
+                  DataColumn(label: _columnHeader('countries', 'short_en', 'مختصر إنجليزي')),
+                  DataColumn(label: _columnHeader('countries', 'active', 'نشط أو لا')),
+                  DataColumn(label: _columnHeader('countries', 'show_in_app', 'يظهر في التطبيق أو لا')),
                 ],
                 rows: dataRows,
               )),
@@ -1243,7 +1316,29 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     if (area && _selectedDistrictId != 'all') {
       visible = visible.where((r) => s(r['parent_id']) == _selectedDistrictId).toList();
     }
+
+    final parentById = {for (final item in rows) s(item['id']): item};
+    final countryById = {for (final item in _countries) s(item['id']): item};
+    visible = visible.where((row) {
+      final parent = parentById[s(row['parent_id'])];
+      final country = countryById[s(row['country_id'])];
+      return _matchesColumnSearch('geo_$level', {
+        'number': rows.where((item) => s(item['level']) == level).toList().indexOf(row) + 1,
+        'country_code': country?['country_display_code'],
+        'country_name': country?['full_name_ar'],
+        'parent_code': _displayGeoCode(s(parent?['level']), parent?['geo_code']),
+        'parent_name': parent?['name_ar'],
+        'geo_code': _displayGeoCode(level, row['geo_code']),
+        'name': row['name_ar'],
+        'classification': _displayAdminType(level, row['admin_type']),
+        'short_ar': row['short_ar'],
+        'short_en': row['short_en'],
+        'active': row['is_active'] == true ? 'نشط' : 'غير نشط',
+        'show_in_app': row['show_in_app'] == true ? 'يظهر' : 'لا يظهر',
+      });
+    }).toList();
     visible.sort((a, b) => ErpGeographicDataRepository.compareCodes(a['geo_code'], b['geo_code']));
+
     final countryOptions = <DropdownMenuItem<String>>[
       const DropdownMenuItem(value: 'all', child: Text('كل الدول')),
       ..._countries.map((c) => DropdownMenuItem(value: s(c['id']), child: Text(s(c['short_ar'])))),
@@ -1264,18 +1359,18 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         ? const ['مركز', 'قسم', 'شياخة', 'حي', 'مدينة', 'منطقة إدارية']
         : const ['منطقة حضرية', 'قرية', 'عزبة', 'نجع', 'تجمع سكني', 'شياخة'];
     final columns = <DataColumn>[
-      const DataColumn(label: Text('م')),
-      const DataColumn(label: Text('كود الدولة')),
-      const DataColumn(label: Text('اسم الدولة')),
-      if (!governorate) const DataColumn(label: Text('كود المستوى الأعلى')),
-      if (!governorate) const DataColumn(label: Text('اسم المستوى الأعلى')),
-      DataColumn(label: Text(governorate ? 'كود المحافظة' : district ? 'كود المركز / الحي' : 'كود المنطقة')),
-      DataColumn(label: Text(governorate ? 'اسم المحافظة' : district ? 'اسم المركز / الحي' : 'اسم المنطقة')),
-      const DataColumn(label: Text('التصنيف')),
-      if (area || governorate) const DataColumn(label: Text('مختصر عربي')),
-      if (area || governorate) const DataColumn(label: Text('مختصر إنجليزي')),
-      const DataColumn(label: Text('نشط أو لا')),
-      const DataColumn(label: Text('يظهر في التطبيق أو لا')),
+      const DataColumn(label: _columnHeader('geo_$level', 'number', 'م')),
+      const DataColumn(label: _columnHeader('geo_$level', 'country_code', 'كود الدولة')),
+      const DataColumn(label: _columnHeader('geo_$level', 'country_name', 'اسم الدولة')),
+      if (!governorate) const DataColumn(label: _columnHeader('geo_$level', 'parent_code', 'كود المستوى الأعلى')),
+      if (!governorate) const DataColumn(label: _columnHeader('geo_$level', 'parent_name', 'اسم المستوى الأعلى')),
+      DataColumn(label: _columnHeader('geo_$level', 'geo_code', governorate ? 'كود المحافظة' : district ? 'كود المركز / الحي' : 'كود المنطقة')),
+      DataColumn(label: _columnHeader('geo_$level', 'name', governorate ? 'اسم المحافظة' : district ? 'اسم المركز / الحي' : 'اسم المنطقة')),
+      const DataColumn(label: _columnHeader('geo_$level', 'classification', 'التصنيف')),
+      if (area || governorate) const DataColumn(label: _columnHeader('geo_$level', 'short_ar', 'مختصر عربي')),
+      if (area || governorate) const DataColumn(label: _columnHeader('geo_$level', 'short_en', 'مختصر إنجليزي')),
+      const DataColumn(label: _columnHeader('geo_$level', 'active', 'نشط أو لا')),
+      const DataColumn(label: _columnHeader('geo_$level', 'show_in_app', 'يظهر في التطبيق أو لا')),
     ];
     final dataRows = <DataRow>[];
     for (var i = 0; i < visible.length; i++) {
@@ -1331,7 +1426,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         ])),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Text('عدد السجلات: ' + visible.length.toString(), style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.bold))),
-        Expanded(child: visible.isEmpty ? const Center(child: Text('لا توجد سجلات مطابقة للفلاتر.')) :
+        Expanded(child: visible.isEmpty ? Center(child: Text('لا توجد سجلات مطابقة للفلاتر أو البحث في الأعمدة.')) :
           Scrollbar(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child:
             SingleChildScrollView(child: DataTable(
               headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
