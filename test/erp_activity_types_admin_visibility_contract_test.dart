@@ -19,7 +19,7 @@ void main() {
 
     expect(masterQuery, contains(".from('activity_types')"));
     expect(masterQuery, contains(".select('code,name,name_en,sort_order,is_active,show_in_app')"));
-    expect(masterQuery, contains(".order('sort_order')"));
+    expect(masterQuery, contains(".order('code')"));
     expect(masterQuery, isNot(contains(".eq('is_active', true)")));
     expect(masterQuery, isNot(contains(".eq('show_in_app', true)")));
   });
