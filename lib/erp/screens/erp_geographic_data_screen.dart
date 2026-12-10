@@ -984,12 +984,12 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         : columnMatchedRows;
 
     final geoGridColumns = <DataColumn>[
-      DataColumn(label: _geoGridHeaderCell('م', 'number')),
+      DataColumn2(label: const SizedBox(width: 44, child: Text('م')), fixedWidth: 48),
       DataColumn(label: _geoGridHeaderCell('الاسم', 'name', flex: 3)),
       DataColumn(label: _geoGridHeaderCell('الكود', 'code')),
       DataColumn(label: _geoGridHeaderCell('المستوى', 'level')),
       DataColumn(label: _geoGridHeaderCell('المستوى الأعلى', 'parent')),
-      DataColumn(label: _geoGridHeaderCell('الحالة', 'status')),
+      DataColumn(label: const Text('الحالة')),
       DataColumn(label: Text('إجراءات')),
     ];
     final geoGridRows = <DataRow>[];
@@ -998,7 +998,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       final level = s(row['level']);
       final parent = parentLookup[s(row['parent_id'])];
       geoGridRows.add(DataRow(cells: [
-        DataCell(Text('${index + 1}')),
+        DataCell(SizedBox(width: 44, child: Text('${index + 1}', textAlign: TextAlign.center))),
         DataCell(Text(s(row['name_ar']))),
         DataCell(Text(_displayGeoCode(level, row['geo_code']))),
         DataCell(Text(label(level, s(row['admin_type'])))),
