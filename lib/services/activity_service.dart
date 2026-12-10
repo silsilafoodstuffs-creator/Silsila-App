@@ -52,7 +52,7 @@ class ActivityService {
       if (!includeHidden) {
         query = query.eq('is_active', true).eq('show_in_app', true);
       }
-      final response = await query.order('sort_order', ascending: true);
+      final response = await query.order('code', ascending: true);
       return List<Map<String, dynamic>>.from(response);
     } catch (_) {
       return <Map<String, dynamic>>[];
