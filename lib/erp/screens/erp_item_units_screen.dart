@@ -428,14 +428,12 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       ))),
       if (_loading || _saving) const LinearProgressIndicator(),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Text(
-        'عدد الوحدات: ${_activityRows.length} • ${_activityCode.isEmpty ? 'كل الأنشطة' : _activityName(_activityCode)} • ${_editMode ? 'وضع التعديل' : 'عرض فقط'} • كود الوحدة يرث كود النشاط',
+        'عدد الوحدات: ${_activityRows.length} • ${_activityCode.isEmpty ? 'كل الأنشطة' : _activityName(_activityCode)} • ${_editMode ? 'وضع التعديل' : 'عرض فقط'} • كود الوحدة: UNT + أرقام النشاط + 3 أرقام',
         style: const TextStyle(fontWeight: FontWeight.w800),
       )),
       Expanded(child: _activityRows.isEmpty
         ? const Center(child: Text('لا توجد وحدات مسجلة لهذا النشاط. اضغط إضافة لإنشاء أول وحدة.'))
-        : _visibleActivityRows.isEmpty
-          ? const Center(child: Text('لا توجد نتائج مطابقة لخانات البحث.'))
-          : SingleChildScrollView(scrollDirection: Axis.horizontal, child: SingleChildScrollView(
+        : SingleChildScrollView(scrollDirection: Axis.horizontal, child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
@@ -449,7 +447,10 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
                 const SizedBox(width: 97),
               ]),
             ),
-            ErpStandardDataTable(
+            if (_visibleActivityRows.isEmpty)
+              const Padding(padding: EdgeInsets.all(16), child: Text('لا توجد نتائج مطابقة لخانات البحث.'))
+            else
+              ErpStandardDataTable(
             headingColor: const Color(0xFFF5EFFB),
             showCheckboxColumn: false,
             columns: const [
