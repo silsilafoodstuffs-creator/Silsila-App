@@ -10,7 +10,7 @@ void main() {
     expect(source, isNot(contains(r"key:ValueKey('geo-prefix-${policy['key']}-$prefix')")));
     expect(RegExp(r'void dispose\(\)').allMatches(source).length, 1);
     expect(source, contains("for (final controller in _geoCodePrefixControllers.values) { controller.dispose(); }"));
-    expect(source, contains("'category_code.main': {'prefix': 'Cat'"));
+    expect(source, contains("'category_code.main': {'prefix':'Cat'"));
     expect(source, contains("_codeParentSelector(config,update"));
     expect(source, contains("_codeInheritanceToggle(config,update"));
     expect(source, contains("'value':'country','label':'دولة'"));
@@ -25,8 +25,8 @@ void main() {
     expect(source, contains("if (key == 'category_code.main') return 'يرث رقمَي كود النشاط + رقمَي تسلسل للفئة الرئيسية';"));
     expect(source, contains(r"return '${config['prefix'] ?? 'Cat'}${segments.join()}';"));
     expect(source, contains("readOnly:!_isEditing || key.startsWith('category_code.'),"));
-    expect(source, contains("'category_code.sub': {'prefix': 'Cat'"));
-    expect(source, contains("'category_code.secondary': {'prefix': 'Cat'"));
+    expect(source, contains("'category_code.sub': {'prefix':'Cat'"));
+    expect(source, contains("'category_code.secondary': {'prefix':'Cat'"));
     expect(source, contains("config['prefix'] = 'Cat';"));
     expect(source, contains("onChanged:(v)=>update('prefix',v),"));
   });
