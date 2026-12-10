@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -52,53 +53,50 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     final pageController = _pageController(scope);
     final currentPage = (firstRow ~/ _rowsPerPage) + 1;
     if (pageController.text != '$currentPage') pageController.text = '$currentPage';
+    final pageRows = rows.skip(firstRow).take(_rowsPerPage).toList();
     void goToPage() {
       final requested = int.tryParse(pageController.text.trim()) ?? currentPage;
       final target = requested.clamp(1, pageCount);
-      setState(() {
-        _tableFirstRows[scope] = (target - 1) * _rowsPerPage;
-        _tableKeys[scope] = (_tableKeys[scope] ?? 0) + 1;
-      });
+      setState(() => _tableFirstRows[scope] = (target - 1) * _rowsPerPage);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Scrollbar(
-            thumbVisibility: true,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: PaginatedDataTable(
-                key: ValueKey('$scope-${_tableKeys[scope] ?? 0}'),
-                initialFirstRowIndex: firstRow,
-                rowsPerPage: _rowsPerPage,
-                availableRowsPerPage: const [_rowsPerPage],
-                showFirstLastButtons: true,
-                showCheckboxColumn: false,
-                showEmptyRows: false,
-                headingRowHeight: 88,
-                columnSpacing: 20,
-                headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
-                columns: columns,
-                source: _GeographicRowsSource(rows),
-                onPageChanged: (index) {
-                  final page = (index ~/ _rowsPerPage) + 1;
-                  _tableFirstRows[scope] = index;
-                  if (pageController.text != '$page') pageController.text = '$page';
-                },
-              ),
-            ),
+          child: DataTable2(
+            minWidth: columns.length * 132.0,
+            fixedTopRows: 1,
+            fixedLeftColumns: 1,
+            headingRowHeight: 88,
+            dataRowHeight: 48,
+            columnSpacing: 20,
+            horizontalMargin: 10,
+            headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
+            columns: columns,
+            rows: pageRows,
           ),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 5, 8, 7),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 7,
+            runSpacing: 5,
             children: [
+              IconButton(
+                tooltip: 'الصفحة الأولى',
+                onPressed: firstRow == 0 ? null : () => setState(() => _tableFirstRows[scope] = 0),
+                icon: const Icon(Icons.first_page),
+              ),
+              IconButton(
+                tooltip: 'الصفحة السابقة',
+                onPressed: firstRow == 0 ? null : () => setState(() => _tableFirstRows[scope] = firstRow - _rowsPerPage),
+                icon: const Icon(Icons.chevron_right),
+              ),
               const Text('الصفحة'),
-              const SizedBox(width: 8),
               SizedBox(
-                width: 76,
+                width: 72,
                 height: 38,
                 child: TextField(
                   controller: pageController,
@@ -113,19 +111,25 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                   onSubmitted: (_) => goToPage(),
                 ),
               ),
-              const SizedBox(width: 8),
               Text('من $pageCount'),
-              const SizedBox(width: 8),
               FilledButton.tonal(onPressed: goToPage, child: const Text('انتقال')),
-              const SizedBox(width: 12),
-              Text('إجمالي النتائج: ${rows.length}'),
+              IconButton(
+                tooltip: 'الصفحة التالية',
+                onPressed: firstRow + _rowsPerPage >= rows.length ? null : () => setState(() => _tableFirstRows[scope] = firstRow + _rowsPerPage),
+                icon: const Icon(Icons.chevron_left),
+              ),
+              IconButton(
+                tooltip: 'الصفحة الأخيرة',
+                onPressed: firstRow + _rowsPerPage >= rows.length ? null : () => setState(() => _tableFirstRows[scope] = (pageCount - 1) * _rowsPerPage),
+                icon: const Icon(Icons.last_page),
+              ),
+              Text('عرض ${rows.isEmpty ? 0 : firstRow + 1}-${(firstRow + pageRows.length)} من ${rows.length}'),
             ],
           ),
         ),
       ],
     );
   }
-
 
   TextEditingController _columnController(String key) =>
       _columnSearchControllers.putIfAbsent(key, TextEditingController.new);
@@ -1021,6 +1025,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     final columnMatchedRows = matchedRows.where((row) {
       final parent = parentLookup[s(row['parent_id'])];
       return _matchesColumnSearch('all_geo', {
+        'number': rows.indexOf(row) + 1,
         'name': row['name_ar'],
         'code': _displayGeoCode(s(row['level']), row['geo_code']),
         'level': label(s(row['level']), s(row['admin_type'])),
@@ -1034,6 +1039,38 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     final gridPageCount = visibleRows.isEmpty ? 1 : (visibleRows.length / _rowsPerPage).ceil();
     final gridFirst = (_tableFirstRows['all_geo'] ?? 0).clamp(0, (gridPageCount - 1) * _rowsPerPage);
     final pageRows = visibleRows.skip(gridFirst).take(_rowsPerPage).toList();
+
+    final geoGridColumns = <DataColumn>[
+      DataColumn(label: _geoGridHeaderCell('م', 'number')),
+      DataColumn(label: _geoGridHeaderCell('الاسم', 'name', flex: 3)),
+      DataColumn(label: _geoGridHeaderCell('الكود', 'code')),
+      DataColumn(label: _geoGridHeaderCell('المستوى', 'level')),
+      DataColumn(label: _geoGridHeaderCell('المستوى الأعلى', 'parent')),
+      DataColumn(label: _geoGridHeaderCell('الحالة', 'status')),
+      const DataColumn(label: Text('إجراءات')),
+    ];
+    final geoGridRows = <DataRow>[];
+    for (var index = 0; index < visibleRows.length; index++) {
+      final row = visibleRows[index];
+      final level = s(row['level']);
+      final parent = parentLookup[s(row['parent_id'])];
+      geoGridRows.add(DataRow(cells: [
+        DataCell(Text('${index + 1}')),
+        DataCell(Text(s(row['name_ar']))),
+        DataCell(Text(_displayGeoCode(level, row['geo_code']))),
+        DataCell(Text(label(level, s(row['admin_type'])))),
+        DataCell(Text(s(parent?['name_ar']))),
+        DataCell(Checkbox(value: row['is_active'] == true, onChanged: (_) => toggle(row), shape: const CircleBorder())),
+        DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(tooltip: 'تعديل', visualDensity: VisualDensity.compact,
+            onPressed: () => edit(row: row, parent: s(row['parent_id']).isEmpty ? null : s(row['parent_id']), level: level),
+            icon: const Icon(Icons.edit_outlined, color: Color(0xFFFFA015), size: 19)),
+          IconButton(tooltip: 'حذف', visualDensity: VisualDensity.compact,
+            onPressed: () => remove(row),
+            icon: const Icon(Icons.delete_outline, color: Colors.red, size: 19)),
+        ])),
+      ]));
+    }
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -1202,82 +1239,14 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                   )
                 : visibleRows.isEmpty
                     ? Center(child: Text(_searchQuery.isEmpty ? 'لا توجد محافظات ظاهرة ضمن البيانات المحملة.' : 'لا توجد نتائج مطابقة للبحث.'))
-                    : Column(
-                        children: [
-                          if (_viewMode == 'grid' || _searchQuery.isNotEmpty)
-                            Container(
-                              color: const Color(0xFFF5EFFB),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              child: Row(
-                                children: [
-                                  _geoGridHeaderCell('الاسم', 'name', flex: 3),
-                                  _geoGridHeaderCell('الكود', 'code'),
-                                  _geoGridHeaderCell('المستوى', 'level'),
-                                  _geoGridHeaderCell('الحالة', 'status'),
-                                  _geoGridHeaderCell('المستوى الأعلى', 'parent'),
-                                  const SizedBox(width: 90, child: Text('إجراءات', style: TextStyle(fontWeight: FontWeight.bold))),
-                                ],
-                              ),
-                            ),
-                          Expanded(
+                    : (_viewMode == 'tree' && _searchQuery.isEmpty)
+                        ? Expanded(
                             child: ListView.builder(
-                              key: ValueKey('${_viewMode}-${_searchQuery.isEmpty ? 'all' : _searchQuery}-${_tableFirstRows['all_geo'] ?? 0}'),
-                              itemCount: pageRows.length,
-                              itemBuilder: (context, index) =>
-                                  _viewMode == 'tree' && _searchQuery.isEmpty
-                                      ? node(pageRows[index], 0)
-                                      : _gridRow(pageRows[index]),
+                              itemCount: roots.length,
+                              itemBuilder: (context, index) => node(roots[index], 0),
                             ),
-                          ),
-                          if (_viewMode == 'grid' || _searchQuery.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'الصفحة السابقة',
-                                    onPressed: gridFirst <= 0 ? null : () => setState(() {
-                                      _tableFirstRows['all_geo'] = gridFirst - _rowsPerPage;
-                                    }),
-                                    icon: const Icon(Icons.chevron_right),
-                                  ),
-                                  Text('صفحة ${(gridFirst ~/ _rowsPerPage) + 1} من $gridPageCount'),
-                                  IconButton(
-                                    tooltip: 'الصفحة التالية',
-                                    onPressed: gridFirst + _rowsPerPage >= visibleRows.length ? null : () => setState(() {
-                                      _tableFirstRows['all_geo'] = gridFirst + _rowsPerPage;
-                                    }),
-                                    icon: const Icon(Icons.chevron_left),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  SizedBox(
-                                    width: 70,
-                                    height: 36,
-                                    child: TextField(
-                                      controller: _pageController('all_geo'),
-                                      keyboardType: TextInputType.number,
-                                      textAlign: TextAlign.center,
-                                      textAlignVertical: TextAlignVertical.center,
-                                      decoration: const InputDecoration(hintText: 'رقم', isDense: true, border: OutlineInputBorder()),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  FilledButton.tonal(
-                                    onPressed: () {
-                                      final requested = int.tryParse(_pageController('all_geo').text) ?? 1;
-                                      final target = requested.clamp(1, gridPageCount);
-                                      setState(() => _tableFirstRows['all_geo'] = (target - 1) * _rowsPerPage);
-                                    },
-                                    child: const Text('انتقال'),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text('إجمالي النتائج: ${visibleRows.length}'),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
+                          )
+                        : _paginatedGrid(scope: 'all_geo', columns: geoGridColumns, rows: geoGridRows),
           ),
         ],
       ),
@@ -1648,20 +1617,3 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
 
 }
 
-
-class _GeographicRowsSource extends DataTableSource {
-  _GeographicRowsSource(this.rows);
-  final List<DataRow> rows;
-
-  @override
-  DataRow? getRow(int index) => index >= 0 && index < rows.length ? rows[index] : null;
-
-  @override
-  int get rowCount => rows.length;
-
-  @override
-  bool get isRowCountApproximate => false;
-
-  @override
-  int get selectedRowCount => 0;
-}
