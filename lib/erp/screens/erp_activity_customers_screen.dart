@@ -56,7 +56,7 @@ class _ErpActivityCustomersScreenState extends State<ErpActivityCustomersScreen>
           .map((row) => Map<String, dynamic>.from(row))
           .toList();
       final activityRows = await _db.from('activity_types')
-          .select('code,name').eq('is_active', true);
+          .select('code,name').eq('is_active', true).order('code');
       final activityNames = <String, String>{
         for (final row in (activityRows as List).whereType<Map>())
           _s(row['code']): _s(row['name']),
