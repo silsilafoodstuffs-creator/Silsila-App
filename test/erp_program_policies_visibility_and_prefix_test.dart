@@ -18,9 +18,9 @@ void main() {
     final source = File('lib/erp/screens/erp_program_policies_screen.dart').readAsStringSync();
 
     expect(source, contains("'code_policy.company': {'prefix':'Com','digits':2}"));
-    expect(source, contains("'brand_code': {'prefix': 'Bra', 'digits': 4, 'parent_digits': 0}"));
+    expect(source, contains("'brand_code': {'prefix':'Bra','digits':4,'parent_digits':0"));
     expect(source, contains("'key':'brand_group','name':'مجموعات البراندات','en':'Brand groups','prefix':'Brg','digits':'2'"));
-    expect(source, contains("'category_code.main': {'prefix': 'Cat'"));
+    expect(source, contains("'category_code.main': {'prefix':'Cat'"));
     expect(source, contains("final legacy = RegExp(r'^([A-Za-z]{3})\\s*\\+\\s*(\\d+)').firstMatch(rawValue);"));
     expect(source, contains("'code_policy.company': {'prefix':'Com','digits':2}"));
   });
