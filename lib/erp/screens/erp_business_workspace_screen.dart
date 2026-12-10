@@ -188,7 +188,7 @@ _branchName.dispose(); _branchNameEn.dispose(); _warehouseNameEn.dispose();
       if (currentUserId == null) throw StateError('يجب تسجيل الدخول أولاً.');
       final observerResult = await _db.rpc('erp_is_silsila_workspace_observer');
       _platformObserver = observerResult == true;
-      final activityRows = await _safeRows(() => _db.from('activity_types').select('code,name,name_en').eq('is_active',true).order('name'));
+      final activityRows = await _safeRows(() => _db.from('activity_types').select('code,name,name_en').eq('is_active',true).order('code'));
       final unlinkedRows = _platformObserver ? await _safeRows(() => _db.rpc('erp_admin_list_unlinked_activity_accounts')) : <Map<String, dynamic>>[];
       for (final account in unlinkedRows) {
         final profileId = account['profile_id']?.toString() ?? '';
