@@ -186,8 +186,8 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
         _rows
           ..clear()
           ..addAll(data)
-          ..sort((a, b) => (int.tryParse(a['ترتيب السطر'] ?? '') ?? 0)
-              .compareTo(int.tryParse(b['ترتيب السطر'] ?? '') ?? 0));
+          ..sort((a, b) => _canonicalActivityCode(a['كود النشاط'] ?? '')
+              .compareTo(_canonicalActivityCode(b['كود النشاط'] ?? '')));
         _message = data.isEmpty
             ? 'لا توجد أنشطة مرتبطة بفئات في الشركة الحالية؛ أضف الفئات أولًا لعرض النشاط هنا.'
             : 'تم عرض الأنشطة المرتبطة بالفئات فقط، مع إزالة التكرار.';
