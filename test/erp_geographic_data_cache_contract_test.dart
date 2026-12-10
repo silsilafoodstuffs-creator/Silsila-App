@@ -77,7 +77,7 @@ void main() {
     expect(screen, contains('fixedLeftColumns: 1'));
     expect(screen, contains('final pageRows = rows.skip(firstRow).take(_rowsPerPage).toList()'));
     expect(screen, contains("scope: 'countries'"));
-    expect(screen, contains("scope: 'geo_$level'"));
+    expect(screen, contains("scope: 'geo_\$level'"));
     expect(screen, contains("scope: 'all_geo'"));
     expect(screen, contains("Text('انتقال')"));
     expect(screen, contains("'معرّف الدولة': 'country_id'"));
