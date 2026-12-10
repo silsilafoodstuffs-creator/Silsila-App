@@ -32,6 +32,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   String? _activeCompanyId;
   final TextEditingController _searchController = TextEditingController();
   final Map<String, TextEditingController> _columnSearchControllers = {};
+  final Map<String, String> _columnSearchValues = {};
 
   final Map<String, int> _tableFirstRows = {};
   final Map<String, int> _tableKeys = {};
@@ -1001,7 +1002,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     ),
   );
 
-
+  Widget _buildGeographicTab() {
     final governorates = rows.where((row) => s(row['level']) == 'governorate').length;
     final districts = rows.where((row) => s(row['level']) == 'district').length;
     final areas = rows.where((row) => s(row['level']) == 'area').length;
