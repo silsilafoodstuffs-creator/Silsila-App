@@ -1272,7 +1272,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
               SingleChildScrollView(child: DataTable(
                 headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
                 columnSpacing: 22,
-                columns: const [
+                columns: [
                   DataColumn(label: _columnHeader('countries', 'number', 'م')),
                   DataColumn(label: _columnHeader('countries', 'code', 'كود الدولة')),
                   DataColumn(label: _columnHeader('countries', 'name', 'اسم الدولة')),
@@ -1319,11 +1319,12 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
 
     final parentById = {for (final item in rows) s(item['id']): item};
     final countryById = {for (final item in _countries) s(item['id']): item};
+    final levelRowNumbers = {for (var i = 0; i < visible.length; i++) s(visible[i]['id']): i + 1};
     visible = visible.where((row) {
       final parent = parentById[s(row['parent_id'])];
       final country = countryById[s(row['country_id'])];
       return _matchesColumnSearch('geo_$level', {
-        'number': rows.where((item) => s(item['level']) == level).toList().indexOf(row) + 1,
+        'number': levelRowNumbers[s(row['id'])],
         'country_code': country?['country_display_code'],
         'country_name': country?['full_name_ar'],
         'parent_code': _displayGeoCode(s(parent?['level']), parent?['geo_code']),
@@ -1359,18 +1360,18 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         ? const ['مركز', 'قسم', 'شياخة', 'حي', 'مدينة', 'منطقة إدارية']
         : const ['منطقة حضرية', 'قرية', 'عزبة', 'نجع', 'تجمع سكني', 'شياخة'];
     final columns = <DataColumn>[
-      const DataColumn(label: _columnHeader('geo_$level', 'number', 'م')),
-      const DataColumn(label: _columnHeader('geo_$level', 'country_code', 'كود الدولة')),
-      const DataColumn(label: _columnHeader('geo_$level', 'country_name', 'اسم الدولة')),
-      if (!governorate) const DataColumn(label: _columnHeader('geo_$level', 'parent_code', 'كود المستوى الأعلى')),
-      if (!governorate) const DataColumn(label: _columnHeader('geo_$level', 'parent_name', 'اسم المستوى الأعلى')),
+      DataColumn(label: _columnHeader('geo_$level', 'number', 'م')),
+      DataColumn(label: _columnHeader('geo_$level', 'country_code', 'كود الدولة')),
+      DataColumn(label: _columnHeader('geo_$level', 'country_name', 'اسم الدولة')),
+      if (!governorate) DataColumn(label: _columnHeader('geo_$level', 'parent_code', 'كود المستوى الأعلى')),
+      if (!governorate) DataColumn(label: _columnHeader('geo_$level', 'parent_name', 'اسم المستوى الأعلى')),
       DataColumn(label: _columnHeader('geo_$level', 'geo_code', governorate ? 'كود المحافظة' : district ? 'كود المركز / الحي' : 'كود المنطقة')),
       DataColumn(label: _columnHeader('geo_$level', 'name', governorate ? 'اسم المحافظة' : district ? 'اسم المركز / الحي' : 'اسم المنطقة')),
-      const DataColumn(label: _columnHeader('geo_$level', 'classification', 'التصنيف')),
-      if (area || governorate) const DataColumn(label: _columnHeader('geo_$level', 'short_ar', 'مختصر عربي')),
-      if (area || governorate) const DataColumn(label: _columnHeader('geo_$level', 'short_en', 'مختصر إنجليزي')),
-      const DataColumn(label: _columnHeader('geo_$level', 'active', 'نشط أو لا')),
-      const DataColumn(label: _columnHeader('geo_$level', 'show_in_app', 'يظهر في التطبيق أو لا')),
+      DataColumn(label: _columnHeader('geo_$level', 'classification', 'التصنيف')),
+      if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_ar', 'مختصر عربي')),
+      if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_en', 'مختصر إنجليزي')),
+      DataColumn(label: _columnHeader('geo_$level', 'active', 'نشط أو لا')),
+      DataColumn(label: _columnHeader('geo_$level', 'show_in_app', 'يظهر في التطبيق أو لا')),
     ];
     final dataRows = <DataRow>[];
     for (var i = 0; i < visible.length; i++) {
