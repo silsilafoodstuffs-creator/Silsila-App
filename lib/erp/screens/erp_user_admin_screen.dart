@@ -201,7 +201,7 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
             'تعذر جلب أنواع المستخدمين المحفوظة من قاعدة البيانات؛ يعرض الجدول الأنواع الافتراضية للمعاينة. راجع عضوية الشركة وسياسات RLS ثم اضغط تحديث.');
         }
         // User-type master records are always displayed by their assigned code.
-        typeList.sort((a,b) => _s(a['type_code']).compareTo(_s(b['type_code'])));
+        typeList.sort((a,b) => (int.tryParse(_s(a['type_code'])) ?? 0).compareTo(int.tryParse(_s(b['type_code'])) ?? 0));
         } catch (e) {
           // A type-table/RLS failure must not abort loading the independent users table.
           typeList = _localDefaultUserTypes();
