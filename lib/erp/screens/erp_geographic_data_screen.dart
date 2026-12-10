@@ -1306,7 +1306,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('معاينة البيانات الجغرافية'),
-          content: Text('عدد السجلات المطابقة حاليًا: $rowCount\\nعدد الصفحات: $pages\\nعدد السجلات في الصفحة: $_rowsPerPage'),
+          content: Text('عدد السجلات المطابقة حاليًا: $rowCount\nعدد الصفحات: $pages\nعدد السجلات في الصفحة: $_rowsPerPage'),
           actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
         ),
       );
@@ -1322,8 +1322,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           task(addLabel, Icons.add_circle_outline, const Color(0xFF168447), addAction),
           task('معاينة', Icons.preview_outlined, const Color(0xFFFFA015), preview),
           task('أول صفحة', Icons.first_page, const Color(0xFF3E007D), first == 0 ? null : () => setState(() => _tableFirstRows[scope] = 0)),
-          task('السابقة', Icons.chevron_right, const Color(0xFF3E007D), first == 0 ? null : () => setState(() => _tableFirstRows[scope] = (first - _rowsPerPage).clamp(0, last))),
-          task('التالية', Icons.chevron_left, const Color(0xFF3E007D), first >= last ? null : () => setState(() => _tableFirstRows[scope] = (first + _rowsPerPage).clamp(0, last))),
+          task('السابقة', Icons.chevron_right, const Color(0xFF3E007D), first == 0 ? null : () => setState(() => _tableFirstRows[scope] = (first - _rowsPerPage).clamp(0, last).toInt())),
+          task('التالية', Icons.chevron_left, const Color(0xFF3E007D), first >= last ? null : () => setState(() => _tableFirstRows[scope] = (first + _rowsPerPage).clamp(0, last).toInt())),
           task('آخر صفحة', Icons.last_page, const Color(0xFF3E007D), first >= last ? null : () => setState(() => _tableFirstRows[scope] = last)),
           task('مسح البحث', Icons.backspace_outlined, const Color(0xFFFFA015), clearSearch),
           task('إعادة ضبط الفلاتر', Icons.filter_alt_off, const Color(0xFFFFA015), () {
