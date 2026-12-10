@@ -990,7 +990,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       DataColumn(label: _geoGridHeaderCell('المستوى', 'level')),
       DataColumn(label: _geoGridHeaderCell('المستوى الأعلى', 'parent')),
       DataColumn(label: _geoGridHeaderCell('الحالة', 'status')),
-      const DataColumn(label: Text('إجراءات')),
+      DataColumn(label: Text('إجراءات')),
     ];
     final geoGridRows = <DataRow>[];
     for (var index = 0; index < visibleRows.length; index++) {
@@ -1380,8 +1380,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                 DataColumn(label: _columnHeader('countries', 'classification', 'تصنيف المستوى')),
                 DataColumn(label: _columnHeader('countries', 'short_ar', 'مختصر عربي')),
                 DataColumn(label: _columnHeader('countries', 'short_en', 'مختصر إنجليزي')),
-                DataColumn(label: const DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
-                DataColumn(label: const DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
+                DataColumn(label: DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
+                DataColumn(label: DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
               ],
               rows: dataRows,
             )),
@@ -1479,8 +1479,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       DataColumn(label: _columnHeader('geo_$level', 'classification', 'التصنيف')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_ar', 'مختصر عربي')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_en', 'مختصر إنجليزي')),
-      DataColumn(label: const DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
-      DataColumn(label: const DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
+      DataColumn(label: DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
+      DataColumn(label: DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
     ];
     final dataRows = <DataRow>[];
     for (var i = 0; i < visible.length; i++) {
