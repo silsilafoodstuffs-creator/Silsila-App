@@ -1345,7 +1345,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     for (var i = 0; i < filteredCountries.length; i++) {
       final row = filteredCountries[i];
       dataRows.add(DataRow(cells: [
-        DataCell(Text((i + 1).toString())),
+        DataCell(SizedBox(width: 44, child: Text((i + 1).toString(), textAlign: TextAlign.center))),
         DataCell(Text(s(row['country_display_code']))),
         DataCell(Text(s(row['full_name_ar']))),
         DataCell(Text(s(row['nationality_ar']))),
@@ -1373,15 +1373,15 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           : _paginatedGrid(
               scope: 'countries',
               columns: [
-                DataColumn(label: _numberHeader()),
+                DataColumn2(label: _numberHeader(), fixedWidth: 48),
                 DataColumn(label: _columnHeader('countries', 'code', 'كود الدولة')),
                 DataColumn(label: _columnHeader('countries', 'name', 'اسم الدولة')),
                 DataColumn(label: _columnHeader('countries', 'nationality', 'اسم الجنسية')),
                 DataColumn(label: _columnHeader('countries', 'classification', 'تصنيف المستوى')),
                 DataColumn(label: _columnHeader('countries', 'short_ar', 'مختصر عربي')),
                 DataColumn(label: _columnHeader('countries', 'short_en', 'مختصر إنجليزي')),
-                DataColumn(label: DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
-                DataColumn(label: DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
+                DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
+                DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
               ],
               rows: dataRows,
             )),
@@ -1459,7 +1459,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         ? const ['مركز', 'قسم', 'شياخة', 'حي', 'مدينة', 'منطقة إدارية']
         : const ['منطقة حضرية', 'قرية', 'عزبة', 'نجع', 'تجمع سكني', 'شياخة'];
     final columns = <DataColumn>[
-      DataColumn(label: _numberHeader()),
+      DataColumn2(label: _numberHeader(), fixedWidth: 48),
       if (governorate) ...[
         DataColumn(label: _columnHeader('geo_$level', 'country_code', 'كود الدولة')),
         DataColumn(label: _columnHeader('geo_$level', 'country_name', 'اسم الدولة')),
@@ -1479,8 +1479,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       DataColumn(label: _columnHeader('geo_$level', 'classification', 'التصنيف')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_ar', 'مختصر عربي')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_en', 'مختصر إنجليزي')),
-      DataColumn(label: DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
-      DataColumn(label: DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
+      DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
+      DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
     ];
     final dataRows = <DataRow>[];
     for (var i = 0; i < visible.length; i++) {
