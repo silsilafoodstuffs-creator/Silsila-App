@@ -11,7 +11,8 @@ void main() {
     expect(RegExp(r'void dispose\(\)').allMatches(source).length, 1);
     expect(source, contains("for (final controller in _geoCodePrefixControllers.values) { controller.dispose(); }"));
     expect(source, contains("'category_code.main': {'prefix': 'Cat'"));
-    expect(source, contains("_codeParentSelector(config,update"));\n    expect(source, contains("_codeInheritanceToggle(config,update"));
+    expect(source, contains("_codeParentSelector(config,update"));
+    expect(source, contains("_codeInheritanceToggle(config,update"));
     expect(source, contains("'value':'country','label':'دولة'"));
     expect(source, contains("'value':'governorate','label':'محافظة'"));
     expect(source, contains("'value':'district','label':'حي/مركز'"));
