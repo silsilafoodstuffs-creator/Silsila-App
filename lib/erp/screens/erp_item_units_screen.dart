@@ -433,8 +433,23 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       )),
       Expanded(child: _activityRows.isEmpty
         ? const Center(child: Text('لا توجد وحدات مسجلة لهذا النشاط. اضغط إضافة لإنشاء أول وحدة.'))
-        : SingleChildScrollView(scrollDirection: Axis.horizontal, child: SingleChildScrollView(
-          child: ErpStandardDataTable(
+        : _visibleActivityRows.isEmpty
+          ? const Center(child: Text('لا توجد نتائج مطابقة لخانات البحث.'))
+          : SingleChildScrollView(scrollDirection: Axis.horizontal, child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(width: 42),
+                _searchField('activity', 'بحث النشاط', 190),
+                const SizedBox(width: 4),
+                _searchField('code', 'بحث الكود', 115),
+                const SizedBox(width: 4),
+                _searchField('name', 'بحث اسم الوحدة', 180),
+                const SizedBox(width: 97),
+              ]),
+            ),
+            ErpStandardDataTable(
             headingColor: const Color(0xFFF5EFFB),
             showCheckboxColumn: false,
             columns: const [
@@ -445,7 +460,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
               DataColumn(label: Text('نشط / غير نشط')),
               DataColumn(label: Text('حذف')),
             ],
-            rows: _activityRows.asMap().entries.map((entry) {
+            rows: _visibleActivityRows.asMap().entries.map((entry) {
               final row = entry.value;
               final key = _s(row['id']).isNotEmpty ? _s(row['id']) : _s(row['unit_code']);
               final selected = key == _selectedId;
@@ -485,6 +500,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
               );
             }).toList(),
           ),
+          ]),
         )),
       ),
     ]),
