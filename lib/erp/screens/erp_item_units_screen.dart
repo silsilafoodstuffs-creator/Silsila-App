@@ -121,7 +121,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
       }
       if (company.isEmpty) throw StateError('لا توجد شركة نشطة مرتبطة بالمستخدم.');
       final results = await Future.wait([
-        db.from('activity_types').select('code,name').eq('is_active', true).order('sort_order'),
+        db.from('activity_types').select('code,name').eq('is_active', true).order('code'),
         db.from('erp_item_unit_catalog')
           .select('id,company_id,activity_code,unit_code,unit_name_ar,is_active')
           .eq('company_id', company).order('activity_code').order('unit_code'),
