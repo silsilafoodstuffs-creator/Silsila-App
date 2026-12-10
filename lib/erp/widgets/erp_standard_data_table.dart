@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Shared ERP table metrics and header treatment.
 ///
-/// New catalog screens should use this wrapper instead of setting row metrics
-/// independently so the compact ERP table contract stays consistent.
-///
-/// Keep table-specific columns and row actions in the screen; this widget owns
-/// the consistent density and visual defaults used across ERP catalogs.
+/// Catalog tables that expose a code column use that code as their default
+/// row order. Tables without a code column retain their authored business
+/// order (for example dates, sequences, and operational priorities).
 class ErpStandardDataTable extends StatelessWidget {
   const ErpStandardDataTable({
     super.key,
@@ -55,44 +53,24 @@ class ErpStandardDataTable extends StatelessWidget {
   }
 
   List<DataRow> _rowsInCodeOrder() {
-    // Apply the shared code-order policy only when this table explicitly has
-    // a code column. Event/transaction tables without a code column keep their
-    // authored business order (date, sequence, hierarchy, etc.).
-    final codeColumn = columns.indexWhere((column) =>
-        _plainText(column.label).contains('كود') ||
-        _plainText(column.label).toLowerCase().contains('code'));
+    final codeColumn = columns.indexWhere((column) {
+      final label = _plainText(column.label).toLowerCase();
+      return label.contains('كود') || label.contains('code');
+    });
     if (codeColumn < 0 || rows.length < 2) return rows;
+
     final sorted = List<DataRow>.of(rows);
     String codeOf(DataRow row) {
       if (codeColumn >= row.cells.length) return '';
       return _plainText(row.cells[codeColumn].child).trim();
     }
+
+    final numericSuffix = RegExp(r'^(.*?)(\d+)$');
     sorted.sort((a, b) {
       final left = codeOf(a);
       final right = codeOf(b);
-      final numericAware = RegExp(r'^(.*?)(\\d+)
-      headingRowColor: WidgetStateProperty.all(headingColor),
-      headingRowHeight: headingHeight,
-      dataRowMinHeight: rowHeight,
-      dataRowMaxHeight: rowHeight,
-      horizontalMargin: horizontalMargin,
-      columnSpacing: columnSpacing,
-      dividerThickness: dividerThickness,
-      headingTextStyle: headingTextStyle,
-      dataTextStyle: dataTextStyle,
-      checkboxHorizontalMargin: checkboxHorizontalMargin,
-      onSelectAll: onSelectAll,
-      showCheckboxColumn: showCheckboxColumn,
-      sortColumnIndex: sortColumnIndex,
-      sortAscending: sortAscending,
-      columns: columns,
-      rows: orderedRows,
-    );
-  }
-}
-);
-      final lm = numericAware.firstMatch(left);
-      final rm = numericAware.firstMatch(right);
+      final lm = numericSuffix.firstMatch(left);
+      final rm = numericSuffix.firstMatch(right);
       if (lm != null && rm != null && lm.group(1) == rm.group(1)) {
         final prefix = lm.group(1)!.compareTo(rm.group(1)!);
         if (prefix != 0) return prefix;
@@ -123,7 +101,7 @@ class ErpStandardDataTable extends StatelessWidget {
       sortColumnIndex: sortColumnIndex,
       sortAscending: sortAscending,
       columns: columns,
-      rows: rows,
+      rows: orderedRows,
     );
   }
 }
