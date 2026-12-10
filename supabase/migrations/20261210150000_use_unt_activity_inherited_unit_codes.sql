@@ -13,7 +13,7 @@ BEGIN
       ) AS serial
     FROM public.erp_item_unit_catalog
   )
-  SELECT id, company_id, activity_code, old_code,
+  SELECT id, company_id, activity_code, old_code, activity_digits,
     'UNT' || activity_digits || lpad(serial::text, 3, '0') AS new_code
   FROM source_rows;
 
