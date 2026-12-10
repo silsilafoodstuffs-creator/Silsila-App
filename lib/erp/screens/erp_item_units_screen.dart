@@ -23,6 +23,12 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   String _activityCode = '';
   List<Map<String, dynamic>> _activities = [];
   List<Map<String, dynamic>> _rows = [];
+  final Map<String, TextEditingController> _searchControllers = {
+    'activity': TextEditingController(),
+    'code': TextEditingController(),
+    'name': TextEditingController(),
+  };
+  final Map<String, String> _searchValues = {'activity': '', 'code': '', 'name': ''};
   bool _loading = false, _saving = false, _editMode = false;
   static const _purple = Color(0xFF3E007D);
   static const _orange = Color(0xFFFFA015);
