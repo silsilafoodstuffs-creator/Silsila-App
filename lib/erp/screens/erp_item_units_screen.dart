@@ -37,6 +37,12 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     return cleaned.trim();
   }
 
+  String _unitCodePrefix(String activityCode) {
+    final digits = activityCode.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) throw StateError('كود النشاط لا يحتوي أرقامًا صالحة.');
+    return 'UNT$digits';
+  }
+
   int _compareCode(String a, String b) {
     final left = RegExp(r'^(.*?)([0-9]+)$').firstMatch(a.trim());
     final right = RegExp(r'^(.*?)([0-9]+)$').firstMatch(b.trim());
