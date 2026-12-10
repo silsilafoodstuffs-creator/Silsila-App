@@ -440,7 +440,16 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       final prefix = (config['prefix'] ?? '').toString();
       final digits = int.tryParse((config['digits'] ?? '').toString());
       final parentLevel = (config['parent_level'] ?? 'none').toString();
-      if (!RegExp(r'^[A-Za-z]{3}
+      if (!RegExp(r'^[A-Za-z]{3}$').hasMatch(prefix) ||
+          digits == null || digits < 1 || digits > 12 ||
+          (parentLevel != 'none' && !_codeParentLevels.any((level) => level['value'] == parentLevel))) {
+        throw StateError('راجع إعدادات مستوى الارتباط وعدد الأرقام في سياسة ' + (policy['ar'] ?? key).toString() + '.');
+      }
+      config['inherit_parent_digits'] = config['inherit_parent_digits'] == true && parentLevel != 'none';
+      config['parent_digits'] = config['inherit_parent_digits'] == true
+          ? _codeParentLevelDigits(parentLevel) : 0;
+      policy['value'] = jsonEncode(config);
+    }
     final itemCode = _itemCodeConfig(values['item_code']!);
     final itemPrefix = (itemCode['prefix'] ?? '').toString().trim();
     final itemSerialDigits = int.tryParse((itemCode['serial_digits'] ?? '').toString());
