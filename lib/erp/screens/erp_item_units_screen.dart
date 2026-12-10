@@ -83,11 +83,18 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     try {
       final result = await db.from('erp_item_unit_catalog').select('unit_code')
           .eq('company_id', company).eq('activity_code', activityCode);
+      final prefix = _unitCodePrefix(activityCode);
       var maxSerial = 0;
       void inspect(dynamic value) {
         final code = _s(value).trim();
-        if (!code.startsWith(activityCode)) return;
-        final suffix = code.substring(activityCode.length);
+        String suffix;
+        if (code.startsWith(prefix)) {
+          suffix = code.substring(prefix.length);
+        } else if (code.startsWith(activityCode)) {
+          suffix = code.substring(activityCode.length);
+        } else {
+          return;
+        }
         final serial = int.tryParse(suffix);
         if (serial != null && suffix.length == 3 && serial > maxSerial) {
           maxSerial = serial;
@@ -100,7 +107,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         if (_s(row['activity_code']) == activityCode) inspect(row['unit_code']);
       }
       if (maxSerial >= 999) throw StateError('انتهى تسلسل أكواد وحدات هذا النشاط (999 وحدة).');
-      return activityCode + (maxSerial + 1).toString().padLeft(3, '0');
+      return prefix + (maxSerial + 1).toString().padLeft(3, '0');
     } catch (e) {
       if (mounted) setState(() => _message = 'تعذر معاينة كود الوحدة: ' + e.toString());
       return '';
