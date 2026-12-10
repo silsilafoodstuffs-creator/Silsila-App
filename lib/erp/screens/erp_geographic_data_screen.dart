@@ -659,7 +659,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     });
 
     try {
-      const fields = 'id,company_id,parent_id,geo_code,hierarchical_code,name_ar,name_en,level,admin_type,admin_type_source,is_active,latitude,longitude,source_name,source_url,name_source_name,name_source_url,logo_url,logo_source_url,created_at,updated_at';
+      const fields = 'id,company_id,country_id,parent_id,geo_code,hierarchical_code,name_ar,name_en,level,admin_type,admin_type_source,is_active,latitude,longitude,source_name,source_url,name_source_name,name_source_url,logo_url,logo_source_url,created_at,updated_at';
       final allRows = <Map<String, dynamic>>[];
       const pageSize = 1000;
       var offset = 0;
@@ -742,6 +742,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         'رابط الشعار': 'logo_url',
         'رابط مصدر الشعار': 'logo_source_url',
         'معرّف السجل': 'id',
+        'معرّف الدولة': 'country_id',
         'معرّف المستوى الأعلى': 'parent_id',
         'معرّف الشركة': 'company_id',
         'تاريخ الإنشاء': 'created_at',
@@ -752,7 +753,11 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         'اسم الدولة': 'full_name_ar',
         'اسم الجنسية': 'nationality_ar',
         'اسم الدولة بالإنجليزية': 'name_en',
+        'تصنيف المستوى': 'level_classification',
+        'مختصر عربي': 'short_ar',
+        'مختصر إنجليزي': 'short_en',
         'الحالة': 'is_active',
+        'يظهر في التطبيق': 'show_in_app',
         'معرّف السجل': 'id',
       };
       const summaryColumns = <String, String>{
