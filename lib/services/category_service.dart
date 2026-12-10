@@ -66,7 +66,7 @@ class CategoryService {
       if (resolvedActivityCode != null && resolvedActivityCode.isNotEmpty) {
         categoriesQuery = categoriesQuery.eq('activity_code', resolvedActivityCode);
       }
-      final categoryRows = await categoriesQuery.order('app_display_order').order('category_code').limit(limit);
+      final categoryRows = await categoriesQuery.order('category_code').limit(limit);
       final categories = (categoryRows as List).map((raw) {
         final row = Map<String, dynamic>.from(raw as Map);
         return <String, dynamic>{
