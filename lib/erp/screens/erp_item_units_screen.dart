@@ -68,6 +68,33 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
     return rows;
   }
 
+  List<Map<String, dynamic>> get _visibleActivityRows {
+    final activity = _searchValues['activity']!.trim().toLowerCase();
+    final code = _searchValues['code']!.trim().toLowerCase();
+    final name = _searchValues['name']!.trim().toLowerCase();
+    return _activityRows.where((row) {
+      final activityText = _activityName(_s(row['activity_code'])).toLowerCase();
+      return (activity.isEmpty || activityText.contains(activity)) &&
+          (code.isEmpty || _s(row['unit_code']).toLowerCase().contains(code)) &&
+          (name.isEmpty || _s(row['unit_name_ar']).toLowerCase().contains(name));
+    }).toList();
+  }
+
+  Widget _searchField(String key, String hint, double width) => SizedBox(
+    width: width,
+    child: TextField(
+      controller: _searchControllers[key],
+      onChanged: (value) => setState(() => _searchValues[key] = value),
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: const Icon(Icons.search, size: 16),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
+
   String _activityName(String code) {
     for (final activity in _activities) {
       if (_s(activity['code']) == code) return _s(activity['name']);
