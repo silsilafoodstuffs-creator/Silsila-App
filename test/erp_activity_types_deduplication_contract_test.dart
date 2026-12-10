@@ -13,7 +13,7 @@ void main() {
   test('ERP activity grid reads the complete master catalogue without category-link filtering', () {
     expect(activityScreen, contains(".from('activity_types')"));
     expect(activityScreen, contains(".select('code,name,name_en,sort_order,is_active,show_in_app')"));
-    expect(activityScreen, contains(".order('sort_order')"));
+    expect(activityScreen, contains(".order('code')"));
     expect(activityScreen, isNot(contains('linkedActivityCodes')));
     expect(activityScreen, contains("'نشط': master['is_active'] == true ? 'true' : 'false'"));
     expect(activityScreen, contains("'يظهر في التطبيق': master['show_in_app'] == true ? 'true' : 'false'"));
