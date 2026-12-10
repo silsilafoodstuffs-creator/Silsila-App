@@ -53,7 +53,7 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
         _db.from('activity_types')
             .select('code,name,name_en,is_active')
             .eq('is_active', true)
-            .order('sort_order'),
+            .order('code'),
       ]);
       final workspaces = (results[0] as List).whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
       final activities = (results[1] as List).whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
