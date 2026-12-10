@@ -103,6 +103,14 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   }
 
   @override
+  void dispose() {
+    for (final controller in _searchControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     try { _db = Supabase.instance.client; } catch (_) {}
