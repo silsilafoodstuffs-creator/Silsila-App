@@ -1479,8 +1479,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       DataColumn(label: _columnHeader('geo_$level', 'classification', 'التصنيف')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_ar', 'مختصر عربي')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_en', 'مختصر إنجليزي')),
-      DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
-      DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
+      DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center)),
+      DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center)),
     ];
     final dataRows = <DataRow>[];
     for (var i = 0; i < visible.length; i++) {
