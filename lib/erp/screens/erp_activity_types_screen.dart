@@ -132,7 +132,7 @@ class _ErpActivityTypesScreenState extends State<ErpActivityTypesScreen> {
       final masterRows = await db
           .from('activity_types')
           .select('code,name,name_en,sort_order,is_active,show_in_app')
-          .order('sort_order');
+          .order('code');
       final workspaceByCode = <String, Map<String, String>>{
         for (final row in data)
           if ((row['كود النشاط'] ?? '').trim().isNotEmpty)
