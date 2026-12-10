@@ -63,13 +63,13 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       children: [
         Expanded(
           child: DataTable2(
-            minWidth: columns.length * 132.0,
+            minWidth: columns.length * 96.0,
             fixedTopRows: 1,
             fixedLeftColumns: 1,
             headingRowHeight: 88,
             dataRowHeight: 48,
-            columnSpacing: 20,
-            horizontalMargin: 10,
+            columnSpacing: 2,
+            horizontalMargin: 4,
             headingRowColor: WidgetStateProperty.all(const Color(0xFFEDE1F8)),
             columns: columns,
             rows: pageRows,
@@ -136,7 +136,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   Widget _columnHeader(String scope, String field, String title) {
     final key = '$scope:$field';
     return SizedBox(
-      width: 132,
+      width: 96,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -166,6 +166,12 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       ),
     );
   }
+
+  Widget _numberHeader() => const SizedBox(
+    width: 44,
+    child: Text('م', textAlign: TextAlign.center,
+      style: TextStyle(fontWeight: FontWeight.w800)),
+  );
 
   bool _matchesColumnSearch(String scope, Map<String, dynamic> values) {
     for (final entry in _columnSearchValues.entries) {
@@ -1367,15 +1373,15 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           : _paginatedGrid(
               scope: 'countries',
               columns: [
-                DataColumn(label: _columnHeader('countries', 'number', 'م')),
+                DataColumn(label: _numberHeader()),
                 DataColumn(label: _columnHeader('countries', 'code', 'كود الدولة')),
                 DataColumn(label: _columnHeader('countries', 'name', 'اسم الدولة')),
                 DataColumn(label: _columnHeader('countries', 'nationality', 'اسم الجنسية')),
                 DataColumn(label: _columnHeader('countries', 'classification', 'تصنيف المستوى')),
                 DataColumn(label: _columnHeader('countries', 'short_ar', 'مختصر عربي')),
                 DataColumn(label: _columnHeader('countries', 'short_en', 'مختصر إنجليزي')),
-                DataColumn(label: _columnHeader('countries', 'active', 'نشط أو لا')),
-                DataColumn(label: _columnHeader('countries', 'show_in_app', 'يظهر في التطبيق أو لا')),
+                DataColumn(label: const DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
+                DataColumn(label: const DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
               ],
               rows: dataRows,
             )),
@@ -1453,18 +1459,28 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         ? const ['مركز', 'قسم', 'شياخة', 'حي', 'مدينة', 'منطقة إدارية']
         : const ['منطقة حضرية', 'قرية', 'عزبة', 'نجع', 'تجمع سكني', 'شياخة'];
     final columns = <DataColumn>[
-      DataColumn(label: _columnHeader('geo_$level', 'number', 'م')),
-      DataColumn(label: _columnHeader('geo_$level', 'country_code', 'كود الدولة')),
-      DataColumn(label: _columnHeader('geo_$level', 'country_name', 'اسم الدولة')),
-      if (!governorate) DataColumn(label: _columnHeader('geo_$level', 'parent_code', 'كود المستوى الأعلى')),
-      if (!governorate) DataColumn(label: _columnHeader('geo_$level', 'parent_name', 'اسم المستوى الأعلى')),
-      DataColumn(label: _columnHeader('geo_$level', 'geo_code', governorate ? 'كود المحافظة' : district ? 'كود المركز / الحي' : 'كود المنطقة')),
-      DataColumn(label: _columnHeader('geo_$level', 'name', governorate ? 'اسم المحافظة' : district ? 'اسم المركز / الحي' : 'اسم المنطقة')),
+      DataColumn(label: _numberHeader()),
+      if (governorate) ...[
+        DataColumn(label: _columnHeader('geo_$level', 'country_code', 'كود الدولة')),
+        DataColumn(label: _columnHeader('geo_$level', 'country_name', 'اسم الدولة')),
+      ],
+      if (!governorate) ...[
+        DataColumn(label: _columnHeader('geo_$level', 'geo_code', district ? 'كود المركز / الحي' : 'كود المنطقة / القرية')),
+        DataColumn(label: _columnHeader('geo_$level', 'name', district ? 'اسم المركز / الحي' : 'اسم المنطقة / القرية')),
+        DataColumn(label: _columnHeader('geo_$level', 'country_code', 'كود الدولة')),
+        DataColumn(label: _columnHeader('geo_$level', 'country_name', 'اسم الدولة')),
+        DataColumn(label: _columnHeader('geo_$level', 'parent_code', 'كود المستوى الأعلى')),
+        DataColumn(label: _columnHeader('geo_$level', 'parent_name', 'اسم المستوى الأعلى')),
+      ],
+      if (governorate) ...[
+        DataColumn(label: _columnHeader('geo_$level', 'geo_code', 'كود المحافظة')),
+        DataColumn(label: _columnHeader('geo_$level', 'name', 'اسم المحافظة')),
+      ],
       DataColumn(label: _columnHeader('geo_$level', 'classification', 'التصنيف')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_ar', 'مختصر عربي')),
       if (area || governorate) DataColumn(label: _columnHeader('geo_$level', 'short_en', 'مختصر إنجليزي')),
-      DataColumn(label: _columnHeader('geo_$level', 'active', 'نشط أو لا')),
-      DataColumn(label: _columnHeader('geo_$level', 'show_in_app', 'يظهر في التطبيق أو لا')),
+      DataColumn(label: const DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center))),
+      DataColumn(label: const DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center))),
     ];
     final dataRows = <DataRow>[];
     for (var i = 0; i < visible.length; i++) {
@@ -1478,13 +1494,21 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         if (s(candidate['id']) == s(row['country_id'])) { country = candidate; break; }
       }
       final cells = <DataCell>[
-        DataCell(Text((i + 1).toString())),
-        DataCell(Text(s(country?['country_display_code']))),
-        DataCell(Text(s(country?['full_name_ar']))),
-        if (!governorate) DataCell(Text(_displayGeoCode(s(parent?['level']), parent?['geo_code']))),
-        if (!governorate) DataCell(Text(s(parent?['name_ar']))),
-        DataCell(Text(_displayGeoCode(level, row['geo_code']))),
-        DataCell(Text(s(row['name_ar']))),
+        DataCell(SizedBox(width: 44, child: Text((i + 1).toString(), textAlign: TextAlign.center))),
+        if (governorate) ...[
+          DataCell(Text(s(country?['country_display_code']))),
+          DataCell(Text(s(country?['full_name_ar']))),
+          DataCell(Text(_displayGeoCode(level, row['geo_code']))),
+          DataCell(Text(s(row['name_ar']))),
+        ],
+        if (!governorate) ...[
+          DataCell(Text(_displayGeoCode(level, row['geo_code']))),
+          DataCell(Text(s(row['name_ar']))),
+          DataCell(Text(s(country?['country_display_code']))),
+          DataCell(Text(s(country?['full_name_ar']))),
+          DataCell(Text(_displayGeoCode(s(parent?['level']), parent?['geo_code']))),
+          DataCell(Text(s(parent?['name_ar']))),
+        ],
         DataCell(DropdownButton<String>(
           value: types.contains(_displayAdminType(level, row['admin_type'])) ? _displayAdminType(level, row['admin_type']) : types.first,
           underline: const SizedBox.shrink(),
