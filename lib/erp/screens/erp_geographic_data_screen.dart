@@ -1120,12 +1120,6 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                                 'لا توجد بيانات جغرافية مسجلة لهذه الشركة. اضغط «تحديث» لإعادة المحاولة.',
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 8),
-                          FilledButton.icon(
-                            onPressed: loading ? null : load,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('إعادة المحاولة'),
-                          ),
                         ],
                       ),
                     ),
