@@ -929,7 +929,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final parentEnabled=_isEditing && !_codePolicyIsLocked(key) && key!='geo_code.country' && key!='brand_code';
     return Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
-        SizedBox(width:58,height:32,child:TextFormField(key:ValueKey('geo-prefix-\${policy['key']}'),
+        SizedBox(width:58,height:32,child:TextFormField(key:ValueKey('geo-prefix-' + policy['key'].toString()),
           controller:_geoCodePrefixController(policy),readOnly:!_isEditing || key.startsWith('category_code.'),
           textAlign:TextAlign.center,textAlignVertical:TextAlignVertical.center,maxLength:3,
           inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
@@ -939,7 +939,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         const Padding(padding:EdgeInsets.symmetric(horizontal:2),child:Icon(Icons.add,size:13)),
         _codeParentSelector(config,update,enabled:parentEnabled),
         const Padding(padding:EdgeInsets.symmetric(horizontal:2),child:Icon(Icons.add,size:13)),
-        SizedBox(width:42,height:32,child:TextFormField(key:ValueKey('geo-digits-\${policy['key']}-$digits'),
+        SizedBox(width:42,height:32,child:TextFormField(key:ValueKey('geo-digits-' + policy['key'].toString() + '-$digits'),
           initialValue:digits.toString(),readOnly:true,textAlign:TextAlign.center,textAlignVertical:TextAlignVertical.center,maxLength:2,
           keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],
           style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
