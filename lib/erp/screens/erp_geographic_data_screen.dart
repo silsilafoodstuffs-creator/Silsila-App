@@ -1044,65 +1044,15 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
                     'المصدر الأساسي: Open Admin Data (CC BY 4.0). تمت مراجعة الأسماء المحلية بمصدر مجتمعي؛ والتصنيف الريفي/الحضري لبعض الوحدات مبدئي ويحتاج اعتمادًا رسميًا.',
                     style: TextStyle(color: Colors.white60, fontSize: 11),
                   ),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                        task('تحديث', Icons.refresh, Colors.blue, loading ? null : load),
-                        task(_exporting ? 'جارٍ التصدير' : 'تصدير Excel', Icons.file_download_outlined, const Color(0xFF168447), (loading || _exporting || rows.isEmpty) ? null : _exportGeographicExcel),
-                        task(
-                          'إضافة محافظة',
-                          Icons.add_location_alt,
-                          const Color(0xFF168447),
-                          () => edit(level: 'governorate'),
-                        ),
-                        task(
-                          'عرض شجرة',
-                          Icons.account_tree_outlined,
-                          const Color(0xFF3E007D),
-                          () => setState(() => _viewMode = 'tree'),
-                        ),
-                        task(
-                          'عرض جدول',
-                          Icons.table_rows_outlined,
-                          const Color(0xFF3E007D),
-                          () => setState(() => _viewMode = 'grid'),
-                        ),
-                        task(
-                          'معاينة',
-                          Icons.preview_outlined,
-                          const Color(0xFFFFA015),
-                          () => showDialog<void>(
-                            context: context,
-                            builder: (dialogContext) => AlertDialog(
-                              title: const Text('معاينة البيانات الجغرافية'),
-                              content: SizedBox(
-                                width: 420,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text('المحافظات: $governorates'),
-                                    Text('المراكز والأقسام: $districts'),
-                                    Text('القرى والشياخات والمناطق المحلية: $areas'),
-                                    Text('إجمالي السجلات: ${rows.length}'),
-                                    const Divider(),
-                                    const Text('المحافظات المحملة', style: TextStyle(fontWeight: FontWeight.bold)),
-                                    ...roots.take(10).map((item) => Text('${s(item['geo_code'])}  •  ${s(item['name_ar'])}')),
-                                    if (roots.length > 10) Text('و${roots.length - 10} محافظة أخرى'),
-                                  ],
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(dialogContext),
-                                  child: const Text('إغلاق'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                  _geographicQuickTasks(
+                    scope: 'all_geo',
+                    rowCount: columnMatchedRows.length,
+                    addLabel: 'إضافة محافظة',
+                    addAction: () => edit(level: 'governorate'),
+                    refreshAction: load,
+                    resetFilters: () => setState(() {
+                      _viewMode = 'tree';
+                    }),
                   ),
                 ],
               ),
@@ -1328,6 +1278,64 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     await _saveGeoField(row, field, value);
   }
 
+
+  Widget _geographicQuickTasks({
+    required String scope,
+    required int rowCount,
+    required String addLabel,
+    required VoidCallback addAction,
+    required VoidCallback refreshAction,
+    VoidCallback? resetFilters,
+  }) {
+    final pages = rowCount == 0 ? 1 : (rowCount / _rowsPerPage).ceil();
+    final first = _tableFirstRows[scope] ?? 0;
+    final last = (pages - 1) * _rowsPerPage;
+    void clearSearch() {
+      for (final entry in _columnSearchControllers.entries) {
+        if (entry.key.startsWith('$scope:')) entry.value.clear();
+      }
+      _columnSearchValues.removeWhere((key, value) => key.startsWith('$scope:'));
+      if (scope == 'all_geo') {
+        _searchController.clear();
+        _searchQuery = '';
+      }
+      setState(() => _tableFirstRows[scope] = 0);
+    }
+    void preview() {
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('معاينة البيانات الجغرافية'),
+          content: Text('عدد السجلات المطابقة حاليًا: $rowCount\\nعدد الصفحات: $pages\\nعدد السجلات في الصفحة: $_rowsPerPage'),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          task('تحديث', Icons.refresh, Colors.blue, loading ? null : refreshAction),
+          task(_exporting ? 'جارٍ التصدير' : 'تصدير Excel', Icons.file_download_outlined, const Color(0xFF168447), (_exporting || loading || rows.isEmpty) ? null : _exportGeographicExcel),
+          task(addLabel, Icons.add_circle_outline, const Color(0xFF168447), addAction),
+          task('معاينة', Icons.preview_outlined, const Color(0xFFFFA015), preview),
+          task('أول صفحة', Icons.first_page, const Color(0xFF3E007D), first == 0 ? null : () => setState(() => _tableFirstRows[scope] = 0)),
+          task('السابقة', Icons.chevron_right, const Color(0xFF3E007D), first == 0 ? null : () => setState(() => _tableFirstRows[scope] = (first - _rowsPerPage).clamp(0, last))),
+          task('التالية', Icons.chevron_left, const Color(0xFF3E007D), first >= last ? null : () => setState(() => _tableFirstRows[scope] = (first + _rowsPerPage).clamp(0, last))),
+          task('آخر صفحة', Icons.last_page, const Color(0xFF3E007D), first >= last ? null : () => setState(() => _tableFirstRows[scope] = last)),
+          task('مسح البحث', Icons.backspace_outlined, const Color(0xFFFFA015), clearSearch),
+          task('إعادة ضبط الفلاتر', Icons.filter_alt_off, const Color(0xFFFFA015), () {
+            clearSearch();
+            resetFilters?.call();
+            setState(() => _tableFirstRows[scope] = 0);
+          }),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCountriesTab() {
     const countryTypes = ['جمهورية','مملكة','إمارة','اتحاد إمارات','سلطنة','إمبراطورية','دولة','اتحاد فيدرالي'];
     final filteredCountries = _countries.where((row) => _matchesColumnSearch('countries', {
@@ -1363,10 +1371,13 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
             Text('بيانات الدول', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
             Text('الدول وتصنيف المستوى والأكواد المعتمدة.', style: TextStyle(color: Colors.white70)),
           ]))),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Wrap(spacing: 6, children: [
-            task('تحديث', Icons.refresh, Colors.blue, _countriesLoading ? null : _loadCountries),
-          ])),
+        _geographicQuickTasks(
+          scope: 'countries',
+          rowCount: filteredCountries.length,
+          addLabel: 'إضافة دولة',
+          addAction: () => _editCountry(),
+          refreshAction: _loadCountries,
+        ),
         if (_countriesLoading) const LinearProgressIndicator(),
         Expanded(child: filteredCountries.isEmpty && !_countriesLoading
           ? Center(child: Text(_countries.isEmpty ? 'لا توجد دول مسجلة.' : 'لا توجد نتائج مطابقة للبحث في أعمدة الدول.'))
@@ -1524,6 +1535,18 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     }
     return Directionality(textDirection: TextDirection.rtl, child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _geographicQuickTasks(
+          scope: 'geo_$level',
+          rowCount: visible.length,
+          addLabel: governorate ? 'إضافة محافظة' : district ? 'إضافة مركز / حي' : 'إضافة منطقة / قرية',
+          addAction: () => edit(level: level),
+          refreshAction: load,
+          resetFilters: () => setState(() {
+            _selectedCountryId = 'all';
+            _selectedGovernorateId = 'all';
+            _selectedDistrictId = 'all';
+          }),
+        ),
         Padding(padding: const EdgeInsets.all(8), child: Wrap(spacing: 8, runSpacing: 8, children: [
           SizedBox(width: 210, child: DropdownButtonFormField<String>(
             value: _selectedCountryId, isExpanded: true,
