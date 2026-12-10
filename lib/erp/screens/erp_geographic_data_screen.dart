@@ -36,7 +36,6 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   final Map<String, String> _columnSearchValues = {};
 
   final Map<String, int> _tableFirstRows = {};
-  final Map<String, int> _tableKeys = {};
   final Map<String, TextEditingController> _pageControllers = {};
   static const int _rowsPerPage = 100;
 
@@ -71,7 +70,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
             dataRowHeight: 48,
             columnSpacing: 20,
             horizontalMargin: 10,
-            headingRowColor: MaterialStateProperty.all(const Color(0xFFEDE1F8)),
+            headingRowColor: WidgetStateProperty.all(const Color(0xFFEDE1F8)),
             columns: columns,
             rows: pageRows,
           ),
@@ -178,13 +177,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     return true;
   }
 
-  void _clearColumnSearch(String scope) {
-    final keys = _columnSearchControllers.keys.where((key) => key.startsWith('$scope:')).toList();
-    for (final key in keys) {
-      _columnSearchControllers[key]?.clear();
-      _columnSearchValues.remove(key);
-    }
-  }
+
 
   String _searchQuery = '';
   String _viewMode = 'tree';
@@ -916,65 +909,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     );
   }
 
-  Widget _gridRow(Map<String, dynamic> row) {
-    final level = s(row['level']);
-    final rowColor = level == 'governorate'
-        ? const Color(0xFFEDE1F8)
-        : level == 'district'
-            ? const Color(0xFFFFE4BE)
-            : const Color(0xFFFFDDF3);
-    return Container(
-      decoration: BoxDecoration(
-        color: rowColor,
-        border: const Border(bottom: BorderSide(color: Color(0xFFE6DFED))),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Row(
-        children: [
-          if (level == 'governorate') _governorateLogo(row),
-          Expanded(
-            flex: 3,
-            child: Text(s(row['name_ar']), maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
-          Expanded(flex: 2, child: Text('${_displayGeoCode(level, row['geo_code'])}')),
-          Expanded(flex: 2, child: Text(label(level, s(row['admin_type'])))),
-          Expanded(flex: 2, child: Text(s(rows.where((item) => s(item['id']) == s(row['parent_id'])).fold<Map<String, dynamic>?>(null, (found, item) => found ?? item)?['name_ar']))),
-          SizedBox(
-            width: 82,
-            child: Checkbox(
-              value: row['is_active'] == true,
-              onChanged: (_) => toggle(row),
-              shape: const CircleBorder(),
-            ),
-          ),
-          SizedBox(
-            width: 90,
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'معاينة/تعديل',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => edit(
-                    row: row,
-                    parent: s(row['parent_id']).isEmpty ? null : s(row['parent_id']),
-                    level: level,
-                  ),
-                  icon: const Icon(Icons.edit_outlined, color: Color(0xFFFFA015), size: 19),
-                ),
-                IconButton(
-                  tooltip: 'حذف',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => remove(row),
-                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 19),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
 
 
   Widget _geoGridHeaderCell(String title, String key, {int flex = 2}) => Expanded(
@@ -1036,9 +971,6 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     final visibleRows = _viewMode == 'tree' && _searchQuery.isEmpty
         ? roots
         : columnMatchedRows;
-    final gridPageCount = visibleRows.isEmpty ? 1 : (visibleRows.length / _rowsPerPage).ceil();
-    final gridFirst = (_tableFirstRows['all_geo'] ?? 0).clamp(0, (gridPageCount - 1) * _rowsPerPage);
-    final pageRows = visibleRows.skip(gridFirst).take(_rowsPerPage).toList();
 
     final geoGridColumns = <DataColumn>[
       DataColumn(label: _geoGridHeaderCell('م', 'number')),
