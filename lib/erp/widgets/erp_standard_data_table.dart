@@ -41,7 +41,8 @@ class ErpStandardDataTable extends StatelessWidget {
   final int? sortColumnIndex;
   final bool sortAscending;
 
-  String _plainText(Widget widget) {
+  String _plainText(Widget? widget) {
+    if (widget == null) return '';
     if (widget is Text) return widget.data ?? widget.textSpan?.toPlainText() ?? '';
     if (widget is Padding) return _plainText(widget.child);
     if (widget is SizedBox) return widget.child == null ? '' : _plainText(widget.child!);
