@@ -97,7 +97,6 @@ class _ErpBrandsTabState extends State<ErpBrandsTab> {
         final activityRows = await _db.from('activity_types')
             .select('code,name')
             .eq('is_active', true)
-            .order('sort_order')
             .order('code');
         activities = List<Map<String,dynamic>>.from(activityRows);
       } catch (_) {
