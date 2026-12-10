@@ -6,7 +6,7 @@ void main() {
   test('category codes inherit activity digits and show the Cat-prefixed example', () {
     final source = File('lib/erp/screens/erp_program_policies_screen.dart').readAsStringSync();
 
-    expect(source, contains(r"key:ValueKey('geo-prefix-${policy['key']}')"));
+    expect(source, contains("key:ValueKey('geo-prefix-' + policy['key'].toString())"));
     expect(source, isNot(contains(r"key:ValueKey('geo-prefix-${policy['key']}-$prefix')")));
     expect(RegExp(r'void dispose\(\)').allMatches(source).length, 1);
     expect(source, contains("for (final controller in _geoCodePrefixControllers.values) { controller.dispose(); }"));
