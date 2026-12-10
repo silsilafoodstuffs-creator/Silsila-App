@@ -58,12 +58,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
   List<Map<String, dynamic>> get _activityRows {
     final rows = _rows.where((r) => _activityCode.isEmpty ||
         _s(r['_filter_activity_code'] ?? r['activity_code']) == _activityCode).toList();
-    rows.sort((a, b) {
-      final activity = _compareCode(_s(a['activity_code']), _s(b['activity_code']));
-      return activity != 0
-          ? activity
-          : _compareCode(_s(a['unit_code']), _s(b['unit_code']));
-    });
+    rows.sort((a, b) => _compareCode(_s(a['unit_code']), _s(b['unit_code'])));
     return rows;
   }
 
