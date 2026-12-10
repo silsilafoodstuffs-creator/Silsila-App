@@ -146,7 +146,7 @@ class _ErpUserAdminScreenState extends State<ErpUserAdminScreen> {
             .select('code,name,is_active,show_in_app,sort_order')
             .eq('is_active', true)
             .eq('show_in_app', true)
-            .order('sort_order');
+            .order('code');
         _activityOptions = (activityRows as List)
             .map((item) => Map<String, dynamic>.from(item as Map))
             .where((item) => _s(item['code']).isNotEmpty && _s(item['name']).isNotEmpty)
