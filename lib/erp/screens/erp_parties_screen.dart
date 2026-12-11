@@ -236,41 +236,115 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   void dispose() { for(final c in fields.values){c.dispose();} super.dispose(); }
   String s(dynamic v)=> (v??'').toString();
   Future<void> _loadAll() async {
-    final client=db; final cid=companyId;
-    if(client==null || cid==null || cid.trim().isEmpty){ if(mounted)setState(()=>error='يجب اختيار شركة نشطة وتسجيل الدخول أولاً.'); return; }
-    setState(()=>loading=true);
+    final client = db;
+    if (client == null) {
+      if (mounted) setState(() => error = 'Supabase غير مهيأ؛ تعذر تحميل بيانات الموردين.');
+      return;
+    }
+
+    setState(() { loading = true; error = null; });
     try {
-      final result=await Future.wait<dynamic>([
-        client.from('erp_parties').select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active').eq('company_id',cid).eq('party_kind',kind).order('party_code').limit(2000),
-        ErpGeographicDataRepository.fetchActive(client, cid),
-        client.from('erp_party_classifications').select('id,name_ar,name_en').eq('company_id',cid).eq('party_kind',kind).eq('is_active',true).order('name_ar'),
-        client.from('erp_employees').select('id,employee_code,full_name,job_title').eq('company_id',cid).eq('is_active',true).order('full_name'),
-      ]);
-      if(!mounted)return;
-      setState(()=>rows=(result[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
-      geos=(result[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
-      classifications=(result[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList();
-      if (kind == 'supplier') {
-        const supplierClassificationOrder = [
-          'تاجر جملة جملة',
-          'تاجر جملة',
-          'شركة تصنيع',
-          'موزع معتمد',
-          'مندوب شركة',
-          'مستورد',
-        ];
-        classifications.sort((a, b) {
-          final aIndex = supplierClassificationOrder.indexOf(s(a['name_ar']));
-          final bIndex = supplierClassificationOrder.indexOf(s(b['name_ar']));
-          if (aIndex < 0 && bIndex < 0) return s(a['name_ar']).compareTo(s(b['name_ar']));
-          if (aIndex < 0) return 1;
-          if (bIndex < 0) return -1;
-          return aIndex.compareTo(bIndex);
-        });
+      // The dashboard normally supplies the company id. Resolve the active
+      // company as a safe fallback so this screen never silently queries with
+      // a null/stale company context.
+      var cid = companyId?.trim() ?? '';
+      if (cid.isEmpty) {
+        final activeCompany = await client
+            .from('erp_companies')
+            .select('id')
+            .eq('is_active', true)
+            .order('created_at')
+            .limit(1)
+            .maybeSingle();
+        cid = s(activeCompany?['id']);
+        if (cid.isNotEmpty) companyId = cid;
       }
-      reps=(result[3] as List).map((e)=>Map<String,dynamic>.from(e)).where((e){final job=s(e['job_title']).toLowerCase(); return job.contains('مندوب')||job.contains('مبيعات')||job.contains('sales representative')||job.contains('sales rep');}).toList();
-      if (mounted) setState(() { loading = false; error = null; });
-    } catch(e) { if (mounted) setState(() { loading = false; error = 'تعذر تحميل البيانات. تأكد من تطبيق ترحيل بيانات العملاء والموردين: $e'; }); }
+      if (cid.isEmpty) {
+        throw StateError('لم يتم العثور على شركة نشطة لعرض بيانات الموردين.');
+      }
+
+      // Load the master records independently from optional lookup lists.
+      // A missing classification/geography/employee lookup must not blank the
+      // actual supplier records.
+      final partyQuery = client
+          .from('erp_parties')
+          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active')
+          .eq('company_id', cid);
+      final partyResponse = kind == 'supplier'
+          ? await partyQuery.inFilter('party_kind', ['supplier', 'both']).order('party_code').limit(2000)
+          : await partyQuery.inFilter('party_kind', ['customer', 'both']).order('party_code').limit(2000);
+      final loadedRows = (partyResponse as List)
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+
+      Future<List<Map<String, dynamic>>> safeLookup(
+        Future<dynamic> Function() load,
+      ) async {
+        try {
+          final value = await load();
+          return (value as List)
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        } catch (_) {
+          return <Map<String, dynamic>>[];
+        }
+      }
+
+      final lookups = await Future.wait<List<Map<String, dynamic>>>([
+        safeLookup(() => ErpGeographicDataRepository.fetchActive(client, cid)),
+        safeLookup(() => client.from('erp_party_classifications')
+            .select('id,name_ar,name_en')
+            .eq('company_id', cid)
+            .eq('party_kind', kind)
+            .eq('is_active', true)
+            .order('name_ar')),
+        safeLookup(() => client.from('erp_employees')
+            .select('id,employee_code,full_name,job_title')
+            .eq('company_id', cid)
+            .eq('is_active', true)
+            .order('full_name')),
+      ]);
+
+      if (!mounted) return;
+      setState(() {
+        rows = loadedRows;
+        geos = lookups[0];
+        classifications = lookups[1];
+        reps = lookups[2].where((e) {
+          final job = s(e['job_title']).toLowerCase();
+          return job.contains('مندوب') ||
+              job.contains('مبيعات') ||
+              job.contains('sales representative') ||
+              job.contains('sales rep');
+        }).toList();
+
+        if (kind == 'supplier') {
+          const supplierClassificationOrder = [
+            'تاجر جملة جملة',
+            'تاجر جملة',
+            'شركة تصنيع',
+            'موزع معتمد',
+            'مندوب شركة',
+            'مستورد',
+          ];
+          classifications.sort((a, b) {
+            final aIndex = supplierClassificationOrder.indexOf(s(a['name_ar']));
+            final bIndex = supplierClassificationOrder.indexOf(s(b['name_ar']));
+            if (aIndex < 0 && bIndex < 0) return s(a['name_ar']).compareTo(s(b['name_ar']));
+            if (aIndex < 0) return 1;
+            if (bIndex < 0) return -1;
+            return aIndex.compareTo(bIndex);
+          });
+        }
+        loading = false;
+        error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() {
+        loading = false;
+        error = 'تعذر تحميل بيانات ${kind == 'supplier' ? 'الموردين' : 'العملاء'}: $e';
+      });
+    }
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
