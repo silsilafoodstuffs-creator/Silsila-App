@@ -175,7 +175,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                 final checked = selectedItems.contains(id);
                 return ListTile(dense: true, leading: Checkbox(value: checked, onChanged: (v) => setState(() { if (v == true) selectedItems.add(id); else selectedItems.remove(id); })),
                   title: Text(s(item['item_name'])), subtitle: Text(s(item['item_code']) + ' • ' + s(item['category_id'])),
-                  trailing: SizedBox(width: 160, child: TextField(controller: supplierCodes.putIfAbsent(id, () => TextEditingController()), decoration: const InputDecoration(isDense: true, labelText: 'كود المورد'))),
+                  trailing: SizedBox(width: 160, child: TextField(controller: supplierCodes.putIfAbsent(id, () => TextEditingController()), onChanged: (value) { if (value.trim().isNotEmpty) setState(() => selectedItems.add(id)); }, decoration: const InputDecoration(isDense: true, labelText: 'كود المورد'))),
                   onTap: () => setState(() { if (checked) selectedItems.remove(id); else selectedItems.add(id); }),
                 );
               })),
