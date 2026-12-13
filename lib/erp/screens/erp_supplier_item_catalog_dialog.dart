@@ -23,7 +23,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
   List<Map<String,dynamic>> items = [], categories = [], links = [], rules = [];
   Set<String> selectedItems = {}, selectedCategories = {};
   String mode = 'selected', authType = 'none';
-  bool loading = true, saving = false, apiEnabled = false;
+  bool loading = true, saving = false;
   String message = '', error = '';
 
   String s(dynamic value) => (value ?? '').toString();
@@ -63,7 +63,6 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         endpoint.text = s(api['endpoint_url']);
         secretRef.text = s(api['credential_secret_ref']);
         authType = s(api['auth_type']).isEmpty ? 'none' : s(api['auth_type']);
-        apiEnabled = api['sync_enabled'] == true;
       }
       if (mounted) setState(() { loading = false; });
     } catch (e) { if (mounted) setState(() { loading = false; error = 'تعذر تحميل ربط الأصناف: ' + e.toString(); }); }
@@ -185,7 +184,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         ],
         const Divider(),
         ExpansionTile(title: const Text('إعداد الربط API'), subtitle: const Text('إعداد الاتصال آمنًا عبر مرجع سر محفوظ خارج قاعدة البيانات'), children: [
-          SwitchListTile(value: apiEnabled, onChanged: (v) => setState(() => apiEnabled = v), title: const Text('تجهيز إعداد الاتصال عبر API')),
+          const ListTile(leading: Icon(Icons.info_outline), title: Text('إعداد API متاح للتجهيز'), subtitle: Text('لن تبدأ المزامنة الفعلية قبل ربط خدمة تكامل آمنة ومخطط API الخاص بالمورد.')),
           TextField(controller: endpoint, decoration: const InputDecoration(labelText: 'رابط API')),
           DropdownButtonFormField<String>(value: authType, decoration: const InputDecoration(labelText: 'نوع المصادقة'), items: const [
             DropdownMenuItem(value: 'none', child: Text('بدون مصادقة')),
