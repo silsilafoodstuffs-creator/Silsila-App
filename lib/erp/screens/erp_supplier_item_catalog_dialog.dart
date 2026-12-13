@@ -98,7 +98,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         'integration_name': 'ربط كتالوج ' + widget.supplierName,
         'endpoint_url': endpoint.text.trim().isEmpty ? null : endpoint.text.trim(),
         'auth_type': authType, 'credential_secret_ref': secretRef.text.trim().isEmpty ? null : secretRef.text.trim(),
-        'sync_enabled': apiEnabled, 'updated_at': DateTime.now().toIso8601String(),
+        'sync_enabled': false, 'updated_at': DateTime.now().toIso8601String(),
       }, onConflict: 'company_id,supplier_id');
       if (mounted) setState(() { saving = false; message = 'تم حفظ سياسة عرض الأصناف وربط أكواد المورد.'; });
     } catch (e) { if (mounted) setState(() { saving = false; error = 'تعذر الحفظ: ' + e.toString(); }); }
@@ -185,7 +185,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         ],
         const Divider(),
         ExpansionTile(title: const Text('إعداد الربط API'), subtitle: const Text('إعداد الاتصال آمنًا عبر مرجع سر محفوظ خارج قاعدة البيانات'), children: [
-          SwitchListTile(value: apiEnabled, onChanged: (v) => setState(() => apiEnabled = v), title: const Text('تفعيل المزامنة عبر API')),
+          SwitchListTile(value: apiEnabled, onChanged: (v) => setState(() => apiEnabled = v), title: const Text('تجهيز إعداد الاتصال عبر API')),
           TextField(controller: endpoint, decoration: const InputDecoration(labelText: 'رابط API')),
           DropdownButtonFormField<String>(value: authType, decoration: const InputDecoration(labelText: 'نوع المصادقة'), items: const [
             DropdownMenuItem(value: 'none', child: Text('بدون مصادقة')),
@@ -195,7 +195,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
             DropdownMenuItem(value: 'oauth2', child: Text('OAuth 2.0')),
           ], onChanged: (v) => setState(() => authType = v ?? 'none')),
           TextField(controller: secretRef, decoration: const InputDecoration(labelText: 'مرجع السر في مخزن الأسرار (لا تضع المفتاح نفسه هنا)')),
-          const Padding(padding: EdgeInsets.all(8), child: Text('إعداد الاتصال محفوظ. تنفيذ المزامنة الفعلية يحتاج نقطة اتصال آمنة ومخطط API الخاص بالمورد.', style: TextStyle(color: Colors.deepOrange))),
+          const Padding(padding: EdgeInsets.all(8), child: Text('إعداد الاتصال محفوظ فقط. المزامنة الفعلية لا تبدأ حتى تجهيز خدمة تكامل آمنة ومخطط API الخاص بالمورد.', style: TextStyle(color: Colors.deepOrange))),
         ]),
       ])),
       actions: [
