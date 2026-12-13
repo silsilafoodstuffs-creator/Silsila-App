@@ -8,6 +8,7 @@ import '../services/erp_excel_export_service.dart';
 import '../services/erp_geographic_data_repository.dart';
 import '../widgets/erp_center_toast.dart';
 import '../widgets/erp_quick_task_button.dart';
+import 'erp_supplier_item_catalog_dialog.dart';
 
 /// Separate customer/supplier master data screens backed by erp_parties.
 class ErpPartiesScreen extends StatefulWidget {
@@ -340,7 +341,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       'sales_rep_employee_id':selectedRep,
     };
     try{
-      if(selectedPartyId==null){payload['transaction_type']=kind=='customer'?'نقدي':null;await client.from('erp_parties').insert(payload);}
+      if(selectedPartyId==null){payload['transaction_type']=kind=='customer'?'نقدي':null; final inserted=await client.from('erp_parties').insert(payload).select('id').single(); if(kind=='supplier'){await client.from('erp_supplier_item_settings').insert({'company_id':companyId,'supplier_id':inserted['id'],'selection_mode':'selected'});}}
       else{payload.remove('transaction_type'); await client.from('erp_parties').update(payload).eq('id',selectedPartyId!).eq('company_id',companyId!);}
       if (!mounted) return; setState(() { saving = false; editing = false; message = 'تم حفظ بيانات ${kind == 'customer' ? 'العميل' : 'المورد'} بنجاح.'; }); await _loadAll();
     } catch(e) { if (mounted) setState(() { saving = false; error = 'فشل الحفظ: $e'; }); }
@@ -590,6 +591,10 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                 Expanded(child: Text('المندوب: $repName')),
               ],
             ),
+            if (kind == 'supplier') Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+              onPressed: () => showDialog<void>(context: context, builder: (_) => ErpSupplierItemCatalogDialog(companyId: companyId ?? '', supplierId: s(row['id']), supplierName: s(row['party_name']))),
+              icon: const Icon(Icons.inventory_2_outlined), label: const Text('تحديد أصناف المورد'),
+            )),
           ],
         ),
       ),
