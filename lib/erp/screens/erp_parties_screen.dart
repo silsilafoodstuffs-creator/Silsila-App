@@ -591,10 +591,16 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                 Expanded(child: Text('المندوب: $repName')),
               ],
             ),
-            if (kind == 'supplier') Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
-              onPressed: () => showDialog<void>(context: context, builder: (_) => ErpSupplierItemCatalogDialog(companyId: companyId ?? '', supplierId: s(row['id']), supplierName: s(row['party_name']))),
-              icon: const Icon(Icons.inventory_2_outlined), label: const Text('تحديد أصناف المورد'),
-            )),
+            if (kind == 'supplier') Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, runSpacing: 6, children: [
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(context: context, builder: (_) => _SupplierCatalogPreviewDialog(companyId: companyId ?? '', supplierId: s(row['id']), supplierName: s(row['party_name']))),
+                icon: const Icon(Icons.visibility_outlined), label: const Text('عرض الأصناف'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(context: context, builder: (_) => ErpSupplierItemCatalogDialog(companyId: companyId ?? '', supplierId: s(row['id']), supplierName: s(row['party_name']))),
+                icon: const Icon(Icons.tune_outlined), label: const Text('إعداد أصناف المورد'),
+              ),
+            ])),
           ],
         ),
       ),
@@ -628,6 +634,181 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       Container(padding:const EdgeInsets.symmetric(vertical:8,horizontal:10),color:const Color(0xFFF5EFFB),child:const Row(children:[SizedBox(width:38,child:Text('م',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('الكود',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(flex:2,child:Text('الاسم عربي',style:TextStyle(fontWeight:FontWeight.bold))),Expanded(child:Text('التصنيف',style:TextStyle(fontWeight:FontWeight.bold)))])),
       Expanded(child:loading&&rows.isEmpty?const Center(child:CircularProgressIndicator()):rows.isEmpty?const Center(child:Text('لا توجد بيانات حتى الآن. اضغط «إضافة» لإنشاء سجل جديد.')):ListView.builder(itemCount:rows.length,itemBuilder:(ctx,i)=>_partyCard(rows[i],i))),
     ]));
+  }
+}
+
+
+
+class _SupplierCatalogPreviewDialog extends StatefulWidget {
+  const _SupplierCatalogPreviewDialog({required this.companyId, required this.supplierId, required this.supplierName});
+  final String companyId;
+  final String supplierId;
+  final String supplierName;
+
+  @override
+  State<_SupplierCatalogPreviewDialog> createState() => _SupplierCatalogPreviewDialogState();
+}
+
+class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDialog> {
+  final db = Supabase.instance.client;
+  bool loading = true;
+  String error = '';
+  List<Map<String, dynamic>> items = [];
+  final Map<String, double> available = {};
+
+  String s(dynamic value) => (value ?? '').toString();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { loading = true; error = ''; });
+    try {
+      final results = await Future.wait<dynamic>([
+        db.from('erp_items')
+            .select('id,item_code,item_name,image_url,is_active,show_in_app')
+            .eq('company_id', widget.companyId)
+            .eq('is_active', true)
+            .eq('show_in_app', true)
+            .order('item_code')
+            .limit(5000),
+        db.from('erp_supplier_item_settings')
+            .select('selection_mode')
+            .eq('company_id', widget.companyId)
+            .eq('supplier_id', widget.supplierId)
+            .maybeSingle(),
+        db.from('erp_supplier_item_links')
+            .select('item_id,is_active')
+            .eq('company_id', widget.companyId)
+            .eq('supplier_id', widget.supplierId)
+            .eq('is_active', true),
+        db.from('erp_v_inventory_item_stock_status')
+            .select('item_id,available_quantity')
+            .eq('company_id', widget.companyId)
+            .limit(10000),
+      ]);
+      final setting = results[1] as Map<String, dynamic>?;
+      final allMode = s(setting?['selection_mode']) == 'all';
+      final linkedIds = (results[2] as List)
+          .map((e) => s((e as Map)['item_id']))
+          .toSet();
+      available.clear();
+      for (final raw in results[3] as List) {
+        final row = Map<String, dynamic>.from(raw);
+        final id = s(row['item_id']);
+        available[id] = (available[id] ?? 0) + ((row['available_quantity'] as num?)?.toDouble() ?? 0);
+      }
+      items = (results[0] as List)
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((item) => allMode || linkedIds.contains(s(item['id'])))
+          .toList();
+      if (mounted) setState(() { loading = false; });
+    } catch (e) {
+      if (mounted) setState(() { loading = false; error = 'تعذر تحميل كتالوج المورد: $e'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final availableCount = items.where((item) => (available[s(item['id'])] ?? 0) > 0).length;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text('أصناف المورد: ${widget.supplierName}', style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900)),
+        content: SizedBox(
+          width: 760,
+          height: 620,
+          child: loading
+              ? const Center(child: CircularProgressIndicator())
+              : error.isNotEmpty
+                  ? Center(child: Text(error, style: const TextStyle(color: Colors.red)))
+                  : items.isEmpty
+                      ? const Center(child: Text('لا توجد أصناف محددة للعرض لهذا المورد.'))
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                Chip(label: Text('إجمالي الأصناف: ${items.length}')),
+                                Chip(label: Text('متوفر: $availableCount', backgroundColor: const Color(0xFFE5F5E9))),
+                                Chip(label: Text('غير متوفر: ${items.length - availableCount}', backgroundColor: const Color(0xFFF1F1F1))),
+                              ],
+                            ),
+                            const Divider(),
+                            Expanded(
+                              child: ListView.separated(
+                                itemCount: items.length,
+                                separatorBuilder: (_, __) => const Divider(height: 1),
+                                itemBuilder: (context, index) {
+                                  final item = items[index];
+                                  final id = s(item['id']);
+                                  final qty = available[id] ?? 0;
+                                  final inStock = qty > 0;
+                                  final imageUrl = s(item['image_url']);
+                                  Widget picture = Container(
+                                    width: 68,
+                                    height: 68,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(color: const Color(0xFFF3F3F3), borderRadius: BorderRadius.circular(9)),
+                                    child: const Icon(Icons.inventory_2_outlined, color: Colors.grey, size: 30),
+                                  );
+                                  if (imageUrl.isNotEmpty) {
+                                    picture = ClipRRect(
+                                      borderRadius: BorderRadius.circular(9),
+                                      child: Image.network(
+                                        imageUrl,
+                                        width: 68,
+                                        height: 68,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          width: 68,
+                                          height: 68,
+                                          color: const Color(0xFFF3F3F3),
+                                          child: const Icon(Icons.image_not_supported_outlined, color: Colors.grey),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  if (!inStock) {
+                                    picture = ColorFiltered(
+                                      colorFilter: const ColorFilter.matrix(<double>[
+                                        0.2126, 0.7152, 0.0722, 0, 0,
+                                        0.2126, 0.7152, 0.0722, 0, 0,
+                                        0.2126, 0.7152, 0.0722, 0, 0,
+                                        0, 0, 0, 1, 0,
+                                      ]),
+                                      child: Opacity(opacity: 0.58, child: picture),
+                                    );
+                                  }
+                                  return Opacity(
+                                    opacity: inStock ? 1 : 0.62,
+                                    child: ListTile(
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                      leading: picture,
+                                      title: Text(s(item['item_name']), style: TextStyle(fontWeight: FontWeight.w700, color: inStock ? Colors.black87 : Colors.grey.shade600)),
+                                      subtitle: Text(s(item['item_code']), style: TextStyle(color: inStock ? Colors.black54 : Colors.grey)),
+                                      trailing: Text(
+                                        inStock ? 'متوفر' : 'غير متوفر',
+                                        style: TextStyle(fontWeight: FontWeight.bold, color: inStock ? Colors.green.shade700 : Colors.grey.shade600),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+        ),
+        actions: [
+          TextButton(onPressed: loading ? null : _load, child: const Text('تحديث')),
+          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+        ],
+      ),
+    );
   }
 }
 
