@@ -23,7 +23,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
   List<Map<String,dynamic>> items = [], categories = [], links = [], rules = [];
   Set<String> selectedItems = {}, selectedCategories = {};
   String mode = 'selected', authType = 'none';
-  bool loading = true, saving = false, importing = false, apiEnabled = false;
+  bool loading = true, saving = false, apiEnabled = false;
   String message = '', error = '';
 
   String s(dynamic value) => (value ?? '').toString();
@@ -171,7 +171,8 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('اختيار أصناف محددة', style: TextStyle(fontWeight: FontWeight.bold, color: purple)),
               Expanded(child: ListView.builder(itemCount: filtered.length, itemBuilder: (context,index) {
-                final item = filtered[index], id = s(item['id']);
+                final item = filtered[index];
+                final id = s(item['id']);
                 final checked = selectedItems.contains(id);
                 return ListTile(dense: true, leading: Checkbox(value: checked, onChanged: (v) => setState(() { if (v == true) selectedItems.add(id); else selectedItems.remove(id); })),
                   title: Text(s(item['item_name'])), subtitle: Text(s(item['item_code']) + ' • ' + s(item['category_id'])),
