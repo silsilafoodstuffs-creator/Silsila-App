@@ -126,7 +126,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
         ],
         rows:items.asMap().entries.map((entry){final i=entry.key;final r=entry.value;final isEdit=_editing==_s(r['id']);return DataRow(cells:[
           DataCell(Text((start+i+1).toString())),DataCell(Text(_s(r['country_display_code']),style:const TextStyle(color:Color(0xFF3E007D),fontWeight:FontWeight.bold))),
-          ..._fields.map((f){if(f.$1=='level_classification'&&isEdit)return DataCell(DropdownButton<String>(value:_types.contains(_s(_draft[f.$1]))?_s(_draft[f.$1]):'دولة',items:_types.map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:(v)=>setState(()=>_draft[f.$1]=v)));return DataCell(isEdit?_input(f.$1,width:f.$3):SizedBox(width:f.$3,child:Text(_s(r[f.$1]),overflow:TextOverflow.ellipsis)));}),
+          ..._fields.map((f){if(f.$1=='level_classification'&&isEdit)return DataCell(DropdownButton<String>(value:_types.contains(_s(_draft[f.$1]))?_s(_draft[f.$1]):'دولة',items:_types.map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:(v)=>setState(()=>_draft[f.$1]=v)));return DataCell(isEdit?_input(f.$1,width:f.$3.toDouble()):SizedBox(width:f.$3.toDouble(),child:Text(_s(r[f.$1]),overflow:TextOverflow.ellipsis)));}),
           DataCell(Checkbox(value:isEdit?_draft['is_active']==true:r['is_active']==true,onChanged:isEdit?(v)=>setState(()=>_draft['is_active']=v):null)),
           DataCell(Checkbox(value:isEdit?_draft['show_in_app']==true:r['show_in_app']==true,onChanged:isEdit?(v)=>setState(()=>_draft['show_in_app']=v):null)),
           DataCell(Row(mainAxisSize:MainAxisSize.min,children:isEdit?[
