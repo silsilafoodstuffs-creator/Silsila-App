@@ -95,6 +95,15 @@ void main() {
     expect(countries, contains("Text('صفحة '+(_page+1).toString()"));
   });
 
+
+  test('legacy outlying-area classification is presented as no center', () {
+    final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
+        .readAsStringSync();
+    expect(screen, contains("case 'outlying_area':"));
+    expect(screen, contains("return 'بدون مركز';"));
+    expect(screen, isNot(contains("return 'خارج الزمام';")));
+  });
+
   test('country master includes persisted Arabic nationality names after country name', () {
     final countries = File('lib/erp/screens/erp_country_master_grid.dart')
         .readAsStringSync();
