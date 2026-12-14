@@ -1263,49 +1263,35 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   }
 
   Future<void> _saveCountryRow(Map<String, dynamic> row) async {
-    final id = s(row['id']);
-    final companyId = s(row['company_id']);
-    final draft = _countryDrafts[id];
-    if (draft == null) return;
-    const allowed = ['full_name_ar','nationality_ar','level_classification','short_ar','short_en','currency_short_en','currency_name_ar','phone_calling_code'];
-    final payload = <String, dynamic>{for (final field in allowed) if (draft.containsKey(field)) field: draft[field]};
-    if ((payload['currency_short_en'] ?? '').toString().length > 2) {
-      if (mounted) setState(() => error = 'اختصار العملة يجب أن يتكون من حرفين إنجليزيين فقط.');
-      return;
-    }
+    final id=s(row['id']); final companyId=s(row['company_id']); final draft=_countryDrafts[id];
+    if(draft==null) return;
+    const allowed=['full_name_ar','nationality_ar','level_classification','short_ar','short_en','currency_short_en','currency_name_ar','phone_calling_code'];
+    final payload=<String,dynamic>{for(final field in allowed) if(draft.containsKey(field)) field:draft[field]};
+    if((payload['currency_short_en']??'').toString().length>2){if(mounted)setState(()=>error='اختصار العملة يجب أن يتكون من حرفين إنجليزيين فقط.');return;}
     try {
-      await db!.from('erp_countries').update({...payload,'updated_at':DateTime.now().toUtc().toIso8601String()})
-        .eq('id',id).eq('company_id',companyId);
-      if (!mounted) return;
-      setState(() { _editingCountryIds.remove(id); _countryDrafts.remove(id); error=null; message='تم حفظ بيانات الدولة داخل الجريد.'; });
+      await db!.from('erp_countries').update({...payload,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',id).eq('company_id',companyId);
+      if(!mounted)return;
+      setState(()=>_editingCountryIds.remove(id));
+      _countryDrafts.remove(id);
       await _loadCountries();
-    } catch (e) {
-      if (mounted) setState(() => error='تعذر حفظ بيانات الدولة: $e');
-    }
+      if(mounted)setState(()=>message='تم حفظ بيانات الدولة داخل الجريد.');
+    } catch(e){if(mounted)setState(()=>error='تعذر حفظ بيانات الدولة: $e');}
   }
 
-  void _toggleCountryEdit(Map<String, dynamic> row) {
+  void _toggleCountryEdit(Map<String,dynamic> row){
     final id=s(row['id']);
-    setState(() {
-      if (_editingCountryIds.contains(id)) {
-        _editingCountryIds.remove(id);
-        _countryDrafts.remove(id);
-      } else {
-        _editingCountryIds.add(id);
-        _countryDrafts[id]=Map<String,dynamic>.from(row);
-      }
+    setState((){
+      if(_editingCountryIds.contains(id)){_editingCountryIds.remove(id);_countryDrafts.remove(id);}
+      else{_editingCountryIds.add(id);_countryDrafts[id]=Map<String,dynamic>.from(row);}
     });
   }
 
-  Widget _countryTextCell(Map<String,dynamic> row,String field,double width) {
-    final id=s(row['id']);
-    final editing=_editingCountryIds.contains(id);
-    final value=_countryDrafts[id]?[field] ?? row[field];
+  Widget _countryTextCell(Map<String,dynamic> row,String field,double width){
+    final id=s(row['id']); final editing=_editingCountryIds.contains(id);
     return SizedBox(width:width,child:TextFormField(
       key:ValueKey('country-$id-$field-$editing'),
-      initialValue:s(value),
-      readOnly:!editing,
-      textAlign:TextAlign.center,
+      initialValue:s(_countryDrafts[id]?[field]??row[field]),
+      readOnly:!editing,textAlign:TextAlign.center,
       style:const TextStyle(fontSize:11),
       decoration:const InputDecoration(isDense:true,border:InputBorder.none,contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:6)),
       onChanged:editing?(v){_countryDrafts.putIfAbsent(id,()=>Map<String,dynamic>.from(row))[field]=v;}:null,
@@ -1385,28 +1371,19 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
   }
 
   Widget _buildCountriesTab() {
-    const countryTypes = ['جمهورية','مملكة','إمارة','اتحاد إمارات','سلطنة','إمبراطورية','دولة','اتحاد فيدرالي','دوقية كبرى','بدون دولة'];
-    final filteredCountries = _countries.where((row) => _matchesColumnSearch('countries', {
-      'number': _countries.indexOf(row) + 1,
-      'code': row['country_display_code'],
-      'name': row['full_name_ar'],
-      'nationality': row['nationality_ar'],
-      'classification': row['level_classification'],
-      'short_ar': row['short_ar'],
-      'short_en': row['short_en'],
-      'currency_short': row['currency_short_en'],
-      'currency_name': row['currency_name_ar'],
-      'phone': row['phone_calling_code'],
-      'active': row['is_active'] == true ? 'نشط' : 'غير نشط',
-      'show_in_app': row['show_in_app'] == true ? 'يظهر' : 'لا يظهر',
+    const countryTypes=['جمهورية','مملكة','إمارة','اتحاد إمارات','سلطنة','إمبراطورية','دولة','اتحاد فيدرالي','دوقية كبرى','بدون دولة'];
+    final filteredCountries=_countries.where((row)=>_matchesColumnSearch('countries',{
+      'number':_countries.indexOf(row)+1,'code':row['country_display_code'],'name':row['full_name_ar'],
+      'nationality':row['nationality_ar'],'classification':row['level_classification'],'short_ar':row['short_ar'],
+      'short_en':row['short_en'],'currency_short':row['currency_short_en'],'currency_name':row['currency_name_ar'],
+      'phone':row['phone_calling_code'],'active':row['is_active']==true?'نشط':'غير نشط',
+      'show_in_app':row['show_in_app']==true?'يظهر':'لا يظهر',
     })).toList();
-    final dataRows = <DataRow>[];
-    for (var i = 0; i < filteredCountries.length; i++) {
-      final row = filteredCountries[i];
-      final id=s(row['id']);
-      final editing=_editingCountryIds.contains(id);
-      final draft=_countryDrafts[id] ?? row;
-      dataRows.add(DataRow(cells: [
+    final dataRows=<DataRow>[];
+    for(var i=0;i<filteredCountries.length;i++){
+      final row=filteredCountries[i];final id=s(row['id']);final editing=_editingCountryIds.contains(id);
+      final draft=_countryDrafts[id]??row;
+      dataRows.add(DataRow(cells:[
         DataCell(SizedBox(width:44,child:Text((i+1).toString(),textAlign:TextAlign.center))),
         DataCell(Text(s(row['country_display_code']),style:const TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF3E007D)))),
         DataCell(_countryTextCell(row,'full_name_ar',170)),
@@ -1428,41 +1405,36 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           IconButton(tooltip:editing?'حفظ تعديلات الدولة':'تعديل بيانات الدولة',visualDensity:VisualDensity.compact,
             onPressed:()=>editing?_saveCountryRow(row):_toggleCountryEdit(row),
             icon:Icon(editing?Icons.save_outlined:Icons.edit_outlined,color:const Color(0xFFFFA015),size:19)),
-          if(editing) IconButton(tooltip:'إلغاء التعديل',visualDensity:VisualDensity.compact,
-            onPressed:()=>_toggleCountryEdit(row),icon:const Icon(Icons.close,color:Colors.grey,size:19)),
+          if(editing)IconButton(tooltip:'إلغاء التعديل',visualDensity:VisualDensity.compact,onPressed:()=>_toggleCountryEdit(row),icon:const Icon(Icons.close,color:Colors.grey,size:19)),
           IconButton(tooltip:'تعطيل الدولة دون حذف السجلات المرتبطة',visualDensity:VisualDensity.compact,
             onPressed:s(row['country_display_code'])=='Con001'||row['is_active']!=true?null:()=>_setCountryFlag(row,'is_active',false),
             icon:const Icon(Icons.delete_outline,color:Colors.red,size:19)),
         ])),
       ]));
     }
-    return Directionality(textDirection:TextDirection.rtl,child:Column(
-      crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Card(color:const Color(0xFF3E007D),child:Padding(
-          padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:const[
-            Text('بيانات الدول',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
-            Text('195 دولة + سجل بدون دولة، مع العملة ومفتاح الاتصال والتكويد الهرمي.',style:TextStyle(color:Colors.white70)),
-          ]))),
-        _geographicQuickTasks(scope:'countries',rowCount:filteredCountries.length,addLabel:'إضافة دولة',addAction:()=>_editCountry(),refreshAction:_loadCountries),
-        if(_countriesLoading) const LinearProgressIndicator(),
-        Expanded(child:filteredCountries.isEmpty&&!_countriesLoading
-          ?Center(child:Text(_countries.isEmpty?'لا توجد دول مسجلة.':'لا توجد نتائج مطابقة للبحث في أعمدة الدول.'))
-          :_paginatedGrid(scope:'countries',columns:[
-            DataColumn2(label:_numberHeader(),fixedWidth:48),
-            DataColumn(label:_columnHeader('countries','code','كود الدولة')),
-            DataColumn(label:_columnHeader('countries','name','اسم الدولة')),
-            DataColumn(label:_columnHeader('countries','nationality','اسم الجنسية')),
-            DataColumn(label:_columnHeader('countries','classification','تصنيف الدولة')),
-            DataColumn(label:_columnHeader('countries','short_ar','مختصر عربي')),
-            DataColumn(label:_columnHeader('countries','short_en','مختصر إنجليزي')),
-            DataColumn(label:_columnHeader('countries','currency_short','اختصار العملة')),
-            DataColumn(label:_columnHeader('countries','currency_name','اسم العملة بالعربية')),
-            DataColumn(label:_columnHeader('countries','phone','مفتاح الاتصال')),
-            DataColumn(label:const Text('نشط أو لا',textAlign:TextAlign.center)),
-            DataColumn(label:const Text('يظهر في التطبيق أو لا',textAlign:TextAlign.center)),
-            DataColumn(label:const Text('إجراءات',textAlign:TextAlign.center)),
-          ],rows:dataRows)),
-      ]));
+    return Directionality(textDirection:TextDirection.rtl,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Card(color:const Color(0xFF3E007D),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:const[
+        Text('بيانات الدول',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
+        Text('195 دولة + سجل بدون دولة، مع العملة ومفتاح الاتصال والتكويد الهرمي.',style:TextStyle(color:Colors.white70)),
+      ]))),
+      _geographicQuickTasks(scope:'countries',rowCount:filteredCountries.length,addLabel:'إضافة دولة',addAction:()=>_editCountry(),refreshAction:_loadCountries),
+      if(_countriesLoading)const LinearProgressIndicator(),
+      Expanded(child:filteredCountries.isEmpty&&!_countriesLoading?Center(child:Text(_countries.isEmpty?'لا توجد دول مسجلة.':'لا توجد نتائج مطابقة للبحث في أعمدة الدول.')):_paginatedGrid(scope:'countries',columns:[
+        DataColumn2(label:_numberHeader(),fixedWidth:48),
+        DataColumn(label:_columnHeader('countries','code','كود الدولة')),
+        DataColumn(label:_columnHeader('countries','name','اسم الدولة')),
+        DataColumn(label:_columnHeader('countries','nationality','اسم الجنسية')),
+        DataColumn(label:_columnHeader('countries','classification','تصنيف الدولة')),
+        DataColumn(label:_columnHeader('countries','short_ar','مختصر عربي')),
+        DataColumn(label:_columnHeader('countries','short_en','مختصر إنجليزي')),
+        DataColumn(label:_columnHeader('countries','currency_short','اختصار العملة')),
+        DataColumn(label:_columnHeader('countries','currency_name','اسم العملة بالعربية')),
+        DataColumn(label:_columnHeader('countries','phone','مفتاح الاتصال')),
+        DataColumn(label:const Text('نشط أو لا',textAlign:TextAlign.center)),
+        DataColumn(label:const Text('يظهر في التطبيق أو لا',textAlign:TextAlign.center)),
+        DataColumn(label:const Text('إجراءات',textAlign:TextAlign.center)),
+      ],rows:dataRows)),
+    ]));
   }
 
   String _displayAdminType(String level, dynamic raw) {
