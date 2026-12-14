@@ -754,10 +754,10 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   Map<String, dynamic> _geoCodeConfig(Map<String, dynamic> policy) {
     final key = (policy['key'] ?? '').toString();
     const defaults = <String, Map<String, dynamic>>{
-      'geo_code.country': {'prefix':'Con','digits':2,'parent_digits':0,'parent_level':'none','inherit_parent_digits':false},
-      'geo_code.governorate': {'prefix':'Gov','digits':2,'parent_digits':2,'parent_level':'country','inherit_parent_digits':true},
-      'geo_code.district': {'prefix':'Dis','digits':2,'parent_digits':4,'parent_level':'governorate','inherit_parent_digits':true},
-      'geo_code.area': {'prefix':'Rig','digits':2,'parent_digits':6,'parent_level':'district','inherit_parent_digits':true},
+      'geo_code.country': {'prefix':'Con','digits':3,'parent_digits':0,'parent_level':'none','inherit_parent_digits':false},
+      'geo_code.governorate': {'prefix':'Gov','digits':2,'parent_digits':3,'parent_level':'country','inherit_parent_digits':true},
+      'geo_code.district': {'prefix':'Dis','digits':2,'parent_digits':5,'parent_level':'governorate','inherit_parent_digits':true},
+      'geo_code.area': {'prefix':'Rig','digits':2,'parent_digits':7,'parent_level':'district','inherit_parent_digits':true},
       'category_code.main': {'prefix':'Cat','digits':2,'parent_digits':2,'parent_level':'activity','inherit_parent_digits':true},
       'category_code.sub': {'prefix':'Cat','digits':2,'parent_digits':4,'parent_level':'activity','inherit_parent_digits':true},
       'category_code.secondary': {'prefix':'Cat','digits':2,'parent_digits':6,'parent_level':'activity','inherit_parent_digits':true},
