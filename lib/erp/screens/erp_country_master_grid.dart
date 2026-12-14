@@ -96,14 +96,14 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
   Widget _newInput(String key,{double width=150})=>SizedBox(width:width,child:TextField(decoration:InputDecoration(labelText:key,isDense:true,border:const OutlineInputBorder()),onChanged:(v)=>_newCountry[key]=v));
   Widget _task(String label,VoidCallback action)=>OutlinedButton(onPressed:action,style:OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),visualDensity:VisualDensity.compact),child:Text(label,style:const TextStyle(fontSize:11)));
   @override Widget build(BuildContext context){
-    final visible=_visible;final pages=(visible.length/100).ceil().clamp(1,999);final start=_page*100;final items=visible.skip(start).take(100).toList();
+    final visible=_visible;final pages=(visible.length/100).ceil().clamp(1,999).toInt();final start=_page*100;final items=visible.skip(start).take(100).toList();
     return Directionality(textDirection:TextDirection.rtl,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(color:const Color(0xFF3E007D),child:const Padding(padding:EdgeInsets.all(10),child:Text('الدول — العملة ومفتاح الاتصال والتصنيف',style:TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold)))),
       Wrap(spacing:5,runSpacing:5,children:[
         _task('تحديث',_load),_task('إضافة دولة',()=>setState(()=>_adding=!_adding)),
-        _task('أول صفحة',()=>setState(()=>_page=0)),_task('السابق',()=>setState(()=>_page=(_page-1).clamp(0,pages-1))),
-        _task('التالي',()=>setState(()=>_page=(_page+1).clamp(0,pages-1))),_task('آخر صفحة',()=>setState(()=>_page=pages-1)),
-        _task('مسح البحث',()=>setState(()=>{_search.clear();_page=0;})),_task('إعادة الفلاتر',()=>setState(()=>{_filters={};_search.clear();_page=0;})),
+        _task('أول صفحة',()=>setState(()=>_page=0)),_task('السابق',()=>setState(()=>_page=(_page-1).clamp(0,pages-1).toInt())),
+        _task('التالي',()=>setState(()=>_page=(_page+1).clamp(0,pages-1).toInt())),_task('آخر صفحة',()=>setState(()=>_page=pages-1)),
+        _task('مسح البحث',()=>setState((){_search.clear();_page=0;})),_task('إعادة الفلاتر',()=>setState((){_filters={};_search.clear();_page=0;})),
         _task(_showInactive?'إخفاء غير النشط':'إظهار غير النشط',()=>setState(()=>_showInactive=!_showInactive)),
         _task('معاينة العدد',()=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('عدد الدول والسجلات: '+_rows.length.toString())))),
       ]),
@@ -131,7 +131,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
           DataCell(Checkbox(value:isEdit?_draft['show_in_app']==true:r['show_in_app']==true,onChanged:isEdit?(v)=>setState(()=>_draft['show_in_app']=v):null)),
           DataCell(Row(mainAxisSize:MainAxisSize.min,children:isEdit?[
             IconButton(tooltip:'حفظ',onPressed:_saveEdit,icon:const Icon(Icons.save,color:Color(0xFF3E007D),size:18)),
-            IconButton(tooltip:'إلغاء',onPressed:()=>setState(()=>{_editing=null;_draft={};}),icon:const Icon(Icons.close,size:18)),
+            IconButton(tooltip:'إلغاء',onPressed:()=>setState((){_editing=null;_draft={};}),icon:const Icon(Icons.close,size:18)),
           ]:[
             IconButton(tooltip:'تعديل',onPressed:()=>_startEdit(r),icon:const Icon(Icons.edit,color:Color(0xFFFFA015),size:18)),
             IconButton(tooltip:'تعطيل الدولة دون حذف الارتباطات',onPressed:r['is_active']==true?()=>_disable(r):null,icon:const Icon(Icons.delete_outline,color:Colors.red,size:18)),
