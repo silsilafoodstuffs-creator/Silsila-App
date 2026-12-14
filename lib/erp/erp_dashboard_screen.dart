@@ -7,6 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'widgets/erp_quick_task_button.dart';
 import 'widgets/erp_screen_frame.dart';
 import '../widgets/silsila_white_logo.dart';
+import '../widgets/silsila_transparent_logo.dart';
 import 'widgets/erp_keyboard_navigation.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -197,6 +198,9 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
   String _hrStructureView = 'tree';
   bool _mainSidebarVisible = true;
   bool _utilitySidebarVisible = true;
+  bool _utilitySidebarCollapsed = false;
+  String _currentUserDisplayName = '';
+  String? _currentUserAvatarUrl;
   bool _executiveAccessChecked = false;
   bool _executiveSummaryAllowed = false;
   bool _hrDashboardAccessChecked = false;
@@ -271,8 +275,33 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       _page = 'بيانات الشركة';
     }
     _loadManagedAppsFromCloud();
+    _loadCurrentUserIdentity();
   }
 
+
+  Future<void> _loadCurrentUserIdentity() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    final metadata = user.userMetadata ?? <String, dynamic>{};
+    String metadataName = '';
+    for (final key in const ['display_name', 'full_name', 'name', 'username', 'user_name']) {
+      final value = (metadata[key] ?? '').toString().trim();
+      if (value.isNotEmpty) { metadataName = value; break; }
+    }
+    String profileName = '';
+    String? avatarUrl;
+    try {
+      final profile = await Supabase.instance.client.from('profiles').select('full_name, avatar_url').eq('id', user.id).maybeSingle();
+      profileName = (profile?['full_name'] ?? '').toString().trim();
+      avatarUrl = (profile?['avatar_url'] ?? '').toString().trim();
+      if (avatarUrl.isEmpty) avatarUrl = null;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _currentUserDisplayName = profileName.isNotEmpty ? profileName : metadataName;
+      _currentUserAvatarUrl = avatarUrl;
+    });
+  }
 
   Future<void> _loadManagedAppsFromCloud() async {
     if (!mounted) return;
@@ -1669,7 +1698,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
         // On phones, navigation panels become overlay drawers instead of squeezing
         // the workspace into a few dozen pixels (which breaks Arabic word shaping).
         final sidebarWidth = _mainSidebarVisible ? (width < 1050 ? 205.0 : width < 1320 ? 228.0 : width < 1550 ? 248.0 : 268.0) : 62.0;
-        final rightPanelWidth = width < 1050 ? 178.0 : width < 1320 ? 205.0 : width < 1550 ? 228.0 : 248.0;
+        final rightPanelWidth = _utilitySidebarCollapsed ? 58.0 : width < 1050 ? 198.0 : width < 1320 ? 225.0 : width < 1550 ? 248.0 : 268.0;
         final pagePadding = width < 480 ? 10.0 : width < 980 ? 8.0 : width < 1450 ? 12.0 : 16.0;
         return Scaffold(
           backgroundColor: _canvas,
@@ -1805,7 +1834,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
                     const Expanded(child: Text('سلسلة Silsila', maxLines: 1, softWrap: false, textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19))),
                   ]),
-                  Image.asset('assets/images/silsila_logo.png', width: 112, height: 82, fit: BoxFit.contain,
+                  SilsilaTransparentLogo(width: 126, height: 106, fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => const Icon(Icons.link_rounded, color: _orange, size: 48)),
                   const Text('سلسلة .. بنربط السوق ببعضه', maxLines: 1, softWrap: false,
                     style: TextStyle(color: _orange, fontSize: 12, fontWeight: FontWeight.w800)),
@@ -1817,7 +1846,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
                   IconButton(visualDensity: VisualDensity.compact, tooltip: 'توسيع القوائم الرئيسية',
                     onPressed: () => setState(() => _mainSidebarVisible = true),
                     icon: const Icon(Icons.menu_rounded, color: _orange, size: 25)),
-                  Image.asset('assets/images/silsila_logo.png', width: 40, height: 40, fit: BoxFit.contain,
+                  SilsilaTransparentLogo(width: 44, height: 44, fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => const Icon(Icons.link_rounded, color: _orange, size: 28)),
                 ]),
         ),
@@ -2022,7 +2051,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
     return Icons.query_stats_rounded;
   }
 
-  Widget _rightPanel() => Container(
+  Widget _rightPanel() => _utilitySidebarCollapsed ? _collapsedUtilityPanel() : Container(
     decoration: const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFFECE7F2)))),
     child: SafeArea(child: ListView(padding: const EdgeInsets.all(12), children: [
       if (_notificationsPanelVisible) ...[
@@ -2096,6 +2125,17 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
           padding: EdgeInsets.all(12),
           child: Text(silsilaText('تم إخفاء لوحات المهام. استخدم زر إظهار اللوحات في الشريط العلوي لإعادتها.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.6)),
         ),
+    ])),
+  );
+
+  Widget _collapsedUtilityPanel() => Container(
+    alignment: Alignment.topCenter,
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    decoration: const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFFECE7F2)))),
+    child: SafeArea(child: Column(children: [
+      IconButton(tooltip: 'التنبيهات', onPressed: () => setState(() { _utilitySidebarCollapsed = false; _notificationsPanelVisible = true; }), icon: const Icon(Icons.notifications_active_outlined, color: _purple, size: 22)),
+      IconButton(tooltip: 'السجل', onPressed: () => setState(() { _utilitySidebarCollapsed = false; _activityPanelVisible = true; }), icon: const Icon(Icons.history_rounded, color: _purple, size: 22)),
+      IconButton(tooltip: 'الوصول السريع', onPressed: () => setState(() { _utilitySidebarCollapsed = false; _quickAccessPanelVisible = true; }), icon: const Icon(Icons.star_rounded, color: _purple, size: 22)),
     ])),
   );
 
@@ -2351,21 +2391,21 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
         ),
       IconButton(
         visualDensity: VisualDensity.compact,
-        tooltip: _utilitySidebarVisible ? 'إخفاء النشاطات والتنبيهات والوصول السريع' : 'إظهار النشاطات والتنبيهات والوصول السريع',
-        onPressed: () => setState(() => _utilitySidebarVisible = !_utilitySidebarVisible),
-        icon: Icon(Icons.menu_rounded, color: _utilitySidebarVisible ? _purple : _orange),
+        tooltip: _utilitySidebarCollapsed ? 'فرد لوحة التنبيهات والسجل والوصول السريع' : 'طي لوحة التنبيهات والسجل والوصول السريع',
+        onPressed: () => setState(() => _utilitySidebarCollapsed = !_utilitySidebarCollapsed),
+        icon: Icon(_utilitySidebarCollapsed ? Icons.view_sidebar_rounded : Icons.view_sidebar_outlined, color: _utilitySidebarCollapsed ? _orange : _purple),
       ),
     ],
     IconButton(visualDensity: VisualDensity.compact, tooltip: 'الإشعارات', onPressed: () => ErpCenterToast.show(context, silsilaText('مركز الإشعارات')), icon: const Icon(Icons.notifications_none_rounded, color: _purple)),
     Padding(padding: const EdgeInsetsDirectional.only(start: 5, end: 3), child: Row(mainAxisSize: MainAxisSize.min, children: [
-      CircleAvatar(radius: 17, backgroundColor: const Color(0xFFF0E7FA), child: const Icon(Icons.person_rounded, color: _purple, size: 20)),
+      CircleAvatar(radius: 17, backgroundColor: const Color(0xFFF0E7FA), backgroundImage: _currentUserAvatarUrl == null ? null : NetworkImage(_currentUserAvatarUrl!), child: _currentUserAvatarUrl == null ? const Icon(Icons.person_rounded, color: _purple, size: 20) : null),
       const SizedBox(width: 5),
       Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text((Supabase.instance.client.auth.currentUser?.userMetadata?['full_name'] ?? Supabase.instance.client.auth.currentUser?.userMetadata?['name'] ?? Supabase.instance.client.auth.currentUser?.email ?? 'المستخدم').toString(),
+        Text(_currentUserDisplayName.isNotEmpty ? _currentUserDisplayName : 'اسم المستخدم غير مسجل',
           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _purple, fontSize: 10, fontWeight: FontWeight.w800)),
         InkWell(onTap: _leaveCurrentUser, child: const Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.logout_rounded, color: _purple, size: 12), SizedBox(width: 2),
-          Text('تسجيل الخروج', style: TextStyle(color: _purple, fontSize: 6, fontWeight: FontWeight.w900)),
+          Text('تسجيل الخروج', style: TextStyle(color: _purple, fontSize: 8, fontWeight: FontWeight.w900)),
         ])),
       ]),
     ])),
