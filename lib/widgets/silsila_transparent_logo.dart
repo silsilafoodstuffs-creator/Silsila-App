@@ -14,11 +14,13 @@ class SilsilaTransparentLogo extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.contain,
+    this.errorBuilder,
   });
 
   final double? width;
   final double? height;
   final BoxFit fit;
+  final ImageErrorWidgetBuilder? errorBuilder;
 
   static Future<Uint8List?>? _transparentBytes;
 
@@ -97,9 +99,10 @@ class SilsilaTransparentLogo extends StatelessWidget {
             width: width,
             height: height,
             fit: fit,
+            errorBuilder: errorBuilder,
           );
         }
-        return Image.memory(bytes, width: width, height: height, fit: fit);
+        return Image.memory(bytes, width: width, height: height, fit: fit, errorBuilder: errorBuilder);
       },
     );
   }
