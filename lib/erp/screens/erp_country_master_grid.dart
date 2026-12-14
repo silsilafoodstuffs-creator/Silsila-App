@@ -11,6 +11,7 @@ class ErpCountryMasterGrid extends StatefulWidget {
 class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
   final _db=Supabase.instance.client;
   final _search=TextEditingController();
+  final _pageController=TextEditingController(text:'1');
   List<Map<String,dynamic>> _rows=[];
   Map<String,String> _filters={};
   Map<String,dynamic> _draft={},_newCountry={};
@@ -33,7 +34,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
     'phone_calling_code':'مفتاح الاتصال الدولي',
   };
   @override void initState(){super.initState();_load();}
-  @override void dispose(){_search.dispose();super.dispose();}
+  @override void dispose(){_search.dispose();_pageController.dispose();super.dispose();}
   String _s(dynamic v)=>v?.toString()??'';
   Future<void> _load() async{
     if(widget.companyId.isEmpty){if(mounted)setState(()=>_loading=false);return;}
@@ -41,7 +42,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
     try{
       final data=await _db.from('erp_countries').select('id,company_id,country_code,country_display_code,name_ar,name_en,full_name_ar,nationality_ar,level_classification,short_ar,short_en,is_active,show_in_app,iso2_code,iso3_code,iso_numeric_code,currency_iso_code,currency_short_en,currency_name_ar,phone_calling_code').eq('company_id',widget.companyId).order('country_display_code').range(0,999);
       if(!mounted)return;
-      setState(()=>_rows=List<Map<String,dynamic>>.from(data));
+      setState((){_rows=List<Map<String,dynamic>>.from(data);_page=0;});
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحميل الدول: $e')));}
     finally{if(mounted)setState(()=>_loading=false);}
   }
@@ -108,6 +109,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
   Widget _task(String label,VoidCallback action)=>OutlinedButton(onPressed:action,style:OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),visualDensity:VisualDensity.compact),child:Text(label,style:const TextStyle(fontSize:11)));
   @override Widget build(BuildContext context){
     final visible=_visible;final pages=(visible.length/100).ceil().clamp(1,999).toInt();final start=_page*100;final items=visible.skip(start).take(100).toList();
+    if(_pageController.text!=(_page+1).toString())_pageController.text=(_page+1).toString();
     return Directionality(textDirection:TextDirection.rtl,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Card(color:const Color(0xFF3E007D),child:const Padding(padding:EdgeInsets.all(10),child:Text('الدول — العملة ومفتاح الاتصال والتصنيف',style:TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold)))),
       Wrap(spacing:5,runSpacing:5,children:[
@@ -115,7 +117,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
         _task('أول صفحة',()=>setState(()=>_page=0)),_task('السابق',()=>setState(()=>_page=(_page-1).clamp(0,pages-1).toInt())),
         _task('التالي',()=>setState(()=>_page=(_page+1).clamp(0,pages-1).toInt())),_task('آخر صفحة',()=>setState(()=>_page=pages-1)),
         _task('مسح البحث',()=>setState((){_search.clear();_page=0;})),_task('إعادة الفلاتر',()=>setState((){_filters={};_search.clear();_page=0;})),
-        _task(_showInactive?'إخفاء غير النشط':'إظهار غير النشط',()=>setState(()=>_showInactive=!_showInactive)),
+        _task(_showInactive?'إخفاء غير النشط':'إظهار غير النشط',()=>setState((){_showInactive=!_showInactive;_page=0;})),
         _task('معاينة العدد',()=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('عدد الدول والسجلات: '+_rows.length.toString())))),
       ]),
       Padding(padding:const EdgeInsets.symmetric(vertical:6),child:TextField(controller:_search,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'بحث عام في الدول',isDense:true,border:OutlineInputBorder()),onChanged:(_)=>setState(()=>_page=0))),
@@ -153,8 +155,10 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
           ])),
         ]);}).toList(),
       )),
-      Padding(padding:const EdgeInsets.all(6),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-        Text('صفحة '+(_page+1).toString()+' من '+pages.toString()+'  •  '+visible.length.toString()+' سجل'),
+      Padding(padding:const EdgeInsets.all(6),child:Wrap(alignment:WrapAlignment.center,crossAxisAlignment:WrapCrossAlignment.center,spacing:4,runSpacing:4,children:[
+        Text('صفحة $_page من '+pages.toString()+'  •  '+visible.length.toString()+' سجل'),
+        SizedBox(width:58,height:34,child:TextField(controller:_pageController,keyboardType:TextInputType.number,textAlign:TextAlign.center,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:6)),onSubmitted:(value){final target=(int.tryParse(value.trim())??(_page+1)).clamp(1,pages);setState(()=>_page=target-1);})),
+        FilledButton.tonal(onPressed:(){final target=(int.tryParse(_pageController.text.trim())??(_page+1)).clamp(1,pages);setState(()=>_page=target-1);},child:const Text('انتقال')),
         IconButton(onPressed:_page>0?()=>setState(()=>_page=0):null,icon:const Icon(Icons.first_page)),
         IconButton(onPressed:_page>0?()=>setState(()=>_page--):null,icon:const Icon(Icons.chevron_right)),
         IconButton(onPressed:_page<pages-1?()=>setState(()=>_page++):null,icon:const Icon(Icons.chevron_left)),
