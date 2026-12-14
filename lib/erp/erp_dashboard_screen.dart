@@ -1668,7 +1668,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
         final mobile = width < 980;
         // On phones, navigation panels become overlay drawers instead of squeezing
         // the workspace into a few dozen pixels (which breaks Arabic word shaping).
-        final sidebarWidth = width < 1050 ? 178.0 : width < 1320 ? 205.0 : width < 1550 ? 228.0 : 248.0;
+        final sidebarWidth = _mainSidebarVisible ? (width < 1050 ? 205.0 : width < 1320 ? 228.0 : width < 1550 ? 248.0 : 268.0) : 62.0;
         final rightPanelWidth = width < 1050 ? 178.0 : width < 1320 ? 205.0 : width < 1550 ? 228.0 : 248.0;
         final pagePadding = width < 480 ? 10.0 : width < 980 ? 8.0 : width < 1450 ? 12.0 : 16.0;
         return Scaffold(
@@ -1684,7 +1684,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
           body: !_executiveAccessChecked
               ? const Center(child: CircularProgressIndicator())
               : Row(children: [
-            if (!mobile && _mainSidebarVisible) SizedBox(width: sidebarWidth, child: _sidebar()),
+            if (!mobile) SizedBox(width: sidebarWidth, child: _sidebar()),
             Expanded(child: Column(children: [
               _header(compact, mobile: mobile),
               Expanded(child: Row(
@@ -1796,45 +1796,41 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       child: Column(children: [
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'إخفاء القوائم الرئيسية',
-                onPressed: () => setState(() => _mainSidebarVisible = false),
-                icon: const Icon(Icons.menu_rounded, color: _orange, size: 25),
-              ),
-              Image.asset(
-                'assets/images/silsila_logo.png',
-                width: 58,
-                height: 58,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.link_rounded,
-                  color: _orange,
-                  size: 34,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(silsilaText('سلسلة Silsila'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
-                  SizedBox(height: 4),
-                  Text(silsilaText('سلسلة .. بنربط السوق ببعضه'), style: TextStyle(color: _orange, fontSize: 12, fontWeight: FontWeight.w700)),
-                  SizedBox(height: 3),
-                  Text(silsilaText('ERP • إدارة موارد المؤسسة'), style: TextStyle(color: Colors.white70, fontSize: 10)),
-                ],
-              )),
-            ],
-          ),
+          child: _mainSidebarVisible
+              ? Column(mainAxisSize: MainAxisSize.min, children: [
+                  Row(children: [
+                    IconButton(visualDensity: VisualDensity.compact, tooltip: 'طي القوائم الرئيسية',
+                      onPressed: () => setState(() => _mainSidebarVisible = false),
+                      icon: const Icon(Icons.menu_rounded, color: _orange, size: 25)),
+                    const Expanded(child: Text('سلسلة Silsila', maxLines: 1, softWrap: false, textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19))),
+                  ]),
+                  Image.asset('assets/images/silsila_logo.png', width: 112, height: 82, fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.link_rounded, color: _orange, size: 48)),
+                  const Text('سلسلة .. بنربط السوق ببعضه', maxLines: 1, softWrap: false,
+                    style: TextStyle(color: _orange, fontSize: 12, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 3),
+                  const Text('ERP • إدارة موارد المؤسسة', maxLines: 1, softWrap: false,
+                    style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600)),
+                ])
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(visualDensity: VisualDensity.compact, tooltip: 'توسيع القوائم الرئيسية',
+                    onPressed: () => setState(() => _mainSidebarVisible = true),
+                    icon: const Icon(Icons.menu_rounded, color: _orange, size: 25)),
+                  Image.asset('assets/images/silsila_logo.png', width: 40, height: 40, fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.link_rounded, color: _orange, size: 28)),
+                ]),
         ),
         const Divider(color: Colors.white24, height: 1),
         Expanded(child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
-          ..._modules.entries
+          if (!_mainSidebarVisible)
+            ..._modules.entries.where((moduleEntry) => _isSystemAdmin || moduleEntry.value.entries.any((groupEntry) => groupEntry.value.any((page) => _canOpenScreen(moduleEntry.key, groupEntry.key, page))))
+              .map((moduleEntry) => Tooltip(message: moduleEntry.key, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), child: IconButton(
+                tooltip: moduleEntry.key, onPressed: () => setState(() { _module = moduleEntry.key; _expandedModules.add(moduleEntry.key); }),
+                icon: Icon(_iconFor(moduleEntry.key), color: moduleEntry.key == _module ? Colors.white : _orange, size: 22)))) )
+          else ..._modules.entries
               .where((moduleEntry) => _isSystemAdmin || moduleEntry.value.entries.any((groupEntry) =>
                   groupEntry.value.any((page) => _canOpenScreen(moduleEntry.key, groupEntry.key, page))))
               .map((moduleEntry) {
@@ -1981,39 +1977,10 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
             ]);
           }).toList(),
           const SizedBox(height: 8),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ListTile(dense: true, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), selected: _page == 'عن البرنامج', selectedTileColor: Colors.white.withValues(alpha: .14), leading: const Icon(Icons.info_outline_rounded, color: _orange, size: 20), title: Text(silsilaText('عن البرنامج'), style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)), onTap: () => setState(() { _page = 'عن البرنامج'; _search = ''; }))),
+          if (_mainSidebarVisible) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ListTile(dense: true, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), selected: _page == 'عن البرنامج', selectedTileColor: Colors.white.withValues(alpha: .14), leading: const Icon(Icons.info_outline_rounded, color: _orange, size: 20), title: Text(silsilaText('عن البرنامج'), style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)), onTap: () => setState(() { _page = 'عن البرنامج'; _search = ''; }))),
           ],
         )),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextButton.icon(
-                onPressed: _leaveCurrentUser,
-                icon: const Icon(Icons.logout_rounded, size: 20, color: _orange),
-                label: Text(
-                  silsilaText('تسجيل خروج'),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  alignment: AlignmentDirectional.centerStart,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  minimumSize: const Size(0, 42),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  overlayColor: Colors.white.withValues(alpha: 0.08),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Divider(color: Colors.white24, height: 1),
+                const Divider(color: Colors.white24, height: 1),
         Padding(padding: EdgeInsets.all(14), child: Column(children: [
           Text(silsilaText('سلسلة للبرمجيات'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           SizedBox(height: 4),
@@ -2376,7 +2343,18 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       ),
     ],
     IconButton(visualDensity: VisualDensity.compact, tooltip: 'الإشعارات', onPressed: () => ErpCenterToast.show(context, silsilaText('مركز الإشعارات')), icon: const Icon(Icons.notifications_none_rounded, color: _purple)),
-    const CircleAvatar(radius: 18, backgroundColor: Color(0xFFF0E7FA), child: Icon(Icons.person_rounded, color: _purple, size: 20)),
+    Padding(padding: const EdgeInsetsDirectional.only(start: 5, end: 3), child: Row(mainAxisSize: MainAxisSize.min, children: [
+      CircleAvatar(radius: 17, backgroundColor: const Color(0xFFF0E7FA), child: const Icon(Icons.person_rounded, color: _purple, size: 20)),
+      const SizedBox(width: 5),
+      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text((Supabase.instance.client.auth.currentUser?.userMetadata?['full_name'] ?? Supabase.instance.client.auth.currentUser?.userMetadata?['name'] ?? Supabase.instance.client.auth.currentUser?.email ?? 'المستخدم').toString(),
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _purple, fontSize: 10, fontWeight: FontWeight.w800)),
+        InkWell(onTap: _leaveCurrentUser, child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.logout_rounded, color: _purple, size: 12), SizedBox(width: 2),
+          Text('تسجيل الخروج', style: TextStyle(color: _purple, fontSize: 6, fontWeight: FontWeight.w900)),
+        ])),
+      ]),
+    ])),
   ]));
 
   double? get _executiveLast7Sales => _executiveDailySales.isEmpty ? null : _executiveDailySales.fold<double>(0,(sum,value)=>sum+value);
@@ -2400,6 +2378,11 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
         return (start: DateTime(now.year, now.month - 1), end: DateTime(now.year, now.month));
       case 'الشهر الحالي':
         return (start: DateTime(now.year, now.month), end: DateTime(now.year, now.month + 1));
+      case 'الاسبوع الحالي':
+        final weekStart = today.subtract(Duration(days: (today.weekday + 1) % 7));
+        return (start: weekStart, end: today.add(const Duration(days: 1)));
+      case 'هذا اليوم':
+        return (start: today, end: today.add(const Duration(days: 1)));
       default:
         return (start: DateTime(activityStart.year, activityStart.month, activityStart.day), end: today.add(const Duration(days: 1)));
     }
@@ -3250,10 +3233,12 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
         spacing: 6,
         runSpacing: 5,
         children: [
-          _executivePeriodCheckbox('السنة الحالية'),
-          _executivePeriodCheckbox('الشهر الحالي'),
           _executivePeriodCheckbox('السنة السابقة'),
+          _executivePeriodCheckbox('السنة الحالية'),
           _executivePeriodCheckbox('الشهر السابق'),
+          _executivePeriodCheckbox('الشهر الحالي'),
+          _executivePeriodCheckbox('الاسبوع الحالي'),
+          _executivePeriodCheckbox('هذا اليوم'),
         ],
       );
 
