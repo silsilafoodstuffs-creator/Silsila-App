@@ -100,7 +100,7 @@ void main() {
     final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
         .readAsStringSync();
     expect(screen, contains("case 'outlying_area':"));
-    expect(screen, contains("return 'بدون مركز';"));
+    expect(screen, contains("return 'بدون حي أو مركز';"));
     expect(screen, isNot(contains("return 'خارج الزمام';")));
   });
 
