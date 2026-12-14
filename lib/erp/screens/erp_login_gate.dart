@@ -224,10 +224,34 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
     });
     try {
       final client = Supabase.instance.client;
-      await client.auth.signInWithPassword(
+      final authResponse = await client.auth.signInWithPassword(
         email: email,
         password: _password.text,
       );
+      final authUser = authResponse.user;
+      if (authUser == null) throw StateError('لم يتم العثور على حساب المستخدم بعد تسجيل الدخول.');
+      final erpUser = await client.from('erp_users')
+          .select('user_type_id,primary_activity_code')
+          .eq('auth_user_id', authUser.id)
+          .eq('is_active', true)
+          .maybeSingle();
+      if (erpUser == null || (erpUser['user_type_id'] ?? '').toString().isEmpty) {
+        throw StateError('لا يوجد سجل مستخدم نشط مرتبط بهذا الحساب.');
+      }
+      final registeredType = await client.from('erp_user_types')
+          .select('name_ar')
+          .eq('id', erpUser['user_type_id'])
+          .maybeSingle();
+      final registeredName = (registeredType?['name_ar'] ?? '').toString().trim();
+      final normalize = (String value) => value.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+      final isAdmin = RegExp(r'admin|ادمن|أدمن|مديرالنظام').hasMatch(normalize(registeredName));
+      if (!isAdmin && normalize(_accountType) != normalize(registeredName)) {
+        throw StateError('نوع المستخدم المختار لا يطابق نوع حسابك المسجل. اختر النوع الصحيح.');
+      }
+      final registeredActivity = (erpUser['primary_activity_code'] ?? '').toString().trim();
+      if (!isAdmin && registeredActivity.isNotEmpty && registeredActivity != _activity) {
+        throw StateError('النشاط المختار لا يطابق النشاط المسجل لحسابك.');
+      }
       await _saveRememberedCredentials(email);
       if (!mounted) return;
       setState(() {
@@ -235,11 +259,14 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
         if (!_signedIn) _error = 'لم يتم إنشاء جلسة دخول. أعد المحاولة.';
       });
     } on AuthException catch (error) {
+      await Supabase.instance.client.auth.signOut();
       if (!mounted) return;
       setState(() => _error = 'تعذر تسجيل الدخول: ${error.message}');
-    } catch (_) {
+    } catch (error) {
+      await Supabase.instance.client.auth.signOut();
       if (!mounted) return;
-      setState(() => _error = 'تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.');
+      final detail = error.toString().replaceFirst('Bad state: ', '');
+      setState(() => _error = detail.isNotEmpty ? detail : 'تعذر تسجيل الدخول. تحقق من البيانات المحددة.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
