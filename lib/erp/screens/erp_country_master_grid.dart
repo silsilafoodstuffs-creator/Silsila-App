@@ -156,7 +156,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
         ]);}).toList(),
       )),
       Padding(padding:const EdgeInsets.all(6),child:Wrap(alignment:WrapAlignment.center,crossAxisAlignment:WrapCrossAlignment.center,spacing:4,runSpacing:4,children:[
-        Text('صفحة $_page من '+pages.toString()+'  •  '+visible.length.toString()+' سجل'),
+        Text('صفحة '+(_page+1).toString()+' من '+pages.toString()+'  •  '+visible.length.toString()+' سجل'),
         SizedBox(width:58,height:34,child:TextField(controller:_pageController,keyboardType:TextInputType.number,textAlign:TextAlign.center,decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:6)),onSubmitted:(value){final target=(int.tryParse(value.trim())??(_page+1)).clamp(1,pages);setState(()=>_page=target-1);})),
         FilledButton.tonal(onPressed:(){final target=(int.tryParse(_pageController.text.trim())??(_page+1)).clamp(1,pages);setState(()=>_page=target-1);},child:const Text('انتقال')),
         IconButton(onPressed:_page>0?()=>setState(()=>_page=0):null,icon:const Icon(Icons.first_page)),
