@@ -76,7 +76,7 @@ void main() {
     expect(screen, contains('static const int _rowsPerPage = 100'));
     expect(screen, contains('DataTable2('));
     expect(screen, contains('fixedTopRows: 1'));
-    expect(screen, contains('fixedLeftColumns: 1'));
+    expect(screen, contains('fixedLeftColumns: 2'));
     expect(screen, contains('final pageRows = rows.skip(firstRow).take(_rowsPerPage).toList()'));
     expect(screen, contains('ErpCountryMasterGrid(companyId:'));
     expect(screen, contains("scope: 'geo_\$level'"));
@@ -86,7 +86,7 @@ void main() {
     expect(screen, contains("'معرّف المستوى الأعلى': 'parent_id'"));
     expect(countries, contains('DataTable2('));
     expect(countries, contains('fixedTopRows:1'));
-    expect(countries, contains('fixedLeftColumns:1'));
+    expect(countries, contains('fixedLeftColumns:2'));
     expect(countries, contains('take(100).toList()'));
     expect(countries, contains("_filters['country_display_code']"));
     expect(countries, contains('_pageController'));
