@@ -16,6 +16,7 @@ import 'package:excel/excel.dart' as excel;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'screens/hr_attendance_rules_screen.dart';
 import 'screens/erp_app_assets_screen.dart';
@@ -266,6 +267,38 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
     _loadSavedAppActivity();
   }
 
+  String? _lastPersistedNavigation;
+
+  Future<void> _restoreNavigationState() async {
+    if (widget.initialPage != null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final module = prefs.getString('silsila_erp_last_module') ?? '';
+      final group = prefs.getString('silsila_erp_last_group') ?? '';
+      final page = prefs.getString('silsila_erp_last_page') ?? '';
+      final groups = _modules[module];
+      if (!mounted || groups == null || !groups.containsKey(group) || !(groups[group] ?? const <String>[]).contains(page)) return;
+      setState(() {
+        _module = module;
+        _group = group;
+        _page = page;
+        _lastPersistedNavigation = '$module::$group::$page';
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _persistNavigationStateIfChanged() async {
+    final key = '$_module::$_group::$_page';
+    if (_lastPersistedNavigation == key) return;
+    _lastPersistedNavigation = key;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('silsila_erp_last_module', _module);
+      await prefs.setString('silsila_erp_last_group', _group);
+      await prefs.setString('silsila_erp_last_page', _page);
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
@@ -273,6 +306,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
       _module = 'إعدادات عامة';
       _group = 'بيانات أساسية';
       _page = 'بيانات الشركة';
+    } else {
+      _restoreNavigationState();
     }
     _loadManagedAppsFromCloud();
     _loadCurrentUserIdentity();
@@ -1684,6 +1719,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _persistNavigationStateIfChanged();
     return ErpScreenLayoutRuntime(
       screen: _page,
       child: ErpQuickTaskPermissionScope(
