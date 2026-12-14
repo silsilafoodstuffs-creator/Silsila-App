@@ -66,7 +66,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           child: DataTable2(
             minWidth: columns.length * 96.0,
             fixedTopRows: 1,
-            fixedLeftColumns: 1,
+            fixedLeftColumns: 2,
             headingRowHeight: 88,
             dataRowHeight: 48,
             columnSpacing: 2,
