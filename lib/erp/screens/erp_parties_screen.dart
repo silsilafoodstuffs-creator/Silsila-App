@@ -734,8 +734,8 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
                               spacing: 8,
                               children: [
                                 Chip(label: Text('إجمالي الأصناف: ${items.length}')),
-                                Chip(label: Text('متوفر: $availableCount', backgroundColor: const Color(0xFFE5F5E9))),
-                                Chip(label: Text('غير متوفر: ${items.length - availableCount}', backgroundColor: const Color(0xFFF1F1F1))),
+                                Chip(backgroundColor: const Color(0xFFE5F5E9), label: Text('متوفر: $availableCount')),
+                                Chip(backgroundColor: const Color(0xFFF1F1F1), label: Text('غير متوفر: ${items.length - availableCount}')),
                               ],
                             ),
                             const Divider(),
