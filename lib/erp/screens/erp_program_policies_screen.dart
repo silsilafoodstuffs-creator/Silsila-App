@@ -26,10 +26,10 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'visual_identity.logo','category':'برمجية','ar':'شعار المشروع','en':'Project logo','value':'','mandatory':true,'all':true},
     {'key':'code_generation_registry','category':'تكويدية','ar':'التكويد المركزي','en':'Central code generation policies','value':'إعدادات التكويد المركزي','mandatory':true,'all':true},
     {'key':'activity_code','category':'تكويدية','ar':'تكويد الأنشطة','en':'Activity coding policy','value':'{"prefix":"ACT","digits":2,"automatic":true,"composite":false}','mandatory':true,'all':true},
-    {'key':'geo_code.country','category':'تكويدية','ar':'تكويد دول','en':'Country coding policy','value':'{"prefix":"Con","digits":2,"parent_digits":0}','mandatory':true,'all':true},
-    {'key':'geo_code.governorate','category':'تكويدية','ar':'تكويد المحافظات ( يرث ك دولة )','en':'Governorate coding policy','value':'{"prefix":"Gov","digits":2,"parent_digits":2}','mandatory':true,'all':true},
-    {'key':'geo_code.district','category':'تكويدية','ar':'تكويد حي/مركز ( يرث ك محافظة )','en':'District/center coding policy','value':'{"prefix":"Dis","digits":2,"parent_digits":4}','mandatory':true,'all':true},
-    {'key':'geo_code.area','category':'تكويدية','ar':'تكويد منطقة ( يرث ك حي/مركز )','en':'Area/village coding policy','value':'{"prefix":"Rig","digits":2,"parent_digits":6}','mandatory':true,'all':true},
+    {'key':'geo_code.country','category':'تكويدية','ar':'تكويد دول','en':'Country coding policy','value':'{"prefix":"Con","digits":3,"parent_digits":0}','mandatory':true,'all':true},
+    {'key':'geo_code.governorate','category':'تكويدية','ar':'تكويد المحافظات ( يرث ك دولة )','en':'Governorate coding policy','value':'{"prefix":"Gov","digits":2,"parent_digits":3}','mandatory':true,'all':true},
+    {'key':'geo_code.district','category':'تكويدية','ar':'تكويد حي/مركز ( يرث ك محافظة )','en':'District/center coding policy','value':'{"prefix":"Dis","digits":2,"parent_digits":5}','mandatory':true,'all':true},
+    {'key':'geo_code.area','category':'تكويدية','ar':'تكويد منطقة ( يرث ك حي/مركز )','en':'Area/village coding policy','value':'{"prefix":"Rig","digits":2,"parent_digits":7}','mandatory':true,'all':true},
     {'key':'customer_code','category':'تكويدية','ar':'تكويد العملاء ( يرث ك منطقة )','en':'Customer coding policy','value':'{"prefix":"Cus","geo_digits":9,"serial_digits":4,"required":true,"apply_to_all":true}','mandatory':true,'all':true},
     {'key':'category_code.main','category':'تكويدية','ar':'تكويد فئات أصناف رئيسية (ترث كود النشاط)','en':'Main item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":2}','mandatory':true,'all':true},
     {'key':'category_code.sub','category':'تكويدية','ar':'تكويد فئات فرعية ( يرث ك ف رئيسية )','en':'Sub item category coding policy','value':'{"prefix":"Cat","digits":2,"parent_digits":4}','mandatory':true,'all':true},
@@ -423,7 +423,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     if (!RegExp(r'^[A-Za-z]{1,10}$').hasMatch(customerPrefix) ||
         customerCode['geo_digits'] != 9 ||
         customerSerialDigits == null || customerSerialDigits < 1 || customerSerialDigits > 12) {
-      throw StateError('بادئة كود العميل يجب أن تكون من 1 إلى 10 حروف إنجليزية، وعدد خانات التسلسل من 1 إلى 12، مع بقاء الكود الجغرافي 8 أرقام.');
+      throw StateError('بادئة كود العميل يجب أن تكون من 1 إلى 10 حروف إنجليزية، وعدد خانات التسلسل من 1 إلى 12، مع بقاء الكود الجغرافي 9 أرقام.');
     }
     customerCode['prefix'] = customerPrefix;
     customerCode['serial_digits'] = customerSerialDigits;
@@ -1012,7 +1012,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       final key = (policy['key'] ?? '').toString();
       if (key == 'customer_code') {
         final config = _customerCodeConfig(policy);
-        final geo = int.tryParse((config['geo_digits'] ?? 9).toString()) ?? 8;
+        final geo = int.tryParse((config['geo_digits'] ?? 9).toString()) ?? 9;
         final serial = int.tryParse((config['serial_digits'] ?? 4).toString()) ?? 4;
         return '$geo أرقام جغرافية + $serial أرقام تسلسلية';
       }
@@ -1048,7 +1048,7 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       final prefix = codePrefix(policy);
       if (key == 'customer_code') {
         final config = _customerCodeConfig(policy);
-        final geo = int.tryParse((config['geo_digits'] ?? 8).toString()) ?? 8;
+        final geo = int.tryParse((config['geo_digits'] ?? 9).toString()) ?? 9;
         final serial = int.tryParse((config['serial_digits'] ?? 4).toString()) ?? 4;
         return '$prefix${zeros(geo)}${zeros(serial > 0 ? serial - 1 : 0)}1';
       }
