@@ -109,8 +109,8 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
       ]),
       Padding(padding:const EdgeInsets.symmetric(vertical:6),child:TextField(controller:_search,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'بحث عام في الدول',isDense:true,border:OutlineInputBorder()),onChanged:(_)=>setState(()=>_page=0))),
       if(_adding) Card(color:const Color(0xFFF8F3FC),child:Padding(padding:const EdgeInsets.all(10),child:Wrap(spacing:8,runSpacing:8,children:[
-        _newInput('country_code'),_newInput('iso2_code'),_newInput('iso3_code'),_newInput('full_name_ar',width:210),_newInput('nationality_ar'),
-        _newInput('short_ar'),_newInput('short_en'),_newInput('currency_short_en',width:100),_newInput('currency_iso_code',width:100),
+        _newInput('country_code'),_newInput('iso2_code'),_newInput('iso3_code'),_newInput('full_name_ar',width:210.0),_newInput('nationality_ar'),
+        _newInput('short_ar'),_newInput('short_en'),_newInput('currency_short_en',width:100.0),_newInput('currency_iso_code',width:100),
         _newInput('currency_name_ar'),_newInput('phone_calling_code',width:100),
         DropdownButton<String>(value:_newCountry['level_classification']??'جمهورية',items:_types.map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:(v)=>setState(()=>_newCountry['level_classification']=v)),
         FilledButton(onPressed:_saveNew,child:const Text('حفظ الدولة')),TextButton(onPressed:()=>setState(()=>_adding=false),child:const Text('إلغاء')),
@@ -121,7 +121,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
         dataRowMinHeight:36,dataRowMaxHeight:48,columnSpacing:12,
         columns:[
           const DataColumn(label:Text('م')),const DataColumn(label:Text('كود الدولة')),
-          ..._fields.map((f)=>DataColumn(label:SizedBox(width:f.$3,child:Column(mainAxisSize:MainAxisSize.min,children:[Text(f.$2),SizedBox(height:25,child:TextField(decoration:const InputDecoration(hintText:'بحث',isDense:true,filled:true,fillColor:Colors.white,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4)),style:const TextStyle(color:Colors.black,fontSize:10),onChanged:(v)=>setState(()=>_filters[f.$1]=v)))])))),
+          ..._fields.map((f)=>DataColumn(label:SizedBox(width:f.$3.toDouble(),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(f.$2),SizedBox(height:25,child:TextField(decoration:const InputDecoration(hintText:'بحث',isDense:true,filled:true,fillColor:Colors.white,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4)),style:const TextStyle(color:Colors.black,fontSize:10),onChanged:(v)=>setState(()=>_filters[f.$1]=v)))])))),
           const DataColumn(label:Text('نشط')),const DataColumn(label:Text('يظهر بالتطبيق')),const DataColumn(label:Text('إجراءات')),
         ],
         rows:items.asMap().entries.map((entry){final i=entry.key;final r=entry.value;final isEdit=_editing==_s(r['id']);return DataRow(cells:[
