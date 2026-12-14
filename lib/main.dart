@@ -2012,9 +2012,7 @@ class _MainShellState extends State<MainShell> {
         setState(() {
           isAdmin = false;
           isApprovedSupplier = widget.testRole == 'supplier';
-          if (widget.testAccountName != null) {
-            accountName = widget.testAccountName!;
-          }
+          if (widget.testAccountName != null) accountName = widget.testAccountName!;
         });
       }
       await _loadActivityPermissions();
@@ -2022,8 +2020,23 @@ class _MainShellState extends State<MainShell> {
     }
     try {
       final profile = await ProfileService().getMyProfile();
+      var admin = ['admin','administrator','مدير النظام','مسؤول النظام'].contains((profile?['role'] ?? '').toString().trim().toLowerCase());
+      final client = database;
+      final authId = client?.auth.currentUser?.id;
+      if (!admin && client != null && authId != null) {
+        try {
+          final userRows = await client.from('erp_users').select('user_type_id')
+              .eq('auth_user_id', authId).eq('is_active', true).limit(1);
+          if ((userRows as List).isNotEmpty) {
+            final typeId = (userRows.first as Map)['user_type_id'];
+            final type = await client.from('erp_user_types').select('name_ar').eq('id', typeId).maybeSingle();
+            final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+            admin = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
+          }
+        } catch (_) {}
+      }
       if (mounted) setState(() {
-        isAdmin = profile?['role'] == 'admin';
+        isAdmin = admin;
         isApprovedSupplier = profile?['role'] == 'supplier' &&
             ['approved', 'active', 'مفعل', 'معتمد'].contains(profile?['account_status']);
       });
@@ -9328,10 +9341,36 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => busy = true);
     try {
-      await client.auth.signInWithPassword(
+      final authResponse = await client.auth.signInWithPassword(
         email: enteredEmail,
         password: password.text,
       );
+      if (authResponse.user == null) throw StateError('لم يتم العثور على حساب بعد تسجيل الدخول.');
+      final profile = await ProfileService().getMyProfile();
+      if (profile == null) throw StateError('لا توجد بيانات مستخدم مرتبطة بهذا الحساب.');
+      final role = (profile['role'] ?? '').toString().trim().toLowerCase();
+      var isAdminAccount = ['admin','administrator','مدير النظام','مسؤول النظام'].contains(role);
+      if (!isAdminAccount) {
+        try {
+          final userRows = await client.from('erp_users').select('user_type_id')
+              .eq('auth_user_id', authResponse.user!.id).eq('is_active', true).limit(1);
+          if ((userRows as List).isNotEmpty) {
+            final typeId = (userRows.first as Map)['user_type_id'];
+            final type = await client.from('erp_user_types').select('name_ar').eq('id', typeId).maybeSingle();
+            final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+            isAdminAccount = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
+          }
+        } catch (_) {}
+      }
+      String normalize(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+      final registeredType = (profile['account_type'] ?? '').toString();
+      final registeredActivity = (profile['activity_type'] ?? '').toString();
+      if (!isAdminAccount && normalize(registeredType) != normalize(accountType)) {
+        throw StateError('نوع المستخدم المختار لا يطابق نوع حسابك المسجل. اختر النوع الصحيح.');
+      }
+      if (!isAdminAccount && registeredActivity.isNotEmpty && normalize(registeredActivity) != normalize(activity)) {
+        throw StateError('النشاط المختار لا يطابق النشاط المسجل لحسابك.');
+      }
       await _saveOrClearCredentials();
       if (mounted) {
         Navigator.pushAndRemoveUntil(
@@ -9341,15 +9380,18 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } on AuthException catch (error) {
+      await client.auth.signOut();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تسجيل الدخول: ${error.message}')),
+          SnackBar(content: Text('تعذر تسجيل الدخول: \${error.message}')),
         );
       }
-    } catch (_) {
+    } catch (error) {
+      await client.auth.signOut();
       if (mounted) {
+        final detail = error.toString().replaceFirst('Bad state: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(silsilaText(silsilaText('تعذر تسجيل الدخول. راجع البريد الإلكتروني وكلمة المرور.')))),
+          SnackBar(content: Text(detail.isNotEmpty ? detail : silsilaText('تعذر تسجيل الدخول. راجع البريد الإلكتروني وكلمة المرور.'))),
         );
       }
     } finally {
