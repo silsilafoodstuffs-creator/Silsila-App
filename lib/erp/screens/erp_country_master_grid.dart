@@ -128,7 +128,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
         DropdownButton<String>(value:_newCountry['level_classification']??'جمهورية',items:_types.map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:(v)=>setState(()=>_newCountry['level_classification']=v)),
         FilledButton(onPressed:_saveNew,child:const Text('حفظ الدولة')),TextButton(onPressed:()=>setState(()=>_adding=false),child:const Text('إلغاء')),
       ]))),
-      Expanded(child:_loading?const Center(child:CircularProgressIndicator()):items.isEmpty?const Center(child:Text('لا توجد دول مطابقة.')):DataTable2(minWidth:1280,fixedTopRows:1,fixedLeftColumns:1,headingRowHeight:78,dataRowHeight:44,
+      Expanded(child:_loading?const Center(child:CircularProgressIndicator()):items.isEmpty?const Center(child:Text('لا توجد دول مطابقة.')):DataTable2(minWidth:1280,fixedTopRows:1,fixedLeftColumns:2,headingRowHeight:78,dataRowHeight:44,
         headingRowColor:MaterialStateProperty.all(const Color(0xFF3E007D)),
         headingTextStyle:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:11),
         columnSpacing:12,
