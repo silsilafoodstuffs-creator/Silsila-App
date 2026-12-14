@@ -1,0 +1,1 @@
+update public.erp_program_policies set policy_value=jsonb_set(jsonb_set(policy_value::jsonb,'{types,customer,fields,0,digits}','9'::jsonb,true),'{types,customer,geo_digits}','9'::jsonb,true)::text,updated_at=now() where policy_key='code_generation_registry';

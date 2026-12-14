@@ -1,0 +1,16 @@
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.erp_countries_snapshot_20261214 as select * from public.erp_countries;
+create table if not exists private.erp_geographic_data_snapshot_20261214 as select * from public.erp_geographic_data;
+create table if not exists private.erp_geo_policies_snapshot_20261214 as select * from public.erp_program_policies where policy_key like 'geo_code.%';
+alter table public.erp_countries drop constraint if exists erp_countries_code_format;
+alter table public.erp_countries alter column country_code type varchar(3);
+alter table public.erp_countries add column if not exists iso2_code text;
+alter table public.erp_countries add column if not exists iso3_code text;
+alter table public.erp_countries add column if not exists iso_numeric_code text;
+alter table public.erp_countries add column if not exists currency_iso_code text;
+alter table public.erp_countries add column if not exists currency_short_en varchar(2);
+alter table public.erp_countries add column if not exists currency_name_ar text;
+alter table public.erp_countries add column if not exists phone_calling_code text;
+create unique index if not exists erp_countries_company_iso2_unique on public.erp_countries(company_id,iso2_code) where iso2_code is not null;
+create unique index if not exists erp_countries_company_display_code_unique on public.erp_countries(company_id,country_display_code);
