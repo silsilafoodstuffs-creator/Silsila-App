@@ -430,17 +430,23 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     customerCode['required'] = true;
     customerCode['apply_to_all'] = true;
     values['customer_code']!['value'] = jsonEncode(customerCode);
-    const expectedCodePolicies = <String, Map<String, dynamic>>{
-      'category_code.main': {'prefix':'Cat','digits':2,'parent_digits':2},
-      'category_code.sub': {'prefix':'Cat','digits':2,'parent_digits':4},
-      'category_code.secondary': {'prefix':'Cat','digits':2,'parent_digits':6},
-      'brand_code': {'prefix':'Bra','digits':4,'parent_digits':0},
-    };
-    for (final entry in expectedCodePolicies.entries) {
-      final config = _geoCodeConfig(values[entry.key]!);
-      if (config['prefix'] != entry.value['prefix'] || config['digits'] != entry.value['digits'] || config['parent_digits'] != entry.value['parent_digits']) {
-        throw StateError('صيغة السياسة ${values[entry.key]!['ar']} ثابتة حسب تقسيم الأكواد المعتمد.');
+    for (final key in <String>[
+      'geo_code.country','geo_code.governorate','geo_code.district','geo_code.area',
+      'category_code.main','category_code.sub','category_code.secondary','brand_code',
+    ]) {
+      final policy=values[key];
+      if(policy==null) continue;
+      final config=_geoCodeConfig(policy);
+      final prefix=(config['prefix'] ?? '').toString();
+      final digits=int.tryParse((config['digits'] ?? '').toString());
+      final parentLevel=(config['parent_level'] ?? 'none').toString();
+      if(!RegExp(r'^[A-Za-z]{3}$').hasMatch(prefix) || digits==null || digits<1 || digits>12 ||
+          (parentLevel!='none' && !_codeParentLevels.any((level)=>level['value']==parentLevel))) {
+        throw StateError('راجع إعدادات الارتباط وعدد الأرقام في سياسة ' + (policy['ar'] ?? key).toString() + '.');
       }
+      config['inherit_parent_digits']=config['inherit_parent_digits']==true && parentLevel!='none';
+      config['parent_digits']=config['inherit_parent_digits']==true ? _codeParentLevelDigits(parentLevel) : 0;
+      policy['value']=jsonEncode(config);
     }
     final itemCode = _itemCodeConfig(values['item_code']!);
     final itemPrefix = (itemCode['prefix'] ?? '').toString().trim();
@@ -466,13 +472,13 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         'code_policy.grade':'grade', 'code_policy.salary_element':'salary_element',
       };
       final activityPolicy = values['activity_code'];
-      if (activityPolicy != null) { final c = _codePolicyConfig(activityPolicy); registryTypes['activity'] = {...Map<String, dynamic>.from(registryTypes['activity'] as Map? ?? {}), 'prefix': c['prefix'], 'digits': c['digits'], 'automatic': true, 'composite': false}; }
+      if (activityPolicy != null) { final c = _codePolicyConfig(activityPolicy); registryTypes['activity'] = {...Map<String, dynamic>.from(registryTypes['activity'] as Map? ?? {}), 'prefix': c['prefix'], 'digits': c['digits'], 'parent_level': c['parent_level'] ?? 'none', 'inherit_parent_digits': c['inherit_parent_digits'] == true, 'automatic': true, 'composite': false}; }
       for (final entry in legacyRegistryKeys.entries) {
         final policy = values[entry.key];
         if (policy == null) continue;
         final config = _codePolicyConfig(policy);
         final previous = Map<String, dynamic>.from(registryTypes[entry.value] as Map? ?? {});
-        registryTypes[entry.value] = {...previous, 'prefix': config['prefix'], 'digits': config['digits']};
+        registryTypes[entry.value] = {...previous, 'prefix': config['prefix'], 'digits': config['digits'], 'parent_level': config['parent_level'] ?? 'none', 'inherit_parent_digits': config['inherit_parent_digits'] == true};
       }
       final customerPrevious = Map<String, dynamic>.from(registryTypes['customer'] as Map? ?? {});
       registryTypes['customer'] = {
@@ -497,6 +503,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         final previous = Map<String, dynamic>.from(registryTypes[definition['key']] as Map? ?? {});
         registryTypes[definition['key']!] = {
           ...previous, 'prefix': config['prefix'], 'digits': config['digits'],
+          'parent_level': config['parent_level'] ?? 'none',
+          'inherit_parent_digits': config['inherit_parent_digits'] == true,
           if (config['inheritance'] != null) 'inheritance': config['inheritance'],
         };
       }
@@ -649,55 +657,111 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     final controllers = prefix ? _codePolicyPrefixControllers : _codePolicyDigitsControllers;
     return controllers.putIfAbsent(key, () => TextEditingController(text: value));
   }
+  static const List<Map<String, String>> _codeParentLevels = [
+    {'value':'country','label':'دولة'},
+    {'value':'governorate','label':'محافظة'},
+    {'value':'district','label':'حي/مركز'},
+    {'value':'area','label':'منطقة/قرية'},
+    {'value':'activity','label':'نشاط'},
+  ];
+  int _codeParentLevelDigits(String? level) {
+    switch (level) {
+      case 'country': return 2;
+      case 'governorate': return 4;
+      case 'district': return 6;
+      case 'area': return 8;
+      case 'activity': return 2;
+      default: return 0;
+    }
+  }
+  String _defaultCodeParentLevel(String key) {
+    if (key == 'geo_code.governorate') return 'country';
+    if (key == 'geo_code.district') return 'governorate';
+    if (key == 'geo_code.area') return 'district';
+    if (key == 'category_code.main' || key == 'code_type.unit') return 'activity';
+    return 'none';
+  }
+  Widget _codeParentSelector(Map<String, dynamic> config, void Function(String, dynamic) update, {required bool enabled}) {
+    final selected = (config['parent_level'] ?? 'none').toString();
+    return SizedBox(width:100,height:32,child:DropdownButtonFormField<String>(
+      value:selected == 'none' ? null : selected,isExpanded:true,
+      decoration:const InputDecoration(hintText:'بدون مستوى',isDense:true,contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),
+      style:const TextStyle(fontSize:9,color:Colors.black87),
+      items:_codeParentLevels.map((level)=>DropdownMenuItem<String>(value:level['value'],child:Text(level['label']!,overflow:TextOverflow.ellipsis))).toList(),
+      onChanged:enabled ? (value)=>update('parent_level',value ?? 'none') : null,
+    ));
+  }
+  Widget _codeInheritanceToggle(Map<String, dynamic> config, void Function(String, dynamic) update, {required bool enabled}) {
+    final selected=(config['parent_level'] ?? 'none').toString();
+    final inherit=config['inherit_parent_digits']==true && selected!='none';
+    return Row(mainAxisSize:MainAxisSize.min,children:[
+      SizedBox(width:22,height:26,child:Checkbox(value:inherit,
+        onChanged:enabled && selected!='none' ? (value)=>update('inherit_parent_digits',value==true) : null,
+        materialTapTargetSize:MaterialTapTargetSize.shrinkWrap,
+        visualDensity:const VisualDensity(horizontal:-4,vertical:-4))),
+      const Text('وراثة أرقام المستوى السابق',style:TextStyle(fontSize:9)),
+    ]);
+  }
+
   Widget _codePolicyEditor(Map<String, dynamic> policy) {
-    final config = _codePolicyConfig(policy);
-    final prefix = (config['prefix'] ?? 'Cod').toString();
-    final digits = int.tryParse((config['digits'] ?? 3).toString()) ?? 3;
-    final locked = _codePolicyIsLocked((policy['key'] ?? '').toString());
-    final policyKey = (policy['key'] ?? '').toString();
-    final preview = policyKey == 'code_type.unit'
-        ? 'UNT01${'1'.padLeft(digits.clamp(1, 3).toInt(), '0')}'
-        : policyKey == 'code_policy.storage_location'
-        ? '${prefix}001CAI001'
-        : policyKey == 'code_policy.section'
-            ? '${prefix}001001'
-            : policyKey == 'code_policy.user'
-                ? '${prefix}0100001'
-                : policyKey == 'code_policy.representative'
-                    ? '${prefix}00001'
-                    : prefix + '1'.padLeft(digits.clamp(1, 12).toInt(), '0');
-    void update(String field, String value) {
-      final next = _codePolicyConfig(policy)..[field] = field == 'digits' ? (int.tryParse(value) ?? 1) : value;
-      policy['value'] = jsonEncode(next);
+    final config=_codePolicyConfig(policy);
+    final prefix=(config['prefix'] ?? 'Cod').toString();
+    final digits=int.tryParse((config['digits'] ?? 3).toString()) ?? 3;
+    final locked=_codePolicyIsLocked((policy['key'] ?? '').toString());
+    final policyKey=(policy['key'] ?? '').toString();
+    config.putIfAbsent('parent_level',()=>_defaultCodeParentLevel(policyKey));
+    config.putIfAbsent('inherit_parent_digits',()=>config['parent_level']!='none');
+    final parentLevel=(config['parent_level'] ?? 'none').toString();
+    final inheritedDigits=config['inherit_parent_digits']==true ? _codeParentLevelDigits(parentLevel) : 0;
+    final preview=(policyKey=='code_type.unit' ? 'UNT' : prefix) +
+      (inheritedDigits>0 ? '01'.padLeft(inheritedDigits,'0') : '') +
+      '1'.padLeft(digits.clamp(1,12).toInt(),'0');
+    void update(String field,dynamic value) {
+      final next=_codePolicyConfig(policy)..[field]=value;
+      if(field=='parent_level' && next['inherit_parent_digits']==true) next['parent_digits']=_codeParentLevelDigits(value?.toString());
+      if(field=='inherit_parent_digits') next['parent_digits']=value==true ? _codeParentLevelDigits((next['parent_level'] ?? 'none').toString()) : 0;
+      policy['value']=jsonEncode(next);
       setState(() {});
     }
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Row(children: [
-      SizedBox(width:78,height:32,child:TextField(controller:_codePolicyController(policy,prefix:true),readOnly:!_isEditing || locked || policyKey == 'code_type.unit',textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,maxLength:3,inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]'))],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'ABC',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('prefix',v))),
-      const SizedBox(width:5),
-      SizedBox(width:58,height:32,child:TextField(controller:_codePolicyController(policy,prefix:false),readOnly:!_isEditing || locked,textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,maxLength:2,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),decoration:const InputDecoration(hintText:'3',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),onChanged:(v)=>update('digits',v))),
-      const SizedBox(width:7),
-      Expanded(child:Text(preview,textAlign:TextAlign.center,
-        maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+    return Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        SizedBox(width:58,height:32,child:TextField(controller:_codePolicyController(policy,prefix:true),
+          readOnly:!_isEditing || locked || policyKey=='code_type.unit',textAlign:TextAlign.center,
+          textAlignVertical:TextAlignVertical.center,maxLength:3,
+          inputFormatters:[FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]'))],
+          style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
+          decoration:const InputDecoration(hintText:'ABC',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:4,vertical:4),border:OutlineInputBorder()),
+          onChanged:(v)=>update('prefix',v))),
+        const Padding(padding:EdgeInsets.symmetric(horizontal:2),child:Icon(Icons.add,size:13)),
+        _codeParentSelector(config,update,enabled:_isEditing && !locked && policyKey!='code_type.unit'),
+        const Padding(padding:EdgeInsets.symmetric(horizontal:2),child:Icon(Icons.add,size:13)),
+        SizedBox(width:42,height:32,child:TextField(controller:_codePolicyController(policy,prefix:false),
+          readOnly:!_isEditing || locked,textAlign:TextAlign.center,textAlignVertical:TextAlignVertical.center,maxLength:2,
+          keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],
+          style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
+          decoration:const InputDecoration(hintText:'2',counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
+          onChanged:(v)=>update('digits',int.tryParse(v) ?? 1))),
+        const SizedBox(width:4),
+        Expanded(child:Text(preview,textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
       ]),
-      if (policyKey == 'code_type.unit') const Text('يرث أرقام كود النشاط بعد UNT ثم يضيف 3 أرقام تسلسلية؛ مثال: UNT01001', style: TextStyle(color: Color(0xFF3E007D), fontSize: 9, height: 1.2)),
-      if (locked) const Text('لا يمكن التعديل بعد عمل أول كود', style: TextStyle(color: Colors.red, fontSize: 8, height: 1)),
+      const SizedBox(height:2),
+      _codeInheritanceToggle(config,update,enabled:_isEditing && !locked && policyKey!='code_type.unit'),
+      if(policyKey=='code_type.unit') const Text('وراثة أرقام كود النشاط إلزامية لوحدات الأصناف.',style:TextStyle(color:Color(0xFF3E007D),fontSize:9,height:1.2)),
+      if(locked) const Text('لا يمكن التعديل بعد عمل أول كود',style:TextStyle(color:Colors.red,fontSize:8,height:1)),
     ]);
   }
 
   Map<String, dynamic> _geoCodeConfig(Map<String, dynamic> policy) {
     final key = (policy['key'] ?? '').toString();
     const defaults = <String, Map<String, dynamic>>{
-      'geo_code.country': {'prefix': 'Con', 'digits': 2, 'parent_digits': 0},
-      'geo_code.governorate': {'prefix': 'Gov', 'digits': 2, 'parent_digits': 2},
-      'geo_code.district': {'prefix': 'Dis', 'digits': 2, 'parent_digits': 4},
-      'geo_code.area': {'prefix': 'Rig', 'digits': 2, 'parent_digits': 6},
-      'category_code.main': {'prefix': 'Cat', 'digits': 2, 'parent_digits': 2},
-      'category_code.sub': {'prefix': 'Cat', 'digits': 2, 'parent_digits': 4},
-      'category_code.secondary': {'prefix': 'Cat', 'digits': 2, 'parent_digits': 6},
-      'brand_code': {'prefix': 'Bra', 'digits': 4, 'parent_digits': 0},
+      'geo_code.country': {'prefix':'Con','digits':2,'parent_digits':0,'parent_level':'none','inherit_parent_digits':false},
+      'geo_code.governorate': {'prefix':'Gov','digits':2,'parent_digits':2,'parent_level':'country','inherit_parent_digits':true},
+      'geo_code.district': {'prefix':'Dis','digits':2,'parent_digits':4,'parent_level':'governorate','inherit_parent_digits':true},
+      'geo_code.area': {'prefix':'Rig','digits':2,'parent_digits':6,'parent_level':'district','inherit_parent_digits':true},
+      'category_code.main': {'prefix':'Cat','digits':2,'parent_digits':2,'parent_level':'activity','inherit_parent_digits':true},
+      'category_code.sub': {'prefix':'Cat','digits':2,'parent_digits':4,'parent_level':'activity','inherit_parent_digits':true},
+      'category_code.secondary': {'prefix':'Cat','digits':2,'parent_digits':6,'parent_level':'activity','inherit_parent_digits':true},
+      'brand_code': {'prefix':'Bra','digits':4,'parent_digits':0,'parent_level':'none','inherit_parent_digits':false},
     };
     final fallback = defaults[key] ?? defaults['geo_code.country']!;
     try {
@@ -846,48 +910,48 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
   }
 
   Widget _geoCodeEditor(Map<String, dynamic> policy) {
-    final config = _geoCodeConfig(policy);
-    final prefix = (config['prefix'] ?? '').toString();
-    final key = (policy['key'] ?? '').toString();
-    final digits = int.tryParse((config['digits'] ?? (key == 'brand_code' ? 4 : 2)).toString()) ?? (key == 'brand_code' ? 4 : 2);
-    final parentDigits = int.tryParse((config['parent_digits'] ?? 0).toString()) ?? 0;
-    final previewDigits = key == 'brand_code'
-        ? '0001'
-        : key.startsWith('category_code.')
-            ? List.filled((parentDigits ~/ 2) + 1, '01').join()
-            : List.filled(parentDigits + digits, '0').join();
-    void update(String key, dynamic value) {
-      final next = _geoCodeConfig(policy)..[key] = value;
-      policy['value'] = jsonEncode(next);
+    final config=_geoCodeConfig(policy);
+    final prefix=(config['prefix'] ?? '').toString();
+    final key=(policy['key'] ?? '').toString();
+    final digits=int.tryParse((config['digits'] ?? (key=='brand_code'?4:2)).toString()) ?? (key=='brand_code'?4:2);
+    config.putIfAbsent('parent_level',()=>_defaultCodeParentLevel(key));
+    config.putIfAbsent('inherit_parent_digits',()=>key!='geo_code.country' && key!='brand_code');
+    final parentLevel=(config['parent_level'] ?? 'none').toString();
+    final parentDigits=config['inherit_parent_digits']==true ? _codeParentLevelDigits(parentLevel) : 0;
+    final previewDigits=key=='brand_code' ? '0001' : (parentDigits>0 ? '01'.padLeft(parentDigits,'0') : '')+'1'.padLeft(digits.clamp(1,12).toInt(),'0');
+    void update(String field,dynamic value) {
+      final next=_geoCodeConfig(policy)..[field]=value;
+      if(field=='parent_level' && next['inherit_parent_digits']==true) next['parent_digits']=_codeParentLevelDigits(value?.toString());
+      if(field=='inherit_parent_digits') next['parent_digits']=value==true ? _codeParentLevelDigits((next['parent_level'] ?? 'none').toString()) : 0;
+      policy['value']=jsonEncode(next);
       setState(() {});
     }
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(width:300,height:32,child:Row(children:[
-      SizedBox(width:66,height:32,child:TextFormField(
-        key:ValueKey('geo-prefix-${policy['key']}'),controller:_geoCodePrefixController(policy),
-        readOnly:!_isEditing || key.startsWith('category_code.'),
-        textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,maxLength:3,
-        inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
-        style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
-        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
-        onChanged:(v)=>update('prefix',v.toUpperCase()),
-      )),
-      const SizedBox(width:4),
-      SizedBox(width:48,height:32,child:TextFormField(
-        key:ValueKey('geo-digits-${policy['key']}-$digits'),initialValue:digits.toString(),
-        readOnly:true,
-        textAlign:TextAlign.center,
-        textAlignVertical:TextAlignVertical.center,maxLength:2,keyboardType:TextInputType.number,
-        inputFormatters:[FilteringTextInputFormatter.digitsOnly],        style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
-        decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
-        onChanged:(v){final n=int.tryParse(v);if(n!=null&&n>=1&&n<=2)update('digits',n);},
-      )),      const SizedBox(width:5),
-      Expanded(child:Text('$prefix$previewDigits',textAlign:TextAlign.center,
-        maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
-      ])),
+    final parentEnabled=_isEditing && !_codePolicyIsLocked(key) && key!='geo_code.country' && key!='brand_code';
+    return Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        SizedBox(width:58,height:32,child:TextFormField(key:ValueKey('geo-prefix-' + policy['key'].toString()),
+          controller:_geoCodePrefixController(policy),readOnly:!_isEditing || key.startsWith('category_code.'),
+          textAlign:TextAlign.center,textAlignVertical:TextAlignVertical.center,maxLength:3,
+          inputFormatters:[FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]'))],
+          style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
+          decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()),
+          onChanged:(v)=>update('prefix',v.toUpperCase()))),
+        const Padding(padding:EdgeInsets.symmetric(horizontal:2),child:Icon(Icons.add,size:13)),
+        _codeParentSelector(config,update,enabled:parentEnabled),
+        const Padding(padding:EdgeInsets.symmetric(horizontal:2),child:Icon(Icons.add,size:13)),
+        SizedBox(width:42,height:32,child:TextFormField(key:ValueKey('geo-digits-' + policy['key'].toString() + '-$digits'),
+          initialValue:digits.toString(),readOnly:true,textAlign:TextAlign.center,textAlignVertical:TextAlignVertical.center,maxLength:2,
+          keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],
+          style:const TextStyle(fontSize:10,fontWeight:FontWeight.w700),
+          decoration:const InputDecoration(counterText:'',isDense:true,constraints:BoxConstraints(minHeight:32,maxHeight:32),contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:4),border:OutlineInputBorder()))),
+        const SizedBox(width:4),
+        Expanded(child:Text('$prefix$previewDigits',textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:Color(0xFF3E007D)))),
+      ]),
+      const SizedBox(height:2),
+      _codeInheritanceToggle(config,update,enabled:parentEnabled),
     ]);
   }
+
   Future<void> _previewCurrentTab() async {
     final current = values.values.where((p) => tabs[tab] == 'الكل' || p['category'] == tabs[tab]).toList();
     await showDialog<void>(      context: context,
