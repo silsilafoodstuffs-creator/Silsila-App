@@ -92,6 +92,7 @@ void main() {
     expect(countries, contains('_pageController'));
     expect(countries, contains("Text('انتقال')"));
     expect(countries, contains('onSubmitted:'));
+    expect(countries, contains("Text('صفحة '+(_page+1).toString()"));
   });
 
   test('country master includes persisted Arabic nationality names after country name', () {
