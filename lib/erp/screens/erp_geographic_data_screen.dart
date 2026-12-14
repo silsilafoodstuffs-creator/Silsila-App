@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'erp_country_master_grid.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -1147,7 +1148,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     }
     try {
       var result = await db!.from('erp_countries')
-          .select('id,company_id,country_code,country_display_code,full_name_ar,nationality_ar,level_classification,short_ar,short_en,name_ar,name_en,is_active,show_in_app')
+          .select('id,company_id,country_code,country_display_code,full_name_ar,nationality_ar,level_classification,short_ar,short_en,name_ar,name_en,is_active,show_in_app,iso2_code,iso3_code,iso_numeric_code,currency_iso_code,currency_short_en,currency_name_ar,phone_calling_code')
           .eq('company_id', companyId).order('country_display_code');
       var items = List<Map<String, dynamic>>.from(result as List)
         ..sort((a, b) => ErpGeographicDataRepository.compareCodes(a['country_display_code'], b['country_display_code']));
@@ -1330,68 +1331,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     );
   }
 
-  Widget _buildCountriesTab() {
-    const countryTypes = ['جمهورية','مملكة','إمارة','اتحاد إمارات','سلطنة','إمبراطورية','دولة','اتحاد فيدرالي'];
-    final filteredCountries = _countries.where((row) => _matchesColumnSearch('countries', {
-      'number': _countries.indexOf(row) + 1,
-      'code': row['country_display_code'],
-      'name': row['full_name_ar'],
-      'nationality': row['nationality_ar'],
-      'classification': row['level_classification'],
-      'short_ar': row['short_ar'],
-      'short_en': row['short_en'],
-      'active': row['is_active'] == true ? 'نشط' : 'غير نشط',
-      'show_in_app': row['show_in_app'] == true ? 'يظهر' : 'لا يظهر',
-    })).toList();
-    final dataRows = <DataRow>[];
-    for (var i = 0; i < filteredCountries.length; i++) {
-      final row = filteredCountries[i];
-      dataRows.add(DataRow(cells: [
-        DataCell(SizedBox(width: 44, child: Text((i + 1).toString(), textAlign: TextAlign.center))),
-        DataCell(Text(s(row['country_display_code']))),
-        DataCell(Text(s(row['full_name_ar']))),
-        DataCell(Text(s(row['nationality_ar']))),
-        DataCell(DropdownButton<String>(value: countryTypes.contains(s(row['level_classification'])) ? s(row['level_classification']) : countryTypes.first, underline: const SizedBox.shrink(), items: countryTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) { if (v != null) _setCountryField(row, 'level_classification', v); })),
-        DataCell(Text(s(row['short_ar']))),
-        DataCell(Text(s(row['short_en']))),
-        DataCell(Checkbox(value: row['is_active'] == true, onChanged: (v) => _setCountryFlag(row, 'is_active', v ?? false), shape: const CircleBorder())),
-        DataCell(Checkbox(value: row['show_in_app'] == true, onChanged: (v) => _setCountryFlag(row, 'show_in_app', v ?? false), shape: const CircleBorder())),
-      ]));
-    }
-    return Directionality(textDirection: TextDirection.rtl, child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Card(color: const Color(0xFF3E007D), child: Padding(
-          padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [
-            Text('بيانات الدول', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('الدول وتصنيف المستوى والأكواد المعتمدة.', style: TextStyle(color: Colors.white70)),
-          ]))),
-        _geographicQuickTasks(
-          scope: 'countries',
-          rowCount: filteredCountries.length,
-          addLabel: 'إضافة دولة',
-          addAction: () => _editCountry(),
-          refreshAction: _loadCountries,
-        ),
-        if (_countriesLoading) const LinearProgressIndicator(),
-        Expanded(child: filteredCountries.isEmpty && !_countriesLoading
-          ? Center(child: Text(_countries.isEmpty ? 'لا توجد دول مسجلة.' : 'لا توجد نتائج مطابقة للبحث في أعمدة الدول.'))
-          : _paginatedGrid(
-              scope: 'countries',
-              columns: [
-                DataColumn2(label: _numberHeader(), fixedWidth: 48),
-                DataColumn(label: _columnHeader('countries', 'code', 'كود الدولة')),
-                DataColumn(label: _columnHeader('countries', 'name', 'اسم الدولة')),
-                DataColumn(label: _columnHeader('countries', 'nationality', 'اسم الجنسية')),
-                DataColumn(label: _columnHeader('countries', 'classification', 'تصنيف المستوى')),
-                DataColumn(label: _columnHeader('countries', 'short_ar', 'مختصر عربي')),
-                DataColumn(label: _columnHeader('countries', 'short_en', 'مختصر إنجليزي')),
-                DataColumn(label: Text('نشط أو لا', textAlign: TextAlign.center)),
-                DataColumn(label: Text('يظهر في التطبيق أو لا', textAlign: TextAlign.center)),
-              ],
-              rows: dataRows,
-            )),
-      ]));
-  }
+  Widget _buildCountriesTab() => ErpCountryMasterGrid(companyId: (_activeCompanyId ?? widget.companyId ?? '').trim());
 
   String _displayAdminType(String level, dynamic raw) {
     final value = s(raw);
