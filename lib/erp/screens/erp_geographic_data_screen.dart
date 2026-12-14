@@ -491,100 +491,134 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
     final arabic = TextEditingController(text: s(row?['name_ar']));
     final english = TextEditingController(text: s(row?['name_en']));
     var active = row?['is_active'] != false;
+    var showInApp = row?['show_in_app'] != false;
+    String? selectedCountryId = s(row?['country_id']).isNotEmpty
+        ? s(row?['country_id'])
+        : (_selectedCountryId != 'all' ? _selectedCountryId : null);
+    String? selectedParentId = s(row?['parent_id']).isNotEmpty
+        ? s(row?['parent_id'])
+        : (parent ?? (level == 'district' && _selectedGovernorateId != 'all'
+            ? _selectedGovernorateId
+            : level == 'area' && _selectedDistrictId != 'all'
+                ? _selectedDistrictId
+                : null));
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, refresh) => AlertDialog(
-          title: Text(row == null ? 'إضافة ${label(level)}' : 'تعديل ${label(level)}'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+        builder: (dialogContext, refresh) {
+          final parentRows = rows.where((item) => s(item['level']) ==
+              (level == 'district' ? 'governorate' : 'district')).toList();
+          return AlertDialog(
+            title: Text(row == null ? 'إضافة ' + label(level) : 'تعديل ' + label(level)),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextField(
-      textAlignVertical: TextAlignVertical.center,
                     controller: code,
-                    decoration: InputDecoration(labelText: 'كود ${label(level)} *', prefixText: _geoPrefix(level)),
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(
+                      labelText: 'الكود (اتركه فارغًا للتوليد التلقائي)',
+                      prefixText: _geoPrefix(level),
+                    ),
                   ),
                   TextField(
-      textAlignVertical: TextAlignVertical.center,
                     controller: arabic,
                     decoration: const InputDecoration(labelText: 'الاسم بالعربي *'),
                   ),
+                  if (level == 'governorate')
+                    DropdownButtonFormField<String>(
+                      value: selectedCountryId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'الدولة *'),
+                      items: _countries.map((item) => DropdownMenuItem<String>(
+                        value: s(item['id']),
+                        child: Text(s(item['country_display_code']) + ' · ' + s(item['full_name_ar']), overflow: TextOverflow.ellipsis),
+                      )).toList(),
+                      onChanged: (value) => refresh(() => selectedCountryId = value),
+                    ),
+                  if (level != 'governorate')
+                    DropdownButtonFormField<String>(
+                      value: parentRows.any((item) => s(item['id']) == selectedParentId) ? selectedParentId : null,
+                      isExpanded: true,
+                      decoration: InputDecoration(labelText: level == 'district' ? 'المحافظة *' : 'الحي أو المركز *'),
+                      items: parentRows.map((item) => DropdownMenuItem<String>(
+                        value: s(item['id']),
+                        child: Text(_displayGeoCode(s(item['level']), item['geo_code']) + ' · ' + s(item['name_ar']), overflow: TextOverflow.ellipsis),
+                      )).toList(),
+                      onChanged: (value) => refresh(() => selectedParentId = value),
+                    ),
                   CheckboxListTile(
                     value: active,
                     onChanged: (value) => refresh(() => active = value ?? false),
                     title: const Text('نشط'),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
-                ],
+                  CheckboxListTile(
+                    value: showInApp,
+                    onChanged: (value) => refresh(() => showInApp = value ?? false),
+                    title: const Text('يظهر في التطبيق'),
+                    controlAffinity: ListTileControlAffinity.leading,
+                  ),
+                ]),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('No / لا'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('حفظ'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حفظ')),
+            ],
+          );
+        },
       ),
     );
 
     if (ok != true) {
-      code.dispose();
-      arabic.dispose();
-      english.dispose();
+      code.dispose(); arabic.dispose(); english.dispose();
       return;
     }
-
     try {
-      if (code.text.trim().isEmpty || arabic.text.trim().isEmpty) {
-        throw ArgumentError('الكود والاسم العربي مطلوبان.');
-      }
+      if (arabic.text.trim().isEmpty) throw ArgumentError('الاسم العربي مطلوب.');
       final companyId = (_activeCompanyId ?? widget.companyId ?? '').trim();
       final rowCompanyId = s(row?['company_id']).trim();
       final writeCompanyId = row == null ? companyId : rowCompanyId;
-      if (writeCompanyId.isEmpty) {
-        throw ArgumentError('لا توجد شركة نشطة للحفظ. افتح بيانات الشركة أولاً.');
+      if (writeCompanyId.isEmpty) throw ArgumentError('لا توجد شركة نشطة للحفظ.');
+      String? countryId;
+      String? parentId;
+      if (level == 'governorate') {
+        countryId = selectedCountryId;
+        if (countryId == null || countryId.isEmpty) throw ArgumentError('اختر الدولة التابعة لها المحافظة.');
+      } else {
+        parentId = selectedParentId;
+        if (parentId == null || parentId.isEmpty) throw ArgumentError(level == 'district' ? 'اختر المحافظة التابعة لها المنطقة.' : 'اختر الحي أو المركز التابع له المنطقة.');
+        final parentRow = rows.where((item) => s(item['id']) == parentId).firstOrNull;
+        countryId = s(parentRow?['country_id']);
+        if (countryId.isEmpty) throw ArgumentError('تعذر تحديد الدولة من المستوى الأعلى.');
       }
       final data = <String, Object?>{
         'company_id': writeCompanyId,
-        'parent_id': parent,
-        'geo_code': code.text.trim(),
+        'country_id': countryId,
+        'parent_id': parentId,
+        'geo_code': code.text.trim().isEmpty ? null : code.text.trim(),
         'name_ar': arabic.text.trim(),
         'name_en': english.text.trim().isEmpty ? null : english.text.trim(),
         'level': level,
+        'admin_type': level == 'governorate' ? 'governorate' : level == 'district' ? 'markaz' : 'urban_locality',
         'is_active': active,
+        'show_in_app': showInApp,
       };
-
       if (row == null) {
         await db!.from('erp_geographic_data').insert(data);
       } else {
-        await db!
-            .from('erp_geographic_data')
-            .update(data)
-            .eq('id', row['id'])
-            .eq('company_id', writeCompanyId);
+        await db!.from('erp_geographic_data').update(data).eq('id', row['id']).eq('company_id', writeCompanyId);
       }
-
       ErpGeographicDataRepository.invalidate(writeCompanyId);
-      if (mounted) {
-        setState(() => message = 'تم حفظ البيانات.');
-      }
+      if (mounted) setState(() => message = 'تم حفظ البيانات وتوليد الكود وفق سياسة التكويد.');
       await load();
     } catch (e) {
       if (mounted) setState(() => error = 'تعذر الحفظ: $e');
     } finally {
-      code.dispose();
-      arabic.dispose();
-      english.dispose();
+      code.dispose(); arabic.dispose(); english.dispose();
     }
   }
 
@@ -615,43 +649,28 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
 
   Future<void> remove(Map<String, dynamic> row) async {
     final id = s(row['id']);
-    final hasChildren = (_children[id] ?? const <Map<String, dynamic>>[]).isNotEmpty;
+    final companyId = s(row['company_id']);
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('تأكيد الحذف'),
-        content: Text(
-          hasChildren
-              ? 'لا يمكن حذف سجل له بيانات تابعة. احذف أو انقل التوابع أولاً.'
-              : 'هل ترغب في حذف «${s(row['name_ar'])}»؟',
-        ),
+        title: const Text('تعطيل السجل الجغرافي'),
+        content: Text('سيتم تعطيل «' + s(row['name_ar']) + '» مع الإبقاء على معرّفه وكل العناوين والحركات المرتبطة به.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('No / لا'),
-          ),
-          if (!hasChildren)
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Yes / نعم، احذف'),
-            ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تعطيل')),
         ],
       ),
     );
     if (ok != true) return;
-
     try {
-      final companyId = s(row['company_id']);
-      await db!
-          .from('erp_geographic_data')
-          .delete()
-          .eq('id', id)
-          .eq('company_id', companyId);
+      await db!.from('erp_geographic_data')
+          .update({'is_active': false, 'show_in_app': false, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', id).eq('company_id', companyId);
       ErpGeographicDataRepository.invalidate(companyId);
       await load();
+      if (mounted) setState(() => message = 'تم تعطيل السجل مع الحفاظ على كل الارتباطات.');
     } catch (e) {
-      if (mounted) setState(() => error = 'تعذر الحذف: $e');
+      if (mounted) setState(() => error = 'تعذر تعطيل السجل: $e');
     }
   }
 
@@ -1473,7 +1492,15 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
           scope: 'geo_$level',
           rowCount: visible.length,
           addLabel: governorate ? 'إضافة محافظة' : district ? 'إضافة مركز / حي' : 'إضافة منطقة / قرية',
-          addAction: () => edit(level: level),
+          addAction: () {
+            if (level == 'district' && _selectedGovernorateId != 'all') {
+              edit(level: level, parent: _selectedGovernorateId);
+            } else if (level == 'area' && _selectedDistrictId != 'all') {
+              edit(level: level, parent: _selectedDistrictId);
+            } else {
+              edit(level: level);
+            }
+          },
           refreshAction: load,
           resetFilters: () => setState(() {
             _selectedCountryId = 'all';
