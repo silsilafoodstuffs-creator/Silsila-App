@@ -89,6 +89,9 @@ void main() {
     expect(countries, contains('fixedLeftColumns:1'));
     expect(countries, contains('take(100).toList()'));
     expect(countries, contains("_filters['country_display_code']"));
+    expect(countries, contains('_pageController'));
+    expect(countries, contains("Text('انتقال')"));
+    expect(countries, contains('onSubmitted:'));
   });
 
   test('country master includes persisted Arabic nationality names after country name', () {
