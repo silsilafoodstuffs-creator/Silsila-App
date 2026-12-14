@@ -591,7 +591,8 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
       } else {
         parentId = selectedParentId;
         if (parentId == null || parentId.isEmpty) throw ArgumentError(level == 'district' ? 'اختر المحافظة التابعة لها المنطقة.' : 'اختر الحي أو المركز التابع له المنطقة.');
-        final parentRow = rows.where((item) => s(item['id']) == parentId).firstOrNull;
+        final parentMatches = rows.where((item) => s(item['id']) == parentId).toList();
+        final parentRow = parentMatches.isEmpty ? null : parentMatches.first;
         countryId = s(parentRow?['country_id']);
         if (countryId.isEmpty) throw ArgumentError('تعذر تحديد الدولة من المستوى الأعلى.');
       }
