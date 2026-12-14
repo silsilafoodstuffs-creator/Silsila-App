@@ -271,7 +271,7 @@ class _ErpGeographicDataScreenState extends State<ErpGeographicDataScreen> {
         case 'مدينة':
           return 'مدينة';
         case 'outlying_area':
-          return 'خارج الزمام';
+          return 'بدون مركز';
         default:
           return 'وحدة إدارية';
       }
