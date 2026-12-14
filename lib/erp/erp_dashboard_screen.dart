@@ -1980,8 +1980,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
           if (_mainSidebarVisible) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ListTile(dense: true, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), selected: _page == 'عن البرنامج', selectedTileColor: Colors.white.withValues(alpha: .14), leading: const Icon(Icons.info_outline_rounded, color: _orange, size: 20), title: Text(silsilaText('عن البرنامج'), style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)), onTap: () => setState(() { _page = 'عن البرنامج'; _search = ''; }))),
           ],
         )),
-                const Divider(color: Colors.white24, height: 1),
-        Padding(padding: EdgeInsets.all(14), child: Column(children: [
+                if (_mainSidebarVisible) const Divider(color: Colors.white24, height: 1),
+        if (_mainSidebarVisible) Padding(padding: EdgeInsets.all(14), child: Column(children: [
           Text(silsilaText('سلسلة للبرمجيات'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           SizedBox(height: 4),
           Text(silsilaText('سلسلة .. بنربط السوق ببعضه'), style: TextStyle(color: _orange, fontSize: 12)),
@@ -1991,6 +1991,20 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
   );
 
   IconData _iconFor(String name) {
+    if (name == 'إعدادات عامة') return Icons.tune_rounded;
+    if (name == 'إدارة تطبيقات') return Icons.apps_rounded;
+    if (name == 'حسابات مالية') return Icons.account_balance_rounded;
+    if (name == 'مخازن') return Icons.warehouse_rounded;
+    if (name == 'مشتريات') return Icons.shopping_bag_rounded;
+    if (name == 'مبيعات') return Icons.point_of_sale_rounded;
+    if (name == 'موارد بشرية') return Icons.groups_2_rounded;
+    if (name == 'علاقات عملاء') return Icons.support_agent_rounded;
+    if (name == 'إدارة نشاط') return Icons.storefront_rounded;
+    if (name == 'فاتورة الكترونية') return Icons.receipt_long_rounded;
+    if (name == 'أصول ثابتة') return Icons.apartment_rounded;
+    if (name == 'تصنيع') return Icons.precision_manufacturing_rounded;
+    if (name == 'مقاولات') return Icons.construction_rounded;
+    if (name == 'خدمة ومتابعة وعلاقات عملاء') return Icons.headset_mic_rounded;
     if (name.contains('إعدادات عامة')) return Icons.settings_suggest_rounded;
     if (name.contains('الحسابات')) return Icons.account_balance_rounded;
     if (name.contains('الخزائن')) return Icons.account_balance_wallet_rounded;
@@ -2378,7 +2392,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
         return (start: DateTime(now.year, now.month - 1), end: DateTime(now.year, now.month));
       case 'الشهر الحالي':
         return (start: DateTime(now.year, now.month), end: DateTime(now.year, now.month + 1));
-      case 'الاسبوع الحالي':
+      case 'الأسبوع الحالي':
         final weekStart = today.subtract(Duration(days: (today.weekday + 1) % 7));
         return (start: weekStart, end: today.add(const Duration(days: 1)));
       case 'هذا اليوم':
