@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:data_table_2/data_table_2.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ErpCountryMasterGrid extends StatefulWidget {
@@ -23,6 +24,14 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
     ('short_en','مختصر إنجليزي',75),('currency_short_en','اختصار العملة',75),
     ('currency_name_ar','اسم العملة بالعربية',120),('phone_calling_code','مفتاح الاتصال',85),
   ];
+  static const _inputLabels={
+    'country_code':'كود الدولة الرقمي','iso2_code':'المختصر الدولي ISO2',
+    'iso3_code':'المختصر الدولي ISO3','full_name_ar':'اسم الدولة',
+    'nationality_ar':'اسم الجنسية','short_ar':'المختصر العربي',
+    'short_en':'المختصر الإنجليزي','currency_short_en':'مختصر العملة',
+    'currency_iso_code':'رمز العملة ISO','currency_name_ar':'اسم العملة بالعربية',
+    'phone_calling_code':'مفتاح الاتصال الدولي',
+  };
   @override void initState(){super.initState();_load();}
   @override void dispose(){_search.dispose();super.dispose();}
   String _s(dynamic v)=>v?.toString()??'';
@@ -40,6 +49,8 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
     final q=_search.text.trim().toLowerCase();
     return _rows.where((r){
       if(!_showInactive&&r['is_active']!=true)return false;
+      final codeFilter=(_filters['country_display_code']??'').toLowerCase();
+      if(codeFilter.isNotEmpty&&!_s(r['country_display_code']).toLowerCase().contains(codeFilter))return false;
       for(final f in _fields){final filter=(_filters[f.$1]??'').toLowerCase();if(filter.isNotEmpty&&!_s(r[f.$1]).toLowerCase().contains(filter))return false;}
       if(q.isNotEmpty&&!_fields.any((f)=>_s(r[f.$1]).toLowerCase().contains(q))&&!_s(r['country_display_code']).toLowerCase().contains(q))return false;
       return true;
@@ -93,7 +104,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تعطيل الدولة: $e')));}
   }
   Widget _input(String key,{double width=140})=>SizedBox(width:width,child:TextFormField(initialValue:_s(_draft[key]),decoration:const InputDecoration(isDense:true,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:5,vertical:6)),onChanged:(v)=>_draft[key]=v));
-  Widget _newInput(String key,{double width=150})=>SizedBox(width:width,child:TextField(decoration:InputDecoration(labelText:key,isDense:true,border:const OutlineInputBorder()),onChanged:(v)=>_newCountry[key]=v));
+  Widget _newInput(String key,{double width=150})=>SizedBox(width:width,child:TextField(decoration:InputDecoration(labelText:_inputLabels[key]??key,isDense:true,border:const OutlineInputBorder()),onChanged:(v)=>_newCountry[key]=v));
   Widget _task(String label,VoidCallback action)=>OutlinedButton(onPressed:action,style:OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),visualDensity:VisualDensity.compact),child:Text(label,style:const TextStyle(fontSize:11)));
   @override Widget build(BuildContext context){
     final visible=_visible;final pages=(visible.length/100).ceil().clamp(1,999).toInt();final start=_page*100;final items=visible.skip(start).take(100).toList();
@@ -115,13 +126,17 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
         DropdownButton<String>(value:_newCountry['level_classification']??'جمهورية',items:_types.map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:(v)=>setState(()=>_newCountry['level_classification']=v)),
         FilledButton(onPressed:_saveNew,child:const Text('حفظ الدولة')),TextButton(onPressed:()=>setState(()=>_adding=false),child:const Text('إلغاء')),
       ]))),
-      Expanded(child:_loading?const Center(child:CircularProgressIndicator()):items.isEmpty?const Center(child:Text('لا توجد دول مطابقة.')):SingleChildScrollView(scrollDirection:Axis.horizontal,child:SingleChildScrollView(child:DataTable(
+      Expanded(child:_loading?const Center(child:CircularProgressIndicator()):items.isEmpty?const Center(child:Text('لا توجد دول مطابقة.')):DataTable2(minWidth:1280,fixedTopRows:1,fixedLeftColumns:1,headingRowHeight:78,dataRowHeight:44,
         headingRowColor:MaterialStateProperty.all(const Color(0xFF3E007D)),
         headingTextStyle:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:11),
-        dataRowMinHeight:36,dataRowMaxHeight:48,columnSpacing:12,
+        columnSpacing:12,
         columns:[
-          const DataColumn(label:Text('م')),const DataColumn(label:Text('كود الدولة')),
-          ..._fields.map((f)=>DataColumn(label:SizedBox(width:f.$3.toDouble(),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(f.$2),SizedBox(height:25,child:TextField(decoration:const InputDecoration(hintText:'بحث',isDense:true,filled:true,fillColor:Colors.white,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4)),style:const TextStyle(color:Colors.black,fontSize:10),onChanged:(v)=>setState(()=>_filters[f.$1]=v)))])))),
+          const DataColumn(label:Text('م')),
+          DataColumn(label:SizedBox(width:90,child:Column(mainAxisSize:MainAxisSize.min,children:[
+            const Text('كود الدولة'),
+            SizedBox(height:25,child:TextField(decoration:const InputDecoration(hintText:'بحث',isDense:true,filled:true,fillColor:Colors.white,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4)),style:const TextStyle(color:Colors.black,fontSize:10),onChanged:(v)=>setState((){_filters['country_display_code']=v;_page=0;}))),
+          ]))),
+          ..._fields.map((f)=>DataColumn(label:SizedBox(width:f.$3.toDouble(),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(f.$2),SizedBox(height:25,child:TextField(decoration:const InputDecoration(hintText:'بحث',isDense:true,filled:true,fillColor:Colors.white,border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:4)),style:const TextStyle(color:Colors.black,fontSize:10),onChanged:(v)=>setState((){_filters[f.$1]=v;_page=0;})))])))),
           const DataColumn(label:Text('نشط')),const DataColumn(label:Text('يظهر بالتطبيق')),const DataColumn(label:Text('إجراءات')),
         ],
         rows:items.asMap().entries.map((entry){final i=entry.key;final r=entry.value;final isEdit=_editing==_s(r['id']);return DataRow(cells:[
@@ -137,7 +152,7 @@ class _ErpCountryMasterGridState extends State<ErpCountryMasterGrid>{
             IconButton(tooltip:'تعطيل الدولة دون حذف الارتباطات',onPressed:r['is_active']==true?()=>_disable(r):null,icon:const Icon(Icons.delete_outline,color:Colors.red,size:18)),
           ])),
         ]);}).toList(),
-      )))),
+      )),
       Padding(padding:const EdgeInsets.all(6),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
         Text('صفحة '+(_page+1).toString()+' من '+pages.toString()+'  •  '+visible.length.toString()+' سجل'),
         IconButton(onPressed:_page>0?()=>setState(()=>_page=0):null,icon:const Icon(Icons.first_page)),
