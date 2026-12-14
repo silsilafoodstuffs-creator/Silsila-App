@@ -72,7 +72,7 @@ class SilsilaTransparentLogo extends StatelessWidget {
             .round().clamp(0, 255).toInt();
         bytes[i + 1] = (g / coverage).round().clamp(0, 255).toInt();
         bytes[i + 2] = ((b - bgB * (1 - coverage)) / coverage)
-            .round().clamp(0, 255);
+            .round().clamp(0, 255).toInt();
         bytes[i + 3] = (bytes[i + 3] * coverage).round().clamp(0, 255).toInt();
       }
       return bytes;
