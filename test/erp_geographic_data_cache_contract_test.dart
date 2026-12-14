@@ -67,8 +67,10 @@ void main() {
     expect(screen, isNot(contains("'Are'")));
   });
 
-  test('all geographic data grids use 100-row pages with sticky headers and first columns', () {
+  test('geographic data grids use 100-row pages with sticky headers and first columns', () {
     final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
+        .readAsStringSync();
+    final countries = File('lib/erp/screens/erp_country_master_grid.dart')
         .readAsStringSync();
 
     expect(screen, contains('static const int _rowsPerPage = 100'));
@@ -76,23 +78,28 @@ void main() {
     expect(screen, contains('fixedTopRows: 1'));
     expect(screen, contains('fixedLeftColumns: 1'));
     expect(screen, contains('final pageRows = rows.skip(firstRow).take(_rowsPerPage).toList()'));
-    expect(screen, contains("scope: 'countries'"));
+    expect(screen, contains('ErpCountryMasterGrid(companyId:'));
     expect(screen, contains("scope: 'geo_\$level'"));
     expect(screen, contains("scope: 'all_geo'"));
     expect(screen, contains("Text('انتقال')"));
     expect(screen, contains("'معرّف الدولة': 'country_id'"));
     expect(screen, contains("'معرّف المستوى الأعلى': 'parent_id'"));
+    expect(countries, contains('DataTable2('));
+    expect(countries, contains('fixedTopRows:1'));
+    expect(countries, contains('fixedLeftColumns:1'));
+    expect(countries, contains('take(100).toList()'));
+    expect(countries, contains("_filters['country_display_code']"));
   });
 
   test('country master includes persisted Arabic nationality names after country name', () {
-    final screen = File('lib/erp/screens/erp_geographic_data_screen.dart')
+    final countries = File('lib/erp/screens/erp_country_master_grid.dart')
         .readAsStringSync();
 
-    expect(screen, contains("nationality_ar"));
-    expect(screen, contains("_columnHeader('countries', 'nationality', 'اسم الجنسية')"));
-    expect(screen, contains("DataCell(Text(s(row['nationality_ar'])))"));
-    expect(screen, contains("'اسم الجنسية': 'nationality_ar'"));
-    expect(screen, contains("decoration: const InputDecoration(labelText: 'اسم الجنسية *')"));
+    expect(countries, contains("'full_name_ar','اسم الدولة'"));
+    expect(countries, contains("'nationality_ar','اسم الجنسية'"));
+    expect(countries, contains("'nationality_ar':'اسم الجنسية'"));
+    expect(countries, contains("'nationality_ar'"));
+    expect(countries, contains('full_name_ar,nationality_ar'));
   });
 
 }
