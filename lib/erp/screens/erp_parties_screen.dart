@@ -352,7 +352,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
-    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; supplierShowAllItems = false; supplierInStockOnly = false; });
+    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; supplierShowAllItems = true; supplierInStockOnly = false; });
     for(final e in fields.entries){e.value.text='';}
     fields['country']!.text='مصر'; fields['transaction_type']!.text='نقدي';
     fields['party_code']!.text=await _nextCode();
@@ -407,11 +407,10 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
           .eq('supplier_id', supplierId)
           .maybeSingle();
       if (!mounted || selectedPartyId != supplierId) return;
-      final all = s(setting?['selection_mode']) == 'all';
-      final inStock = all && setting?['stock_only'] == true;
+      final inStock = setting?['stock_only'] == true;
       setState(() {
         supplierInStockOnly = inStock;
-        supplierShowAllItems = all && !inStock;
+        supplierShowAllItems = !inStock;
       });
     } catch (e) {
       if (mounted) setState(() => error = 'تعذر تحميل إعداد عرض أصناف المورد: $e');
@@ -474,7 +473,6 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         await client.from('erp_supplier_item_settings').upsert({
           'company_id': companyId,
           'supplier_id': savedPartyId,
-          'selection_mode': (supplierShowAllItems || supplierInStockOnly) ? 'all' : 'selected',
           'stock_only': supplierInStockOnly,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         }, onConflict: 'company_id,supplier_id');
