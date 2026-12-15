@@ -3280,6 +3280,7 @@ class _MainShellState extends State<MainShell> {
                 final location = [customer['governorate'], customer['district']]
                     .where((value) => value != null && value.toString().trim().isNotEmpty)
                     .join(' • ');
+                final customerId = (customer['id'] ?? '').toString();
                 return Card(
                   color: Colors.white,
                   child: ListTile(
