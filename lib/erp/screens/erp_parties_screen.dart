@@ -226,11 +226,12 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   String? error, message;
   List<Map<String,dynamic>> rows = [], geos = [], classifications = [], reps = [];
   final Map<String,TextEditingController> fields = {
-    for (final key in ['party_code','name_ar','name_en','address','country','geo_governorate','geo_district','geo_area','customer_type','transaction_type'])
+    for (final key in ['party_code','name_ar','name_en','address','country','geo_governorate','geo_district','geo_area','customer_type','transaction_type','minimum_invoice','maximum_invoice'])
       key: TextEditingController(text: key == 'country' ? 'مصر' : key == 'transaction_type' ? 'نقدي' : ''),
   };
   String? selectedClassification, selectedGovernorate, selectedDistrict, selectedArea, selectedRep;
   String? selectedPartyId;
+  String selectedPricePolicy = 'fixed';
   @override
   void initState() { super.initState(); companyId=widget.initialCompanyId; kind=widget.initialKind=='supplier'?'supplier':'customer'; _loadAll(); }
   @override
@@ -269,7 +270,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       // actual supplier records.
       final partyQuery = client
           .from('erp_parties')
-          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active')
+          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active,minimum_invoice,maximum_invoice,price_policy')
           .eq('company_id', cid);
       final partyResponse = kind == 'supplier'
           ? await partyQuery.inFilter('party_kind', ['supplier', 'both']).order('party_code').limit(2000)
@@ -349,7 +350,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
-    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; });
+    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; });
     for(final e in fields.entries){e.value.text='';}
     fields['country']!.text='مصر'; fields['transaction_type']!.text='نقدي';
     fields['party_code']!.text=await _nextCode();
@@ -387,7 +388,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
 
   void _select(Map<String,dynamic> row) {
     setState(() { editing = false; selectedPartyId = s(row['id']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(kind == 'supplier' ? row['business_classification'] : row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
-    fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(kind == 'supplier' ? row['business_classification'] : row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']);
+    fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(kind == 'supplier' ? row['business_classification'] : row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']); fields['minimum_invoice']!.text=s(row['minimum_invoice']); fields['maximum_invoice']!.text=s(row['maximum_invoice']); selectedPricePolicy = s(row['price_policy']) == 'negotiable' ? 'negotiable' : 'fixed';
     final gov=selectedGovernorate; selectedDistrict=geos.where((g)=>s(g['name_ar'])==s(row['district'])&&s(g['parent_id'])==s(gov)).map((g)=>s(g['id'])).firstOrNull;
     selectedArea=s(row['geographic_area_id']).isNotEmpty?s(row['geographic_area_id']):geos.where((g)=>s(g['name_ar'])==s(row['area'])&&s(g['parent_id'])==s(selectedDistrict)).map((g)=>s(g['id'])).firstOrNull;
     setState((){});
@@ -398,6 +399,23 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     if (kind == 'customer' && (selectedGovernorate == null || selectedDistrict == null || selectedArea == null)) {
       setState(() => error = 'لا يمكن حفظ العميل دون تحديد المحافظة والمركز/الحي والمنطقة؛ كود العميل يُولد تلقائيًا من هذا التقسيم.');
       return;
+    }
+    double? parseInvoice(String key) {
+      final raw = fields[key]!.text.trim();
+      return raw.isEmpty ? null : double.tryParse(raw);
+    }
+    final minimumInvoice = parseInvoice('minimum_invoice');
+    final maximumInvoice = parseInvoice('maximum_invoice');
+    if (kind == 'supplier') {
+      if ((fields['minimum_invoice']!.text.trim().isNotEmpty && minimumInvoice == null) ||
+          (fields['maximum_invoice']!.text.trim().isNotEmpty && maximumInvoice == null)) {
+        setState(() => error = 'أدخل قيمة رقمية صحيحة لحدود الفاتورة.');
+        return;
+      }
+      if (minimumInvoice != null && maximumInvoice != null && maximumInvoice < minimumInvoice) {
+        setState(() => error = 'أقصى قيمة للفاتورة لا يمكن أن تقل عن أقل قيمة.');
+        return;
+      }
     }
     setState(() { saving = true; error = null; message = null; });
     final gov=geos.where((g)=>s(g['id'])==selectedGovernorate).firstOrNull;
@@ -413,6 +431,9 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       'business_classification':kind=='supplier' && cls!=null?s(cls['name_ar']):null,
       'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
       'sales_rep_employee_id':selectedRep,
+      if (kind == 'supplier') 'minimum_invoice': minimumInvoice,
+      if (kind == 'supplier') 'maximum_invoice': maximumInvoice,
+      if (kind == 'supplier') 'price_policy': selectedPricePolicy,
     };
     try{
       if(selectedPartyId==null){payload['transaction_type']=kind=='customer'?'نقدي':null; await client.from('erp_parties').insert(payload);}
@@ -610,7 +631,11 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     if(!await launchUrl(uri,mode:LaunchMode.platformDefault)&&mounted)setState(()=>error='تعذر فتح خرائط Google.');
   }
   Widget _text(String key,String label,{bool enabled=true})=>TextField(
-      textAlignVertical: TextAlignVertical.center,controller:fields[key],enabled:editing&&enabled,readOnly:key=='party_code',decoration:InputDecoration(labelText:label,helperText:key=='party_code'?'تلقائي وفق سياسات التكويد':null,prefixIcon:key=='party_code'?const Icon(Icons.auto_awesome):null,isDense:true,border:const OutlineInputBorder(),contentPadding:const EdgeInsets.symmetric(horizontal:9,vertical:10)));
+      textAlignVertical: TextAlignVertical.center,controller:fields[key],enabled:editing&&enabled,readOnly:key=='party_code',
+      keyboardType: key == 'minimum_invoice' || key == 'maximum_invoice'
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
+      decoration:InputDecoration(labelText:label,helperText:key=='party_code'?'تلقائي وفق سياسات التكويد':null,prefixIcon:key=='party_code'?const Icon(Icons.auto_awesome):null,isDense:true,border:const OutlineInputBorder(),contentPadding:const EdgeInsets.symmetric(horizontal:9,vertical:10)));
   Widget _drop({required String label,required String? value,required List<DropdownMenuItem<String>> items,required ValueChanged<String?>? onChanged})=>DropdownButtonFormField<String>(itemHeight: 48, value:items.any((e)=>e.value==value)?value:null,isExpanded:true,decoration:InputDecoration(labelText:label,isDense:true,border:const OutlineInputBorder(),contentPadding:const EdgeInsets.symmetric(horizontal:9,vertical:10)),items:items,onChanged:editing?onChanged:null);
   Widget _geoDrop(String level,String label,String? value,ValueChanged<String?> change,[String? parent])=>_drop(label:label,value:value,items:_geoLevel(level,parent).map((g)=>DropdownMenuItem(value:s(g['id']),child:Text(s(g['name_ar']),overflow:TextOverflow.ellipsis))).toList(),onChanged:change);
   Widget _partyCard(Map<String, dynamic> row, int index) {
@@ -665,6 +690,14 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                 Expanded(child: Text('المندوب: $repName')),
               ],
             ),
+            if (kind == 'supplier') Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(spacing: 10, runSpacing: 4, children: [
+                Text('أقل فاتورة: ${s(row['minimum_invoice']).isEmpty ? 'غير محدد' : s(row['minimum_invoice']) + ' ج.م'}'),
+                Text('أقصى فاتورة: ${s(row['maximum_invoice']).isEmpty ? 'غير محدد' : s(row['maximum_invoice']) + ' ج.م'}'),
+                Text(s(row['price_policy']) == 'negotiable' ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'),
+              ]),
+            ),
             if (kind == 'supplier') Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, runSpacing: 6, children: [
               OutlinedButton.icon(
                 onPressed: () => showDialog<void>(context: context, builder: (_) => _SupplierCatalogPreviewDialog(companyId: companyId ?? '', supplierId: s(row['id']), supplierName: s(row['party_name']))),
@@ -700,6 +733,24 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         Row(children:[Expanded(child:_text('party_code','كود ${kind=='customer'?'العميل':'المورد'} (إنجليزي + أرقام)',enabled:kind!='customer')),Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),Expanded(child:_drop(label:'التصنيف',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v))) ]),
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'الدولة',value:fields['country']!.text.isEmpty?'مصر':fields['country']!.text,items:countries.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>fields['country']!.text=v??'مصر'))),Expanded(child:_geoDrop('governorate','المحافظة',selectedGovernorate,(v) => setState(() { selectedGovernorate = v; selectedDistrict = null; selectedArea = null; }))),Expanded(child:_geoDrop('district','مركز / حي',selectedDistrict,(v) => setState(() { selectedDistrict = v; selectedArea = null; }),selectedGovernorate)),Expanded(child:_geoDrop('area','منطقة / قرية',selectedArea,(v){ setState(()=>selectedArea=v); _refreshCustomerCode(); },selectedDistrict)),Expanded(flex:2,child:_text('address','العنوان')),IconButton(tooltip:'فتح خرائط Google',onPressed:_map,icon:const Icon(Icons.map_outlined,color:purple))]),
+        if (kind == 'supplier') ...[
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: _text('minimum_invoice', 'أقل قيمة فاتورة (ج.م)')),
+            const SizedBox(width: 8),
+            Expanded(child: _text('maximum_invoice', 'أقصى قيمة فاتورة (ج.م)')),
+            const SizedBox(width: 8),
+            Expanded(child: _drop(
+              label: 'سياسة السعر',
+              value: selectedPricePolicy,
+              items: const [
+                DropdownMenuItem(value: 'fixed', child: Text('أسعار نهائية')),
+                DropdownMenuItem(value: 'negotiable', child: Text('التفاوض البسيط مسموح')),
+              ],
+              onChanged: (value) => setState(() => selectedPricePolicy = value ?? 'fixed'),
+            )),
+          ]),
+        ],
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'نوع العميل',value:fields['transaction_type']!.text,items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],onChanged:null)),Expanded(child:_drop(label:'مندوب المبيعات',value:selectedRep,items:reps.map((r)=>DropdownMenuItem(value:s(r['id']),child:Text('${s(r['employee_code'])} - ${s(r['full_name'])}'))).toList(),onChanged:(v)=>setState(()=>selectedRep=v))),const Spacer()]),
         const Align(alignment:Alignment.centerRight,child:Text('نوع التعامل يبدأ «نقدي» ولا يُعدّل من هذه الشاشة؛ التغيير من شاشة ائتمان العملاء.',style:TextStyle(fontSize:12,color:Colors.deepOrange))),
