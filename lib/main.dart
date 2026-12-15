@@ -9366,25 +9366,34 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password.text,
       );
       if (authResponse.user == null) throw StateError('لم يتم العثور على حساب بعد تسجيل الدخول.');
-      final profile = await ProfileService().getMyProfile();
-      if (profile == null) throw StateError('لا توجد بيانات مستخدم مرتبطة بهذا الحساب.');
-      final role = (profile['role'] ?? '').toString().trim().toLowerCase();
-      var isAdminAccount = ['admin','administrator','مدير النظام','مسؤول النظام'].contains(role);
-      if (!isAdminAccount) {
-        try {
-          final userRows = await client.from('erp_users').select('user_type_id')
-              .eq('auth_user_id', authResponse.user!.id).eq('is_active', true).limit(1);
-          if ((userRows as List).isNotEmpty) {
-            final typeId = (userRows.first as Map)['user_type_id'];
-            final type = await client.from('erp_user_types').select('name_ar').eq('id', typeId).maybeSingle();
-            final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\s+'), '');
-            isAdminAccount = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
-          }
-        } catch (_) {}
+      Map<String, dynamic>? profile;
+      try {
+        profile = await ProfileService().getMyProfile();
+      } catch (_) {
+        profile = null;
       }
-      String normalize(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
-      final registeredType = (profile['account_type'] ?? '').toString();
-      final registeredActivity = (profile['activity_type'] ?? '').toString();
+      final role = (profile?['role'] ?? '').toString().trim().toLowerCase();
+      var isAdminAccount = ['admin','administrator','مدير النظام','مسؤول النظام'].contains(role);
+      // Resolve ERP administrator identity independently of the profile row and
+      // independently of the account-type choice made on the login screen.
+      try {
+        final userRows = await client.from('erp_users').select('user_type_id')
+            .eq('auth_user_id', authResponse.user!.id).eq('is_active', true).limit(1);
+        if ((userRows as List).isNotEmpty) {
+          final typeId = (userRows.first as Map)['user_type_id'];
+          final type = await client.from('erp_user_types').select('name_ar').eq('id', typeId).maybeSingle();
+          final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+          isAdminAccount = isAdminAccount || RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
+        }
+      } catch (_) {
+        // Profile role remains a valid administrator signal when ERP lookup is unavailable.
+      }
+      if (profile == null && !isAdminAccount) {
+        throw StateError('لا توجد بيانات مستخدم مرتبطة بهذا الحساب.');
+      }
+      String normalize(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+      final registeredType = (profile?['account_type'] ?? '').toString();
+      final registeredActivity = (profile?['activity_type'] ?? '').toString();
       if (!isAdminAccount && normalize(registeredType) != normalize(accountType)) {
         throw StateError('نوع المستخدم المختار لا يطابق نوع حسابك المسجل. اختر النوع الصحيح.');
       }
