@@ -32,8 +32,8 @@ void main() {
 
   test('Each selected market item has quantity, unit, price, negotiation and quality fields', () {
     expect(market, contains('controller: quantityController'));
-    expect(market, contains('tooltip: \'زيادة الكمية\''));
-    expect(market, contains('tooltip: \'تقليل الكمية\''));
+    expect(market, contains("label: const Text('زيادة'"));
+    expect(market, contains("label: const Text('تقليل'"));
     expect(market, contains("labelText: 'الوحدة'"));
     expect(market, contains("labelText: 'السعر المطلوب'"));
     expect(market, contains('Icons.handshake_outlined'));
