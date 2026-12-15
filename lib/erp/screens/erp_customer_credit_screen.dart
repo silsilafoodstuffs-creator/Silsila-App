@@ -53,7 +53,13 @@ class _ErpCustomerCreditScreenState extends State<ErpCustomerCreditScreen> {
     if(error!=null)Padding(padding:const EdgeInsets.all(8),child:Text(error!,style:const TextStyle(color:Colors.red))),
     if(message!=null)Padding(padding:const EdgeInsets.all(8),child:Text(message!,style:const TextStyle(color:Colors.green))),
     if(loading||saving)const LinearProgressIndicator(),
-    Expanded(child:rows.isEmpty?const Center(child:Text('لا توجد بيانات عملاء.')):ListView.separated(itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:6),itemBuilder:(ctx,i){final r=rows[i];return Card(color:selectedId==s(r['id'])?const Color(0xFFF5EFFB):Colors.white,child:ListTile(selected:selectedId==s(r['id']),onTap:()=>_select(r),leading:Text('${i+1}'),title:Text('${s(r['party_code'])} — ${s(r['party_name'])}'),subtitle:Text('نوع التعامل: ${s(r['transaction_type']).isEmpty?'نقدي':s(r['transaction_type'])} • حد الائتمان: ${s(r['credit_limit'])}'),trailing:const Icon(Icons.chevron_left)));})),
+    Expanded(child:rows.isEmpty?const Center(child:Text('لا توجد بيانات عملاء.')):ListView.separated(itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:6),itemBuilder:(ctx,i){final r=rows[i];final methodLabel = const <String,String>{
+      'full_settlement':'السماح بعد سداد المديونية بالكامل',
+      'last_installment':'السماح في آخر دفعة حسب مدة الائتمان',
+      'oldest_invoice_first':'سداد الفاتورة القديمة وبقاء الجديدة',
+      'keep_last_n_invoices':'السماح ببقاء عدد محدد من الفواتير',
+    }[s(r['credit_method'])] ?? '—';
+    return Card(color:selectedId==s(r['id'])?const Color(0xFFF5EFFB):Colors.white,child:ListTile(isThreeLine:true,selected:selectedId==s(r['id']),onTap:()=>_select(r),leading:Text('${i+1}'),title:Text('${s(r['party_code'])} — ${s(r['party_name'])}'),subtitle:Text('نوع التعامل: ${s(r['transaction_type']).isEmpty?'نقدي':s(r['transaction_type'])} • حد الائتمان: ${s(r['credit_limit'])} • المدة: ${s(r['credit_days'])} يوم\nطريقة الائتمان: $methodLabel • عدد الفواتير: ${s(r['credit_invoice_count'])}\nملاحظات مسؤول الائتمان: ${s(r['credit_notes']).isEmpty?'لا توجد ملاحظات':s(r['credit_notes'])}',maxLines:3,overflow:TextOverflow.ellipsis),trailing:const Icon(Icons.chevron_left)));})),
     if(selectedId!=null)Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Wrap(spacing:8,runSpacing:8,children:[
         SizedBox(width:220,child:DropdownButtonFormField<String>(itemHeight:48,value:transactionType,decoration:const InputDecoration(labelText:'نوع التعامل',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل'))],onChanged:(v)=>setState(()=>transactionType=v??transactionType))),
