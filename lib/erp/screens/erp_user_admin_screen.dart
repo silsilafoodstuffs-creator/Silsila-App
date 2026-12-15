@@ -1399,7 +1399,7 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
     }
     final userTypeName = _s(_types.where((type) =>
       _s(type['id']) == _s(row['user_type_id'])).firstOrNull?['name_ar'])
-        .toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+        .toLowerCase().replaceAll(RegExp(r'\s+'), '');
     final isAdminUser = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام')
         .hasMatch(userTypeName);
     final optionCodes = options.map((item) => _s(item['code'])).toSet();
