@@ -4768,7 +4768,6 @@ class _MainShellState extends State<MainShell> {
                         : () => setState(
                               () => cart[entry.key] = entry.value + 1,
                             ),
-                    tooltip: 'زيادة الكمية',
                     icon: const Icon(Icons.add_circle_outline),
                   ),
                 ],
@@ -10856,7 +10855,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
                     }) : null,
                     icon: const Icon(Icons.remove, size: 16, color: purple),
                     label: const Text('تقليل', style: TextStyle(fontSize: 10, color: purple)),
-                    tooltip: 'تقليل الكمية',
                   ),
                 ),
               ],
