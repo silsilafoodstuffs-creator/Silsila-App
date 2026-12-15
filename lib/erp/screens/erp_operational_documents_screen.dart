@@ -2649,11 +2649,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     'keep_last_n_invoices':'السماح ببقاء عدد محدد من الفواتير',
                   }[_s(_selectedPartyData['credit_method'])] ?? '—';
                   final right = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Row(children: [
-                      Expanded(child: _salesDateFilter(context)),
-                      const SizedBox(width: 6),
-                      Expanded(child: valueBox('تاريخ الترحيل', postedDate == 'غير مرحلة' ? postedDate : DateTime.tryParse(postedDate)?.toLocal().toString().split('.').first ?? postedDate)),
-                    ]),
+                    _salesDateFilter(context),
+                    valueBox('تاريخ الترحيل', postedDate == 'غير مرحلة' ? postedDate : DateTime.tryParse(postedDate)?.toLocal().toString().split('.').first ?? postedDate),
                     const SizedBox(height: 7),
                     Row(children: [
                       Expanded(child: valueBox('كود العميل', _partyCode.text.isEmpty ? '—' : _partyCode.text)),
