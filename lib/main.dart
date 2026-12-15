@@ -1506,7 +1506,6 @@ class _MainShellState extends State<MainShell> {
   int tab = 3;
   String selectedEntity = 'فئات';
   String browseSubcategory = 'الكل';
-  bool showAllSuppliers = false;
   final Map<String, Map<String, dynamic>> supplierPublicDetails = <String, Map<String, dynamic>>{};
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
@@ -3560,31 +3559,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _viewModeButton({
-    required IconData icon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? purple : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: selected ? Colors.white : purple),
-          const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : purple)),
-        ]),
-      ),
-    );
-  }
-
   String _catalogProductGroupKey(Product product) {
     String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
     return [
@@ -3683,7 +3657,7 @@ class _MainShellState extends State<MainShell> {
                 activeColor: purple,
                 onChanged: (selected) {
                   if (selected == true && itemQuantity == 0) {
-                    addToCart(product);
+                    addToCart(itemSelectionProduct);
                   } else if (selected != true && itemQuantity > 0) {
                     setState(() { cart.remove(itemKey); cartProducts.remove(itemKey); });
                     _catalogQuantityControllers[itemKey]?.text = '0';
