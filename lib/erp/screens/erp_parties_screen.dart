@@ -887,6 +887,7 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
       ]);
       final setting = results[1] as Map<String, dynamic>?;
       final allMode = s(setting?['selection_mode']) == 'all';
+      final stockOnly = setting?['stock_only'] == true;
       final linkedIds = (results[2] as List)
           .map((e) => s((e as Map)['item_id']))
           .toSet();
@@ -898,7 +899,8 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
       }
       items = (results[0] as List)
           .map((e) => Map<String, dynamic>.from(e))
-          .where((item) => allMode || linkedIds.contains(s(item['id'])))
+          .where((item) => (allMode || linkedIds.contains(s(item['id']))) &&
+              (!stockOnly || (available[s(item['id'])] ?? 0) > 0))
           .toList();
       if (mounted) setState(() { loading = false; });
     } catch (e) {
