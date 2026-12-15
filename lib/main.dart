@@ -1960,7 +1960,7 @@ class _MainShellState extends State<MainShell> {
     try {
       final selectedActivity = activity == 'الكل'
           ? null
-          : await ActivityService().findActivity(activity, includeHidden: false);
+          : await ActivityService().findActivity(activity, includeHidden: isAdmin);
       final activityCode = selectedActivity?['code']?.toString();
       final rows = await categoryService.getCategories(
         activityType: activity == 'الكل' ? null : activity,
