@@ -2988,17 +2988,17 @@ class _MainShellState extends State<MainShell> {
   }) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 2, end: 5, top: 2, bottom: 2),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Checkbox(
+      Transform.scale(scale: .78, child: Checkbox(
         value: selected,
         onChanged: (_) => onTap(),
         activeColor: purple,
         visualDensity: VisualDensity.compact,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      const SizedBox(width: 2),
+      )),
+      const SizedBox(width: 1),
       GestureDetector(
         onTap: onTap,
-        child: labelContent ?? Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+        child: labelContent ?? Text(label, style: TextStyle(fontSize: 8, height: 1, fontWeight: FontWeight.w700,
           color: selected ? purple : Colors.black54)),
       ),
     ]),
@@ -3136,45 +3136,6 @@ class _MainShellState extends State<MainShell> {
         ),
         const SizedBox(height: 12),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 5, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (selectedEntity == 'فئات') ...[
-              _browseModeOption('حسب الفئة', !browseCategoriesByItem, () => setState(() => browseCategoriesByItem = false)),
-              _browseModeOption('حسب الصنف', browseCategoriesByItem, () => setState(() => browseCategoriesByItem = true)),
-            ] else if (selectedEntity == 'موردين') ...[
-              _browseModeOption('حسب التصنيف', !browseSuppliersByName, () => setState(() => browseSuppliersByName = false)),
-              _browseModeOption('المورد مباشرة', browseSuppliersByName, () => setState(() => browseSuppliersByName = true)),
-            ] else if (selectedEntity == 'عملاء') ...[
-              _browseModeOption('حسب التصنيف', !browseCustomersByName, () => setState(() => browseCustomersByName = false)),
-              _browseModeOption('العميل مباشرة', browseCustomersByName, () => setState(() => browseCustomersByName = true)),
-            ] else ...[
-              _browseModeOption('حسب التصنيف', !browseShippingByName, () => setState(() => browseShippingByName = false)),
-              _browseModeOption('الشركة مباشرة', browseShippingByName, () => setState(() => browseShippingByName = true)),
-            ],
-            _browseModeOption('صور مكبرة', enlargeCategoryImages, () {
-              final next = !enlargeCategoryImages;
-              setState(() {
-                enlargeCategoryImages = next;
-                if (next) {
-                    hideCategoryImages = false;
-                    showProductImages = true;
-                }
-              });
-              if (next) _loadProductImagesForProducts(allProducts);
-            }),
-            if (selectedEntity == 'فئات')
-              _browseModeOption('بدون صور', hideCategoryImages, () {
-                final next = !hideCategoryImages;
-                setState(() {
-                  hideCategoryImages = next;
-                  showProductImages = !next;
-                  if (next) enlargeCategoryImages = false;
-                });
-                if (!next) _loadProductImagesForProducts(allProducts);
-              }, labelContent: const Text('بدون صور')),
-          ],
-        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -3238,11 +3199,67 @@ class _MainShellState extends State<MainShell> {
             ),
           ],
         ),
+
+        const SizedBox(height: 5),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const SizedBox(
+              width: 25,
+              child: Text('عرض', textAlign: TextAlign.right, maxLines: 1,
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: purple)),
+            ),
+            const SizedBox(width: 2),
+            Expanded(child: Row(children: [
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                child: _browseModeOption(
+                  selectedEntity == 'فئات' ? 'بالفئة' : selectedEntity == 'موردين' ? 'بالتصنيف' : selectedEntity == 'عملاء' ? 'بالتصنيف' : 'بالتصنيف',
+                  selectedEntity == 'فئات' ? !browseCategoriesByItem : selectedEntity == 'موردين' ? !browseSuppliersByName : selectedEntity == 'عملاء' ? !browseCustomersByName : !browseShippingByName,
+                  () => setState(() {
+                    if (selectedEntity == 'فئات') browseCategoriesByItem = false;
+                    else if (selectedEntity == 'موردين') browseSuppliersByName = false;
+                    else if (selectedEntity == 'عملاء') browseCustomersByName = false;
+                    else browseShippingByName = false;
+                  }),
+                ))),
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                child: _browseModeOption(
+                  selectedEntity == 'فئات' ? 'بالصنف مباشرة' : selectedEntity == 'موردين' ? 'بالمورد مباشرة' : selectedEntity == 'عملاء' ? 'بالعميل مباشرة' : 'بالشركة مباشرة',
+                  selectedEntity == 'فئات' ? browseCategoriesByItem : selectedEntity == 'موردين' ? browseSuppliersByName : selectedEntity == 'عملاء' ? browseCustomersByName : browseShippingByName,
+                  () => setState(() {
+                    if (selectedEntity == 'فئات') browseCategoriesByItem = true;
+                    else if (selectedEntity == 'موردين') browseSuppliersByName = true;
+                    else if (selectedEntity == 'عملاء') browseCustomersByName = true;
+                    else browseShippingByName = true;
+                  }),
+                ))),
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                child: _browseModeOption('صور مكبرة', enlargeCategoryImages, () {
+                  final next = !enlargeCategoryImages;
+                  setState(() {
+                    enlargeCategoryImages = next;
+                    if (next) { hideCategoryImages = false; showProductImages = true; }
+                  });
+                  if (next) _loadProductImagesForProducts(allProducts);
+                }))),
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                child: _browseModeOption('بدون صور', hideCategoryImages, () {
+                  final next = !hideCategoryImages;
+                  setState(() {
+                    hideCategoryImages = next;
+                    showProductImages = !next;
+                    if (next) enlargeCategoryImages = false;
+                  });
+                  if (!next) _loadProductImagesForProducts(allProducts);
+                }))),
+            ])),
+          ],
+        ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
           if (browseCategoriesByItem)
-            ...visible.map(_catalogDirectProductTile)
+            ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
           else ...[
           if (categoryBrowseNames.isEmpty)
             Padding(
@@ -3851,8 +3868,15 @@ class _MainShellState extends State<MainShell> {
       ..sort((a, b) {
         final aSilsila = _isSilsilaSupplier(a);
         final bSilsila = _isSilsilaSupplier(b);
+        final priceOrder = _catalogEffectiveSmallUnitPrice(a).compareTo(_catalogEffectiveSmallUnitPrice(b));
+        if (priceOrder != 0) return priceOrder;
         if (aSilsila != bSilsila) return aSilsila ? -1 : 1;
-        return _catalogEffectiveSmallUnitPrice(a).compareTo(_catalogEffectiveSmallUnitPrice(b));
+        double ratingOf(Product item) {
+          final id = (item.supplierId ?? '').trim();
+          final rating = _directoryRatings[id]?['average'];
+          return rating is num ? rating.toDouble() : 0;
+        }
+        return ratingOf(b).compareTo(ratingOf(a));
       });
 
     final itemSelectionProduct = offers.isNotEmpty ? offers.first : product;
