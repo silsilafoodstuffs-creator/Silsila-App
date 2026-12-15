@@ -55,12 +55,12 @@ void main() {
     expect(welcome, isNot(contains("Image.asset(\n                          'assets/images/silsila_logo.png'")));
   });
 
-  test('administrators see the full activity master while guests see active app-published activities', () {
-    expect(app, contains('findActivity(activity, includeHidden: isAdmin)'));
+  test('administrators and guests see all active app-published activities', () {
+    expect(app, contains('findActivity(activity, includeHidden: false)'));
     final start = app.indexOf('Future<void> _loadActivityPermissions()');
     final end = app.indexOf('Future<void> loadLiveSuppliers()', start);
     final loader = app.substring(start, end);
-    expect(loader, contains('includeHidden: isAdmin'));
+    expect(loader, contains('includeHidden: false'));
     expect(loader, contains('if (isAdmin || authId == null)'));
     expect(loader, contains('allowedCodes.contains(code)'));
 
