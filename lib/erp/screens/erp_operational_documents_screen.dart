@@ -37,6 +37,15 @@ class ErpOperationalDocumentsScreen extends StatefulWidget {
   State<ErpOperationalDocumentsScreen> createState() => _ErpOperationalDocumentsScreenState();
 }
 
+Widget _invoiceTotalPill(String label,String value) => Container(
+  padding: const EdgeInsets.symmetric(horizontal:10,vertical:7),
+  decoration: BoxDecoration(color:const Color(0xFFF8F3FC),border:Border.all(color:const Color(0xFFE5D9EF)),borderRadius:BorderRadius.circular(8)),
+  child: Row(mainAxisSize:MainAxisSize.min,children:[
+    Text('$label: ',style:const TextStyle(fontSize:11,color:Color(0xFF6B5A78),fontWeight:FontWeight.w700)),
+    Text(value,style:const TextStyle(fontSize:12,color:Color(0xFF3E007D),fontWeight:FontWeight.w900)),
+  ]),
+);
+
 class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsScreen> {
   final _repo = ErpOperationalDocumentsRepository();
   final _accountingRepo = ErpOperationalAccountingRepository();
@@ -2814,7 +2823,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 _invoiceTotalPill('خصم الفاتورة',_money(invoiceDiscount)),
                 _invoiceTotalPill('قيمة الضريبة',_money(taxTotal)),
                 _invoiceTotalPill('مصاريف الفاتورة',_money(_n(_invoiceExpenses.text))),
-                _invoiceTotalPill('إجمالي الفاتورة',_money(grandTotal)),
+                _invoiceTotalPill('إجمالي الفاتورة',_money(net)),
               ]),
             ],
             const SizedBox(height: 10),
