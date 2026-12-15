@@ -53,6 +53,14 @@ void main() {
     expect(app, contains('price: packagePrice * unitFactor'));
   });
 
+  test('changing the selected unit converts cart quantity and supplier limits', () {
+    expect(app, contains('double _catalogUnitFactor(Product product, String? unitName)'));
+    expect(app, contains('int _catalogMinimumForSelectedUnit(Product product)'));
+    expect(app, contains('int? _catalogMaximumForSelectedUnit(Product product)'));
+    expect(app, contains('currentQuantity * previousFactor / nextFactor'));
+    expect(app, contains('final unitFactor = _catalogUnitFactor(product, selectedUnit);'));
+  });
+
   test('ERP supplier cards and item links can maintain the displayed limits', () {
     expect(erpPartiesScreen, contains("'minimum_invoice','maximum_invoice'"));
     expect(erpPartiesScreen, contains("'price_policy': selectedPricePolicy"));
