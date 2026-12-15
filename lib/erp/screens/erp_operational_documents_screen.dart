@@ -53,8 +53,14 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   final _tax = TextEditingController(text: '0');
   final _invoiceDiscountAmount = TextEditingController(text: '0');
   final _invoiceDiscountPercent = TextEditingController(text: '0');
+  final _invoiceExpenses = TextEditingController(text: '0');
   DateTime _documentDate = DateTime.now();
   bool _isTaxInvoice = false;
+  bool _canChangeDocumentDate = false;
+  double _customerCurrentBalance = 0;
+  List<Map<String,dynamic>> _deliveryPeriods = <Map<String,dynamic>>[];
+  String? _deliveryPeriodId;
+  DateTime _deliveryDate = DateTime.now();
   List<Map<String, dynamic>> _representatives = [];
   String? _salesRepId;
   bool _canChangeSalesRep = false;
@@ -263,7 +269,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   @override
   void dispose() {
     _company.dispose(); _documentNumber.dispose(); _fiscalYear.dispose(); _partyCode.dispose(); _notes.dispose(); _quantity.dispose();
-    _unitPrice.dispose(); _discount.dispose(); _tax.dispose(); _invoiceDiscountAmount.dispose(); _invoiceDiscountPercent.dispose(); super.dispose();
+    _unitPrice.dispose(); _discount.dispose(); _tax.dispose(); _invoiceDiscountAmount.dispose(); _invoiceDiscountPercent.dispose(); _invoiceExpenses.dispose(); super.dispose();
   }
 
   String _s(dynamic v) => (v ?? '').toString();
@@ -465,12 +471,19 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         if (mounted) setState(() { _fiscalPeriods = []; _fiscalPeriodId = null; _fiscalYear.text = _documentDate.year.toString(); });
       }
       try {
+        final deliveryRows = await Supabase.instance.client.from('erp_delivery_periods')
+            .select('id,period_code,period_name,starts_at,ends_at')
+            .eq('company_id', _company.text.trim()).eq('is_active', true).order('starts_at');
+        if (mounted) setState(() => _deliveryPeriods = List<Map<String,dynamic>>.from(deliveryRows));
+      } catch (_) { if (mounted) setState(() => _deliveryPeriods = <Map<String,dynamic>>[]); }
+      try {
         final reps = await _repo.fetchRepresentatives(_company.text.trim());
         final canChangeRep = await _resolveSalesRepChangePermission(_company.text.trim());
         if (mounted) setState(() {
           _canChangeSalesRep = canChangeRep;
           _canChangeWarehouse = canChangeRep;
           _canChangePaymentType = canChangeRep;
+          _canChangeDocumentDate = canChangeRep;
           _representatives = reps;
           final selectedParty = _parties.where((party) => _s(party['id']) == _partyId);
           if (selectedParty.isNotEmpty) {
@@ -483,6 +496,18 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           _representatives = [];
           _error = '${_error == null ? '' : '$_error • '}تعذر تحميل مندوبي المبيعات: $error';
         });
+      }
+      if (_partyId != null) {
+        try {
+          final customer = _parties.where((party) => _s(party['id']) == _partyId);
+          final opening = customer.isEmpty ? 0.0 : _n(customer.first['opening_balance']);
+          final docs = await Supabase.instance.client.from('erp_sales_documents')
+              .select('document_type,grand_total,paid_total')
+              .eq('company_id', _company.text.trim()).eq('customer_id', _partyId!).eq('status', 'posted');
+          final balance = opening + docs.fold<double>(0, (sum, row) =>
+            sum + (_s(row['document_type']) == 'return' ? -1 : 1) * _n(row['grand_total']) - _n(row['paid_total']));
+          if (mounted) setState(() => _customerCurrentBalance = balance);
+        } catch (_) { if (mounted) setState(() => _customerCurrentBalance = 0); }
       }
       if (_selectedDocumentId == null && mounted) await _applyCustomerWarehouseRules(_partyId);
     }
