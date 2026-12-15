@@ -1545,6 +1545,7 @@ class _MainShellState extends State<MainShell> {
   String selectedFavoriteClassification = 'الكل';
   final Map<String, String> _favoriteProductUnits = <String, String>{};
   final Map<String, String> _catalogProductUnits = <String, String>{};
+  final Map<String, String> _catalogGlobalUnits = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final Map<String,TextEditingController> _catalogQuantityControllers = {};
@@ -3934,9 +3935,17 @@ class _MainShellState extends State<MainShell> {
               ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(top: 5),
-                child: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                padding: const EdgeInsets.only(top: 2),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('وحدة الصنف', style: TextStyle(fontSize: 8, color: Colors.black54)),
+                    const SizedBox(width: 3),
+                    _catalogUnitSelector(product, global: true),
+                  ]),
+                ]),
               ),
             ),
           ]),
@@ -4180,36 +4189,48 @@ class _MainShellState extends State<MainShell> {
     ));
   }
 
-  Widget _catalogUnitSelector(Product product) {
+  Widget _catalogUnitSelector(Product product, {bool global = false}) {
     final key = product.cartKey;
+    final groupKey = _catalogProductGroupKey(product);
     final options = product.unitOptions.map((row) => (row['unit_name'] ?? '').toString().trim())
         .where((name) => name.isNotEmpty).toSet().toList(growable: true);
     if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
-    final baseUnit = product.unitOptions.where((row) => row['is_base_unit'] == true)
-        .map((row) => (row['unit_name'] ?? '').toString().trim()).firstWhere((name) => name.isNotEmpty, orElse: () => product.unit.trim().isEmpty ? options.first : product.unit.trim());
-    final selected = _catalogProductUnits.putIfAbsent(key, () => baseUnit);
-    final valid = options.contains(selected) ? selected : options.first;
-    return SizedBox(width: 72, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
+    options.sort((a, b) => _catalogUnitFactor(product, b).compareTo(_catalogUnitFactor(product, a)));
+    final largestUnit = options.first;
+    final defaultUnit = global
+        ? _catalogGlobalUnits.putIfAbsent(groupKey, () => largestUnit)
+        : (_catalogGlobalUnits[groupKey] ?? largestUnit);
+    final selected = _catalogProductUnits.putIfAbsent(key, () => defaultUnit);
+    final valid = options.contains(selected) ? selected : defaultUnit;
+    return SizedBox(width: 76, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
       value: valid, isExpanded: true, isDense: true,
       items: options.map((unit) => DropdownMenuItem<String>(value: unit,
         child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)))).toList(growable: false),
       onChanged: (value) {
         if (value == null) return;
-        final previousUnit = _catalogProductUnits[key] ?? baseUnit;
-        final currentQuantity = cart[key] ?? 0;
-        final previousFactor = _catalogUnitFactor(product, previousUnit);
-        final nextFactor = _catalogUnitFactor(product, value);
-        final convertedQuantity = currentQuantity == 0
-            ? 0
-            : (currentQuantity * previousFactor / nextFactor).round();
+        final targets = global
+            ? allProducts.where((candidate) => candidate.supplierId != null &&
+                _catalogProductGroupKey(candidate) == groupKey).toList()
+            : <Product>[product];
         setState(() {
-          _catalogProductUnits[key] = value;
-          if (cart.containsKey(key)) {
-            cart[key] = convertedQuantity;
-            cartProducts[key] = _cartProductSnapshot(product);
+          if (global) _catalogGlobalUnits[groupKey] = value;
+          for (final target in targets) {
+            final targetKey = target.cartKey;
+            final previousUnit = _catalogProductUnits[targetKey] ?? defaultUnit;
+            final currentQuantity = cart[targetKey] ?? 0;
+            final previousFactor = _catalogUnitFactor(target, previousUnit);
+            final nextFactor = _catalogUnitFactor(target, value);
+            final convertedQuantity = currentQuantity == 0
+                ? 0 : (currentQuantity * previousFactor / nextFactor).round();
+            _catalogProductUnits[targetKey] = value;
+            if (cart.containsKey(targetKey)) {
+              cart[targetKey] = convertedQuantity;
+              cartProducts[targetKey] = _cartProductSnapshot(target);
+            }
+            _catalogQuantityControllers[targetKey]?.text = convertedQuantity.toString();
           }
+          _catalogProductUnits[key] = value;
         });
-        _catalogQuantityControllers[key]?.text = convertedQuantity.toString();
       },
     )));
   }
