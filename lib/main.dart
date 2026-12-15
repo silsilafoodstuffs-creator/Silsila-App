@@ -1586,7 +1586,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
-    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin);
+    final selected = await ActivityService().findActivity(activity, includeHidden: false);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
