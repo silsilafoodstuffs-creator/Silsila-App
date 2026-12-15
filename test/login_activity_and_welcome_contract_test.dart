@@ -36,7 +36,7 @@ void main() {
     expect(app, contains("استكشاف التطبيق كزائر"));
   });
 
-  test('guest preview remains in the app and administrators can browse all published activities', () {
+  test('guest preview remains in the app and administrators can browse the full activity master', () {
     expect(app, contains("getActivityNames(includeHidden: false)"));
     expect(app, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames]"));
     expect(app, contains("if (isAdmin || authId == null)"));
@@ -44,6 +44,7 @@ void main() {
     expect(app, contains("if (isAdmin || authId == null) {\n      allowedNames = List<String>.from(activityTypes);"));
     expect(app, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames]"));
     expect(app, contains("includeHidden: false"));
+    expect(app, contains('includeHidden: isAdmin'));
   });
 
   test('second welcome screen places the Silsila logo at the top above Start', () {
