@@ -2710,10 +2710,6 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                       label: Text('تاريخ التوصيل: '+periodDate.toIso8601String().substring(0,10)),
                     ),
                     const SizedBox(height:7),
-                    DropdownButtonFormField<String>(itemHeight:48,value:const ['نقدي','آجل','بيع مباشر'].contains(_paymentType)?_paymentType:'آجل',isExpanded:true,decoration:field('نوع السداد'),
-                      items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],
-                      onChanged:hasDraft||!_canChangePaymentType?null:(v)=>setState(()=>_paymentType=v??'آجل')),
-                    const SizedBox(height:7),
                     _lookupInput(label:'المخزن',value:_warehouseLabel(_warehouseId),enabled:!hasDraft&&_canChangeWarehouse,onOpen:_openWarehousePicker),
                   ]);
                   final left = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
