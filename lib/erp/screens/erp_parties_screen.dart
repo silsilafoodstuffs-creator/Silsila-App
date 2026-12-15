@@ -850,6 +850,7 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
   String error = '';
   List<Map<String, dynamic>> items = [];
   final Map<String, double> available = {};
+  final Map<String, double> onHand = {};
 
   String s(dynamic value) => (value ?? '').toString();
 
@@ -881,7 +882,7 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
             .eq('supplier_id', widget.supplierId)
             .eq('is_active', true),
         db.from('erp_v_inventory_item_stock_status')
-            .select('item_id,available_quantity')
+            .select('item_id,available_quantity,quantity_on_hand')
             .eq('company_id', widget.companyId)
             .limit(10000),
       ]);
@@ -892,15 +893,17 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
           .map((e) => s((e as Map)['item_id']))
           .toSet();
       available.clear();
+      onHand.clear();
       for (final raw in results[3] as List) {
         final row = Map<String, dynamic>.from(raw);
         final id = s(row['item_id']);
         available[id] = (available[id] ?? 0) + ((row['available_quantity'] as num?)?.toDouble() ?? 0);
+        onHand[id] = (onHand[id] ?? 0) + ((row['quantity_on_hand'] as num?)?.toDouble() ?? 0);
       }
       items = (results[0] as List)
           .map((e) => Map<String, dynamic>.from(e))
           .where((item) => (allMode || linkedIds.contains(s(item['id']))) &&
-              (!stockOnly || (available[s(item['id'])] ?? 0) > 0))
+              (!stockOnly || (onHand[s(item['id'])] ?? 0) > 0))
           .toList();
       if (mounted) setState(() { loading = false; });
     } catch (e) {
