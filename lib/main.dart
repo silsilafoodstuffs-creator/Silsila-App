@@ -1586,7 +1586,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadActivityCodeAndIntroAd() async {
-    final selected = await ActivityService().findActivity(activity, includeHidden: false);
+    final selected = await ActivityService().findActivity(activity, includeHidden: isAdmin);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
@@ -2077,7 +2077,7 @@ class _MainShellState extends State<MainShell> {
       try {
         activityTypes = List<String>.unmodifiable(
           await ActivityService().getActivityNames(
-            includeHidden: false,
+            includeHidden: isAdmin,
           ),
         );
       } catch (_) {}
@@ -2160,7 +2160,7 @@ class _MainShellState extends State<MainShell> {
       }
     });
     if (activity.isNotEmpty) _ensureBrowseEntityLoaded(selectedEntity);
-    final selected = activity == 'الكل' ? null : await ActivityService().findActivity(activity, includeHidden: false);
+    final selected = activity == 'الكل' ? null : await ActivityService().findActivity(activity, includeHidden: isAdmin);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
