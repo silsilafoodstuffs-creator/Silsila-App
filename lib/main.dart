@@ -3770,6 +3770,18 @@ class _MainShellState extends State<MainShell> {
               : product.brand!.trim();
           brands.putIfAbsent(brand, () => <Product>[]).add(product);
         }
+        final brandEntries = brands.entries.toList()
+          ..sort((left, right) {
+            final lm = _brandCatalogMeta[left.key] ?? const <String, dynamic>{};
+            final rm = _brandCatalogMeta[right.key] ?? const <String, dynamic>{};
+            final la = _activityDisplayOrder[(lm['activity_code'] ?? '').toString()] ?? 999999;
+            final ra = _activityDisplayOrder[(rm['activity_code'] ?? '').toString()] ?? 999999;
+            if (la != ra) return la.compareTo(ra);
+            final lo = lm['display_order'] is num ? (lm['display_order'] as num).toInt() : 999999;
+            final ro = rm['display_order'] is num ? (rm['display_order'] as num).toInt() : 999999;
+            if (lo != ro) return lo.compareTo(ro);
+            return (lm['brand_code'] ?? left.key).toString().compareTo((rm['brand_code'] ?? right.key).toString());
+          });
 
         return Container(
           margin: const EdgeInsets.only(bottom: 6),
@@ -3798,17 +3810,7 @@ class _MainShellState extends State<MainShell> {
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
                   child: Column(
-                    children: brands.entries.toList()..sort((left, right) {
-                      final lm = _brandCatalogMeta[left.key] ?? const <String, dynamic>{};
-                      final rm = _brandCatalogMeta[right.key] ?? const <String, dynamic>{};
-                      final la = _activityDisplayOrder[(lm['activity_code'] ?? '').toString()] ?? 999999;
-                      final ra = _activityDisplayOrder[(rm['activity_code'] ?? '').toString()] ?? 999999;
-                      if (la != ra) return la.compareTo(ra);
-                      final lo = lm['display_order'] is num ? (lm['display_order'] as num).toInt() : 999999;
-                      final ro = rm['display_order'] is num ? (rm['display_order'] as num).toInt() : 999999;
-                      if (lo != ro) return lo.compareTo(ro);
-                      return (lm['brand_code'] ?? left.key).toString().compareTo((rm['brand_code'] ?? right.key).toString());
-                    }).map((brandEntry) {
+                    children: brandEntries.map((brandEntry) {
                       final brandKey = '$subKey::${brandEntry.key}';
                       final brandExpanded = expandedCatalogBrands.contains(brandKey);
                       return Column(
