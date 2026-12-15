@@ -1149,6 +1149,15 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             final quantity = double.tryParse(quantities[_s(item['id'])]!.text.trim()) ?? 0;
             return quantity > 0;
           }).toList();
+          Future<void> resolvePickerPolicyPrice(Map<String,dynamic> item,String unitId,double qty) async {
+            final id=_s(item['id']);
+            if(widget.kind!=ErpOperationalKind.sales||pickerPolicyLoading.contains(id))return;
+            pickerPolicyLoading.add(id);
+            try {
+              final resolved=await _repo.resolvePrice(companyId:_company.text.trim(),itemId:id,kind:'sale',quantity:qty>0?qty:1,partyId:_partyId,unitId:unitId.isEmpty?null:unitId);
+              if(resolved!=null&&context.mounted)refresh(()=>pickerPolicyPrices[id]=_n(resolved['net_unit_price']));
+            } catch (_) {} finally { pickerPolicyLoading.remove(id); }
+          }
           void focusQuantityAt(int index) {
             if (visibleItems.isEmpty) return;
             final safeIndex = index.clamp(0, visibleItems.length - 1);
@@ -1281,10 +1290,12 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   child: const Row(children: [
                     SizedBox(width: 95, child: Text('الكود', style: TextStyle(fontWeight: FontWeight.w900))),
                     SizedBox(width: 190, child: Text('اسم الصنف', style: TextStyle(fontWeight: FontWeight.w900))),
-                    SizedBox(width: 85, child: Text('سعر أساسي', style: TextStyle(fontWeight: FontWeight.w900))),
-                    SizedBox(width: 85, child: Text('فعلي', style: TextStyle(fontWeight: FontWeight.w900))),
-                    SizedBox(width: 85, child: Text('محجوز', style: TextStyle(fontWeight: FontWeight.w900))),
-                    SizedBox(width: 85, child: Text('متاح', style: TextStyle(fontWeight: FontWeight.w900))),
+                    SizedBox(width: 85, child: Text('سعر الصنف', style: TextStyle(fontWeight: FontWeight.w900))),
+                    SizedBox(width: 90, child: Text('سعر السياسة', style: TextStyle(fontWeight: FontWeight.w900))),
+                    SizedBox(width: 75, child: Text('فعلي', style: TextStyle(fontWeight: FontWeight.w900))),
+                    SizedBox(width: 75, child: Text('محجوز', style: TextStyle(fontWeight: FontWeight.w900))),
+                    SizedBox(width: 75, child: Text('متاح', style: TextStyle(fontWeight: FontWeight.w900))),
+                    SizedBox(width: 90, child: Text('متاح بكل المخازن', style: TextStyle(fontWeight: FontWeight.w900))),
                     SizedBox(width: 190, child: Text('الوحدة', style: TextStyle(fontWeight: FontWeight.w900))),
                     SizedBox(width: 110, child: Text('الكمية', style: TextStyle(fontWeight: FontWeight.w900))),
                   ]),
@@ -1305,9 +1316,11 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     final onHand = actual[id] ?? 0;
                     final held = reserved[id] ?? 0;
                     final available = onHand - held;
+                    final totalAvailable = (allActual[id]??0)-(allReserved[id]??0);
                     final baseDisplayPrice = sourceItems != null ? _n(item['offer_price']) : (widget.kind == ErpOperationalKind.purchase
                         ? _n(item['purchase_price']) : _n(item['sale_price']));
                     final price = factor > 1 ? baseDisplayPrice / factor : baseDisplayPrice;
+                    if(widget.kind==ErpOperationalKind.sales&&!pickerPolicyPrices.containsKey(id)&&!pickerPolicyLoading.contains(id)){resolvePickerPolicyPrice(item,selectedUnitId,1);}
                     final sourceDetails = sourceItems == null ? '' :
                         'سعر الصنف: ' + _money(item['sale_price']) + ' | سعر العرض: ' + _money(item['offer_price']) +
                         ' | أقل كمية: ' + _money(item['min_quantity']) + ' | أعلى كمية: ' +
@@ -1326,9 +1339,11 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                           if (sourceItems != null) Text(sourceDetails, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF3E007D))),
                         ])),
                         SizedBox(width: 85, child: Text(_money(price))),
-                        SizedBox(width: 85, child: Text(_money(onHand))),
-                        SizedBox(width: 85, child: Text(_money(held), style: const TextStyle(color: Color(0xFFB56B00)))),
-                        SizedBox(width: 85, child: Text(_money(available), style: TextStyle(color: available < 0 ? Colors.red : const Color(0xFF3E007D), fontWeight: FontWeight.w800))),
+                        SizedBox(width: 90, child: Text(pickerPolicyPrices[id]==null?'—':_money(pickerPolicyPrices[id]))),
+                        SizedBox(width: 75, child: Text(_money(onHand))),
+                        SizedBox(width: 75, child: Text(_money(held), style: const TextStyle(color: Color(0xFFB56B00)))),
+                        SizedBox(width: 75, child: Text(_money(available), style: TextStyle(color: available < 0 ? Colors.red : const Color(0xFF3E007D), fontWeight: FontWeight.w800))),
+                        SizedBox(width: 90, child: Text(_money(totalAvailable), style: const TextStyle(fontWeight: FontWeight.w800))),
                         SizedBox(width: 190, child: Focus(
                           focusNode: unitFocusNodes[id],
                           onKeyEvent: (node, event) {
