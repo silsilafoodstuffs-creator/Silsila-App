@@ -10802,7 +10802,6 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
                     }),
                     icon: const Icon(Icons.add, size: 16, color: purple),
                     label: const Text('زيادة', style: TextStyle(fontSize: 10, color: purple)),
-                    tooltip: 'زيادة الكمية',
                   ),
                 ),
                 const SizedBox(width: 5),
