@@ -2785,15 +2785,6 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   onChanged: hasDraft ? null : (value) => setState(() { _isTaxInvoice = value ?? false; _recalculatePendingTax(); }),
                 ),
               ],
-              if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
-                const SizedBox(height: 8),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero, dense: true, value: _isTaxInvoice,
-                  title: const Text('فاتورة ضريبية'),
-                  subtitle: const Text('عند التفعيل تُحسب الضريبة وفق بيانات الأصناف.'),
-                  onChanged: hasDraft ? null : (value) => setState(() { _isTaxInvoice = value ?? false; _recalculatePendingTax(); }),
-                ),
-              ],
             ]);
           })),
           const SizedBox(height: 10),
@@ -2840,7 +2831,28 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               border: invoiceGridStyle == 'outlined' ? TableBorder.all(color: screenPrimary.withValues(alpha: .18)) : null,
               dataRowMinHeight: Theme.of(context).dataTableTheme.dataRowMinHeight ?? 40, dataRowMaxHeight: Theme.of(context).dataTableTheme.dataRowMaxHeight ?? 40, horizontalMargin: 5, columnSpacing: 2,
               columns: const [DataColumn(label: Text('م.')), DataColumn(label: Text('كود صنف')), DataColumn(label: Text('اسم صنف')), DataColumn(label: Text('الوحدة')), DataColumn(label: Text('الكمية')), DataColumn(label: Text('سعر الصنف')), DataColumn(label: Text('سعر سياسة')), DataColumn(label: Text('حد التسعير')), DataColumn(label: Text('سعر بيع')), DataColumn(label: Text('نسبة ضريبة')), DataColumn(label: Text('قيمة ضريبة')), DataColumn(label: Text('خصم %')), DataColumn(label: Text('قيمة خصم')), DataColumn(label: Text('إجمالي القيمة')), DataColumn(label: Text(''))],
-              rows: <DataRow>[...List<DataRow>.generate(_pendingLines.length, (index) {
+              rows: <DataRow>[
+              DataRow(
+                color: WidgetStateProperty.all(const Color(0xFFFFF4E2)),
+                cells: [
+                  const DataCell(Text('Σ', style: TextStyle(fontWeight: FontWeight.w900))),
+                  const DataCell(Text('—')),
+                  DataCell(Text('عدد الأصناف: ${_pendingLines.where((line)=>_s(line['item_id']).isNotEmpty).length}', style: const TextStyle(fontWeight: FontWeight.w900))),
+                  const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['quantity']))), style: const TextStyle(fontWeight: FontWeight.w900))),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['quantity'])*_n(line['base_price']))))),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['quantity'])*_n(line['policy_price']))))),
+                  const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['quantity'])*_n(line['adjusted_price']))))),
+                  const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['tax']))))),
+                  const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLineDiscounts))),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['quantity'])*_n(line['unit_price'])-_n(line['discount'])-_invoiceDiscountForLine(_pendingLines.indexOf(line))+_n(line['tax'])))), style: const TextStyle(fontWeight: FontWeight.w900))),
+                  const DataCell(Text('—')),
+                ],
+              ),
+              ...List<DataRow>.generate(_pendingLines.length, (index) {
                 final line = _pendingLines[index];
                 final lineGross = _n(line['quantity']) * _n(line['unit_price']);
                 final total = (lineGross - _n(line['discount']) - _invoiceDiscountForLine(index) + _n(line['tax'])).clamp(0, double.infinity);
