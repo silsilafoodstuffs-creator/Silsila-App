@@ -2610,6 +2610,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                       Align(alignment: Alignment.centerRight, child: FractionallySizedBox(widthFactor: 1 / 2, child: serialField)),
                     ],
                   );
+                  if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') return titleBlock;
                   if (compactHeader) {
                     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       titleBlock,
@@ -2673,6 +2674,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                       valueBox('ملاحظات مسؤول الائتمان', _s(_selectedPartyData['credit_notes'])),
                   ]);
                   final center = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    valueBox('مسلسل الفاتورة / السنة المالية', (_documentNumber.text.isEmpty?'يُنشأ تلقائيًا':_documentNumber.text)+' / '+(_fiscalYear.text.isEmpty?'السنة الحالية':_fiscalYear.text)),
+                    const SizedBox(height:7),
                     DropdownButtonFormField<String>(itemHeight: 52, value: _sourceChannel, isExpanded: true,
                       decoration: field('مصدر الفاتورة'),
                       items: const [
