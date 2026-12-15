@@ -103,10 +103,14 @@ class ProductService {
         search: cleanSearch,
         enabled: supplierId == null && categoryId == null,
       );
-      // Product image bytes are fetched only after a user expands a visible
-      // brand group. Avoid transferring hundreds of full-size bytea images
-      // during the initial catalog load.
-      return _mergeMasterCatalog(marketplaceRows, masterRows, limit);
+      // Supplier-visible ERP item links are separate offer rows. Keep the
+      // shared item master row as the product heading, then append one row per
+      // supplier so the app can render all supplier cards under one item.
+      final merged = _mergeMasterCatalog(marketplaceRows, masterRows, limit);
+      final supplierRows = supplierId == null && categoryId == null
+          ? await _getErpSupplierVisibleProducts(masterRows)
+          : const <Map<String, dynamic>>[];
+      return <Map<String, dynamic>>[...merged, ...supplierRows];
     } catch (_) {
       // Existing supplier listings remain available if ERP catalog access is
       // temporarily unavailable or the shared-catalog migration is pending.
@@ -217,6 +221,62 @@ class ProductService {
       });
     }
     return results;
+  }
+
+  Future<List<Map<String, dynamic>>> _getErpSupplierVisibleProducts(
+    List<Map<String, dynamic>> masterRows,
+  ) async {
+    final itemIds = masterRows
+        .map((row) => (row['_erp_master_item_id'] ?? row['id'] ?? '').toString())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (itemIds.isEmpty) return const <Map<String, dynamic>>[];
+
+    final masterById = <String, Map<String, dynamic>>{
+      for (final row in masterRows)
+        (row['_erp_master_item_id'] ?? row['id'] ?? '').toString(): row,
+    };
+    try {
+      final response = await _requireClient
+          .from('erp_supplier_visible_items')
+          .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,item_is_active')
+          .inFilter('item_id', itemIds)
+          .eq('item_is_active', true)
+          .order('item_name')
+          .limit(2000);
+      final result = <Map<String, dynamic>>[];
+      for (final raw in (response as List)) {
+        if (raw is! Map) continue;
+        final row = Map<String, dynamic>.from(raw);
+        final itemId = (row['item_id'] ?? '').toString();
+        final master = masterById[itemId];
+        final supplierId = (row['supplier_id'] ?? '').toString();
+        if (master == null || itemId.isEmpty || supplierId.isEmpty) continue;
+        final priceValue = row['sale_price'] ?? master['price'];
+        result.add(<String, dynamic>{
+          ...master,
+          'id': itemId,
+          'supplier_id': supplierId,
+          'name': row['item_name'] ?? master['name'],
+          'price': priceValue,
+          'unit': row['base_unit'] ?? master['unit'],
+          'min_quantity': row['min_quantity'] ?? 1,
+          'minimum_quantity': row['min_quantity'] ?? 1,
+          'max_quantity': row['max_quantity'],
+          'offer_price': row['offer_price'],
+          'supplier_name': row['supplier_name'],
+          'minimum_invoice': row['minimum_invoice'],
+          'maximum_invoice': row['maximum_invoice'],
+          'price_policy': row['price_policy'],
+          '_erp_master_item_id': itemId,
+        });
+      }
+      return result;
+    } catch (_) {
+      // A supplier directory issue must not hide the shared product catalog.
+      return const <Map<String, dynamic>>[];
+    }
   }
 
   List<Map<String, dynamic>> _mergeMasterCatalog(
