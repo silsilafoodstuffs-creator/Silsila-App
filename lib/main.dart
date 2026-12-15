@@ -2331,6 +2331,7 @@ class _MainShellState extends State<MainShell> {
             : null;
       });
       _loadSupplierPublicDetails(mapped);
+      if (database != null && !_suppliersLoaded) loadLiveSuppliers();
     } catch (_) {
       if (!mounted) return;
       setState(() {
