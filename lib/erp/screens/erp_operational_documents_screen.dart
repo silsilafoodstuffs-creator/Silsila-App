@@ -276,6 +276,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   String _firstOrEmpty(Iterable<String> values) => values.isEmpty ? '' : values.first;
   double _n(dynamic v) => v is num ? v.toDouble() : double.tryParse(_s(v)) ?? 0;
   String _money(dynamic v) => _n(v).toStringAsFixed(2);
+  Map<String,dynamic> get _selectedPartyData { for (final party in _parties) { if (_s(party['id']) == _partyId) return party; } return <String,dynamic>{}; }
 
   double get _pendingGross => _pendingLines.fold<double>(
     0, (sum, line) => sum + _n(line['quantity']) * _n(line['unit_price']),
@@ -438,7 +439,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             if (savedDate != null) _documentDate = savedDate;
             _fiscalYear.text = _s(current.first['fiscal_year']).isEmpty ? _documentDate.year.toString() : _s(current.first['fiscal_year']);
             _fiscalPeriodId = _s(current.first['fiscal_period_id']).isEmpty ? null : _s(current.first['fiscal_period_id']);
-            _paymentType = _s(current.first['payment_type']).isEmpty ? 'آجل' : _s(current.first['payment_type']);
+            _paymentType = _s(current.first['payment_type']).isEmpty ? 'آجل' : _s(current.first['payment_type']);\n            _deliveryPeriodId = _s(current.first['delivery_period_id']).isEmpty ? null : _s(current.first['delivery_period_id']);\n            _deliveryDate = DateTime.tryParse(_s(current.first['delivery_date'])) ?? _deliveryDate;\n            _invoiceExpenses.text = _money(current.first['invoice_expenses']);
           }
           final documentPartyId = _s(widget.kind == ErpOperationalKind.purchase
               ? current.first['supplier_id']
@@ -640,6 +641,13 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         fiscalYear: _fiscalYear.text.trim(), fiscalPeriodId: _fiscalPeriodId, paymentType: _paymentType,
         sourceChannel: _sourceChannel, sourceDocumentIds: _sourceDocumentIds,
       );
+      if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') {
+        await Supabase.instance.client.from('erp_sales_documents').update({
+          'delivery_period_id': _deliveryPeriodId,
+          'delivery_date': _deliveryDate.toIso8601String().substring(0,10),
+          'invoice_expenses': _n(_invoiceExpenses.text),
+        }).eq('id', id).eq('company_id', _company.text.trim()).eq('status', 'draft');
+      }
       if (!mounted) return;
       _documentNumber.clear(); _notes.clear();
       setState(() { _saving = false; _selectedDocumentId = id; _lines = []; _pendingLines = []; _message = 'تم إنشاء مسودة المستند. أضف البنود ثم رحّلها.'; });
@@ -1571,6 +1579,14 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         kind: widget.kind,
         lines: payload,
       );
+      if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') {
+        await Supabase.instance.client.from('erp_sales_documents').update({
+          'delivery_period_id': _deliveryPeriodId,
+          'delivery_date': _deliveryDate.toIso8601String().substring(0,10),
+          'invoice_expenses': _n(_invoiceExpenses.text),
+          'grand_total': grossTotal - currentLineDiscounts - invoiceDiscount + _pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['tax'])) + _n(_invoiceExpenses.text),
+        }).eq('id', _selectedDocumentId!).eq('company_id', _company.text.trim()).eq('status', 'draft');
+      }
       if (!mounted) return;
       setState(() {
         _saving = false;
@@ -2220,7 +2236,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 190, maxWidth: 260),
       child: InkWell(
-        onTap: widget.previewOnly || _saving ? null : () async {
+        onTap: widget.previewOnly || _saving || !_canChangeDocumentDate ? null : () async {
           final chosen = await showDatePicker(
             context: context,
             initialDate: _documentDate,
@@ -2523,7 +2539,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     'last_installment':'السماح في آخر دفعة حسب مدة الائتمان',
                     'oldest_invoice_first':'سداد الفاتورة القديمة وبقاء الجديدة',
                     'keep_last_n_invoices':'السماح ببقاء عدد محدد من الفواتير',
-                  }[_s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_method'])] ?? '—';
+                  }[_s(_selectedPartyData['credit_method'])] ?? '—';
                   final right = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(children: [
                       Expanded(child: _salesDateFilter(context)),
