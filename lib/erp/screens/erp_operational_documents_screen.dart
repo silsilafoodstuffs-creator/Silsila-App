@@ -970,6 +970,21 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     );
   }
 
+  Future<void> _openIncomingStock() async {
+    if (widget.previewOnly || _saving || _loading) return;
+    try {
+      final todayStart = DateTime(DateTime.now().year,DateTime.now().month,DateTime.now().day).toUtc().toIso8601String();
+      final rows = await Supabase.instance.client.from('erp_inventory_movements')
+          .select('item_id').eq('company_id',_company.text.trim()).gte('movement_date',todayStart).gt('quantity_in',0);
+      final ids = (rows as List).map((r)=>_s(r['item_id'])).where((id)=>id.isNotEmpty).toSet();
+      final source = _items.where((item)=>ids.contains(_s(item['id']))).toList();
+      if (source.isEmpty) { if(mounted)setState(()=>_message='لا توجد أصناف واردة للمخزون اليوم.'); return; }
+      await _openItemPicker(sourceItems:source,sourceTitle:'وارد مخزون اليوم');
+    } catch (error) {
+      if (mounted) setState(()=>_error='تعذر تحميل وارد مخزون اليوم: $error');
+    }
+  }
+
   Future<void> _openItemPicker({List<Map<String, dynamic>>? sourceItems, String? sourceTitle}) async {
     if (widget.previewOnly) return;
     List<Map<String, dynamic>> pickerItems = List<Map<String, dynamic>>.from(sourceItems ?? _items);
@@ -2690,10 +2705,11 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             Wrap(spacing: 8, runSpacing: 8, children: [
               FilledButton.icon(onPressed: _saving || _loading ? null : _openItemPicker, icon: const Icon(Icons.playlist_add_rounded), label: const Text('جلب الأصناف  F1')),
               if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
-                FilledButton.tonalIcon(onPressed: _saving || _loading ? null : () => _openCampaignPicker('customer_magazine'), icon: const Icon(Icons.menu_book_outlined), label: const Text('جلب من عروض عملاء')),
-                FilledButton.tonalIcon(onPressed: _saving || _loading ? null : () => _openCampaignPicker('promotion'), icon: const Icon(Icons.campaign_outlined), label: const Text('جلب من عروض ترويج')),
-                FilledButton.tonalIcon(onPressed: _saving || _loading ? null : () => _openCampaignPicker('slow_moving'), icon: const Icon(Icons.inventory_2_outlined), label: const Text('جلب من عروض رواكد')),
-                FilledButton.tonalIcon(onPressed: _saving || _loading ? null : _openCustomerShortages, icon: const Icon(Icons.playlist_remove_outlined), label: const Text('جلب من نواقص عميل')),
+                FilledButton.tonalIcon(style: FilledButton.styleFrom(backgroundColor:_salesInvoiceSourceCounts['customer_magazine']!>0?const Color(0xFFFFA015):const Color(0xFF3E007D),foregroundColor:Colors.white),onPressed: _saving || _loading ? null : () => _openCampaignPicker('customer_magazine'), icon: const Icon(Icons.menu_book_outlined), label: Text('عروض عملاء (${_salesInvoiceSourceCounts['customer_magazine']})')),
+                FilledButton.tonalIcon(style: FilledButton.styleFrom(backgroundColor:_salesInvoiceSourceCounts['promotion']!>0?const Color(0xFFFFA015):const Color(0xFF3E007D),foregroundColor:Colors.white),onPressed: _saving || _loading ? null : () => _openCampaignPicker('promotion'), icon: const Icon(Icons.campaign_outlined), label: Text('عروض ترويج خارجية (${_salesInvoiceSourceCounts['promotion']})')),
+                FilledButton.tonalIcon(style: FilledButton.styleFrom(backgroundColor:_salesInvoiceSourceCounts['slow_moving']!>0?const Color(0xFFFFA015):const Color(0xFF3E007D),foregroundColor:Colors.white),onPressed: _saving || _loading ? null : () => _openCampaignPicker('slow_moving'), icon: const Icon(Icons.inventory_2_outlined), label: Text('عروض رواكد داخلية (${_salesInvoiceSourceCounts['slow_moving']})')),
+                FilledButton.tonalIcon(style: FilledButton.styleFrom(backgroundColor:_salesInvoiceSourceCounts['stock_today']!>0?const Color(0xFFFFA015):const Color(0xFF3E007D),foregroundColor:Colors.white),onPressed: _saving || _loading ? null : _openIncomingStock, icon: const Icon(Icons.move_to_inbox_outlined), label: Text('وارد مخزون اليوم (${_salesInvoiceSourceCounts['stock_today']})')),
+                FilledButton.tonalIcon(style: FilledButton.styleFrom(backgroundColor:_salesInvoiceSourceCounts['shortages']!>0?const Color(0xFFFFA015):const Color(0xFF3E007D),foregroundColor:Colors.white),onPressed: _saving || _loading ? null : _openCustomerShortages, icon: const Icon(Icons.playlist_remove_outlined), label: Text('أرشيف نواقص العملاء (${_salesInvoiceSourceCounts['shortages']})')),
               ],
               if (_pendingLines.isNotEmpty) FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFA015), foregroundColor: const Color(0xFF241735)),
