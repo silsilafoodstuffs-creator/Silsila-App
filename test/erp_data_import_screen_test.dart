@@ -14,8 +14,8 @@ void main() {
   });
 
   testWidgets('data import workspace shows module navigation and vertical actions', (tester) async {
-    await tester.view.setPhysicalSize(const Size(1600, 1200));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
