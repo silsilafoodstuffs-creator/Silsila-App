@@ -66,6 +66,7 @@ class SupplierDetailsService {
     String? commercialRegistration,
     String? taxNumber,
     double? minimumOrderAmount,
+    double? maximumInvoice,
     bool acceptsNegotiation = true,
   }) async {
     final cleanSupplierId = _requiredText(
@@ -76,6 +77,7 @@ class SupplierDetailsService {
     _requireOwner(cleanSupplierId);
 
     _validateMinimumOrderAmount(minimumOrderAmount);
+    _validateMaximumInvoice(maximumInvoice);
 
     final response = await _requireClient
         .from('supplier_details')
@@ -86,6 +88,7 @@ class SupplierDetailsService {
           'commercial_registration': _clean(commercialRegistration),
           'tax_number': _clean(taxNumber),
           'minimum_order_amount': minimumOrderAmount,
+          'maximum_invoice': maximumInvoice,
           'accepts_negotiation': acceptsNegotiation,
         })
         .select()
@@ -102,6 +105,7 @@ class SupplierDetailsService {
     String? commercialRegistration,
     String? taxNumber,
     double? minimumOrderAmount,
+    double? maximumInvoice,
     bool? acceptsNegotiation,
   }) async {
     final cleanSupplierId = _requiredText(
@@ -111,6 +115,7 @@ class SupplierDetailsService {
 
     _requireOwner(cleanSupplierId);
     _validateMinimumOrderAmount(minimumOrderAmount);
+    _validateMaximumInvoice(maximumInvoice);
 
     final updates = <String, dynamic>{};
 
@@ -134,6 +139,9 @@ class SupplierDetailsService {
 
     if (minimumOrderAmount != null) {
       updates['minimum_order_amount'] = minimumOrderAmount;
+    }
+    if (maximumInvoice != null) {
+      updates['maximum_invoice'] = maximumInvoice;
     }
 
     if (acceptsNegotiation != null) {
@@ -175,9 +183,13 @@ class SupplierDetailsService {
 
   void _validateMinimumOrderAmount(double? amount) {
     if (amount != null && (!amount.isFinite || amount < 0)) {
-      throw ArgumentError(
-        'الحد الأدنى للطلب يجب أن يكون صفرًا أو أكثر.',
-      );
+      throw ArgumentError('الحد الأدنى للطلب يجب أن يكون صفرًا أو أكثر.');
+    }
+  }
+
+  void _validateMaximumInvoice(double? amount) {
+    if (amount != null && (!amount.isFinite || amount < 0)) {
+      throw ArgumentError('الحد الأقصى للفاتورة يجب أن يكون صفرًا أو أكثر.');
     }
   }
 
