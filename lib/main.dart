@@ -10764,7 +10764,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(negotiable ? 'التفاوض مسموح' : 'السعر غير قابل للتفاوض',
+                    child: Text(negotiable ? 'مسموح بالتفاوض البسيط في سعر هذا الصنف.' : 'السعر غير قابل للتفاوض',
                       style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                         color: negotiable ? const Color(0xFF008C72) : Colors.black54)),
                   ),
@@ -10803,6 +10803,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
                     }),
                     icon: const Icon(Icons.add, size: 16, color: purple),
                     label: const Text('زيادة', style: TextStyle(fontSize: 10, color: purple)),
+                    tooltip: 'زيادة الكمية',
                   ),
                 ),
                 const SizedBox(width: 5),
@@ -10855,6 +10856,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
                     }) : null,
                     icon: const Icon(Icons.remove, size: 16, color: purple),
                     label: const Text('تقليل', style: TextStyle(fontSize: 10, color: purple)),
+                    tooltip: 'تقليل الكمية',
                   ),
                 ),
               ],
@@ -10908,7 +10910,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
                 TextField(
                   controller: _productNegotiationFloors.putIfAbsent(key, () => TextEditingController()),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'حد التفاوض الأدنى • اختياري', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 9)),
+                  decoration: const InputDecoration(labelText: 'حد التفاوض الأدنى', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 9)),
                 ),
               ],
               Padding(
