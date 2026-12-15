@@ -2507,72 +2507,127 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 }),
               ),
               const SizedBox(height: 12),
-              Wrap(spacing: invoiceSpacing, runSpacing: invoiceSpacing, children: _orderedProfileWidgets(<String, Widget>{
-                'مصدر المستند': box(DropdownButtonFormField<String>(itemHeight: 48,
-                  value: _sourceChannel,
-                  isExpanded: true, decoration: field('مصدر المستند'),
-                  items: const [
-                    DropdownMenuItem(value: 'manual', child: Text('يدوي')),
-                    DropdownMenuItem(value: 'app', child: Text('تطبيق سلسلة')),
-                    DropdownMenuItem(value: 'crm', child: Text('علاقات العملاء')),
-                    DropdownMenuItem(value: 'kartona', child: Text('تطبيق كرتونة')),
-                    DropdownMenuItem(value: 'follow_up', child: Text('قسم المتابعة')),
-                    DropdownMenuItem(value: 'documents', child: Text('مستند مرتبط')),
-                  ],
-                  onChanged: hasDraft || _sourceDocumentIds.isNotEmpty ? null : (v) => setState(() => _sourceChannel = v ?? 'manual'),
-                )),
-                'نوع البيع / السداد': box(DropdownButtonFormField<String>(itemHeight: 48,
-                  value: const ['نقدي','آجل','بيع مباشر'].contains(_paymentType) ? _paymentType : 'آجل',
-                  isExpanded: true, decoration: field('نوع البيع / السداد'),
-                  items: const [
-                    DropdownMenuItem(value: 'نقدي', child: Text('نقدي')),
-                    DropdownMenuItem(value: 'آجل', child: Text('آجل')),
-                    DropdownMenuItem(value: 'بيع مباشر', child: Text('بيع مباشر')),
-                  ],
-                  onChanged: hasDraft || !_canChangePaymentType ? null : (v) => setState(() => _paymentType = v ?? 'آجل'),
-                )),
-                'المخزن': box(_lookupInput(label: 'المخزن', value: _warehouseLabel(_warehouseId), enabled: !hasDraft && _canChangeWarehouse, onOpen: _openWarehousePicker), width: warehouseFieldWidth),
-                'اسم العميل': box(_lookupInput(label: 'اسم العميل', value: _partyLabel(_partyId), enabled: !hasDraft, onOpen: _openCustomerPicker), width: customerFieldWidth),
-                'مندوب المبيعات': box(_lookupInput(label: 'مندوب المبيعات', value: _firstOrEmpty(_representatives.where((r) => _s(r['id']) == _salesRepId).map((r) => _s(r['rep_code']) + ' — ' + _s(r['rep_name']))), enabled: !hasDraft && _canChangeSalesRep, onOpen: _openRepresentativePicker), width: customerFieldWidth),
-              }, 'salesFieldOrder')),
-              if (['invoice', 'order'].contains(_documentType)) ...[
-                const SizedBox(height: 8),
-                Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
-                  onPressed: hasDraft || _saving ? null : _pickSourceDocuments,
-                  icon: const Icon(Icons.link),
-                  label: Text(_sourceDocumentIds.isEmpty
-                      ? (_documentType == 'invoice' ? 'ربط أمر بيع مصدر — F1' : 'ربط عرض سعر مصدر — F1')
-                      : 'المستندات المصدر المحددة: ${_sourceDocumentIds.length}'),
-                )),
+              if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice')
+                LayoutBuilder(builder: (context, headerLayout) {
+                  final narrow = headerLayout.maxWidth < 850;
+                  Widget valueBox(String label, String value) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                    decoration: BoxDecoration(color: const Color(0xFFF8F5FB), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE8E1F0))),
+                    child: Row(children: [Expanded(child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54))), Text(value, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF3E007D), fontSize: 12))]),
+                  );
+                  final deliveryOptions = _deliveryPeriods;
+                  final periodDate = _deliveryDate;
+                  final postedDate = _s(doc['posted_at']).isNotEmpty ? _s(doc['posted_at']) : 'غير مرحلة';
+                  final creditMethodLabel = const <String,String>{
+                    'full_settlement':'السماح بعد سداد المديونية بالكامل',
+                    'last_installment':'السماح في آخر دفعة حسب مدة الائتمان',
+                    'oldest_invoice_first':'سداد الفاتورة القديمة وبقاء الجديدة',
+                    'keep_last_n_invoices':'السماح ببقاء عدد محدد من الفواتير',
+                  }[_s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_method'])] ?? '—';
+                  final right = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      Expanded(child: _salesDateFilter(context)),
+                      const SizedBox(width: 6),
+                      Expanded(child: valueBox('تاريخ الترحيل', postedDate == 'غير مرحلة' ? postedDate : DateTime.tryParse(postedDate)?.toLocal().toString().split('.').first ?? postedDate)),
+                    ]),
+                    const SizedBox(height: 7),
+                    Row(children: [
+                      Expanded(child: valueBox('كود العميل', _partyCode.text.isEmpty ? '—' : _partyCode.text)),
+                      const SizedBox(width: 6),
+                      Expanded(child: valueBox('اسم العميل', _partyLabel(_partyId))),
+                    ]),
+                    const SizedBox(height: 7),
+                    Row(children: [
+                      Expanded(child: valueBox('الرصيد الحالي', _money(_customerCurrentBalance) + ' ج.م')),
+                      const SizedBox(width: 6),
+                      Expanded(child: valueBox('نوع العميل', _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['transaction_type']).isEmpty ? _paymentType : _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['transaction_type']))),
+                    ]),
+                    const SizedBox(height: 7),
+                    Row(children: [
+                      Expanded(child: valueBox('مدة الائتمان', _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_days']) + ' يوم')),
+                      const SizedBox(width: 6),
+                      Expanded(child: valueBox('قيمة الائتمان', _money((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_limit']) + ' ج.م')),
+                    ]),
+                    const SizedBox(height: 5),
+                    valueBox('طريقة الائتمان', creditMethodLabel),
+                    if (_s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_notes']).isNotEmpty)
+                      valueBox('ملاحظات مسؤول الائتمان', _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_notes'])),
+                  ]);
+                  final center = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    DropdownButtonFormField<String>(itemHeight: 52, value: _sourceChannel, isExpanded: true,
+                      decoration: field('مصدر الفاتورة'),
+                      items: const [
+                        DropdownMenuItem(value:'manual',child:Text('يدوي')),
+                        DropdownMenuItem(value:'order',child:Text('من أمر بيع')),
+                        DropdownMenuItem(value:'quotation',child:Text('من عرض سعر')),
+                        DropdownMenuItem(value:'app',child:Text('من تطبيق سلسلة')),
+                        DropdownMenuItem(value:'external_app',child:Text('من تطبيق خارجي')),
+                        DropdownMenuItem(value:'follow_up',child:Text('من شاشة متابعة العملاء')),
+                        DropdownMenuItem(value:'call_center',child:Text('من شاشة كول سنتر')),
+                      ],
+                      onChanged: hasDraft || _sourceDocumentIds.isNotEmpty ? null : (v)=>setState(()=>_sourceChannel=v??'manual')),
+                    const SizedBox(height:7),
+                    valueBox('حالة الفاتورة', status),
+                    const SizedBox(height:7),
+                    DropdownButtonFormField<String>(itemHeight: 52, value: deliveryOptions.any((p)=>_s(p['id'])==_deliveryPeriodId)?_deliveryPeriodId:null, isExpanded:true,
+                      decoration: field('فترة التوصيل المفضلة'),
+                      items: deliveryOptions.map((p)=>DropdownMenuItem<String>(value:_s(p['id']),child:Text(_s(p['period_name'])+' ('+_s(p['starts_at'])+'–'+_s(p['ends_at'])+')',overflow:TextOverflow.ellipsis))).toList(),
+                      onChanged: hasDraft ? null : (v)=>setState(()=>_deliveryPeriodId=v)),
+                    const SizedBox(height:7),
+                    OutlinedButton.icon(
+                      onPressed: hasDraft ? null : () async {
+                        final chosen=await showDatePicker(context:context,initialDate:periodDate,firstDate:DateTime(2000),lastDate:DateTime(2100));
+                        if(chosen!=null&&mounted)setState(()=>_deliveryDate=chosen);
+                      },
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: Text('تاريخ التوصيل: '+periodDate.toIso8601String().substring(0,10)),
+                    ),
+                    const SizedBox(height:7),
+                    DropdownButtonFormField<String>(itemHeight:48,value:const ['نقدي','آجل','بيع مباشر'].contains(_paymentType)?_paymentType:'آجل',isExpanded:true,decoration:field('نوع السداد'),
+                      items:const [DropdownMenuItem(value:'نقدي',child:Text('نقدي')),DropdownMenuItem(value:'آجل',child:Text('آجل')),DropdownMenuItem(value:'بيع مباشر',child:Text('بيع مباشر'))],
+                      onChanged:hasDraft||!_canChangePaymentType?null:(v)=>setState(()=>_paymentType=v??'آجل')),
+                    const SizedBox(height:7),
+                    _lookupInput(label:'المخزن',value:_warehouseLabel(_warehouseId),enabled:!hasDraft&&_canChangeWarehouse,onOpen:_openWarehousePicker),
+                  ]);
+                  final left = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    valueBox('قيمة الأصناف',_money(gross)+' ج.م'),
+                    const SizedBox(height:5),
+                    valueBox('خصم الأصناف',_money(lineDiscounts)+' ج.م'),
+                    const SizedBox(height:5),
+                    valueBox('نسبة خصم الفاتورة',_money((gross-lineDiscounts)<=0?0:invoiceDiscount*100/(gross-lineDiscounts))+'%'),
+                    const SizedBox(height:5),
+                    valueBox('قيمة خصم الفاتورة',_money(invoiceDiscount)+' ج.م'),
+                    const SizedBox(height:5),
+                    valueBox('نسبة الضريبة',_money((gross-lineDiscounts-invoiceDiscount)<=0?0:taxTotal*100/(gross-lineDiscounts-invoiceDiscount))+'%'),
+                    const SizedBox(height:5),
+                    valueBox('قيمة الضريبة',_money(taxTotal)+' ج.م'),
+                    const SizedBox(height:5),
+                    valueBox('المدفوع مقدمًا',_money(_n(doc['paid_total']))+' ج.م'),
+                    const SizedBox(height:5),
+                    TextField(controller:_invoiceExpenses,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:field('مصاريف الفاتورة')),
+                    const SizedBox(height:5),
+                    Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:const Color(0xFFFFF4E2),borderRadius:BorderRadius.circular(9)),child:Row(children:[const Expanded(child:Text('قيمة الفاتورة',style:TextStyle(fontWeight:FontWeight.w900))),Text(_money(net+_n(_invoiceExpenses.text))+' ج.م',style:const TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF3E007D),fontSize:16))])),
+                  ]);
+                  return Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color:const Color(0xFFFCFAFE),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFE8E1F0))),
+                    child: narrow ? Column(children:[right, const SizedBox(height:10),center,const SizedBox(height:10),left])
+                      : Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                        Expanded(flex:4,child:right),const SizedBox(width:10),
+                        Expanded(flex:3,child:center),const SizedBox(width:10),
+                        Expanded(flex:2,child:left),
+                      ]),
+                  );
+                }),
+              if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
+                const SizedBox(height:8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero, dense: true, value: _isTaxInvoice,
+                  title: const Text('فاتورة ضريبية'),
+                  subtitle: const Text('عند التفعيل تُحسب الضريبة وفق بيانات الأصناف.'),
+                  onChanged: hasDraft ? null : (value) => setState(() { _isTaxInvoice = value ?? false; _recalculatePendingTax(); }),
+                ),
               ],
-              const SizedBox(height: 12),
-              Builder(builder: (context) {
-                final summaryWidth = constraints.maxWidth;
-                final summaryColumns = summaryWidth >= 1050 ? 5 : summaryWidth >= 700 ? 3 : 2;
-                final metrics = <Widget>[
-                  metric('قيمة الأصناف', '${_money(gross)} ج.م'),
-                  metric('خصم الفاتورة %', '${_money((gross - lineDiscounts) <= 0 ? 0 : invoiceDiscount * 100 / (gross - lineDiscounts))}%'),
-                  metric('خصم الفاتورة قيمة', '${_money(invoiceDiscount)} ج.م'),
-                  metric('قيمة بعد الخصم', '${_money((gross - lineDiscounts - invoiceDiscount).clamp(0, double.infinity))} ج.م'),
-                  metric('نسبة الضريبة', '${_money((gross - lineDiscounts - invoiceDiscount) <= 0 ? 0 : taxTotal * 100 / (gross - lineDiscounts - invoiceDiscount))}%'),
-                  metric('قيمة الضريبة', '${_money(taxTotal)} ج.م'),
-                  metric('قيمة الفاتورة', '${_money(net)} ج.م'),
-                  metric('المستند المصدر', _sourceDocumentIds.isEmpty ? (_documentType == 'invoice' ? 'أمر بيع' : _documentType == 'order' ? 'عرض سعر' : 'لا يوجد مستند سابق') : '${_sourceDocumentIds.length} مستند مرتبط'),
-                  metric('حالة المستند', status),
-                ];
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: metrics.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: summaryColumns,
-                    mainAxisExtent: summaryWidth < 420 ? 36 : 34,
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 8,
-                  ),
-                  itemBuilder: (context, index) => metrics[index],
-                );
-              }),
               if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
                 const SizedBox(height: 8),
                 CheckboxListTile(
