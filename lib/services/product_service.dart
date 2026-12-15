@@ -240,7 +240,7 @@ class ProductService {
     try {
       final response = await _requireClient
           .from('erp_supplier_visible_items')
-          .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,item_is_active')
+          .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active')
           .inFilter('item_id', itemIds)
           .eq('item_is_active', true)
           .order('item_name')
@@ -269,6 +269,7 @@ class ProductService {
           'minimum_invoice': row['minimum_invoice'],
           'maximum_invoice': row['maximum_invoice'],
           'price_policy': row['price_policy'],
+          'supplier_logo_url': row['supplier_logo_url'],
           '_erp_master_item_id': itemId,
         });
       }
