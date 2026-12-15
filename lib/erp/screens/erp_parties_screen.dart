@@ -225,6 +225,9 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   bool loading = false, saving = false, editing = false;
   String? error, message;
   List<Map<String,dynamic>> rows = [], geos = [], classifications = [], reps = [];
+  List<Map<String,dynamic>> availableSuppliers = [];
+  final Set<String> selectedSupplierIds = <String>{};
+  bool isGeneralCustomer = false;
   final Map<String,TextEditingController> fields = {
     for (final key in ['party_code','name_ar','name_en','address','country','geo_governorate','geo_district','geo_area','customer_type','transaction_type','minimum_invoice','maximum_invoice','logo_url'])
       key: TextEditingController(text: key == 'country' ? 'مصر' : key == 'transaction_type' ? 'نقدي' : ''),
@@ -280,6 +283,17 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       final loadedRows = (partyResponse as List)
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
+      final loadedSuppliers = kind == 'customer'
+          ? (await client.from('erp_parties')
+              .select('id,party_code,party_name')
+              .eq('company_id', cid)
+              .inFilter('party_kind', ['supplier', 'both'])
+              .eq('is_active', true)
+              .order('party_name')
+              .limit(2000))
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
 
       Future<List<Map<String, dynamic>>> safeLookup(
         Future<dynamic> Function() load,
@@ -312,6 +326,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       if (!mounted) return;
       setState(() {
         rows = loadedRows;
+        availableSuppliers = loadedSuppliers;
         geos = lookups[0];
         classifications = lookups[1];
         reps = lookups[2].where((e) {
@@ -352,7 +367,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
-    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; supplierShowAllItems = true; supplierInStockOnly = false; });
+    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; supplierShowAllItems = true; supplierInStockOnly = false; isGeneralCustomer = false; selectedSupplierIds.clear(); });
     for(final e in fields.entries){e.value.text='';}
     fields['country']!.text='مصر'; fields['transaction_type']!.text='نقدي';
     fields['party_code']!.text=await _nextCode();
@@ -389,12 +404,100 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
 
   void _select(Map<String,dynamic> row) {
-    setState(() { editing = false; selectedPartyId = s(row['id']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(kind == 'supplier' ? row['business_classification'] : row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
+    setState(() { editing = false; selectedPartyId = s(row['id']); isGeneralCustomer = row['is_general_customer'] == true; selectedSupplierIds.clear(); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(kind == 'supplier' ? row['business_classification'] : row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
     fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(kind == 'supplier' ? row['business_classification'] : row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']); fields['minimum_invoice']!.text=s(row['minimum_invoice']); fields['maximum_invoice']!.text=s(row['maximum_invoice']); fields['logo_url']!.text=s(row['logo_url']); selectedPricePolicy = s(row['price_policy']) == 'negotiable' ? 'negotiable' : 'fixed';
     final gov=selectedGovernorate; selectedDistrict=geos.where((g)=>s(g['name_ar'])==s(row['district'])&&s(g['parent_id'])==s(gov)).map((g)=>s(g['id'])).firstOrNull;
     selectedArea=s(row['geographic_area_id']).isNotEmpty?s(row['geographic_area_id']):geos.where((g)=>s(g['name_ar'])==s(row['area'])&&s(g['parent_id'])==s(selectedDistrict)).map((g)=>s(g['id'])).firstOrNull;
     setState((){});
-    if (kind == 'supplier') _loadSupplierCatalogSettings(s(row['id']));
+    if (kind == 'supplier') {
+      _loadSupplierCatalogSettings(s(row['id']));
+    } else {
+      _loadCustomerSupplierAssignments(s(row['id']));
+    }
+  }
+  Future<void> _loadCustomerSupplierAssignments(String customerId) async {
+    final client = db;
+    final cid = companyId;
+    if (client == null || cid == null || customerId.isEmpty) return;
+    try {
+      final rows = await client.from('erp_customer_supplier_assignments')
+          .select('supplier_party_id')
+          .eq('company_id', cid)
+          .eq('customer_party_id', customerId);
+      if (!mounted || selectedPartyId != customerId) return;
+      setState(() {
+        selectedSupplierIds
+          ..clear()
+          ..addAll((rows as List).map((row) => s(row['supplier_party_id'])).where((id) => id.isNotEmpty));
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر تحميل الموردين المخصصين للعميل: $e');
+    }
+  }
+  Future<void> _showSupplierPicker() async {
+    final temp = Set<String>.from(selectedSupplierIds);
+    final search = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) {
+          final q = search.text.trim().toLowerCase();
+          final filtered = availableSuppliers.where((supplier) =>
+            s(supplier['party_name']).toLowerCase().contains(q) ||
+            s(supplier['party_code']).toLowerCase().contains(q)).toList();
+          return AlertDialog(
+            title: const Text('تحديد الموردين'),
+            content: SizedBox(
+              width: 520,
+              height: 460,
+              child: Column(children: [
+                TextField(
+                  controller: search,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    labelText: 'بحث باسم المورد أو الكود',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => refresh(() {}),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: filtered.isEmpty
+                    ? const Center(child: Text('لا يوجد موردون مطابقون.'))
+                    : ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (_, index) {
+                          final supplier = filtered[index];
+                          final id = s(supplier['id']);
+                          return CheckboxListTile(
+                            dense: true,
+                            value: temp.contains(id),
+                            title: Text(s(supplier['party_name'])),
+                            subtitle: Text(s(supplier['party_code'])),
+                            onChanged: (value) => refresh(() {
+                              if (value == true) { temp.add(id); } else { temp.remove(id); }
+                            }),
+                          );
+                        },
+                      ),
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: () {
+                  setState(() { selectedSupplierIds..clear()..addAll(temp); });
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text('اعتماد الاختيار'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    search.dispose();
   }
   Future<void> _loadSupplierCatalogSettings(String supplierId) async {
     final client = db;
@@ -451,6 +554,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       'country':fields['country']!.text.trim().isEmpty?'مصر':fields['country']!.text.trim(),'address':fields['address']!.text.trim().isEmpty?null:fields['address']!.text.trim(),
       'governorate':gov==null?null:s(gov['name_ar']),'district':dist==null?null:s(dist['name_ar']),'area':area==null?null:s(area['name_ar']),'geographic_area_id':kind=='customer'?selectedArea:null,
       'customer_type':kind=='customer' && cls!=null?s(cls['name_ar']):null,
+      if (kind == 'customer') 'is_general_customer': isGeneralCustomer,
       'business_classification':kind=='supplier' && cls!=null?s(cls['name_ar']):null,
       'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
       'sales_rep_employee_id':selectedRep,
@@ -468,6 +572,21 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       } else {
         payload.remove('transaction_type');
         await client.from('erp_parties').update(payload).eq('id',selectedPartyId!).eq('company_id',companyId!);
+      }
+      if (kind == 'customer' && savedPartyId.isNotEmpty) {
+        await client.from('erp_customer_supplier_assignments')
+            .delete()
+            .eq('company_id', companyId!)
+            .eq('customer_party_id', savedPartyId);
+        if (!isGeneralCustomer && selectedSupplierIds.isNotEmpty) {
+          await client.from('erp_customer_supplier_assignments').insert(
+            selectedSupplierIds.map((supplierId) => {
+              'company_id': companyId,
+              'customer_party_id': savedPartyId,
+              'supplier_party_id': supplierId,
+            }).toList(),
+          );
+        }
       }
       if (kind == 'supplier' && savedPartyId.isNotEmpty) {
         await client.from('erp_supplier_item_settings').upsert({
@@ -772,6 +891,40 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         Row(children:[Expanded(child:_text('party_code','كود ${kind=='customer'?'العميل':'المورد'} (إنجليزي + أرقام)',enabled:kind!='customer')),Expanded(flex:2,child:_text('name_ar','الاسم بالعربية *')),Expanded(child:_drop(label:'التصنيف',value:selectedClassification,items:classifications.map((c)=>DropdownMenuItem(value:s(c['id']),child:Text(s(c['name_ar'])))).toList(),onChanged:(v)=>setState(()=>selectedClassification=v))) ]),
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'الدولة',value:fields['country']!.text.isEmpty?'مصر':fields['country']!.text,items:countries.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>fields['country']!.text=v??'مصر'))),Expanded(child:_geoDrop('governorate','المحافظة',selectedGovernorate,(v) => setState(() { selectedGovernorate = v; selectedDistrict = null; selectedArea = null; }))),Expanded(child:_geoDrop('district','مركز / حي',selectedDistrict,(v) => setState(() { selectedDistrict = v; selectedArea = null; }),selectedGovernorate)),Expanded(child:_geoDrop('area','منطقة / قرية',selectedArea,(v){ setState(()=>selectedArea=v); _refreshCustomerCode(); },selectedDistrict)),Expanded(flex:2,child:_text('address','العنوان')),IconButton(tooltip:'فتح خرائط Google',onPressed:_map,icon:const Icon(Icons.map_outlined,color:purple))]),
+        if (kind == 'customer') ...[
+          const SizedBox(height: 8),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('عميل عام', style: TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: const Text('يكون متاحًا لكل موردي النشاط'),
+                  value: isGeneralCustomer,
+                  onChanged: editing ? (value) => setState(() {
+                    isGeneralCustomer = value == true;
+                    if (isGeneralCustomer) selectedSupplierIds.clear();
+                  }) : null,
+                ),
+                Row(children: [
+                  Expanded(child: Text(
+                    isGeneralCustomer ? 'هذا العميل متاح لجميع الموردين.' : 'عميل خاص • ${selectedSupplierIds.length} مورد محدد',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: purple),
+                  )),
+                  OutlinedButton.icon(
+                    onPressed: editing && !isGeneralCustomer ? _showSupplierPicker : null,
+                    icon: const Icon(Icons.store_mall_directory_outlined),
+                    label: const Text('تحديد الموردين'),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+        ],
         if (kind == 'supplier') ...[
           const SizedBox(height: 8),
           Row(children: [
