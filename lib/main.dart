@@ -2437,6 +2437,30 @@ class _MainShellState extends State<MainShell> {
     return value;
   }
 
+  double _catalogUnitFactor(Product product, String? unitName) {
+    if (unitName == null || unitName.trim().isEmpty) return 1;
+    for (final option in product.unitOptions) {
+      if ((option['unit_name'] ?? '').toString() == unitName) {
+        final factor = option['conversion_factor'];
+        if (factor is num && factor > 0) return factor.toDouble();
+      }
+    }
+    return 1;
+  }
+
+  int _catalogMinimumForSelectedUnit(Product product) {
+    final selectedUnit = _catalogProductUnits[product.cartKey] ?? product.unit;
+    final factor = _catalogUnitFactor(product, selectedUnit);
+    return (product.minQuantity / factor).ceil();
+  }
+
+  int? _catalogMaximumForSelectedUnit(Product product) {
+    if (product.maxQuantity == null) return null;
+    final selectedUnit = _catalogProductUnits[product.cartKey] ?? product.unit;
+    final factor = _catalogUnitFactor(product, selectedUnit);
+    return (product.maxQuantity! / factor).floor();
+  }
+
   Product _cartProductSnapshot(Product product) {
     final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
     final selectedUnit = _catalogProductUnits[product.cartKey] ?? product.unit;
@@ -2447,8 +2471,7 @@ class _MainShellState extends State<MainShell> {
         break;
       }
     }
-    final conversion = selectedUnitMeta?['conversion_factor'];
-    final unitFactor = conversion is num && conversion > 0 ? conversion.toDouble() : 1.0;
+    final unitFactor = _catalogUnitFactor(product, selectedUnit);
     final packagePrice = hasOffer ? product.offerPrice! : product.price;
     return product.copyWith(unit: selectedUnit, price: packagePrice * unitFactor);
   }
@@ -2458,12 +2481,12 @@ class _MainShellState extends State<MainShell> {
     final key = product.cartKey;
     final currentQuantity = cart[key] ?? 0;
     final nextQuantity = currentQuantity == 0
-        ? product.minQuantity
+        ? _catalogMinimumForSelectedUnit(product)
         : currentQuantity + 1;
-
-    final allowedMaximum = product.maxQuantity == null
+    final productMaximum = _catalogMaximumForSelectedUnit(product);
+    final allowedMaximum = productMaximum == null
         ? maxQuantityPerProduct
-        : (product.maxQuantity! < maxQuantityPerProduct ? product.maxQuantity! : maxQuantityPerProduct);
+        : (productMaximum < maxQuantityPerProduct ? productMaximum : maxQuantityPerProduct);
     if (nextQuantity < 1 || nextQuantity > allowedMaximum) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(silsilaText(silsilaText('وصلت للحد الأقصى المسموح لكمية هذا المنتج.')))),
@@ -3771,9 +3794,10 @@ class _MainShellState extends State<MainShell> {
       final current = int.tryParse(_catalogQuantityControllers[key]?.text.trim() ?? '') ?? cart[key] ?? 0;
       if (current == 0 && delta > 0) { addToCart(offerProduct); return; }
       final next = current + delta;
-      final allowedMaximum = maxQuantity == null
+      final productMaximum = _catalogMaximumForSelectedUnit(offerProduct);
+      final allowedMaximum = productMaximum == null
           ? CartService.maxQuantityPerProduct
-          : (maxQuantity < CartService.maxQuantityPerProduct ? maxQuantity : CartService.maxQuantityPerProduct);
+          : (productMaximum < CartService.maxQuantityPerProduct ? productMaximum : CartService.maxQuantityPerProduct);
       if (next <= 0) {
         setState(() { cart.remove(key); cartProducts.remove(key); });
         _catalogQuantityControllers[key]?.text = '0';
@@ -3888,8 +3912,10 @@ class _MainShellState extends State<MainShell> {
           child: Wrap(children: [
             term('أقل قيمة فاتورة', minimumInvoice, money: true),
             term('أقصى قيمة فاتورة', maximumInvoice, money: true),
-            term('أقل كمية للصنف', offerProduct.minQuantity),
-            term('أقصى كمية للصنف', maxQuantity),
+            term('أقل كمية للصنف', '${_catalogMinimumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}'),
+            term('أقصى كمية للصنف', _catalogMaximumForSelectedUnit(offerProduct) == null
+                ? 'غير محدد'
+                : '${_catalogMaximumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}'),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: Text(negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية',
@@ -3912,14 +3938,16 @@ class _MainShellState extends State<MainShell> {
     if(!focusNode.hasFocus&&controller.text!=quantity.toString())controller.text=quantity.toString();
     void commit(String raw) {
       final value=int.tryParse(raw.trim());
-      final allowedMaximum = product.maxQuantity == null
+      final minimumAllowed = _catalogMinimumForSelectedUnit(product);
+      final productMaximum = _catalogMaximumForSelectedUnit(product);
+      final allowedMaximum = productMaximum == null
           ? CartService.maxQuantityPerProduct
-          : (product.maxQuantity! < CartService.maxQuantityPerProduct ? product.maxQuantity! : CartService.maxQuantityPerProduct);
-      if(value==null||value<0||value>allowedMaximum||(value>0&&value<product.minQuantity)) {
+          : (productMaximum < CartService.maxQuantityPerProduct ? productMaximum : CartService.maxQuantityPerProduct);
+      if(value==null||value<0||value>allowedMaximum||(value>0&&value<minimumAllowed)) {
         controller.text=(cart[key] ?? 0).toString();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:Text(value!=null&&value>0&&value<product.minQuantity
-            ?'الحد الأدنى لكمية هذا الصنف هو ${product.minQuantity}.'
+          content:Text(value!=null&&value>0&&value<minimumAllowed
+            ?'الحد الأدنى لكمية هذا الصنف هو ${minimumAllowed}.'
             :'أدخل كمية صحيحة من صفر إلى ${allowedMaximum}.'),
         ));
         return;
@@ -3936,11 +3964,13 @@ class _MainShellState extends State<MainShell> {
       onChanged:(raw) {
         if (raw.trim().isEmpty) return;
         final value=int.tryParse(raw.trim());
-        final allowedMaximum = product.maxQuantity == null
+        final minimumAllowed = _catalogMinimumForSelectedUnit(product);
+        final productMaximum = _catalogMaximumForSelectedUnit(product);
+        final allowedMaximum = productMaximum == null
             ? CartService.maxQuantityPerProduct
-            : (product.maxQuantity! < CartService.maxQuantityPerProduct ? product.maxQuantity! : CartService.maxQuantityPerProduct);
+            : (productMaximum < CartService.maxQuantityPerProduct ? productMaximum : CartService.maxQuantityPerProduct);
         if (value == null || value < 0 || value > allowedMaximum ||
-            (value > 0 && value < product.minQuantity)) return;
+            (value > 0 && value < minimumAllowed)) return;
         setState(() {
           if (value == 0) { cart.remove(key); cartProducts.remove(key); }
           else { cartProducts[key] = _cartProductSnapshot(product); cart[key] = value; }
@@ -3967,10 +3997,21 @@ class _MainShellState extends State<MainShell> {
         child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)))).toList(growable: false),
       onChanged: (value) {
         if (value == null) return;
+        final previousUnit = _catalogProductUnits[key] ?? baseUnit;
+        final currentQuantity = cart[key] ?? 0;
+        final previousFactor = _catalogUnitFactor(product, previousUnit);
+        final nextFactor = _catalogUnitFactor(product, value);
+        final convertedQuantity = currentQuantity == 0
+            ? 0
+            : (currentQuantity * previousFactor / nextFactor).round();
         setState(() {
           _catalogProductUnits[key] = value;
-          if (cart.containsKey(key)) cartProducts[key] = _cartProductSnapshot(product);
+          if (cart.containsKey(key)) {
+            cart[key] = convertedQuantity;
+            cartProducts[key] = _cartProductSnapshot(product);
+          }
         });
+        _catalogQuantityControllers[key]?.text = convertedQuantity.toString();
       },
     )));
   }
