@@ -3030,96 +3030,13 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           children: [
             Text(widget.kind == ErpOperationalKind.sales ? 'بيانات رأس ' + _salesDocumentTitle(_documentType) : 'إنشاء مستند جديد', style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900, fontSize: 17)),
             const SizedBox(height: 8),
-            if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice')
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFF5EFFB), borderRadius: BorderRadius.circular(10)),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // RTL: date and the selected customer warehouse stay at the upper-right.
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: _saving ? null : () async {
-                              final chosen = await showDatePicker(context: context, initialDate: _documentDate, firstDate: DateTime(2000), lastDate: DateTime(2100));
-                              if (chosen != null && mounted) setState(() => _documentDate = chosen);
-                            },
-                            icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                            label: Text('التاريخ: ${_documentDate.year}-${_documentDate.month.toString().padLeft(2,'0')}-${_documentDate.day.toString().padLeft(2,'0')}'),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'المخزن الافتراضي / المحدد',
-                            style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w700, fontSize: 12),
-                          ),
-                          const SizedBox(height: 2),
-                          DropdownButtonFormField<String>(itemHeight: 48, 
-                            value: _warehouses.any((row) => _s(row['id']) == _warehouseId) ? _warehouseId : null,
-                            isExpanded: true,
-                            decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8)),
-                            items: _warehouses.map((row) => DropdownMenuItem<String>(
-                              value: _s(row['id']),
-                              child: Text(_warehouseLabel(_s(row['id'])), overflow: TextOverflow.ellipsis),
-                            )).toList(),
-                            onChanged: (value) => setState(() => _warehouseId = value),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'مسلسل الفاتورة: ${_rows.where((row) => _s(row['id']) == _selectedDocumentId).isEmpty ? 'يُنشأ عند الحفظ' : _s(_rows.where((row) => _s(row['id']) == _selectedDocumentId).first['auto_number'])}',
-                            style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'قيمة الأصناف: ${_money(_pendingGross)} ج.م',
-                            style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(children: [
-                            Expanded(child: TextField(
-      textAlignVertical: TextAlignVertical.center,
-                              controller: _invoiceDiscountAmount,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              decoration: const InputDecoration(labelText: 'خصم الفاتورة بالقيمة', border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
-                              onChanged: (value) {
-                                final subtotal = _pendingGross;
-                                final amount = double.tryParse(value) ?? 0;
-                                _invoiceDiscountPercent.text = subtotal <= 0 ? '0' : (amount * 100 / subtotal).toStringAsFixed(2);
-                                setState(_recalculatePendingTax);
-                              },
-                            )),
-                            const SizedBox(width: 6),
-                            Expanded(child: TextField(
-      textAlignVertical: TextAlignVertical.center,
-                              controller: _invoiceDiscountPercent,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              decoration: const InputDecoration(labelText: 'خصم الفاتورة %', border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
-                              onChanged: (value) {
-                                _invoiceDiscountAmount.text = (_pendingGross * ((double.tryParse(value) ?? 0) / 100)).toStringAsFixed(2);
-                                setState(_recalculatePendingTax);
-                              },
-                            )),
-                          ]),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            if (!(widget.kind == ErpOperationalKind.sales && _documentType == 'invoice')) ...[
             const SizedBox(height: 8),
             TextField(
       textAlignVertical: TextAlignVertical.center,controller: _documentNumber, decoration: const InputDecoration(labelText: 'رقم المستند / المسلسل اليدوي *', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 4),
             const Text('المسلسل الآلي يصدر من قاعدة البيانات، ورقم المستند اليدوي يمكن إدخاله هنا.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+            ],
             if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
               const SizedBox(height: 8),
               CheckboxListTile(
