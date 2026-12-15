@@ -71,6 +71,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   String? _deliveryPeriodId;
   DateTime _deliveryDate = DateTime.now();
   Map<String,int> _salesInvoiceSourceCounts = <String,int>{'customer_magazine':0,'promotion':0,'slow_moving':0,'stock_today':0,'shortages':0};
+  List<Map<String,dynamic>> _customerOfferRows = <Map<String,dynamic>>[];
+  bool _salesOfferPriority = true;
   List<Map<String, dynamic>> _representatives = [];
   String? _salesRepId;
   bool _canChangeSalesRep = false;
@@ -555,7 +557,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             .select('id').eq('company_id',_company.text.trim()).gte('movement_date',todayStart).gt('quantity_in',0);
         final campaignIds = campaigns.expand((rows)=>rows).map((row)=>_s(row['id'])).where((id)=>id.isNotEmpty).toList();
         final campaignItems = campaignIds.isEmpty ? <dynamic>[] : await Supabase.instance.client
-            .from('erp_sales_campaign_items').select('campaign_id').inFilter('campaign_id',campaignIds).eq('is_active',true);
+            .from('erp_sales_campaign_items').select('id,campaign_id,item_id,offer_price,min_quantity,max_quantity,discount_value,discount_kind').inFilter('campaign_id',campaignIds).eq('is_active',true);
         final campaignItemCounts = <String,int>{};
         for(final row in campaignItems as List){final id=_s(row['campaign_id']);campaignItemCounts[id]=(campaignItemCounts[id]??0)+1;}
         int activeItemCount(List<Map<String,dynamic>> rows)=>rows.fold<int>(0,(sum,row)=>sum+(campaignItemCounts[_s(row['id'])]??0));
@@ -563,9 +565,20 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         if (_partyId != null) {
           shortages = await _repo.fetchCustomerShortages(companyId:_company.text.trim(),customerId:_partyId!,from:DateTime(DateTime.now().year,1,1),to:DateTime.now());
         }
-        if (mounted) setState(() => _salesInvoiceSourceCounts = {
-          'customer_magazine':activeItemCount(campaigns[0]),'promotion':activeItemCount(campaigns[1]),'slow_moving':activeItemCount(campaigns[2]),
-          'stock_today':(incoming as List).length,'shortages':shortages.length,
+        final campaignById = <String,Map<String,dynamic>>{
+          for (final campaign in campaigns.expand((rows)=>rows)) _s(campaign['id']):campaign,
+        };
+        final customerOfferRows = (campaignItems as List).map((row)=>Map<String,dynamic>.from(row as Map)).map((row)=>({...row,'campaign':campaignById[_s(row['campaign_id'])]})).where((row)=>_s((row['campaign'] as Map?)?['campaign_type'])=='customer_magazine').toList();
+        final priorityResult = await Supabase.instance.client.from('erp_program_policies')
+            .select('is_enabled,policy_value').eq('company_id',_company.text.trim())
+            .eq('policy_key','sales_offer_priority_over_price_policy').maybeSingle();
+        if (mounted) setState(() {
+          _salesInvoiceSourceCounts = {
+            'customer_magazine':activeItemCount(campaigns[0]),'promotion':activeItemCount(campaigns[1]),'slow_moving':activeItemCount(campaigns[2]),
+            'stock_today':(incoming as List).length,'shortages':shortages.length,
+          };
+          _customerOfferRows = customerOfferRows;
+          _salesOfferPriority = priorityResult == null ? true : priorityResult['is_enabled'] == true && _s(priorityResult['policy_value']).toLowerCase() != 'false';
         });
       } catch (_) { if (mounted) setState(() => _salesInvoiceSourceCounts = {'customer_magazine':0,'promotion':0,'slow_moving':0,'stock_today':0,'shortages':0}); }
       if (_selectedDocumentId == null && mounted) await _applyCustomerWarehouseRules(_partyId);
@@ -1027,6 +1040,42 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     }
   }
 
+  double? _resolveCustomerOfferPrice(String itemId, String unitId, double quantity) {
+    if (!_salesOfferPriority || _partyId == null) return null;
+    List<String> ids(dynamic value) => value is List ? value.map((v)=>_s(v)).toList() : <String>[];
+    final party = _selectedPartyData;
+    final warehouse = _warehouses.where((row)=>_s(row['id'])==_warehouseId);
+    final branchId = warehouse.isEmpty ? '' : _s(warehouse.first['branch_id']);
+    final customerType = _s(party['customer_type']);
+    final matches = _customerOfferRows.where((row) {
+      final campaign = row['campaign'] is Map ? Map<String,dynamic>.from(row['campaign'] as Map) : <String,dynamic>{};
+      final customers = ids(campaign['target_customer_ids']);
+      final warehouseIds = ids(campaign['target_warehouse_ids']);
+      final branchIds = ids(campaign['target_branch_ids']);
+      final customerTypes = ids(campaign['target_customer_types']);
+      final owner = _s(campaign['owner_party_id']);
+      return _s(row['item_id']) == itemId &&
+          (owner.isEmpty || owner == _partyId) &&
+          (customers.isEmpty || customers.contains(_partyId)) &&
+          (warehouseIds.isEmpty || warehouseIds.contains(_warehouseId)) &&
+          (branchIds.isEmpty || branchIds.contains(branchId)) &&
+          (customerTypes.isEmpty || customerTypes.contains(customerType)) &&
+          quantity >= _n(row['min_quantity'] == null ? 1 : row['min_quantity']) &&
+          (row['max_quantity'] == null || quantity <= _n(row['max_quantity']));
+    }).toList()
+      ..sort((a,b)=>_n(b['min_quantity']).compareTo(_n(a['min_quantity'])));
+    if (matches.isEmpty) return null;
+    final offer = _n(matches.first['offer_price']);
+    final options = _unitsByItem[itemId] ?? <Map<String,dynamic>>[];
+    final unit = options.where((row)=>_s(row['id'])==unitId);
+    final factor = unit.isEmpty || _n(unit.first['conversion_factor'])<=0 ? 1.0 : _n(unit.first['conversion_factor']);
+    final hasThreeLevels = options.any((row)=>row['unit_level']!=null);
+    final largestFactor = hasThreeLevels ? options.map((row)=>_n(row['conversion_factor'])).fold<double>(1,(a,b)=>a>b?a:b) : 1.0;
+    return hasThreeLevels
+        ? ErpItemUnitConversion.priceForUnit(majorUnitPrice:offer,selectedConversionFactor:factor,largestConversionFactor:largestFactor)
+        : (factor>1 ? offer/factor : offer);
+  }
+
   Future<void> _openItemPicker({List<Map<String, dynamic>>? sourceItems, String? sourceTitle}) async {
     if (widget.previewOnly) return;
     List<Map<String, dynamic>> pickerItems = List<Map<String, dynamic>>.from(sourceItems ?? _items);
@@ -1166,7 +1215,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             pickerPolicyLoading.add(id);
             try {
               final resolved=await _repo.resolvePrice(companyId:_company.text.trim(),itemId:id,kind:'sale',quantity:qty>0?qty:1,partyId:_partyId,unitId:unitId.isEmpty?null:unitId);
-              if(resolved!=null&&context.mounted)refresh(()=>pickerPolicyPrices[id]=_n(resolved['net_unit_price']));
+              final offerPrice = _resolveCustomerOfferPrice(id,unitId,qty>0?qty:1);
+              if(resolved!=null&&context.mounted)refresh(()=>pickerPolicyPrices[id]=offerPrice??_n(resolved['net_unit_price']));
             } catch (_) {} finally { pickerPolicyLoading.remove(id); }
           }
           void focusQuantityAt(int index) {
@@ -1204,13 +1254,14 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               final largestFactor = hasThreeLevels
                   ? options.map((row) => _n(row['conversion_factor'])).fold<double>(1, (a, b) => a > b ? a : b)
                   : 1.0;
-              final selectedUnitPrice = hasThreeLevels
+              final resolvedPickerPrice = sourceItems == null ? pickerPolicyPrices[id] : null;
+              final selectedUnitPrice = resolvedPickerPrice ?? (hasThreeLevels
                   ? ErpItemUnitConversion.priceForUnit(
                       majorUnitPrice: offerPrice,
                       selectedConversionFactor: factor,
                       largestConversionFactor: largestFactor,
                     )
-                  : (factor > 1 ? offerPrice / factor : offerPrice);
+                  : (factor > 1 ? offerPrice / factor : offerPrice));
               result.add({
                 'item_id': id,
                 'quantity': qty,
@@ -1218,7 +1269,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 'unit_name': _s(unit['unit_name']).isEmpty ? _s(unit['unit_code']) : _s(unit['unit_name']),
                 'conversion_factor': factor,
                 'unit_price': selectedUnitPrice,
-                'fixed_unit_price': sourceItems == null ? null : selectedUnitPrice,
+                'fixed_unit_price': sourceItems == null ? resolvedPickerPrice : selectedUnitPrice,
                 'min_quantity': minQuantity,
                 'max_quantity': maxQuantity == null ? null : (_n(maxQuantity) / factor),
                 'representative_incentive': _n(item['representative_incentive']),
