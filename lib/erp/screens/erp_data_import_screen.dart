@@ -337,12 +337,13 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _actionButton('تنزيل قالب', Icons.download, _screen == null ? null : _downloadTemplate),
+                            const SizedBox(height: 6),
                             _actionButton('تحميل بيانات', Icons.upload_file, _screen == null ? null : _loadFile),
+                            const SizedBox(height: 6),
                             _actionButton('تنفيذ استيراد', Icons.play_arrow, _rows.isEmpty ? null : _executeImport, primary: true),
                           ],
                         ),
