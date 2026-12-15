@@ -1513,6 +1513,10 @@ class _MainShellState extends State<MainShell> {
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
   bool hideCategoryImages = false;
+  bool browseCategoriesByItem = false;
+  bool browseSuppliersByName = false;
+  bool browseCustomersByName = false;
+  bool browseShippingByName = false;
   List<String> visibleActivityTypes = <String>[];
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
@@ -2939,6 +2943,32 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _browseModeOption(String label, bool selected, VoidCallback onTap) => InkWell(
+    borderRadius: BorderRadius.circular(9), onTap: onTap,
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+          color: selected ? purple : Colors.black45, size: 17),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+          color: selected ? purple : Colors.black54)),
+      ])),
+  );
+
+  Widget _catalogDirectProductTile(Product product) => Card(
+    color: Colors.white, margin: const EdgeInsets.only(bottom: 6),
+    child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      leading: hideCategoryImages ? null : CircleAvatar(
+        radius: enlargeCategoryImages ? 29 : 20, backgroundColor: const Color(0xFFF0E8F8),
+        child: Icon(product.icon, color: purple)),
+      title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+      subtitle: Text('${product.category} • ${product.price.toStringAsFixed(0)} ج.م / ${product.unit}',
+        style: const TextStyle(fontSize: 10, color: purple)),
+      trailing: IconButton(tooltip: 'إضافة للسلة', onPressed: () => addToCart(product),
+        icon: const Icon(Icons.add_shopping_cart_rounded, color: purple))),
+  );
+
   Widget homePage() {
     final visible = allProducts.where((p) {
       final categoryMatch =
@@ -3057,18 +3087,29 @@ class _MainShellState extends State<MainShell> {
         ),
         const SizedBox(height: 12),
         const SizedBox(height: 8),
-        Row(
+        Wrap(
+          spacing: 5, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            if (selectedEntity == 'فئات') ...[
+              _browseModeOption('حسب الفئة', !browseCategoriesByItem, () => setState(() => browseCategoriesByItem = false)),
+              _browseModeOption('حسب الصنف', browseCategoriesByItem, () => setState(() => browseCategoriesByItem = true)),
+            ] else if (selectedEntity == 'موردين') ...[
+              _browseModeOption('حسب التصنيف', !browseSuppliersByName, () => setState(() => browseSuppliersByName = false)),
+              _browseModeOption('المورد مباشرة', browseSuppliersByName, () => setState(() => browseSuppliersByName = true)),
+            ] else if (selectedEntity == 'عملاء') ...[
+              _browseModeOption('حسب التصنيف', !browseCustomersByName, () => setState(() => browseCustomersByName = false)),
+              _browseModeOption('العميل مباشرة', browseCustomersByName, () => setState(() => browseCustomersByName = true)),
+            ] else ...[
+              _browseModeOption('حسب التصنيف', !browseShippingByName, () => setState(() => browseShippingByName = false)),
+              _browseModeOption('الشركة مباشرة', browseShippingByName, () => setState(() => browseShippingByName = true)),
+            ],
             InkWell(
               borderRadius: BorderRadius.circular(9),
               onTap: () {
                 final next = !enlargeCategoryImages;
                 setState(() {
                   enlargeCategoryImages = next;
-                  if (next) {
-                    hideCategoryImages = false;
-                    showProductImages = true;
-                  }
+                  if (next) { hideCategoryImages = false; showProductImages = true; }
                 });
                 if (next) _loadProductImagesForProducts(allProducts);
               },
@@ -3083,30 +3124,25 @@ class _MainShellState extends State<MainShell> {
                 ]),
               ),
             ),
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () {
-                final next = !hideCategoryImages;
-                setState(() {
-                  hideCategoryImages = next;
-                  showProductImages = !next;
-                  if (next) enlargeCategoryImages = false;
-                });
-                if (!next) _loadProductImagesForProducts(allProducts);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: hideCategoryImages ? purple : Colors.black45, size: 17),
-                  const SizedBox(width: 4),
-                  Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                    color: hideCategoryImages ? purple : Colors.black54)),
-                ]),
+            if (selectedEntity == 'فئات')
+              InkWell(
+                borderRadius: BorderRadius.circular(9),
+                onTap: () {
+                  final next = !hideCategoryImages;
+                  setState(() { hideCategoryImages = next; showProductImages = !next; if (next) enlargeCategoryImages = false; });
+                  if (!next) _loadProductImagesForProducts(allProducts);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      color: hideCategoryImages ? purple : Colors.black45, size: 17),
+                    const SizedBox(width: 4),
+                    Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                      color: hideCategoryImages ? purple : Colors.black54)),
+                  ]),
+                ),
               ),
-            ),
-            const Spacer(),
-            const SizedBox.shrink(),
           ],
         ),
         Row(
@@ -3175,6 +3211,9 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
+          if (browseCategoriesByItem)
+            ...visible.map(_catalogDirectProductTile)
+          else ...[
           if (categoryBrowseNames.isEmpty)
             Padding(
               padding: EdgeInsets.all(20),
@@ -3234,7 +3273,7 @@ class _MainShellState extends State<MainShell> {
               ),
             );
           }),
-
+          ],
         ] else if (selectedEntity == 'موردين') ...[
           const SizedBox(height: 4),          if (database == null)
             Padding(
@@ -3247,7 +3286,9 @@ class _MainShellState extends State<MainShell> {
           if (loadingLiveSuppliers) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
           if (liveSuppliers.isNotEmpty)
-            _directoryClassificationGroups(
+            browseSuppliersByName
+                ? Column(children: _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true).map(supplierDirectoryTile).toList())
+                : _directoryClassificationGroups(
               entityKey: 'suppliers',
               records: _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true),
               classificationOf: (supplier) => (supplier['supplier_type'] ??
@@ -3270,9 +3311,8 @@ class _MainShellState extends State<MainShell> {
           const SizedBox(height: 4),          if (loadingLiveCustomers) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
           if (liveCustomers.isNotEmpty)
-            _directoryClassificationGroups(
-              entityKey: 'customers',
-              records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
+            browseCustomersByName
+                ? Column(children: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name').map((customer) {
               classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
               icon: Icons.person_outline,
               countLabel: 'عميل',
@@ -3304,6 +3344,33 @@ class _MainShellState extends State<MainShell> {
                   ),
                 );
               },
+            }).toList())
+                : _directoryClassificationGroups(
+              entityKey: 'customers',
+              records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
+              classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
+              icon: Icons.person_outline,
+              countLabel: 'عميل',
+              itemBuilder: (customer) {
+                final location = [customer['governorate'], customer['district']]
+                    .where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ');
+                final customerId = (customer['id'] ?? '').toString();
+                return Card(color: Colors.white, child: ListTile(
+                  leading: _directoryLeading(Icons.person_outline),
+                  title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text([customer['customer_type'], location].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')),
+                    _directoryRating(customerId)]),
+                  trailing: Builder(builder: (_) {
+                    final id = (customer['id'] ?? '').toString();
+                    final key = 'customer:$id';
+                    final saved = favorites.contains(key);
+                    return IconButton(tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                      onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
+                      icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple));
+                  }),
+                ));
+              },
             )
           else if (!loadingLiveCustomers)
             const Padding(
@@ -3314,9 +3381,8 @@ class _MainShellState extends State<MainShell> {
           const SizedBox(height: 4),          if (loadingLiveShippingCompanies) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
           if (liveShippingCompanies.isNotEmpty)
-            _directoryClassificationGroups(
-              entityKey: 'shipping',
-              records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
+            browseShippingByName
+                ? Column(children: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name').map((company) {
               classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
               icon: Icons.local_shipping_outlined,
               countLabel: 'شركة شحن',
@@ -3346,6 +3412,33 @@ class _MainShellState extends State<MainShell> {
                     )),
                   ),
                 );
+              },
+            }).toList())
+                : _directoryClassificationGroups(
+              entityKey: 'shipping',
+              records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
+              classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
+              icon: Icons.local_shipping_outlined,
+              countLabel: 'شركة شحن',
+              itemBuilder: (company) {
+                final companyId = (company['id'] ?? '').toString();
+                final companyName = (company['name'] ?? 'شركة شحن').toString();
+                final companyKey = 'shipping:$companyId';
+                final isFavorite = favorites.contains(companyKey);
+                return Card(color: Colors.white, child: ListTile(
+                  leading: _directoryLeading(Icons.local_shipping_outlined),
+                  title: Text(companyName),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                    _directoryRating((company['profile_id'] ?? '').toString())]),
+                  trailing: IconButton(tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                    onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
+                    icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border, color: isFavorite ? Colors.red : purple)),
+                  onTap: () => openPage(companyName, SimpleListPage(title: companyName,
+                    details: (company['phone'] ?? '').toString().trim().isEmpty
+                      ? 'بيانات شركة الشحن المسجلة على سلسلة.' : 'الهاتف: ${company['phone']}',
+                    icon: Icons.local_shipping_outlined)),
+                ));
               },
             )
           else if (!loadingLiveShippingCompanies)
