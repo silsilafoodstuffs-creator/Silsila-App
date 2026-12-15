@@ -2263,19 +2263,50 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveCustomers = true);
     try {
-      var query = database!
-          .from('customer_directory')
-          .select('id,full_name,activity_type,customer_type,governorate,district');
-      if (activity != 'الكل') query = query.eq('activity_type', activity);
-      final rows = await query.order('full_name', ascending: true).limit(100);
+      final userId = database!.auth.currentUser?.id;
+      Map<String, dynamic>? currentProfile;
+      if (userId != null) {
+        currentProfile = await database!
+            .from('profiles')
+            .select('role,account_status')
+            .eq('id', userId)
+            .maybeSingle();
+      }
+
+      List<Map<String, dynamic>> loadedRows;
+      if (currentProfile?['role'] == 'supplier') {
+        // Supplier accounts only see customers explicitly assigned to them,
+        // plus general customers; the view includes registered customer users only.
+        final rows = await database!
+            .from('supplier_app_customer_directory')
+            .select('customer_profile_id,full_name,activity_type,customer_type,governorate,district,is_general_customer,visibility_label')
+            .eq('supplier_id', userId!)
+            .order('full_name', ascending: true)
+            .limit(500);
+        loadedRows = (rows as List).map((raw) {
+          final row = Map<String, dynamic>.from(raw);
+          row['id'] = row['customer_profile_id'];
+          return row;
+        }).toList();
+      } else {
+        var query = database!
+            .from('customer_directory')
+            .select('id,full_name,activity_type,customer_type,governorate,district');
+        if (activity != 'الكل') query = query.eq('activity_type', activity);
+        final rows = await query.order('full_name', ascending: true).limit(100);
+        loadedRows = List<Map<String, dynamic>>.from(rows);
+      }
       if (!mounted) return;
       setState(() {
         _customersLoaded = true;
-        liveCustomers = List<Map<String, dynamic>>.from(rows);
+        liveCustomers = loadedRows;
       });
       _refreshDirectoryRatings();
     } catch (_) {
-      if (mounted) setState(() => liveCustomers = []);
+      if (mounted) setState(() {
+        _customersLoaded = true;
+        liveCustomers = [];
+      });
     } finally {
       if (mounted) setState(() => loadingLiveCustomers = false);
     }
@@ -2891,29 +2922,35 @@ class _MainShellState extends State<MainShell> {
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-            padding: EdgeInsets.symmetric(vertical: selected ? 9 : 7, horizontal: 1),
-            decoration: selected
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFFC15A), Color(0xFFFFA015), Color(0xFFE88900)],
-                    ),
-                    border: Border.all(color: const Color(0xFFFFE6B8), width: 1.1),
-                    boxShadow: [
-                      BoxShadow(color: orange.withValues(alpha: .58), blurRadius: 13, spreadRadius: 1, offset: const Offset(0, -2)),
-                      BoxShadow(color: pink.withValues(alpha: .22), blurRadius: 8, spreadRadius: -2),
-                    ],
-                  )
-                : null,
+            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 1),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(icon, size: 22, color: Colors.white),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: selected
+                          ? BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFFFFC15A), Color(0xFFFFA015), Color(0xFFE88900)],
+                              ),
+                              border: Border.all(color: const Color(0xFFFFE6B8), width: 1.1),
+                              boxShadow: [
+                                BoxShadow(color: orange.withValues(alpha: .58), blurRadius: 13, spreadRadius: 1, offset: const Offset(0, -2)),
+                                BoxShadow(color: pink.withValues(alpha: .22), blurRadius: 8, spreadRadius: -2),
+                              ],
+                            )
+                          : const BoxDecoration(shape: BoxShape.circle),
+                      child: Icon(icon, size: 22, color: Colors.white),
+                    ),
                     if (badgeCount > 0)
                       Positioned(
                         top: -6,
@@ -3303,7 +3340,26 @@ class _MainShellState extends State<MainShell> {
                     final saved = favorites.contains(key);
                     return Card(color: Colors.white, child: ListTile(
                       leading: _directoryLeading(Icons.person_outline),
-                      title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
+                      title: Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text((customer['full_name'] ?? 'عميل سلسلة').toString(),
+                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                          if ((customer['visibility_label'] ?? '').toString().trim().isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: customer['is_general_customer'] == true
+                                    ? const Color(0xFFFFF1D9) : const Color(0xFFF1E8FA),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(customer['visibility_label'].toString(),
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: purple)),
+                            ),
+                        ],
+                      ),
                       subtitle: Text([customer['customer_type'], location].where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ')),
                       trailing: IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
@@ -3326,7 +3382,26 @@ class _MainShellState extends State<MainShell> {
                   color: Colors.white,
                   child: ListTile(
                     leading: _directoryLeading(Icons.person_outline),
-                    title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
+                    title: Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text((customer['full_name'] ?? 'عميل سلسلة').toString(),
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                        if ((customer['visibility_label'] ?? '').toString().trim().isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: customer['is_general_customer'] == true
+                                  ? const Color(0xFFFFF1D9) : const Color(0xFFF1E8FA),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(customer['visibility_label'].toString(),
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: purple)),
+                          ),
+                      ],
+                    ),
                     subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text([
                       customer['customer_type'], location,
                     ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')), _directoryRating(customerId)]),
