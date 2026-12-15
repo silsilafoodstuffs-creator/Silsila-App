@@ -24,7 +24,7 @@ void main() {
   test('catalog removes supplier mode buttons and always expands supplier offers', () {
     expect(app, isNot(contains("label: 'مورد سلسلة'")));
     expect(app, isNot(contains("label: 'كل الموردين'")));
-    expect(app, contains('return _catalogSupplierOffersCard(product);'));
+    expect(app, contains('_catalogListProduct(Product product) =>\n      _catalogSupplierOffersCard(product);'));
     expect(app, contains('_loadSupplierPublicDetails(mapped);'));
   });
 
