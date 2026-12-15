@@ -544,12 +544,18 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         ]);
         final incoming = await Supabase.instance.client.from('erp_inventory_movements')
             .select('id').eq('company_id',_company.text.trim()).gte('movement_date',todayStart).gt('quantity_in',0);
+        final campaignIds = campaigns.expand((rows)=>rows).map((row)=>_s(row['id'])).where((id)=>id.isNotEmpty).toList();
+        final campaignItems = campaignIds.isEmpty ? <dynamic>[] : await Supabase.instance.client
+            .from('erp_sales_campaign_items').select('campaign_id').inFilter('campaign_id',campaignIds).eq('is_active',true);
+        final campaignItemCounts = <String,int>{};
+        for(final row in campaignItems as List){final id=_s(row['campaign_id']);campaignItemCounts[id]=(campaignItemCounts[id]??0)+1;}
+        int activeItemCount(List<Map<String,dynamic>> rows)=>rows.fold<int>(0,(sum,row)=>sum+(campaignItemCounts[_s(row['id'])]??0));
         var shortages = <Map<String,dynamic>>[];
         if (_partyId != null) {
           shortages = await _repo.fetchCustomerShortages(companyId:_company.text.trim(),customerId:_partyId!,from:DateTime(DateTime.now().year,1,1),to:DateTime.now());
         }
         if (mounted) setState(() => _salesInvoiceSourceCounts = {
-          'customer_magazine':campaigns[0].length,'promotion':campaigns[1].length,'slow_moving':campaigns[2].length,
+          'customer_magazine':activeItemCount(campaigns[0]),'promotion':activeItemCount(campaigns[1]),'slow_moving':activeItemCount(campaigns[2]),
           'stock_today':(incoming as List).length,'shortages':shortages.length,
         });
       } catch (_) { if (mounted) setState(() => _salesInvoiceSourceCounts = {'customer_magazine':0,'promotion':0,'slow_moving':0,'stock_today':0,'shortages':0}); }
