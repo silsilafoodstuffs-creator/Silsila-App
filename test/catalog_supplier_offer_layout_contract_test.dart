@@ -51,7 +51,7 @@ void main() {
     expect(service, contains(".eq('full_name', 'سلسلة')"));
     expect(service, contains("'supplier_name': silsila['full_name'] ?? 'سلسلة'"));
     expect(app, contains("final masterItemId = (product.masterItemId ?? '').trim();"));
-    expect(app, contains("return 'erp:$masterItemId';"));
+    expect(app, contains("return 'erp:\$masterItemId';"));
     expect(app, contains('clean(product.brand)'));
     expect(app, isNot(contains('RegExp.escape(brandName)')));
     expect(app, contains('final itemSelectionProduct = offers.isNotEmpty ? offers.first : product;'));
