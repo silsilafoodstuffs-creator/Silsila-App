@@ -5080,9 +5080,13 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   List<Map<String, dynamic>> reviews = [];
   Map<String, dynamic>? supplier;
   Map<String, dynamic>? details;
+  Map<String, dynamic>? erpSupplier;
   List<Map<String, dynamic>> products = [];
+  List<Map<String, dynamic>> customers = [];
   bool loading = true;
+  bool customersLoading = true;
   String? error;
+  String? customersError;
 
   @override
   void initState() {
@@ -5091,62 +5095,161 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   }
 
   Future<void> loadSupplier() async {
+    if (mounted) setState(() {
+      loading = true;
+      customersLoading = true;
+      error = null;
+      customersError = null;
+    });
     try {
+      final client = database;
       final profile = await supplierService.getSupplierById(widget.supplierId);
       final supplierDetails = await supplierService.getSupplierDetails(widget.supplierId);
-      final supplierProducts = await productService.getSupplierProducts(widget.supplierId);
+      Map<String, dynamic>? loadedErpSupplier;
+      final supplierPartyIds = <String>{widget.supplierId};
+      if (client != null) {
+        try {
+          loadedErpSupplier = await client
+              .from('erp_parties')
+              .select('id,party_name,party_code,business_classification,activity_code,governorate,district,address,minimum_invoice,maximum_invoice,price_policy,logo_url')
+              .eq('id', widget.supplierId)
+              .maybeSingle();
+        } catch (_) {}
+        try {
+          final linked = await client
+              .from('erp_parties')
+              .select('id,party_name,party_code,business_classification,activity_code,governorate,district,address,minimum_invoice,maximum_invoice,price_policy,logo_url')
+              .eq('linked_profile_id', widget.supplierId)
+              .inFilter('party_kind', ['supplier', 'both'])
+              .eq('is_active', true)
+              .limit(10);
+          for (final row in linked) {
+            final map = Map<String, dynamic>.from(row);
+            final id = (map['id'] ?? '').toString();
+            if (id.isNotEmpty) supplierPartyIds.add(id);
+            loadedErpSupplier ??= map;
+          }
+        } catch (_) {}
+      }
+
+      final loadedProducts = <Map<String, dynamic>>[];
+      try {
+        loadedProducts.addAll(await productService.getSupplierProducts(widget.supplierId));
+      } catch (_) {}
+      if (client != null) {
+        for (final partyId in supplierPartyIds) {
+          try {
+            final erpItems = await client
+                .from('erp_supplier_marketplace_offers')
+                .select('supplier_id,item_id,item_name,category_id,base_unit,sale_price,image_url,offer_price,min_quantity,max_quantity')
+                .eq('supplier_id', partyId)
+                .limit(500);
+            loadedProducts.addAll((erpItems as List).map((raw) {
+              final row = Map<String, dynamic>.from(raw);
+              return <String, dynamic>{
+                'id': row['item_id'],
+                'name': row['item_name'],
+                'category': row['category_id']?.toString() ?? 'أصناف المورد',
+                'price': row['offer_price'] ?? row['sale_price'] ?? 0,
+                'unit': row['base_unit'] ?? 'وحدة',
+                'min_quantity': row['min_quantity'] ?? 1,
+                'image_url': row['image_url'],
+                'supplier_id': row['supplier_id'],
+              };
+            }));
+          } catch (_) {}
+        }
+      }
+      final seenProductIds = <String>{};
+      final uniqueProducts = loadedProducts.where((row) {
+        final id = (row['id'] ?? row['item_id'] ?? '').toString();
+        if (id.isEmpty) return true;
+        return seenProductIds.add(id);
+      }).toList();
+
+      List<Map<String, dynamic>> loadedCustomers = [];
+      if (client != null) {
+        try {
+          final customerRows = await client
+              .from('supplier_app_customer_directory')
+              .select('supplier_id,customer_party_id,customer_profile_id,full_name,activity_type,customer_type,governorate,district,visibility_label')
+              .eq('supplier_id', widget.supplierId)
+              .order('full_name')
+              .limit(500);
+          final seenCustomers = <String>{};
+          loadedCustomers = (customerRows as List).map((raw) {
+            final row = Map<String, dynamic>.from(raw);
+            row['id'] = row['customer_profile_id'];
+            return row;
+          }).where((row) {
+            final id = (row['id'] ?? '').toString();
+            return id.isNotEmpty && seenCustomers.add(id);
+          }).toList();
+        } catch (e) {
+          customersError = 'تعذر تحميل العملاء المخصصين لهذا المورد: $e';
+        }
+      }
+
       Map<String, dynamic>? loadedRating;
       List<Map<String, dynamic>> loadedReviews = [];
       try {
         loadedRating = await reviewService.getSupplierRating(widget.supplierId);
         loadedReviews = await reviewService.getSupplierReviews(widget.supplierId, limit: 20);
       } catch (_) {
-        // Supplier and catalog remain visible if reviews are not configured yet.
+        // Supplier details remain usable if reviews are unavailable.
       }
       if (!mounted) return;
       setState(() {
         supplier = profile;
         details = supplierDetails;
-        products = supplierProducts;
+        erpSupplier = loadedErpSupplier;
+        products = uniqueProducts;
+        customers = loadedCustomers;
+        customersLoading = false;
         ratingSummary = loadedRating;
         reviews = loadedReviews;
         error = null;
+        loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      setState(() => error = 'تعذر تحميل بيانات المورد ومنتجاته.');
-    } finally {
-      if (mounted) setState(() => loading = false);
+      setState(() {
+        error = 'تعذر تحميل بيانات المورد: $e';
+        loading = false;
+        customersLoading = false;
+      });
     }
   }
 
   Product toProduct(Map<String, dynamic> row) {
-    final rawId = row['id'];
+    final rawId = row['id'] ?? row['item_id'];
     final id = rawId?.toString().trim();
-    final rawPrice = row['price'];
+    final rawPrice = row['price'] ?? row['offer_price'] ?? row['sale_price'];
     final price = rawPrice is num ? rawPrice.toDouble() : double.tryParse(rawPrice?.toString() ?? '') ?? 0;
     final rawMinimum = row['min_quantity'] ?? row['minimum_quantity'];
     final minimum = rawMinimum is num ? rawMinimum.toInt() : int.tryParse(rawMinimum?.toString() ?? '') ?? 1;
-    final category = (row['category'] ?? '').toString();
+    final category = (row['category'] ?? row['category_id'] ?? '').toString();
     return Product(
-      (row['name'] ?? '').toString(),
+      (row['name'] ?? row['item_name'] ?? '').toString(),
       category,
       price,
-      (row['unit'] ?? 'كبري').toString(),
+      (row['unit'] ?? row['base_unit'] ?? 'وحدة').toString(),
       Icons.shopping_basket,
       id: (id == null || id.isEmpty) ? null : id,
-      supplierId: row['supplier_id']?.toString(),
+      supplierId: row['supplier_id']?.toString() ?? widget.supplierId,
       minQuantity: minimum < 1 ? 1 : minimum,
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (loading) return const Center(child: CircularProgressIndicator(color: purple));
-    final name = (supplier?['full_name'] ?? widget.fallbackName).toString();
-    final rating = ratingSummary?['average'];
-    final reviewCount = ratingSummary?['count'] ?? 0;
-    final minimumInvoice = details?['minimum_invoice'];
+  Widget _supplierDataTab(String name, dynamic rating, int reviewCount, dynamic minimumInvoice) {
+    final type = details?['supplier_type'] ?? supplier?['supplier_type'] ?? erpSupplier?['business_classification'] ?? 'غير محدد';
+    final activity = details?['activity_type'] ?? supplier?['activity_type'] ?? erpSupplier?['activity_code'] ?? 'غير محدد';
+    final governorate = supplier?['governorate'] ?? erpSupplier?['governorate'];
+    final district = supplier?['district'] ?? erpSupplier?['district'];
+    final address = erpSupplier?['address'];
+    final description = details?['description'] ?? details?['business_description'];
+    final maximumInvoice = details?['maximum_invoice'] ?? erpSupplier?['maximum_invoice'];
+    final pricePolicy = details?['price_policy'] ?? erpSupplier?['price_policy'];
     return RefreshIndicator(
       onRefresh: loadSupplier,
       child: ListView(
@@ -5160,46 +5263,35 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                 const Icon(Icons.store, size: 52, color: purple),
                 const SizedBox(height: 8),
                 Text(name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                Text('نوع المورد: ${details?['supplier_type'] ?? supplier?['supplier_type'] ?? 'غير محدد'}'),
-                Text('النشاط: ${details?['activity_type'] ?? supplier?['activity_type'] ?? 'غير محدد'}'),
-                if ((supplier?['governorate'] ?? '').toString().isNotEmpty)
-                  Text('المحافظة: ${supplier?['governorate']}'),
-                if (details?['description'] != null && details!['description'].toString().trim().isNotEmpty)
-                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(details!['description'].toString())),
+                Text('نوع المورد: $type'),
+                Text('النشاط: $activity'),
+                if (governorate != null && governorate.toString().trim().isNotEmpty) Text('المحافظة: $governorate'),
+                if (district != null && district.toString().trim().isNotEmpty) Text('المركز / الحي: $district'),
+                if (address != null && address.toString().trim().isNotEmpty) Text('العنوان: $address'),
+                if (description != null && description.toString().trim().isNotEmpty)
+                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(description.toString())),
                 if (minimumInvoice != null) Text('الحد الأدنى للفاتورة: $minimumInvoice ج.م'),
+                if (maximumInvoice != null) Text('الحد الأقصى للفاتورة: $maximumInvoice ج.م'),
                 if (details?['minimum_items'] != null) Text('الحد الأدنى للأصناف: ${details?['minimum_items']}'),
-                if (rating is num && reviewCount > 0) Row(children: [ ...List.generate(5, (index) => Icon(index < rating.round() ? Icons.star_rounded : Icons.star_outline_rounded, size: 16, color: orange)), const SizedBox(width: 5), Text(rating.toStringAsFixed(1) + ' / 5 • ' + reviewCount.toString() + ' تقييم', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)) ]),
-                Text(details?['accepts_negotiation'] == true ? 'الأسعار قابلة للتفاوض' : 'راجع سياسة الأسعار مع المورد'),
+                if (pricePolicy != null) Text(pricePolicy == 'negotiable' ? 'سياسة السعر: التفاوض البسيط مسموح' : 'سياسة السعر: أسعار نهائية'),
+                if (rating is num && reviewCount > 0)
+                  Row(children: [
+                    ...List.generate(5, (index) => Icon(index < rating.round() ? Icons.star_rounded : Icons.star_outline_rounded, size: 16, color: orange)),
+                    const SizedBox(width: 5),
+                    Text(rating.toStringAsFixed(1) + ' / 5 • ' + reviewCount.toString() + ' تقييم',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+                  ]),
+                if (details?['accepts_negotiation'] == true)
+                  const Text('الأسعار قابلة للتفاوض'),
                 if (details?['is_verified'] == true)
-                  Padding(padding: EdgeInsets.only(top: 8), child: Chip(label: Text(silsilaText(silsilaText('مورد موثّق'))))),
+                  const Padding(padding: EdgeInsets.only(top: 8), child: Chip(label: Text('مورد موثّق'))),
               ]),
             ),
           ),
-          if (error != null) Padding(padding: const EdgeInsets.all(12), child: Text(error!)),
-          const SizedBox(height: 8),
-          Text(silsilaText(silsilaText('منتجات المورد')), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: purple)),
-          if (products.isEmpty && error == null)
-            Padding(padding: EdgeInsets.all(20), child: Text(silsilaText(silsilaText('لا توجد منتجات منشورة حاليًا.')), textAlign: TextAlign.center)),
-          ...products.map((row) {
-            final product = toProduct(row);
-            return Card(
-              color: Colors.white,
-              child: ListTile(
-                leading: const Icon(Icons.inventory_2_outlined, color: purple),
-                title: Text(product.name),
-                subtitle: Text('${product.price.toStringAsFixed(2)} ج.م / ${product.unit} • الحد الأدنى ${product.minQuantity}'),
-                trailing: IconButton(
-                  tooltip: 'إضافة للسلة',
-                  icon: const Icon(Icons.add_shopping_cart, color: orange),
-                  onPressed: product.id == null ? null : () => widget.onAddToCart(product),
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 20),
-          Text(silsilaText(silsilaText('آراء العملاء')), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: purple)),
+          const SizedBox(height: 14),
+          Text('آراء العملاء', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: purple)),
           if (reviews.isEmpty)
-            Padding(padding: EdgeInsets.all(16), child: Text(silsilaText(silsilaText('لا توجد تقييمات منشورة لهذا المورد بعد.')))),
+            const Padding(padding: EdgeInsets.all(16), child: Text('لا توجد تقييمات منشورة لهذا المورد بعد.')),
           ...reviews.map((review) => Card(
             child: ListTile(
               leading: const Icon(Icons.star, color: orange),
@@ -5207,6 +5299,117 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
               subtitle: Text((review['comment'] ?? 'بدون تعليق').toString()),
             ),
           )),
+        ],
+      ),
+    );
+  }
+
+  Widget _supplierProductsTab() {
+    return RefreshIndicator(
+      onRefresh: loadSupplier,
+      child: products.isEmpty
+          ? ListView(children: const [SizedBox(height: 140), Center(child: Text('لا توجد أصناف منشورة أو مخصصة لهذا المورد حاليًا.'))])
+          : ListView.separated(
+              padding: const EdgeInsets.all(14),
+              itemCount: products.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              itemBuilder: (context, index) {
+                final row = products[index];
+                final product = toProduct(row);
+                return Card(
+                  color: Colors.white,
+                  child: ListTile(
+                    leading: const Icon(Icons.inventory_2_outlined, color: purple),
+                    title: Text(product.name),
+                    subtitle: Text('${product.price.toStringAsFixed(2)} ج.م / ${product.unit} • الحد الأدنى ${product.minQuantity}'),
+                    trailing: IconButton(
+                      tooltip: 'إضافة للسلة',
+                      icon: const Icon(Icons.add_shopping_cart, color: orange),
+                      onPressed: product.id == null ? null : () => widget.onAddToCart(product),
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _supplierCustomersTab() {
+    if (customersLoading) return const Center(child: CircularProgressIndicator(color: purple));
+    if (customersError != null) return ListView(children: [const SizedBox(height: 80), Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(customersError!, textAlign: TextAlign.center)))]);
+    if (customers.isEmpty) {
+      return ListView(children: const [
+        SizedBox(height: 110),
+        Center(child: Icon(Icons.people_outline, size: 42, color: purple)),
+        SizedBox(height: 10),
+        Center(child: Text('لا يوجد عملاء مسجلون ومخصصون لهذا المورد حاليًا.')),
+      ]);
+    }
+    return RefreshIndicator(
+      onRefresh: loadSupplier,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(14),
+        itemCount: customers.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 6),
+        itemBuilder: (context, index) {
+          final customer = customers[index];
+          final location = [customer['governorate'], customer['district']]
+              .where((value) => value != null && value.toString().trim().isNotEmpty)
+              .join(' • ');
+          final isGeneral = customer['is_general_customer'] == true;
+          return Card(
+            color: Colors.white,
+            child: ListTile(
+              leading: const CircleAvatar(backgroundColor: Color(0xFFEFE6F8), child: Icon(Icons.person_outline, color: purple)),
+              title: Text((customer['full_name'] ?? 'عميل').toString()),
+              subtitle: Text([
+                customer['customer_type'],
+                location,
+                customer['visibility_label'] ?? (isGeneral ? 'عميل عام' : 'عميل خاص بك'),
+              ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')),
+              trailing: Icon(isGeneral ? Icons.public : Icons.lock_outline, color: purple),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator(color: purple));
+    final name = (supplier?['full_name'] ?? erpSupplier?['party_name'] ?? widget.fallbackName).toString();
+    final rating = ratingSummary?['average'];
+    final reviewCount = ratingSummary?['count'] ?? 0;
+    final minimumInvoice = details?['minimum_invoice'] ?? erpSupplier?['minimum_invoice'];
+    return DefaultTabController(
+      length: 3,
+      child: Column(
+        children: [
+          Material(
+            color: Colors.white,
+            child: TabBar(
+              labelColor: purple,
+              unselectedLabelColor: Colors.black54,
+              indicatorColor: orange,
+              indicatorWeight: 3,
+              tabs: const [
+                Tab(icon: Icon(Icons.store_outlined), text: 'بياناته'),
+                Tab(icon: Icon(Icons.inventory_2_outlined), text: 'أصنافه'),
+                Tab(icon: Icon(Icons.people_outline), text: 'عملاؤه'),
+              ],
+            ),
+          ),
+          if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!, style: const TextStyle(color: Colors.red))),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _supplierDataTab(name, rating, reviewCount, minimumInvoice),
+                _supplierProductsTab(),
+                _supplierCustomersTab(),
+              ],
+            ),
+          ),
         ],
       ),
     );
