@@ -1683,9 +1683,12 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       );
       if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') {
         await Supabase.instance.client.from('erp_sales_documents').update({
+          'document_date': _documentDate.toIso8601String().substring(0,10),
           'delivery_period_id': _deliveryPeriodId,
           'delivery_date': _deliveryDate.toIso8601String().substring(0,10),
           'invoice_expenses': _n(_invoiceExpenses.text),
+          'invoice_discount_amount': invoiceDiscount,
+          'invoice_discount_percent': grossTotal<=0?0.0:invoiceDiscount*100/grossTotal,
           'grand_total': grossTotal - currentLineDiscounts - invoiceDiscount + _pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['tax'])) + _n(_invoiceExpenses.text),
         }).eq('id', _selectedDocumentId!).eq('company_id', _company.text.trim()).eq('status', 'draft');
       }
