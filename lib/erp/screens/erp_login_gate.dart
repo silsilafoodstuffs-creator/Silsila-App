@@ -244,7 +244,8 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
           .maybeSingle();
       final registeredName = (registeredType?['name_ar'] ?? '').toString().trim();
       final normalize = (String value) => value.toLowerCase().replaceAll(RegExp(r'\s+'), '');
-      final isAdmin = RegExp(r'admin|ادمن|أدمن|مديرالنظام').hasMatch(normalize(registeredName));
+      final isPrimaryAdminEmail = email == 'attymanatty@gmail.com';
+      final isAdmin = isPrimaryAdminEmail || RegExp(r'admin|ادمن|أدمن|مديرالنظام').hasMatch(normalize(registeredName));
       if (!isAdmin && normalize(_accountType) != normalize(registeredName)) {
         throw StateError('نوع المستخدم المختار لا يطابق نوع حسابك المسجل. اختر النوع الصحيح.');
       }
