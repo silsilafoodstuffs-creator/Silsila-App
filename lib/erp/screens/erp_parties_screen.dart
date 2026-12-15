@@ -275,7 +275,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       // actual supplier records.
       final partyQuery = client
           .from('erp_parties')
-          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active,minimum_invoice,maximum_invoice,price_policy,logo_url')
+          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,is_general_customer,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active,minimum_invoice,maximum_invoice,price_policy,logo_url')
           .eq('company_id', cid);
       final partyResponse = kind == 'supplier'
           ? await partyQuery.inFilter('party_kind', ['supplier', 'both']).order('party_code').limit(2000)
