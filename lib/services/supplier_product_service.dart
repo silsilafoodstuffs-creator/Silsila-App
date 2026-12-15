@@ -94,6 +94,7 @@ class SupplierProductService {
     String? description,
     String unit = 'قطعة',
     num minQuantity = 1,
+    num? maxQuantity,
     int? categoryId,
     String? imageUrl,
     Uint8List? imageData,
@@ -126,6 +127,9 @@ class SupplierProductService {
 
     _validatePrice(price);
     _validateMinimumQuantity(minQuantity);
+    if (maxQuantity != null && (!maxQuantity.isFinite || maxQuantity < minQuantity)) {
+      throw ArgumentError('الحد الأقصى للكمية يجب أن يكون أكبر من أو يساوي الحد الأدنى.');
+    }
     if (packageCount < 1 || packageCount > 100000) throw ArgumentError('عدد العبوات يجب أن يكون بين 1 و100000.');
     if (offerPrice != null) _validatePrice(offerPrice);
     _validateStock(stockQuantity);
@@ -160,6 +164,7 @@ class SupplierProductService {
           'unit': cleanUnit,
           'min_quantity': minQuantity,
           'minimum_quantity': minQuantity,
+          'max_quantity': maxQuantity,
           'image_url': cleanImageUrl,
           'image_data': imageData == null ? null : _byteaHex(imageData),
           'image_mime_type': imageData == null ? null : _clean(imageMimeType),
@@ -188,6 +193,7 @@ class SupplierProductService {
     num? price,
     String? unit,
     num? minQuantity,
+    num? maxQuantity,
     int? categoryId,
     String? imageUrl,
     Uint8List? imageData,
@@ -252,6 +258,12 @@ class SupplierProductService {
       _validateMinimumQuantity(minQuantity);
       updates['min_quantity'] = minQuantity;
       updates['minimum_quantity'] = minQuantity;
+    }
+    if (maxQuantity != null) {
+      if (!maxQuantity.isFinite || maxQuantity <= 0) {
+        throw ArgumentError('الحد الأقصى للكمية يجب أن يكون أكبر من صفر.');
+      }
+      updates['max_quantity'] = maxQuantity;
     }
 
     if (categoryId != null) {
