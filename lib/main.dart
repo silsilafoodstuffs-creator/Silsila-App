@@ -2262,6 +2262,16 @@ class _MainShellState extends State<MainShell> {
         activityType: activity == 'الكل' ? null : activity,
         limit: 300,
       );
+      rows.sort((a, b) {
+        final aCode = (a['item_code'] ?? a['code'] ?? '').toString().trim();
+        final bCode = (b['item_code'] ?? b['code'] ?? '').toString().trim();
+        if (aCode.isEmpty && bCode.isEmpty) {
+          return (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString());
+        }
+        if (aCode.isEmpty) return 1;
+        if (bCode.isEmpty) return -1;
+        return aCode.compareTo(bCode);
+      });
       Map<String, double> activeOfferPrices = <String, double>{};
       try {
         activeOfferPrices = await OfferService().getActiveProductOfferPrices();
