@@ -232,6 +232,8 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   String? selectedClassification, selectedGovernorate, selectedDistrict, selectedArea, selectedRep;
   String? selectedPartyId;
   String selectedPricePolicy = 'fixed';
+  bool supplierShowAllItems = false;
+  bool supplierInStockOnly = false;
   @override
   void initState() { super.initState(); companyId=widget.initialCompanyId; kind=widget.initialKind=='supplier'?'supplier':'customer'; _loadAll(); }
   @override
@@ -350,7 +352,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
-    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; });
+    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; supplierShowAllItems = false; supplierInStockOnly = false; });
     for(final e in fields.entries){e.value.text='';}
     fields['country']!.text='مصر'; fields['transaction_type']!.text='نقدي';
     fields['party_code']!.text=await _nextCode();
@@ -392,6 +394,28 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     final gov=selectedGovernorate; selectedDistrict=geos.where((g)=>s(g['name_ar'])==s(row['district'])&&s(g['parent_id'])==s(gov)).map((g)=>s(g['id'])).firstOrNull;
     selectedArea=s(row['geographic_area_id']).isNotEmpty?s(row['geographic_area_id']):geos.where((g)=>s(g['name_ar'])==s(row['area'])&&s(g['parent_id'])==s(selectedDistrict)).map((g)=>s(g['id'])).firstOrNull;
     setState((){});
+    if (kind == 'supplier') _loadSupplierCatalogSettings(s(row['id']));
+  }
+  Future<void> _loadSupplierCatalogSettings(String supplierId) async {
+    final client = db;
+    final cid = companyId;
+    if (client == null || cid == null || supplierId.isEmpty) return;
+    try {
+      final setting = await client.from('erp_supplier_item_settings')
+          .select('selection_mode,stock_only')
+          .eq('company_id', cid)
+          .eq('supplier_id', supplierId)
+          .maybeSingle();
+      if (!mounted || selectedPartyId != supplierId) return;
+      final all = s(setting?['selection_mode']) == 'all';
+      final inStock = all && setting?['stock_only'] == true;
+      setState(() {
+        supplierInStockOnly = inStock;
+        supplierShowAllItems = all && !inStock;
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر تحميل إعداد عرض أصناف المورد: $e');
+    }
   }
   Future<void> _save() async {
     final client=db; if(client==null||companyId==null)return;
@@ -437,8 +461,24 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       if (kind == 'supplier') 'logo_url': fields['logo_url']!.text.trim().isEmpty ? null : fields['logo_url']!.text.trim(),
     };
     try{
-      if(selectedPartyId==null){payload['transaction_type']=kind=='customer'?'نقدي':null; await client.from('erp_parties').insert(payload);}
-      else{payload.remove('transaction_type'); await client.from('erp_parties').update(payload).eq('id',selectedPartyId!).eq('company_id',companyId!);}
+      var savedPartyId = selectedPartyId ?? '';
+      if(selectedPartyId==null){
+        payload['transaction_type']=kind=='customer'?'نقدي':null;
+        final inserted = await client.from('erp_parties').insert(payload).select('id').single();
+        savedPartyId = s(inserted['id']);
+      } else {
+        payload.remove('transaction_type');
+        await client.from('erp_parties').update(payload).eq('id',selectedPartyId!).eq('company_id',companyId!);
+      }
+      if (kind == 'supplier' && savedPartyId.isNotEmpty) {
+        await client.from('erp_supplier_item_settings').upsert({
+          'company_id': companyId,
+          'supplier_id': savedPartyId,
+          'selection_mode': (supplierShowAllItems || supplierInStockOnly) ? 'all' : 'selected',
+          'stock_only': supplierInStockOnly,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        }, onConflict: 'company_id,supplier_id');
+      }
       if (!mounted) return; setState(() { saving = false; editing = false; message = 'تم حفظ بيانات ${kind == 'customer' ? 'العميل' : 'المورد'} بنجاح.'; }); await _loadAll();
     } catch(e) { if (mounted) setState(() { saving = false; error = 'فشل الحفظ: $e'; }); }
   }
@@ -740,6 +780,31 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
             Expanded(child: _text('logo_url', 'رابط صورة / شعار المورد')),
           ]),
           const SizedBox(height: 8),
+          Wrap(spacing: 12, runSpacing: 4, children: [
+            SizedBox(width: 340, child: CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('السماح بعرض كل أصناف المورد في التطبيق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              value: supplierShowAllItems,
+              onChanged: editing ? (value) => setState(() {
+                supplierShowAllItems = value == true;
+                if (supplierShowAllItems) supplierInStockOnly = false;
+              }) : null,
+            )),
+            SizedBox(width: 320, child: CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('عرض الأصناف التي بها رصيد فقط', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              value: supplierInStockOnly,
+              onChanged: editing ? (value) => setState(() {
+                supplierInStockOnly = value == true;
+                if (supplierInStockOnly) supplierShowAllItems = false;
+              }) : null,
+            )),
+          ]),
+          const SizedBox(height: 6),
           Row(children: [
             Expanded(child: _text('minimum_invoice', 'أقل قيمة فاتورة (ج.م)')),
             const SizedBox(width: 8),
