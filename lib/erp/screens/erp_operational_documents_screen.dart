@@ -1596,6 +1596,29 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           ? (double.tryParse(_invoiceDiscountAmount.text.trim()) ?? 0)
           : 0.0;
       final maxDiscount = (grossTotal - currentLineDiscounts).clamp(0, double.infinity);
+      if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') {
+        final userId = Supabase.instance.client.auth.currentUser?.id;
+        if (userId != null) {
+          final limitRow = await Supabase.instance.client.from('erp_sales_user_discount_limits')
+              .select('max_item_discount_percent,max_invoice_discount_percent,max_monthly_discount_percent')
+              .eq('company_id',_company.text.trim()).eq('user_id',userId).eq('is_active',true).maybeSingle();
+          final maxItem = _n(limitRow?['max_item_discount_percent']);
+          final maxInvoice = _n(limitRow?['max_invoice_discount_percent']);
+          final maxMonthly = _n(limitRow?['max_monthly_discount_percent']);
+          final maxLinePercent = _pendingLines.fold<double>(0,(current,line)=>current>_n(line['discount_percent'])?current:_n(line['discount_percent']));
+          final invoicePercent = grossTotal<=0?0.0:invoiceDiscount*100/grossTotal;
+          if (maxLinePercent > maxItem + 0.0001) throw ArgumentError('تجاوز خصم أحد الأصناف الحد المسموح للمستخدم (' + maxItem.toStringAsFixed(2) + '%).');
+          if (invoicePercent > maxInvoice + 0.0001) throw ArgumentError('تجاوز خصم الفاتورة الحد المسموح للمستخدم (' + maxInvoice.toStringAsFixed(2) + '%).');
+          final monthStart = DateTime(DateTime.now().year,DateTime.now().month,1).toIso8601String().substring(0,10);
+          final monthlyRows = await Supabase.instance.client.from('erp_sales_documents')
+              .select('subtotal,discount_total').eq('company_id',_company.text.trim())
+              .eq('created_by',userId).eq('status','posted').gte('document_date',monthStart);
+          final usedBase = (monthlyRows as List).fold<double>(0,(sum,row)=>sum+_n(row['subtotal']));
+          final usedDiscount = (monthlyRows as List).fold<double>(0,(sum,row)=>sum+_n(row['discount_total']));
+          final projectedMonthlyPercent = (usedBase+grossTotal)<=0?0.0:(usedDiscount+currentLineDiscounts+invoiceDiscount)*100/(usedBase+grossTotal);
+          if (projectedMonthlyPercent > maxMonthly + 0.0001) throw ArgumentError('تجاوز إجمالي خصومات الشهر الحد المسموح للمستخدم (' + maxMonthly.toStringAsFixed(2) + '%).');
+        }
+      }
       if (invoiceDiscount < 0 || invoiceDiscount > maxDiscount + 0.005) {
         throw ArgumentError('خصم الفاتورة يجب أن يكون بين صفر وصافي قيمة الأصناف بعد خصوماتها؛ الحد المتاح ${maxDiscount.toStringAsFixed(2)}.');
       }
