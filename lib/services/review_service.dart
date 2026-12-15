@@ -21,6 +21,29 @@ class ReviewService {
     return user.id;
   }
 
+  /// Fetch actual review summaries for a set of profile IDs in one query.
+  Future<Map<String, Map<String, dynamic>>> getRatings(List<String> reviewedUserIds) async {
+    final ids = reviewedUserIds.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet().toList();
+    if (ids.isEmpty) return <String, Map<String, dynamic>>{};
+    final response = await _requireClient.from('reviews')
+        .select('reviewed_user_id,rating').inFilter('reviewed_user_id', ids);
+    final grouped = <String, List<double>>{};
+    for (final row in _mapRows(response)) {
+      final id = (row['reviewed_user_id'] ?? '').toString();
+      final value = row['rating'];
+      final rating = value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '');
+      if (id.isEmpty || rating == null || !rating.isFinite || rating < 1 || rating > 5) continue;
+      (grouped[id] ??= <double>[]).add(rating);
+    }
+    return {
+      for (final entry in grouped.entries)
+        entry.key: {
+          'average': double.parse((entry.value.reduce((a, b) => a + b) / entry.value.length).toStringAsFixed(1)),
+          'count': entry.value.length,
+        },
+    };
+  }
+
   /// Actual aggregate for any account type: supplier, customer, or shipping company.
   Future<Map<String, dynamic>> getRating(String reviewedUserId) async {
     final target = _requiredText(reviewedUserId, 'معرّف الحساب مطلوب.');
