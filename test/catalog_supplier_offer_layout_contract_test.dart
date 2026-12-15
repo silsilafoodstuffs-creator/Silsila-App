@@ -1,0 +1,53 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late String app;
+  late String productService;
+  late String supplierService;
+  late String supplierDetailsService;
+  late String supplierProductService;
+
+  setUpAll(() {
+    app = File('lib/main.dart').readAsStringSync();
+    productService = File('lib/services/product_service.dart').readAsStringSync();
+    supplierService = File('lib/services/supplier_service.dart').readAsStringSync();
+    supplierDetailsService = File('lib/services/supplier_details_service.dart').readAsStringSync();
+    supplierProductService = File('lib/services/supplier_product_service.dart').readAsStringSync();
+  });
+
+  test('catalog removes supplier mode buttons and always expands supplier offers', () {
+    expect(app, isNot(contains("label: 'مورد سلسلة'")));
+    expect(app, isNot(contains("label: 'كل الموردين'")));
+    expect(app, contains('return _catalogSupplierOffersCard(product);'));
+    expect(app, contains('_loadSupplierPublicDetails(mapped);'));
+  });
+
+  test('catalog pins Silsila first, then sorts by effective smallest-unit price', () {
+    expect(app, contains('_isSilsilaSupplier(Product product)'));
+    expect(app, contains('if (aSilsila != bSilsila) return aSilsila ? -1 : 1;'));
+    expect(app, contains('_catalogEffectiveSmallUnitPrice(a).compareTo'));
+    expect(app, contains('return packagePrice / packageCount;'));
+  });
+
+  test('product and supplier rows place selection, favorite, image, and name together', () {
+    expect(app, contains('itemFavorite ? Icons.favorite : Icons.favorite_border'));
+    expect(app, contains('supplierName.substring(0, 1)'));
+    expect(app, contains("child: Text('عرض'"));
+    expect(app, contains('سعر الصنف:'));
+    expect(app, contains('سعر العرض:'));
+  });
+
+  test('supplier cards show order limits and the negotiation policy', () {
+    expect(app, contains("term('أقل قيمة فاتورة', minimumInvoice, money: true)"));
+    expect(app, contains("term('أقصى قيمة فاتورة', maximumInvoice, money: true)"));
+    expect(app, contains("term('أقل كمية للصنف', offerProduct.minQuantity)"));
+    expect(app, contains("term('أقصى كمية للصنف', maxQuantity)"));
+    expect(app, contains("negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'"));
+    expect(supplierService, contains('maximum_invoice'));
+    expect(supplierDetailsService, contains("'maximum_invoice': maximumInvoice"));
+    expect(supplierProductService, contains("'max_quantity': maxQuantity"));
+    expect(productService, contains('minimum_quantity, max_quantity'));
+  });
+}
