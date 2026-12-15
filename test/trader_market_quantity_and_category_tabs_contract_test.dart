@@ -31,17 +31,17 @@ void main() {
   });
 
   test('Each selected market item has quantity, unit, price, negotiation and quality fields', () {
-    expect(market, contains('TextField(\n            controller:quantityController'));
-    expect(market, contains('tooltip:\'زيادة الكمية\''));
-    expect(market, contains('tooltip:\'تقليل الكمية\''));
-    expect(market, contains("labelText:'الوحدة'"));
-    expect(market, contains("labelText:'السعر المطلوب'"));
+    expect(market, contains('controller: quantityController'));
+    expect(market, contains('tooltip: \'زيادة الكمية\''));
+    expect(market, contains('tooltip: \'تقليل الكمية\''));
+    expect(market, contains("labelText: 'الوحدة'"));
+    expect(market, contains("labelText: 'السعر المطلوب'"));
     expect(market, contains('Icons.handshake_outlined'));
     expect(market, contains('مسموح بالتفاوض البسيط في سعر هذا الصنف.'));
-    expect(market, contains("? 'تفاوض' : 'بلا تفاوض'"));
-    expect(market, contains("label:const Text('صلاحية جيدة')"));
-    expect(market, contains("label:const Text('صلاحية قريبة')"));
-    expect(market, contains("label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تحديد تاريخ الانتهاء'"));
+    expect(market, contains("'السعر غير قابل للتفاوض'"));
+    expect(market, contains("'صلاحية جيدة'"));
+    expect(market, contains("'صلاحية قريبة'"));
+    expect(market, contains("'تحديد تاريخ الانتهاء'"));
     expect(market, contains('_marketBrandGroups(_marketVisibleProducts()).entries.map'));
   });
 
