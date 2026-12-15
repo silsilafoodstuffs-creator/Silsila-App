@@ -83,6 +83,8 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'skip_supply_order','category':'شرائية','ar':'تخطي أمر التوريد في أمر الشراء','en':'Skip supply order in purchase order'},
     {'key':'skip_purchase_order','category':'شرائية','ar':'تخطي أمر الشراء في فاتورة الشراء','en':'Skip purchase order in purchase invoice'},
     {'key':'supplier_bonus_variance','category':'شرائية','ar':'تحديد نسبة فروقات وارد حوافز الموردين','en':'Set supplier incentives incoming variance','value':'0.025%'},
+    {'key':'supplier_equal_price_prefer_silsila','category':'شرائية','ar':'تقديم سلسلة عند تساوي أسعار الموردين','en':'Prefer Silsila when supplier prices are equal','value':'true','enabled_default':true,'all':true},
+    {'key':'supplier_rating_sort_desc','category':'شرائية','ar':'ترتيب الموردين حسب أعلى تقييم بعد السعر','en':'Sort suppliers by highest rating after price','value':'true','enabled_default':true,'all':true},
     {'key':'national_id_required','category':'إدارية','ar':'الرقم القومي الزامي لتسجيل موظف جديد','en':'Require national ID for new employees','all':true},
     {'key':'appearance.theme_preset','category':'الخطوط والألوان','ar':'الثيم الافتراضي','en':'Default theme','value':'glossy','options':['glossy','classic'],'mandatory':true,'all':true},
     {'key':'appearance.dark_mode','category':'الخطوط والألوان','ar':'الوضع الداكن','en':'Dark mode','value':'false','options':['false','true'],'mandatory':true,'all':true},
