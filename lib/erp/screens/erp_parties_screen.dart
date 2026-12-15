@@ -226,7 +226,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   String? error, message;
   List<Map<String,dynamic>> rows = [], geos = [], classifications = [], reps = [];
   final Map<String,TextEditingController> fields = {
-    for (final key in ['party_code','name_ar','name_en','address','country','geo_governorate','geo_district','geo_area','customer_type','transaction_type','minimum_invoice','maximum_invoice'])
+    for (final key in ['party_code','name_ar','name_en','address','country','geo_governorate','geo_district','geo_area','customer_type','transaction_type','minimum_invoice','maximum_invoice','logo_url'])
       key: TextEditingController(text: key == 'country' ? 'مصر' : key == 'transaction_type' ? 'نقدي' : ''),
   };
   String? selectedClassification, selectedGovernorate, selectedDistrict, selectedArea, selectedRep;
@@ -270,7 +270,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       // actual supplier records.
       final partyQuery = client
           .from('erp_parties')
-          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active,minimum_invoice,maximum_invoice,price_policy')
+          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active,minimum_invoice,maximum_invoice,price_policy,logo_url')
           .eq('company_id', cid);
       final partyResponse = kind == 'supplier'
           ? await partyQuery.inFilter('party_kind', ['supplier', 'both']).order('party_code').limit(2000)
@@ -388,7 +388,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
 
   void _select(Map<String,dynamic> row) {
     setState(() { editing = false; selectedPartyId = s(row['id']); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(kind == 'supplier' ? row['business_classification'] : row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
-    fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(kind == 'supplier' ? row['business_classification'] : row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']); fields['minimum_invoice']!.text=s(row['minimum_invoice']); fields['maximum_invoice']!.text=s(row['maximum_invoice']); selectedPricePolicy = s(row['price_policy']) == 'negotiable' ? 'negotiable' : 'fixed';
+    fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(kind == 'supplier' ? row['business_classification'] : row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']); fields['minimum_invoice']!.text=s(row['minimum_invoice']); fields['maximum_invoice']!.text=s(row['maximum_invoice']); fields['logo_url']!.text=s(row['logo_url']); selectedPricePolicy = s(row['price_policy']) == 'negotiable' ? 'negotiable' : 'fixed';
     final gov=selectedGovernorate; selectedDistrict=geos.where((g)=>s(g['name_ar'])==s(row['district'])&&s(g['parent_id'])==s(gov)).map((g)=>s(g['id'])).firstOrNull;
     selectedArea=s(row['geographic_area_id']).isNotEmpty?s(row['geographic_area_id']):geos.where((g)=>s(g['name_ar'])==s(row['area'])&&s(g['parent_id'])==s(selectedDistrict)).map((g)=>s(g['id'])).firstOrNull;
     setState((){});
@@ -434,6 +434,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       if (kind == 'supplier') 'minimum_invoice': minimumInvoice,
       if (kind == 'supplier') 'maximum_invoice': maximumInvoice,
       if (kind == 'supplier') 'price_policy': selectedPricePolicy,
+      if (kind == 'supplier') 'logo_url': fields['logo_url']!.text.trim().isEmpty ? null : fields['logo_url']!.text.trim(),
     };
     try{
       if(selectedPartyId==null){payload['transaction_type']=kind=='customer'?'نقدي':null; await client.from('erp_parties').insert(payload);}
@@ -734,6 +735,10 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
         const SizedBox(height:8),
         Row(children:[Expanded(child:_drop(label:'الدولة',value:fields['country']!.text.isEmpty?'مصر':fields['country']!.text,items:countries.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>fields['country']!.text=v??'مصر'))),Expanded(child:_geoDrop('governorate','المحافظة',selectedGovernorate,(v) => setState(() { selectedGovernorate = v; selectedDistrict = null; selectedArea = null; }))),Expanded(child:_geoDrop('district','مركز / حي',selectedDistrict,(v) => setState(() { selectedDistrict = v; selectedArea = null; }),selectedGovernorate)),Expanded(child:_geoDrop('area','منطقة / قرية',selectedArea,(v){ setState(()=>selectedArea=v); _refreshCustomerCode(); },selectedDistrict)),Expanded(flex:2,child:_text('address','العنوان')),IconButton(tooltip:'فتح خرائط Google',onPressed:_map,icon:const Icon(Icons.map_outlined,color:purple))]),
         if (kind == 'supplier') ...[
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: _text('logo_url', 'رابط صورة / شعار المورد')),
+          ]),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: _text('minimum_invoice', 'أقل قيمة فاتورة (ج.م)')),
