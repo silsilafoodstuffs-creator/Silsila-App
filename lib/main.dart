@@ -3561,11 +3561,18 @@ class _MainShellState extends State<MainShell> {
 
   String _catalogProductGroupKey(Product product) {
     String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    var comparableName = clean(product.name);
+    final brandName = clean(product.brand);
+    if (brandName.isNotEmpty) {
+      comparableName = comparableName
+          .replaceAll(RegExp(RegExp.escape(brandName), caseSensitive: false), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+    }
     return [
-      clean(product.name),
+      comparableName,
       clean(product.category),
       clean(product.subcategory),
-      clean(product.brand),
       clean(product.unit),
       product.packageCount.toString(),
       clean(product.smallUnit),
