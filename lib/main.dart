@@ -2943,24 +2943,23 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _browseModeOption(String label, bool selected, VoidCallback onTap) => InkWell(
-    borderRadius: BorderRadius.circular(9),
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsetsDirectional.only(start: 2, end: 5, top: 2, bottom: 2),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Checkbox(
-          value: selected,
-          onChanged: (_) => onTap(),
-          activeColor: purple,
-          visualDensity: VisualDensity.compact,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        const SizedBox(width: 2),
-        Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+  Widget _browseModeOption(String label, bool selected, VoidCallback onTap) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 2, end: 5, top: 2, bottom: 2),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Checkbox(
+        value: selected,
+        onChanged: (_) => onTap(),
+        activeColor: purple,
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      const SizedBox(width: 2),
+      GestureDetector(
+        onTap: onTap,
+        child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
           color: selected ? purple : Colors.black54)),
-      ]),
-    ),
+      ),
+    ]),
   );
 
   Widget _catalogDirectProductTile(Product product) => Card(
