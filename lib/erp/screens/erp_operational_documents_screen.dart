@@ -2981,7 +2981,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 trailing: Text(_money(line['line_total']) + ' ج.م', style: const TextStyle(fontWeight: FontWeight.w900)),
               )),
             ],
-            if (_documentType == 'invoice') CheckboxListTile(value: _isTaxInvoice, dense: true, contentPadding: EdgeInsets.zero, activeColor: const Color(0xFF3E007D),
+            if (widget.kind == ErpOperationalKind.purchase && _documentType == 'invoice') CheckboxListTile(value: _isTaxInvoice, dense: true, contentPadding: EdgeInsets.zero, activeColor: const Color(0xFF3E007D),
               title: const Text('فاتورة ضريبية'), subtitle: const Text('غير ضريبية افتراضيًا؛ تُحسب الضريبة وفق بيانات الصنف عند التفعيل.'),
               onChanged: hasDraft ? (v) => setState(() { _isTaxInvoice = v ?? false; _recalculatePendingTax(); }) : null),
           ])),
