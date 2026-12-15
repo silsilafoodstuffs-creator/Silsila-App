@@ -23,6 +23,11 @@ class _ErpPermissionsScreenState extends State<ErpPermissionsScreen> {
   final Set<String> _selectedUsers = <String>{};
   String _userFilterType = 'all';
   String _userFilterValue = '__all__';
+  String? _discountUserId;
+  final _maxItemDiscount = TextEditingController(text:'0');
+  final _maxInvoiceDiscount = TextEditingController(text:'0');
+  final _maxMonthlyDiscount = TextEditingController(text:'0');
+  bool _savingDiscountLimits = false;
   final Map<String,Map<String,bool>> _draft={};
   final Map<String,bool> _expanded={};
   final List<String> _actions=const ['مسموح','إضافة','تعديل','حذف','حفظ','طباعة','Excel','PDF','وصول سريع'];
@@ -30,6 +35,7 @@ class _ErpPermissionsScreenState extends State<ErpPermissionsScreen> {
   @override void initState(){super.initState();try{_db=Supabase.instance.client;}catch(_){}_load();}
   @override void didUpdateWidget(covariant ErpPermissionsScreen oldWidget){super.didUpdateWidget(oldWidget);if(oldWidget.companyId!=widget.companyId)_load();}
   String _s(dynamic v)=>(v??'').toString();
+  @override void dispose(){_maxItemDiscount.dispose();_maxInvoiceDiscount.dispose();_maxMonthlyDiscount.dispose();super.dispose();}
   String _key(String m,String s,String p)=>m+'::'+s+'::'+p;
   List<String> get _allKeys=>[for(final m in _tree.entries)_key(m.key,'*','*'),for(final m in _tree.entries)for(final s in m.value.entries)_key(m.key,s.key,'*'),for(final m in _tree.entries)for(final s in m.value.entries)for(final p in s.value)_key(m.key,s.key,p)];
   Map<String,Map<String,List<String>>> get _visibleTree => _menuScope == '__all__'
@@ -122,7 +128,8 @@ class _ErpPermissionsScreenState extends State<ErpPermissionsScreen> {
         final uid=_s(r['user_id']),key=_s(r['menu_key']);if(!_draft.containsKey(uid))continue;
         for(final a in fields.entries){_draft[uid]![key+'::'+a.key]=r[a.value]==true;}
       }
-      if(!mounted)return;setState((){_users=users;_loading=false;_error=null;_message=null;});
+      if(!mounted)return;setState((){_users=users;_loading=false;_error=null;_message=null;_discountUserId=users.isEmpty?null:_s(users.first['user_id']);});
+      if (users.isNotEmpty) await _loadDiscountLimits(_s(users.first['user_id']));
     }catch(e){
       if(!mounted)return;
       final details=e.toString();
@@ -137,6 +144,41 @@ class _ErpPermissionsScreenState extends State<ErpPermissionsScreen> {
       setState((){_loading=false;_error=message+details;});
     }
   }
+  Future<void> _loadDiscountLimits(String userId) async {
+    final company=(widget.companyId??'').trim();if(_db==null||company.isEmpty||userId.isEmpty)return;
+    try {
+      final row=await _db!.from('erp_sales_user_discount_limits')
+          .select('max_item_discount_percent,max_invoice_discount_percent,max_monthly_discount_percent')
+          .eq('company_id',company).eq('user_id',userId).maybeSingle();
+      if(!mounted)return;
+      setState(() {
+        _discountUserId=userId;
+        _maxItemDiscount.text=_s(row?['max_item_discount_percent']).isEmpty?'0':_s(row?['max_item_discount_percent']);
+        _maxInvoiceDiscount.text=_s(row?['max_invoice_discount_percent']).isEmpty?'0':_s(row?['max_invoice_discount_percent']);
+        _maxMonthlyDiscount.text=_s(row?['max_monthly_discount_percent']).isEmpty?'0':_s(row?['max_monthly_discount_percent']);
+      });
+    } catch(e) { if(mounted)setState(()=>_error='تعذر تحميل حدود خصم المستخدم: $e'); }
+  }
+  Future<void> _saveDiscountLimits() async {
+    final company=(widget.companyId??'').trim(),userId=_discountUserId;
+    final item=double.tryParse(_maxItemDiscount.text.trim()),invoice=double.tryParse(_maxInvoiceDiscount.text.trim()),monthly=double.tryParse(_maxMonthlyDiscount.text.trim());
+    if(_db==null||company.isEmpty||userId==null)return;
+    if(item==null||invoice==null||monthly==null||[item,invoice,monthly].any((v)=>v<0||v>100)){setState(()=>_error='أدخل نسب خصم من 0 إلى 100 لكل مستوى.');return;}
+    setState(()=>_savingDiscountLimits=true);
+    try {
+      await _db!.from('erp_sales_user_discount_limits').upsert({
+        'company_id':company,'user_id':userId,
+        'max_item_discount_percent':item,
+        'max_invoice_discount_percent':invoice,
+        'max_monthly_discount_percent':monthly,
+        'is_active':true,
+      },onConflict:'company_id,user_id');
+      if(!mounted)return;
+      setState(()=>_message='تم حفظ حدود الخصم للمستخدم المحدد.');
+    } catch(e) { if(mounted)setState(()=>_error='تعذر حفظ حدود الخصم: $e'); }
+    finally { if(mounted)setState(()=>_savingDiscountLimits=false); }
+  }
+
   List<String> get _targets {
     if (_selectedUsers.isNotEmpty) return _users
         .map((u) => _s(u['user_id']))
@@ -556,6 +598,19 @@ Widget build(BuildContext context)=>ErpKeyboardActionRegistrar(save: _save, chil
         ),
         const SizedBox(height:6),
         const Text('يطبّق الاختيار على المستخدم أو الكل، وعلى كل القوائم أو القائمة الرئيسية المحددة. استخدم مربعات أعلى الأعمدة لتحديد صلاحية لكل القوائم ضمن النطاق.',style:TextStyle(fontSize:12,color:Colors.black54)),
+      ]))),
+      Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        const Text('حدود الخصم للمستخدم',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:_permPurple)),
+        const Text('تحدد أقصى نسبة خصم على مستوى الصنف والفاتورة والشهر. تُقرأ هذه الحدود عند تسعير فاتورة البيع.',style:TextStyle(fontSize:12,color:Colors.black54)),
+        const SizedBox(height:8),
+        DropdownButtonFormField<String>(itemHeight:48,value:_users.any((u)=>_s(u['user_id'])==_discountUserId)?_discountUserId:null,isExpanded:true,decoration:const InputDecoration(labelText:'المستخدم',isDense:true),items:_users.map((u)=>DropdownMenuItem(value:_s(u['user_id']),child:Text(_userLabel(u)))).toList(),onChanged:_savingDiscountLimits?null:(v){if(v!=null) _loadDiscountLimits(v);}),
+        const SizedBox(height:8),
+        Wrap(spacing:8,runSpacing:8,children:[
+          SizedBox(width:180,child:TextField(controller:_maxItemDiscount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'حد خصم الصنف %',isDense:true))),
+          SizedBox(width:180,child:TextField(controller:_maxInvoiceDiscount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'حد خصم الفاتورة %',isDense:true))),
+          SizedBox(width:180,child:TextField(controller:_maxMonthlyDiscount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'حد خصم الشهر %',isDense:true))),
+          FilledButton.icon(onPressed:_savingDiscountLimits?null:_saveDiscountLimits,icon:const Icon(Icons.save_outlined),label:const Text('حفظ حدود الخصم')),
+        ]),
       ]))),
       Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         const Text('مصفوفة الصلاحيات',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:_permPurple)),const SizedBox(height:8),
