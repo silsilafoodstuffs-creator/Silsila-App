@@ -1397,11 +1397,17 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
       setState(() => _error = 'لا توجد أنشطة نشطة ومسموح بظهورها في التطبيق لتخصيصها.');
       return;
     }
+    final userTypeName = _s(_types.where((type) =>
+      _s(type['id']) == _s(row['user_type_id'])).firstOrNull?['name_ar'])
+        .toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+    final isAdminUser = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام')
+        .hasMatch(userTypeName);
+    final optionCodes = options.map((item) => _s(item['code'])).toSet();
     final selectedCodes = <String>{
-      if (row['allowed_activity_codes'] is List)
+      if (isAdminUser) ...optionCodes,
+      if (!isAdminUser && row['allowed_activity_codes'] is List)
         ...(row['allowed_activity_codes'] as List).map((value) => value.toString()),
     };
-    final optionCodes = options.map((item) => _s(item['code'])).toSet();
     selectedCodes.removeWhere((code) => !optionCodes.contains(code));
     var primaryCode = _s(row['primary_activity_code']);
     if (selectedCodes.isEmpty) {
@@ -1429,7 +1435,7 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
                     dense: true, contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(_s(item['name'])), value: checked,
-                    onChanged: (value) => setDialogState(() {
+                    onChanged: isAdminUser ? null : (value) => setDialogState(() {
                       if (value == true) {
                         selectedCodes.add(code);
                         if (primaryCode.isEmpty) primaryCode = code;
@@ -1486,7 +1492,9 @@ Widget _taskButton(String label, IconData icon, VoidCallback? action) =>
         setState(() { _selectedId=v==true?id:null; if(_isUser){_selectedNodeKind=v==true?'user':null;_selectedUserId=v==true?id:null;} });
         if(v==true&&_isTemplate)await _loadRules();
       },cells:[
-        DataCell(Text('${i+1}')),DataCell(Text(_s(row[codeField]).isNotEmpty?_s(row[codeField]):(_isType?'Typ${_s(row['type_code']).padLeft(2,'0')}':_isTemplate?'PT${_s(row['template_code']).padLeft(4,'0')}':_s(row[codeField])))),
+        DataCell(Text('${i+1}')),DataCell(SizedBox(width:_isUser?112:null,child:_isUser
+          ? SelectableText(_s(row[codeField]),maxLines:1)
+          : Text(_s(row[codeField]).isNotEmpty?_s(row[codeField]):(_isType?'Typ${_s(row['type_code']).padLeft(2,'0')}':_isTemplate?'PT${_s(row['template_code']).padLeft(4,'0')}':_s(row[codeField]))))),
         if(!_isUser)DataCell(_textCell(row,'name_ar')),if(_isUser)DataCell(_textCell(row,'name_ar',width:165)), 
         if(_isUser)DataCell(SizedBox(width:175,child:Row(children:[Expanded(child:Text(_employeeLabel(_s(row['employee_id'])),maxLines:2,overflow:TextOverflow.ellipsis)),IconButton(tooltip:'بحث عن موظف (F1)',visualDensity:VisualDensity.compact,onPressed:_editMode?()=>_openEmployeePicker(row):null,icon:const Icon(Icons.search,size:18))]))),
         if(_isUser)DataCell(SizedBox(width:190,child:DropdownButtonFormField<String>(itemHeight: 48, key:ValueKey('${id}-classification-${row['classification_id']}-${row['user_type_id']}-${_editMode}'),value:_classifications.any((x)=>_s(x['id'])==_s(row['classification_id'])&&_s(x['user_type_id'])==_s(row['user_type_id'])&&x['is_active']==true)?_s(row['classification_id']):null,isExpanded:true,decoration:const InputDecoration(isDense:true,labelText:'تصنيف (اختياري)',contentPadding:EdgeInsets.symmetric(horizontal:6,vertical:5),border:OutlineInputBorder()),items:_classifications.where((x)=>_s(x['user_type_id'])==_s(row['user_type_id'])&&x['is_active']==true).map((x)=>DropdownMenuItem(value:_s(x['id']),child:Text(_s(x['name_ar']),overflow:TextOverflow.ellipsis))).toList(),onChanged:_editMode?(v)=>setState(()=>row['classification_id']=v):null))),
