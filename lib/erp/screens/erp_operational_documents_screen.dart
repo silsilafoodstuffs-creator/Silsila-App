@@ -529,7 +529,6 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       }
       if (_partyId != null) {
         try {
-          final customer = _parties.where((party) => _s(party['id']) == _partyId);
           final balance = await Supabase.instance.client.rpc('erp_get_customer_current_balance',params:{
             'p_company_id':_company.text.trim(),'p_customer_id':_partyId!,
           });
