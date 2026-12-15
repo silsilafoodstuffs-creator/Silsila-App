@@ -82,8 +82,8 @@ void main() {
   });
 
   test('supplier, customer and shipping directory rows keep their image leading the text in RTL', () {
-    expect(app, contains('leading: const CircleAvatar('));
-    expect(app, contains('Icon(Icons.person_outline, color: purple)'));
-    expect(app, contains('Icon(Icons.local_shipping_outlined, color: purple)'));
+    expect(app, contains('_directoryLeading(Icons.store)'));
+    expect(app, contains('_directoryLeading(Icons.person_outline)'));
+    expect(app, contains('_directoryLeading(Icons.local_shipping_outlined)'));
   });
 }
