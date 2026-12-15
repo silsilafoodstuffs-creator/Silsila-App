@@ -20,6 +20,9 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
   final endpoint = TextEditingController();
   final secretRef = TextEditingController();
   final Map<String, TextEditingController> supplierCodes = {};
+  final Map<String, TextEditingController> offerPrices = {};
+  final Map<String, TextEditingController> minimumQuantities = {};
+  final Map<String, TextEditingController> maximumQuantities = {};
   List<Map<String,dynamic>> items = [], categories = [], links = [], rules = [];
   Set<String> selectedItems = {}, selectedCategories = {};
   String mode = 'selected', authType = 'none';
@@ -30,7 +33,9 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
   @override
   void initState() { super.initState(); _load(); }
   @override
-  void dispose() { search.dispose(); endpoint.dispose(); secretRef.dispose(); for (final c in supplierCodes.values) { c.dispose(); } super.dispose(); }
+  void dispose() { search.dispose(); endpoint.dispose(); secretRef.dispose(); for (final map in [supplierCodes, offerPrices, minimumQuantities, maximumQuantities]) {
+    for (final c in map.values) { c.dispose(); }
+  } super.dispose(); }
 
   Future<void> _load() async {
     setState(() { loading = true; error = ''; });
@@ -39,7 +44,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         db.from('erp_items').select('id,item_code,item_name,category_id,is_active').eq('company_id', widget.companyId).eq('is_active', true).order('item_code').limit(5000),
         db.from('erp_item_categories').select('id,category_code,category_name,parent_id,is_active').eq('company_id', widget.companyId).eq('is_active', true).order('category_code').limit(2000),
         db.from('erp_supplier_item_settings').select().eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId).maybeSingle(),
-        db.from('erp_supplier_item_links').select('item_id,supplier_item_code,source,is_active').eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId),
+        db.from('erp_supplier_item_links').select('item_id,supplier_item_code,source,is_active,offer_price,min_quantity,max_quantity').eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId),
         db.from('erp_supplier_category_rules').select('category_id,include_future').eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId),
         db.from('erp_supplier_catalog_integrations').select().eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId).maybeSingle(),
       ]);
@@ -57,6 +62,9 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
       for (final row in links) {
         final id = s(row['item_id']);
         supplierCodes[id] = TextEditingController(text: s(row['supplier_item_code']));
+        offerPrices[id] = TextEditingController(text: s(row['offer_price']));
+        minimumQuantities[id] = TextEditingController(text: s(row['min_quantity']).isEmpty ? '1' : s(row['min_quantity']));
+        maximumQuantities[id] = TextEditingController(text: s(row['max_quantity']));
       }
       final api = results[5] as Map<String,dynamic>?;
       if (api != null) {
@@ -79,9 +87,24 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
       await db.from('erp_supplier_item_links').update({'is_active': false}).eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId);
       for (final id in activeIds) {
         final code = supplierCodes[id]?.text.trim() ?? '';
+        final minRaw = minimumQuantities.putIfAbsent(id, () => TextEditingController(text: '1')).text.trim();
+        final maxRaw = maximumQuantities.putIfAbsent(id, () => TextEditingController()).text.trim();
+        final offerRaw = offerPrices.putIfAbsent(id, () => TextEditingController()).text.trim();
+        final minQuantity = minRaw.isEmpty ? 1.0 : double.tryParse(minRaw);
+        final maxQuantity = maxRaw.isEmpty ? null : double.tryParse(maxRaw);
+        final offerPrice = offerRaw.isEmpty ? null : double.tryParse(offerRaw);
+        if (minQuantity == null || !minQuantity.isFinite || minQuantity <= 0 ||
+            (maxRaw.isNotEmpty && (maxQuantity == null || !maxQuantity.isFinite || maxQuantity < minQuantity)) ||
+            (offerRaw.isNotEmpty && (offerPrice == null || !offerPrice.isFinite || offerPrice < 0))) {
+          throw StateError('راجع سعر العرض والحد الأدنى والأقصى للكميات للصنف: $id');
+        }
         await db.from('erp_supplier_item_links').upsert({
           'company_id': widget.companyId, 'supplier_id': widget.supplierId, 'item_id': id,
-          'supplier_item_code': code.isEmpty ? null : code, 'source': 'manual', 'is_active': true,
+          'supplier_item_code': code.isEmpty ? null : code,
+          'offer_price': offerPrice,
+          'min_quantity': minQuantity,
+          'max_quantity': maxQuantity,
+          'source': 'manual', 'is_active': true,
           'updated_at': DateTime.now().toIso8601String(),
         }, onConflict: 'company_id,supplier_id,item_id');
       }
@@ -175,7 +198,33 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                 final checked = selectedItems.contains(id);
                 return ListTile(dense: true, leading: Checkbox(value: checked, onChanged: (v) => setState(() { if (v == true) selectedItems.add(id); else selectedItems.remove(id); })),
                   title: Text(s(item['item_name'])), subtitle: Text(s(item['item_code']) + ' • ' + s(item['category_id'])),
-                  trailing: SizedBox(width: 160, child: TextField(controller: supplierCodes.putIfAbsent(id, () => TextEditingController()), onChanged: (value) { if (value.trim().isNotEmpty) setState(() => selectedItems.add(id)); }, decoration: const InputDecoration(isDense: true, labelText: 'كود المورد'))),
+                  trailing: SizedBox(
+                    width: 405,
+                    child: Row(children: [
+                      Expanded(child: TextField(
+                        controller: supplierCodes.putIfAbsent(id, () => TextEditingController()),
+                        decoration: const InputDecoration(isDense: true, labelText: 'كود المورد'),
+                      )),
+                      const SizedBox(width: 5),
+                      Expanded(child: TextField(
+                        controller: offerPrices.putIfAbsent(id, () => TextEditingController()),
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(isDense: true, labelText: 'سعر العرض'),
+                      )),
+                      const SizedBox(width: 5),
+                      SizedBox(width: 66, child: TextField(
+                        controller: minimumQuantities.putIfAbsent(id, () => TextEditingController(text: '1')),
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(isDense: true, labelText: 'أقل كمية'),
+                      )),
+                      const SizedBox(width: 5),
+                      SizedBox(width: 66, child: TextField(
+                        controller: maximumQuantities.putIfAbsent(id, () => TextEditingController()),
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(isDense: true, labelText: 'أقصى كمية'),
+                      )),
+                    ]),
+                  ),
                   onTap: () => setState(() { if (checked) selectedItems.remove(id); else selectedItems.add(id); }),
                 );
               })),
