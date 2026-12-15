@@ -3629,16 +3629,15 @@ class _MainShellState extends State<MainShell> {
 
   String _catalogProductGroupKey(Product product) {
     String clean(String? value) => (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-    var comparableName = clean(product.name);
-    final brandName = clean(product.brand);
-    if (brandName.isNotEmpty) {
-      comparableName = comparableName
-          .replaceAll(RegExp(RegExp.escape(brandName), caseSensitive: false), '')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-    }
+    // ERP supplier offers are linked to one exact master item. Never merge
+    // different brands merely because their package size/category is similar.
+    final masterItemId = (product.masterItemId ?? '').trim();
+    if (masterItemId.isNotEmpty) return 'erp:$masterItemId';
+    // Legacy marketplace products can still be grouped by their full identity,
+    // including brand, but not by a brand-stripped display name.
     return [
-      comparableName,
+      clean(product.name),
+      clean(product.brand),
       clean(product.category),
       clean(product.subcategory),
       clean(product.unit),
@@ -3646,7 +3645,6 @@ class _MainShellState extends State<MainShell> {
       clean(product.smallUnit),
     ].join('|');
   }
-
   List<Product> _catalogUniqueProducts(List<Product> productsToGroup) {
     final seen = <String>{};
     return productsToGroup.where((product) {
