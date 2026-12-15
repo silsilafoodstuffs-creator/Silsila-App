@@ -2914,12 +2914,22 @@ class _MainShellState extends State<MainShell> {
       final searchMatch = q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
           p.category.toLowerCase().contains(q) ||
-          (p.brand ?? '').toLowerCase().contains(q);
+          (p.brand ?? '').toLowerCase().contains(q) ||
+          (p.supplierName ?? '').toLowerCase().contains(q);
       return categoryMatch && searchMatch;
     }).toList();
 
     const entities = <String>['فئات', 'موردين', 'عملاء', 'شركات شحن'];
-    final categoryBrowseNames = visibleCategoryNames.where((c) => c != 'الكل').toList();
+    final categoryBrowseNames = visibleCategoryNames.where((c) =>
+        c != 'الكل' && (search.trim().isEmpty || c.toLowerCase().contains(search.trim().toLowerCase()))).toList()
+      ..sort((a, b) {
+        String codeOf(String name) {
+          final row = liveCategoryRows.where((r) =>
+            (r['name'] ?? r['category_name'] ?? r['name_ar'] ?? '').toString() == name);
+          return row.isEmpty ? name : (row.first['category_code'] ?? row.first['code'] ?? '').toString();
+        }
+        return codeOf(a).compareTo(codeOf(b));
+      });
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
@@ -3240,10 +3250,7 @@ class _MainShellState extends State<MainShell> {
                 return Card(
                   color: Colors.white,
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFEFE6F8),
-                      child: Icon(Icons.person_outline, color: purple),
-                    ),
+                    leading: _directoryLeading(Icons.person_outline),
                     title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
                     subtitle: Text([
                       customer['customer_type'],
@@ -3288,10 +3295,7 @@ class _MainShellState extends State<MainShell> {
                 return Card(
                   color: Colors.white,
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFEFE6F8),
-                      child: Icon(Icons.local_shipping_outlined, color: purple),
-                    ),
+                    leading: _directoryLeading(Icons.local_shipping_outlined),
                     title: Text(companyName),
                     subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
                     trailing: IconButton(
@@ -4423,6 +4427,15 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _directoryLeading(IconData icon) {
+    if (hideCategoryImages) return const SizedBox(width: 4);
+    return CircleAvatar(
+      radius: enlargeCategoryImages ? 29 : 20,
+      backgroundColor: const Color(0xFFEFE6F8),
+      child: Icon(icon, color: purple, size: enlargeCategoryImages ? 28 : 20),
+    );
+  }
+
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
     final id = (supplier['id'] ?? '').toString();
     final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
@@ -4436,10 +4449,7 @@ class _MainShellState extends State<MainShell> {
     return Card(
       color: Colors.white,
       child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFEFE6F8),
-          child: Icon(Icons.store, color: purple),
-        ),
+        leading: _directoryLeading(Icons.store),
         title: Text(name),
         subtitle: Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location),
         trailing: IconButton(
@@ -4466,10 +4476,11 @@ class _MainShellState extends State<MainShell> {
   }) {
     final filtered = records.where((record) {
       final name = (record[nameField] ?? '').toString().toLowerCase();
+      final searchable = record.values.map((value) => value?.toString().toLowerCase() ?? '').join(' ');
       final targetMatches = !matchSupplierTarget ||
           adSupplierTargetId == null ||
           (record['id'] ?? '').toString() == adSupplierTargetId;
-      return targetMatches && (search.isEmpty || name.contains(search.toLowerCase()));
+      return targetMatches && (search.isEmpty || searchable.contains(search.toLowerCase()) || name.contains(search.toLowerCase()));
     }).toList();
     filtered.sort((a, b) => (a[nameField] ?? '').toString().toLowerCase()
         .compareTo((b[nameField] ?? '').toString().toLowerCase()));
@@ -4487,7 +4498,9 @@ class _MainShellState extends State<MainShell> {
     final grouped = <String, List<Map<String, dynamic>>>{};
     for (final record in records) {
       final rawName = classificationOf(record).trim();
-      final groupName = rawName.isEmpty ? 'غير مصنف' : rawName;
+      final groupName = rawName.isEmpty
+          ? 'غير مصنف'
+          : (entityKey == 'suppliers' && rawName == 'تاجر' ? 'تاجر جملة جملة' : rawName);
       grouped.putIfAbsent(groupName, () => <Map<String, dynamic>>[]).add(record);
     }
     final groupNames = grouped.keys.toList()..sort((a, b) {
