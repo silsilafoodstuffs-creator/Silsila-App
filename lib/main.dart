@@ -9382,7 +9382,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if ((userRows as List).isNotEmpty) {
           final typeId = (userRows.first as Map)['user_type_id'];
           final type = await client.from('erp_user_types').select('name_ar').eq('id', typeId).maybeSingle();
-          final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+          final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\s+'), '');
           isAdminAccount = isAdminAccount || RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
         }
       } catch (_) {
@@ -9391,7 +9391,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (profile == null && !isAdminAccount) {
         throw StateError('لا توجد بيانات مستخدم مرتبطة بهذا الحساب.');
       }
-      String normalize(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+      String normalize(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
       final registeredType = (profile?['account_type'] ?? '').toString();
       final registeredActivity = (profile?['activity_type'] ?? '').toString();
       if (!isAdminAccount && normalize(registeredType) != normalize(accountType)) {
