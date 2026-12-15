@@ -3784,10 +3784,12 @@ class _MainShellState extends State<MainShell> {
     }
 
     Widget term(String label, dynamic value, {bool money = false}) {
-      if (value == null || value.toString().trim().isEmpty) return const SizedBox.shrink();
-      final rendered = money
-          ? '${(value is num ? value : num.tryParse(value.toString()) ?? 0).toStringAsFixed(2)} ج.م'
-          : value.toString();
+      final isMissing = value == null || value.toString().trim().isEmpty;
+      final rendered = isMissing
+          ? 'غير محدد'
+          : money
+              ? '${(value is num ? value : num.tryParse(value.toString()) ?? 0).toStringAsFixed(2)} ج.م'
+              : value.toString();
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: 9, bottom: 3),
         child: Text('$label: $rendered',
