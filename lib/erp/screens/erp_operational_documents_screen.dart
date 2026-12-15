@@ -2842,7 +2842,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 color: WidgetStateProperty.all(const Color(0xFFF5EFFB)),
                 cells: [
                   const DataCell(Text('الإجمالي', style: TextStyle(fontWeight: FontWeight.w900))),
-                  const DataCell(Text('—')), const DataCell(Text('—')), const DataCell(Text('—')),
+                  const DataCell(Text('—')), DataCell(Text('عدد الأصناف: ${_pendingLines.where((line)=>_s(line['item_id']).isNotEmpty).length}')), const DataCell(Text('—')),
                   DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity']))))),
                   DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['base_price']))))),
                   DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['policy_price']))))),
