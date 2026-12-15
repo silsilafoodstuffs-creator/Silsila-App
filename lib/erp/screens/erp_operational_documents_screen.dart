@@ -61,6 +61,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   List<Map<String,dynamic>> _deliveryPeriods = <Map<String,dynamic>>[];
   String? _deliveryPeriodId;
   DateTime _deliveryDate = DateTime.now();
+  Map<String,int> _salesInvoiceSourceCounts = <String,int>{'customer_magazine':0,'promotion':0,'slow_moving':0,'stock_today':0,'shortages':0};
   List<Map<String, dynamic>> _representatives = [];
   String? _salesRepId;
   bool _canChangeSalesRep = false;
@@ -521,6 +522,24 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           if (mounted) setState(() => _customerCurrentBalance = balance);
         } catch (_) { if (mounted) setState(() => _customerCurrentBalance = 0); }
       }
+      try {
+        final todayStart = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day).toUtc().toIso8601String();
+        final campaigns = await Future.wait([
+          _repo.fetchSalesCampaigns(companyId:_company.text.trim(),campaignType:'customer_magazine'),
+          _repo.fetchSalesCampaigns(companyId:_company.text.trim(),campaignType:'promotion'),
+          _repo.fetchSalesCampaigns(companyId:_company.text.trim(),campaignType:'slow_moving'),
+        ]);
+        final incoming = await Supabase.instance.client.from('erp_inventory_movements')
+            .select('id').eq('company_id',_company.text.trim()).gte('movement_date',todayStart).gt('quantity_in',0);
+        var shortages = <Map<String,dynamic>>[];
+        if (_partyId != null) {
+          shortages = await _repo.fetchCustomerShortages(companyId:_company.text.trim(),customerId:_partyId!,from:DateTime(DateTime.now().year,1,1),to:DateTime.now());
+        }
+        if (mounted) setState(() => _salesInvoiceSourceCounts = {
+          'customer_magazine':campaigns[0].length,'promotion':campaigns[1].length,'slow_moving':campaigns[2].length,
+          'stock_today':(incoming as List).length,'shortages':shortages.length,
+        });
+      } catch (_) { if (mounted) setState(() => _salesInvoiceSourceCounts = {'customer_magazine':0,'promotion':0,'slow_moving':0,'stock_today':0,'shortages':0}); }
       if (_selectedDocumentId == null && mounted) await _applyCustomerWarehouseRules(_partyId);
     }
   }
