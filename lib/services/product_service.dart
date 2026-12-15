@@ -239,7 +239,7 @@ class ProductService {
     };
     try {
       final response = await _requireClient
-          .from('erp_supplier_visible_items')
+          .from('erp_supplier_marketplace_offers')
           .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active')
           .inFilter('item_id', itemIds)
           .eq('item_is_active', true)
