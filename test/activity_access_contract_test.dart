@@ -31,6 +31,9 @@ void main() {
     expect(users, contains('_openUserActivities(row)'));
     expect(users, contains('CheckboxListTile'));
     expect(users, contains('Radio<String>'));
+    expect(users, contains('if (isAdminUser) ...optionCodes'));
+    expect(users, contains('onChanged: isAdminUser ? null'));
+    expect(users, contains('SelectableText(_s(row[codeField])'));
   });
 
   test('activity master already exposes active and app-visible checkboxes', () {
