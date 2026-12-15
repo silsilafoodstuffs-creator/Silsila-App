@@ -2944,15 +2944,23 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _browseModeOption(String label, bool selected, VoidCallback onTap) => InkWell(
-    borderRadius: BorderRadius.circular(9), onTap: onTap,
-    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+    borderRadius: BorderRadius.circular(9),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(start: 2, end: 5, top: 2, bottom: 2),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-          color: selected ? purple : Colors.black45, size: 17),
-        const SizedBox(width: 4),
+        Checkbox(
+          value: selected,
+          onChanged: (_) => onTap(),
+          activeColor: purple,
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        const SizedBox(width: 2),
         Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
           color: selected ? purple : Colors.black54)),
-      ])),
+      ]),
+    ),
   );
 
   Widget _catalogDirectProductTile(Product product) => Card(
@@ -3103,46 +3111,22 @@ class _MainShellState extends State<MainShell> {
               _browseModeOption('حسب التصنيف', !browseShippingByName, () => setState(() => browseShippingByName = false)),
               _browseModeOption('الشركة مباشرة', browseShippingByName, () => setState(() => browseShippingByName = true)),
             ],
-            InkWell(
-              borderRadius: BorderRadius.circular(9),
-              onTap: () {
-                final next = !enlargeCategoryImages;
-                setState(() {
-                  enlargeCategoryImages = next;
-                  if (next) { hideCategoryImages = false; showProductImages = true; }
-                });
-                if (next) _loadProductImagesForProducts(allProducts);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(enlargeCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: enlargeCategoryImages ? purple : Colors.black45, size: 17),
-                  const SizedBox(width: 4),
-                  Text('صور مكبرة', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                    color: enlargeCategoryImages ? purple : Colors.black54)),
-                ]),
-              ),
-            ),
+            _browseModeOption('صور مكبرة', enlargeCategoryImages, () {
+              setState(() {
+                enlargeCategoryImages = !enlargeCategoryImages;
+                if (enlargeCategoryImages) { hideCategoryImages = false; showProductImages = true; }
+              });
+              if (enlargeCategoryImages) _loadProductImagesForProducts(allProducts);
+            }),
             if (selectedEntity == 'فئات')
-              InkWell(
-                borderRadius: BorderRadius.circular(9),
-                onTap: () {
-                  final next = !hideCategoryImages;
-                  setState(() { hideCategoryImages = next; showProductImages = !next; if (next) enlargeCategoryImages = false; });
-                  if (!next) _loadProductImagesForProducts(allProducts);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(hideCategoryImages ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                      color: hideCategoryImages ? purple : Colors.black45, size: 17),
-                    const SizedBox(width: 4),
-                    Text('بدون صور', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                      color: hideCategoryImages ? purple : Colors.black54)),
-                  ]),
-                ),
-              ),
+              _browseModeOption('بدون صور', hideCategoryImages, () {
+                setState(() {
+                  hideCategoryImages = !hideCategoryImages;
+                  showProductImages = !hideCategoryImages;
+                  if (hideCategoryImages) enlargeCategoryImages = false;
+                });
+                if (!hideCategoryImages) _loadProductImagesForProducts(allProducts);
+              }),
           ],
         ),
         Row(
