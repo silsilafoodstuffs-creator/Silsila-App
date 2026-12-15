@@ -2348,7 +2348,9 @@ class _MainShellState extends State<MainShell> {
           imageBytes: null,
           subcategory: (row['subcategory'] ?? '').toString().trim().isEmpty ? null : row['subcategory'].toString(),
           brand: (row['brand'] ?? '').toString().trim().isEmpty ? null : row['brand'].toString(),
-          packageCount: (row['package_count'] is num ? (row['package_count'] as num).toInt() : int.tryParse((row['package_count'] ?? derivedPackageCount).toString()) ?? derivedPackageCount).clamp(1, 100000).toInt(),
+          packageCount: ((row['package_count'] is num && (row['package_count'] as num) > 1)
+              ? (row['package_count'] as num).toInt()
+              : derivedPackageCount).clamp(1, 100000).toInt(),
           smallUnit: (row['small_unit'] ?? smallUnitMeta?['unit_name'] ?? '').toString().trim().isEmpty ? null : (row['small_unit'] ?? smallUnitMeta?['unit_name']).toString(),
           offerPrice: activeOfferPrices[id ?? ''] ??
               (row['offer_price'] is num
@@ -2433,8 +2435,13 @@ class _MainShellState extends State<MainShell> {
 
   Product _cartProductSnapshot(Product product) {
     final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
-    return product.copyWith(unit: _catalogProductUnits[product.cartKey] ?? product.unit,
-      price: hasOffer ? product.offerPrice : product.price);
+    final selectedUnit = _catalogProductUnits[product.cartKey] ?? product.unit;
+    final selectedUnitMeta = product.unitOptions.where((row) =>
+        (row['unit_name'] ?? '').toString() == selectedUnit).firstOrNull;
+    final conversion = selectedUnitMeta?['conversion_factor'];
+    final unitFactor = conversion is num && conversion > 0 ? conversion.toDouble() : 1.0;
+    final packagePrice = hasOffer ? product.offerPrice! : product.price;
+    return product.copyWith(unit: selectedUnit, price: packagePrice * unitFactor);
   }
 
   void addToCart(Product product) {
@@ -2445,7 +2452,10 @@ class _MainShellState extends State<MainShell> {
         ? product.minQuantity
         : currentQuantity + 1;
 
-    if (nextQuantity < 1 || nextQuantity > maxQuantityPerProduct) {
+    final allowedMaximum = product.maxQuantity == null
+        ? maxQuantityPerProduct
+        : (product.maxQuantity! < maxQuantityPerProduct ? product.maxQuantity! : maxQuantityPerProduct);
+    if (nextQuantity < 1 || nextQuantity > allowedMaximum) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(silsilaText(silsilaText('وصلت للحد الأقصى المسموح لكمية هذا المنتج.')))),
       );
@@ -3891,12 +3901,15 @@ class _MainShellState extends State<MainShell> {
     if(!focusNode.hasFocus&&controller.text!=quantity.toString())controller.text=quantity.toString();
     void commit(String raw) {
       final value=int.tryParse(raw.trim());
-      if(value==null||value<0||value>CartService.maxQuantityPerProduct||(value>0&&value<product.minQuantity)) {
+      final allowedMaximum = product.maxQuantity == null
+          ? CartService.maxQuantityPerProduct
+          : (product.maxQuantity! < CartService.maxQuantityPerProduct ? product.maxQuantity! : CartService.maxQuantityPerProduct);
+      if(value==null||value<0||value>allowedMaximum||(value>0&&value<product.minQuantity)) {
         controller.text=(cart[key] ?? 0).toString();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:Text(value!=null&&value>0&&value<product.minQuantity
             ?'الحد الأدنى لكمية هذا الصنف هو ${product.minQuantity}.'
-            :'أدخل كمية صحيحة من صفر إلى ${CartService.maxQuantityPerProduct}.'),
+            :'أدخل كمية صحيحة من صفر إلى ${allowedMaximum}.'),
         ));
         return;
       }
@@ -3912,7 +3925,10 @@ class _MainShellState extends State<MainShell> {
       onChanged:(raw) {
         if (raw.trim().isEmpty) return;
         final value=int.tryParse(raw.trim());
-        if (value == null || value < 0 || value > CartService.maxQuantityPerProduct ||
+        final allowedMaximum = product.maxQuantity == null
+            ? CartService.maxQuantityPerProduct
+            : (product.maxQuantity! < CartService.maxQuantityPerProduct ? product.maxQuantity! : CartService.maxQuantityPerProduct);
+        if (value == null || value < 0 || value > allowedMaximum ||
             (value > 0 && value < product.minQuantity)) return;
         setState(() {
           if (value == 0) { cart.remove(key); cartProducts.remove(key); }
