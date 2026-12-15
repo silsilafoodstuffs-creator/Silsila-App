@@ -310,19 +310,24 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
                     children: [
                       Container(
                         color: Colors.white,
-                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final screen in screens)
-                              ChoiceChip(
-                                label: Text(screen, style: const TextStyle(fontSize: 11)),
-                                selected: active == screen,
-                                selectedColor: const Color(0xFFEDE2F7),
-                                onSelected: (_) => _chooseScreen(screen),
-                              ),
-                          ],
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                        child: SizedBox(
+                          height: 112,
+                          child: SingleChildScrollView(
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final screen in screens)
+                                  ChoiceChip(
+                                    label: Text(screen, style: const TextStyle(fontSize: 11)),
+                                    selected: active == screen,
+                                    selectedColor: const Color(0xFFEDE2F7),
+                                    onSelected: (_) => _chooseScreen(screen),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                       const Divider(height: 1),
