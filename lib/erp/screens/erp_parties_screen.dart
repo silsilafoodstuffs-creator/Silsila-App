@@ -226,6 +226,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   String? error, message;
   List<Map<String,dynamic>> rows = [], geos = [], classifications = [], reps = [];
   List<Map<String,dynamic>> availableSuppliers = [];
+  List<Map<String,dynamic>> availableCustomers = [];
   List<Map<String,dynamic>> registeredSupplierProfiles = [];
   List<Map<String,dynamic>> registeredCustomerProfiles = [];
   final Set<String> selectedSupplierIds = <String>{};
@@ -297,6 +298,17 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
               .map((e) => Map<String, dynamic>.from(e))
               .toList()
           : <Map<String, dynamic>>[];
+      final loadedCustomers = kind == 'supplier'
+          ? (await client.from('erp_parties')
+              .select('id,party_code,party_name,phone,customer_type,is_general_customer,linked_profile_id,is_active,activity_code,governorate,district')
+              .eq('company_id', cid)
+              .inFilter('party_kind', ['customer', 'both'])
+              .eq('is_active', true)
+              .order('party_name')
+              .limit(3000))
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
       final loadedSupplierProfiles = kind == 'customer'
           ? (await client.from('profiles')
               .select('id,full_name,activity_type,account_status')
@@ -349,6 +361,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       setState(() {
         rows = loadedRows;
         availableSuppliers = loadedSuppliers;
+        availableCustomers = loadedCustomers;
         registeredSupplierProfiles = loadedSupplierProfiles;
         registeredCustomerProfiles = loadedCustomerProfiles;
         geos = lookups[0];
@@ -543,6 +556,111 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     );
     search.dispose();
   }
+  Future<void> _showSupplierCustomers(Map<String, dynamic> supplier) async {
+    final client = db;
+    final cid = companyId;
+    final supplierId = s(supplier['id']);
+    final supplierProfileId = s(supplier['linked_profile_id']);
+    if (client == null || cid == null || supplierId.isEmpty) return;
+    try {
+      final assignedIds = <String>{};
+      final byParty = await client.from('erp_customer_supplier_assignments')
+          .select('customer_party_id')
+          .eq('company_id', cid)
+          .eq('supplier_party_id', supplierId);
+      assignedIds.addAll((byParty as List)
+          .map((row) => s(row['customer_party_id']))
+          .where((id) => id.isNotEmpty));
+      if (supplierProfileId.isNotEmpty) {
+        final byProfile = await client.from('erp_customer_supplier_assignments')
+            .select('customer_party_id')
+            .eq('company_id', cid)
+            .eq('supplier_profile_id', supplierProfileId);
+        assignedIds.addAll((byProfile as List)
+            .map((row) => s(row['customer_party_id']))
+            .where((id) => id.isNotEmpty));
+      }
+      final supplierActivity = s(supplier['activity_code']);
+      final visible = availableCustomers.where((customer) {
+        final activity = s(customer['activity_code']);
+        final sameActivity = supplierActivity.isEmpty || activity.isEmpty || supplierActivity == activity;
+        return sameActivity &&
+            (customer['is_general_customer'] == true || assignedIds.contains(s(customer['id'])));
+      }).toList()
+        ..sort((a, b) => s(a['party_name']).compareTo(s(b['party_name'])));
+      final search = TextEditingController();
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, refresh) {
+            final term = search.text.trim().toLowerCase();
+            final filtered = visible.where((customer) =>
+              s(customer['party_name']).toLowerCase().contains(term) ||
+              s(customer['party_code']).toLowerCase().contains(term) ||
+              s(customer['phone']).toLowerCase().contains(term)).toList();
+            return AlertDialog(
+              title: Text('عملاء ${s(supplier['party_name'])}'),
+              content: SizedBox(
+                width: 560,
+                height: 480,
+                child: Column(children: [
+                  TextField(
+                    controller: search,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      labelText: 'بحث باسم العميل أو الكود أو الهاتف',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => refresh(() {}),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text('إجمالي العملاء المتاحين: ${visible.length}',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: purple)),
+                  ),
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: filtered.isEmpty
+                      ? const Center(child: Text('لا يوجد عملاء عامون أو مخصصون لهذا المورد.'))
+                      : ListView.separated(
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, index) {
+                            final customer = filtered[index];
+                            final registered = s(customer['linked_profile_id']).isNotEmpty;
+                            final general = customer['is_general_customer'] == true;
+                            return ListTile(
+                              dense: true,
+                              leading: Icon(registered ? Icons.verified_user_outlined : Icons.person_outline,
+                                color: registered ? Colors.green.shade700 : Colors.black45),
+                              title: Text(s(customer['party_name'])),
+                              subtitle: Text([
+                                s(customer['party_code']),
+                                general ? 'عميل عام' : 'عميل خاص بهذا المورد',
+                                registered ? 'مسجل في التطبيق' : 'غير مسجل في التطبيق',
+                              ].where((value) => value.isNotEmpty).join(' • ')),
+                              trailing: Icon(general ? Icons.public : Icons.lock_outline, color: purple, size: 18),
+                            );
+                          },
+                        ),
+                  ),
+                ]),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+              ],
+            );
+          },
+        ),
+      );
+      search.dispose();
+    } catch (e) {
+      if (mounted) ErpCenterToast.show(context, 'تعذر تحميل عملاء المورد: $e',
+        isError: true, duration: const Duration(seconds: 4));
+    }
+  }
+
   Future<void> _loadSupplierCatalogSettings(String supplierId) async {
     final client = db;
     final cid = companyId;
@@ -930,6 +1048,10 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
               OutlinedButton.icon(
                 onPressed: () => showDialog<void>(context: context, builder: (_) => ErpSupplierItemCatalogDialog(companyId: companyId ?? '', supplierId: s(row['id']), supplierName: s(row['party_name']))),
                 icon: const Icon(Icons.tune_outlined), label: const Text('إعداد أصناف المورد'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _showSupplierCustomers(row),
+                icon: const Icon(Icons.people_outline), label: const Text('عملاء المورد'),
               ),
             ])),
           ],
