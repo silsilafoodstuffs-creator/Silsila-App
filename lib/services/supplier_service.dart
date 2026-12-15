@@ -130,7 +130,7 @@ class SupplierService {
     if (ids.isEmpty) return <Map<String, dynamic>>[];
     final response = await _requireClient
         .from('supplier_public_details')
-        .select('supplier_id, business_name, logo_url')
+        .select('supplier_id, business_name, logo_url, minimum_invoice, maximum_invoice, minimum_items, accepts_negotiation, price_policy')
         .inFilter('supplier_id', ids);
     return List<Map<String, dynamic>>.from(response);
   }
