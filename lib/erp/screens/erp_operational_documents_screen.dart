@@ -506,11 +506,12 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       try {
         final reps = await _repo.fetchRepresentatives(_company.text.trim());
         final canChangeRep = await _resolveSalesRepChangePermission(_company.text.trim());
+        final canChangeInvoiceDate = await _resolveInvoiceDatePermission(_company.text.trim());
         if (mounted) setState(() {
           _canChangeSalesRep = canChangeRep;
           _canChangeWarehouse = canChangeRep;
           _canChangePaymentType = canChangeRep;
-          _canChangeDocumentDate = canChangeRep;
+          _canChangeDocumentDate = canChangeInvoiceDate;
           _representatives = reps;
           final selectedParty = _parties.where((party) => _s(party['id']) == _partyId);
           if (selectedParty.isNotEmpty) {
@@ -687,6 +688,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       );
       if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') {
         await Supabase.instance.client.from('erp_sales_documents').update({
+          'document_date': _documentDate.toIso8601String().substring(0,10),
           'delivery_period_id': _deliveryPeriodId,
           'delivery_date': _deliveryDate.toIso8601String().substring(0,10),
           'invoice_expenses': _n(_invoiceExpenses.text),
@@ -701,6 +703,19 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       if (!mounted) return;
       setState(() { _saving = false; _error = 'تعذر إنشاء المسودة: $e'; });
     }
+  }
+
+  Future<bool> _resolveInvoiceDatePermission(String companyId) async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return false;
+    final member = await Supabase.instance.client.from('erp_company_members')
+        .select('member_role').eq('company_id',companyId).eq('user_id',userId).eq('is_active',true).maybeSingle();
+    final role = _s(member?['member_role']).toLowerCase();
+    if (role == 'owner' || role == 'admin') return true;
+    final permission = await Supabase.instance.client.from('erp_user_permissions')
+        .select('allow_access,can_edit').eq('company_id',companyId).eq('user_id',userId)
+        .inFilter('menu_key',['مبيعات::حركات::فاتورة بيع','المبيعات والعملاء::حركات::فاتورة بيع']).maybeSingle();
+    return permission?['allow_access'] == true && permission?['can_edit'] == true;
   }
 
   Future<bool> _resolveSalesRepChangePermission(String companyId) async {
