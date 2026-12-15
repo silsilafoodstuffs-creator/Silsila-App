@@ -530,11 +530,10 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       if (_partyId != null) {
         try {
           final customer = _parties.where((party) => _s(party['id']) == _partyId);
-          final opening = customer.isEmpty ? 0.0 : _n(customer.first['opening_balance']);
           final balance = await Supabase.instance.client.rpc('erp_get_customer_current_balance',params:{
             'p_company_id':_company.text.trim(),'p_customer_id':_partyId!,
           });
-          if (mounted) setState(() => _customerCurrentBalance = _n(balance).abs()<0.005 && opening>0 ? opening : _n(balance));
+          if (mounted) setState(() => _customerCurrentBalance = _n(balance));
         } catch (_) { if (mounted) setState(() => _customerCurrentBalance = 0); }
       }
       try {
