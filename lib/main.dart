@@ -4578,16 +4578,14 @@ class _MainShellState extends State<MainShell> {
 
   Widget _marketActionButton({
     required String label,
-    required IconData icon,
-    required Color color,
     required VoidCallback onPressed,
   }) => SizedBox(
-    height: 42,
+    height: 38,
     child: FilledButton(
       style: FilledButton.styleFrom(
-        backgroundColor: color,
+        backgroundColor: purple,
         foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
@@ -4596,11 +4594,7 @@ class _MainShellState extends State<MainShell> {
       onPressed: onPressed,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 17),
-          const SizedBox(width: 4),
-          Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-        ]),
+        child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       ),
     ),
   );
@@ -4608,33 +4602,39 @@ class _MainShellState extends State<MainShell> {
   Widget marketPage() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(silsilaText(silsilaText('سوق التجار')), style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: purple)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(silsilaText(silsilaText('سوق التجار')), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: purple)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  silsilaText(silsilaText('طلبات شراء وعروض بيع بين التجار.')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: purple, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
-          Text(silsilaText(silsilaText('طلبات شراء وعروض بيع بين التجار.'))),
-          const SizedBox(height: 14),
           Row(children: [
             Expanded(child: _marketActionButton(
-              label: 'عايز أشتري',
-              icon: Icons.shopping_basket_outlined,
-              color: purple,
-              onPressed: () => openMarketPost('buy'),
-            )),
-            const SizedBox(width: 6),
-            Expanded(child: _marketActionButton(
               label: 'عايز أبيع',
-              icon: Icons.sell_outlined,
-              color: orange,
               onPressed: () => openMarketPost('sell'),
             )),
             const SizedBox(width: 6),
             Expanded(child: _marketActionButton(
+              label: 'عايز أشتري',
+              onPressed: () => openMarketPost('buy'),
+            )),
+            const SizedBox(width: 6),
+            Expanded(child: _marketActionButton(
               label: 'عايز أنقل',
-              icon: Icons.local_shipping_outlined,
-              color: const Color(0xFFFF27C3),
               onPressed: () => openMarketPost('transfer'),
             )),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyMarketPostsScreen())), icon: const Icon(Icons.manage_history), label: const Text('إدارة طلباتي وسجل السوق')),
           const SizedBox(height: 8),
           MarketPostsSection(key: marketPostsKey),
@@ -9830,15 +9830,33 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
 
   Widget _marketSectionChip(String label, String value, String selected, Color color, VoidCallback onTap) =>
       ChoiceChip(
-        label: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
-          color: selected == value ? Colors.white : color)),
+        label: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+          color: selected == value ? Colors.white : purple)),
         selected: selected == value,
-        selectedColor: color,
-        backgroundColor: color.withValues(alpha: .08),
-        side: BorderSide(color: color.withValues(alpha: .35)),
+        selectedColor: orange,
+        backgroundColor: Colors.white,
+        side: BorderSide(color: purple.withValues(alpha: .24)),
         onSelected: (_) => onTap(),
         visualDensity: VisualDensity.compact,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 9),
+      );
+
+  Widget _marketStatusFilter(String label, String value) => InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => setState(() => _selectedPostStatus = value),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 2, end: 8, top: 2, bottom: 2),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Checkbox(
+              value: _selectedPostStatus == value,
+              onChanged: (_) => setState(() => _selectedPostStatus = value),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            Text(label, style: const TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
+        ),
       );
 
   @override
@@ -9898,11 +9916,11 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               _marketSectionChip('عايز أنقل', 'transfer', _selectedPostType, pink, () => setState(() => _selectedPostType = 'transfer')),
             ]),
             const SizedBox(height: 7),
-            Wrap(spacing: 6, runSpacing: 5, children: [
-              _marketSectionChip('الكل', 'all', _selectedPostStatus, purple, () => setState(() => _selectedPostStatus = 'all')),
-              _marketSectionChip('غير مقروءة', 'unread', _selectedPostStatus, orange, () => setState(() => _selectedPostStatus = 'unread')),
-              _marketSectionChip('مقروءة', 'read', _selectedPostStatus, const Color(0xFF008C72), () => setState(() => _selectedPostStatus = 'read')),
-              _marketSectionChip('محذوفة', 'deleted', _selectedPostStatus, const Color(0xFF7B2CBF), () => setState(() => _selectedPostStatus = 'deleted')),
+            Wrap(spacing: 10, runSpacing: 3, children: [
+              _marketStatusFilter('الكل', 'all'),
+              _marketStatusFilter('مقروء', 'read'),
+              _marketStatusFilter('غير مقروء', 'unread'),
+              _marketStatusFilter('محذوف', 'deleted'),
             ]),
             const SizedBox(height: 8),
             if (visiblePosts.isEmpty)
