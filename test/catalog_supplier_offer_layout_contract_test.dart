@@ -50,7 +50,7 @@ void main() {
     expect(app, contains("comparableName = comparableName"));
     expect(app, contains("RegExp.escape(brandName)"));
     expect(app, contains('final itemSelectionProduct = offers.isNotEmpty ? offers.first : product;'));
-    expect(app, contains('return packagePrice * unitFactor;'));
+    expect(app, contains('price: packagePrice * unitFactor'));
   });
 
   test('ERP supplier cards and item links can maintain the displayed limits', () {
