@@ -92,7 +92,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
 
   Future<void> _loadActivityTypes() async {
     try {
-      final rows = await ActivityService().getActivities(includeHidden: true);
+      final rows = await ActivityService().getActivities(includeHidden: false);
       final activities = rows
           .map((row) => <String, String>{
                 'code': row['code']?.toString().trim() ?? '',
