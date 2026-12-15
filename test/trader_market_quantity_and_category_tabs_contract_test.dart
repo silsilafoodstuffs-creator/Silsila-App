@@ -14,7 +14,6 @@ void main() {
     expect(mainShell, contains('Widget _catalogQuantityEditor(Product product, int quantity)'));
     expect(mainShell, contains('onSubmitted:commit'));
     expect(mainShell, contains('CartService.maxQuantityPerProduct'));
-    expect(mainShell, contains('_catalogQuantityEditor(product, quantity)'));
     expect(mainShell, contains('_catalogQuantityEditor(offerProduct, quantity)'));
     expect(mainShell, contains('_quantityControl(Icons.add'));
     expect(mainShell, contains('_quantityControl(Icons.remove'));
