@@ -4520,7 +4520,6 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _directoryLeading(IconData icon) {
-    if (hideCategoryImages) return const SizedBox(width: 4);
     return CircleAvatar(
       radius: enlargeCategoryImages ? 29 : 20,
       backgroundColor: const Color(0xFFEFE6F8),
