@@ -2799,7 +2799,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           const SizedBox(height: 10),
           _invoiceCard('تفاصيل الأصناف', Icons.inventory_2_outlined, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Wrap(spacing: 8, runSpacing: 8, children: [
-              FilledButton.icon(onPressed: _saving || _loading ? null : _openItemPicker, icon: const Icon(Icons.playlist_add_rounded), label: const Text('جلب الأصناف  F1')),
+              FilledButton.icon(onPressed: _saving || _loading ? null : _openItemPicker, icon: const Icon(Icons.playlist_add_rounded), label: const Text('جلب الأصناف  F11')),
               if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
                 FilledButton.tonalIcon(style: FilledButton.styleFrom(backgroundColor:_salesInvoiceSourceCounts['customer_magazine']!>0?const Color(0xFFFFA015):const Color(0xFF3E007D),foregroundColor:Colors.white),onPressed: _saving || _loading ? null : () => _openCampaignPicker('customer_magazine'), icon: const Icon(Icons.menu_book_outlined), label: Text('عروض عملاء (${_salesInvoiceSourceCounts['customer_magazine']})')),
                 FilledButton.tonalIcon(style: FilledButton.styleFrom(backgroundColor:_salesInvoiceSourceCounts['promotion']!>0?const Color(0xFFFFA015):const Color(0xFF3E007D),foregroundColor:Colors.white),onPressed: _saving || _loading ? null : () => _openCampaignPicker('promotion'), icon: const Icon(Icons.campaign_outlined), label: Text('عروض ترويج خارجية (${_salesInvoiceSourceCounts['promotion']})')),
@@ -2812,13 +2812,25 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 onPressed: _saving || _loading || !hasDraft ? null : _savePendingLines,
                 icon: const Icon(Icons.check_circle_outline), label: const Text('حفظ الأصناف المحددة')),
             ]),
+            if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 8,runSpacing: 8,children: [
+                _invoiceTotalPill('عدد الأصناف',_pendingLines.where((line)=>_s(line['item_id']).isNotEmpty).length.toString()),
+                _invoiceTotalPill('قيمة الأصناف',_money(gross)),
+                _invoiceTotalPill('خصم الأصناف',_money(lineDiscounts)),
+                _invoiceTotalPill('خصم الفاتورة',_money(invoiceDiscount)),
+                _invoiceTotalPill('قيمة الضريبة',_money(taxTotal)),
+                _invoiceTotalPill('مصاريف الفاتورة',_money(_n(_invoiceExpenses.text))),
+                _invoiceTotalPill('إجمالي الفاتورة',_money(grandTotal)),
+              ]),
+            ],
             const SizedBox(height: 10),
             if (_pendingLines.isEmpty && _lines.isEmpty)
               Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20), decoration: BoxDecoration(color: const Color(0xFFFAF8FC), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE8E1F0))),
                 child: const Column(children: [
                   Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF9B8BAE)),
                   SizedBox(height: 8), Text('لم تتم إضافة أصناف بعد', style: TextStyle(fontWeight: FontWeight.w800)),
-                  SizedBox(height: 4), Text('اضغط F1 أو زر اختيار الأصناف لفتح نافذة الاختيار.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+                  SizedBox(height: 4), Text('اضغط F11 أو زر اختيار الأصناف لفتح نافذة الاختيار.', style: TextStyle(color: Colors.black54, fontSize: 12)),
                 ])),
             if (_pendingLines.isNotEmpty && (layoutProfile['view'] as String? ?? 'table') == 'table') SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(
               headingRowColor: WidgetStateProperty.all(Theme.of(context).colorScheme.primary.withValues(alpha: .08)),
