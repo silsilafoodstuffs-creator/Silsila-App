@@ -466,6 +466,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             _deliveryPeriodId = _s(current.first['delivery_period_id']).isEmpty ? null : _s(current.first['delivery_period_id']);
             _deliveryDate = DateTime.tryParse(_s(current.first['delivery_date'])) ?? _deliveryDate;
             _invoiceExpenses.text = _money(current.first['invoice_expenses']);
+            _invoiceDiscountAmount.text = _money(current.first['invoice_discount_amount']);
+            _invoiceDiscountPercent.text = _money(current.first['invoice_discount_percent']);
           }
           final documentPartyId = _s(widget.kind == ErpOperationalKind.purchase
               ? current.first['supplier_id']
