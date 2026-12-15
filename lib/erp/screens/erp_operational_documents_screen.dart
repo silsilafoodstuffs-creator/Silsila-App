@@ -2695,7 +2695,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               border: invoiceGridStyle == 'outlined' ? TableBorder.all(color: screenPrimary.withValues(alpha: .18)) : null,
               dataRowMinHeight: Theme.of(context).dataTableTheme.dataRowMinHeight ?? 40, dataRowMaxHeight: Theme.of(context).dataTableTheme.dataRowMaxHeight ?? 40, horizontalMargin: 5, columnSpacing: 2,
               columns: const [DataColumn(label: Text('م.')), DataColumn(label: Text('كود صنف')), DataColumn(label: Text('اسم صنف')), DataColumn(label: Text('الوحدة')), DataColumn(label: Text('الكمية')), DataColumn(label: Text('سعر الصنف')), DataColumn(label: Text('سعر سياسة')), DataColumn(label: Text('حد التسعير')), DataColumn(label: Text('سعر بيع')), DataColumn(label: Text('نسبة ضريبة')), DataColumn(label: Text('قيمة ضريبة')), DataColumn(label: Text('خصم %')), DataColumn(label: Text('قيمة خصم')), DataColumn(label: Text('إجمالي القيمة')), DataColumn(label: Text(''))],
-              rows: List<DataRow>.generate(_pendingLines.length, (index) {
+              rows: <DataRow>[...List<DataRow>.generate(_pendingLines.length, (index) {
                 final line = _pendingLines[index];
                 final lineGross = _n(line['quantity']) * _n(line['unit_price']);
                 final total = (lineGross - _n(line['discount']) - _invoiceDiscountForLine(index) + _n(line['tax'])).clamp(0, double.infinity);
@@ -2732,7 +2732,25 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   }))),
                 ]);
               }),
-            )),
+              DataRow(
+                color: WidgetStateProperty.all(const Color(0xFFF5EFFB)),
+                cells: [
+                  const DataCell(Text('الإجمالي', style: TextStyle(fontWeight: FontWeight.w900))),
+                  const DataCell(Text('—')), const DataCell(Text('—')), const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity']))))),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['base_price']))))),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['policy_price']))))),
+                  const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['adjusted_price']))))),
+                  const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['tax']))))),
+                  const DataCell(Text('—')),
+                  DataCell(Text(_money(_pendingLineDiscounts))),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['adjusted_price'])-_n(l['discount'])+_n(l['tax']))))),
+                  const DataCell(Text('—')),
+                ],
+              ),
+            ],
             if ((_pendingLines.isNotEmpty || _lines.isNotEmpty) && (layoutProfile['view'] as String? ?? 'table') != 'table')
               _salesInvoiceAlternateLinesView(context, layoutProfile['view'] as String),
             if (_lines.isNotEmpty) ...[
