@@ -2694,7 +2694,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               headingTextStyle: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w900, fontSize: 12),
               border: invoiceGridStyle == 'outlined' ? TableBorder.all(color: screenPrimary.withValues(alpha: .18)) : null,
               dataRowMinHeight: Theme.of(context).dataTableTheme.dataRowMinHeight ?? 40, dataRowMaxHeight: Theme.of(context).dataTableTheme.dataRowMaxHeight ?? 40, horizontalMargin: 5, columnSpacing: 2,
-              columns: const [DataColumn(label: Text('م.')), DataColumn(label: Text('الكود')), DataColumn(label: Text('الصنف')), DataColumn(label: Text('الوحدة')), DataColumn(label: Text('الكمية')), DataColumn(label: Text('سعر الوحدة')), DataColumn(label: Text('الخصم')), DataColumn(label: Text('خصم %')), DataColumn(label: Text('الضريبة')), DataColumn(label: Text('الإجمالي')), DataColumn(label: Text(''))],
+              columns: const [DataColumn(label: Text('م.')), DataColumn(label: Text('كود صنف')), DataColumn(label: Text('اسم صنف')), DataColumn(label: Text('الوحدة')), DataColumn(label: Text('الكمية')), DataColumn(label: Text('سعر الصنف')), DataColumn(label: Text('سعر سياسة')), DataColumn(label: Text('حد التسعير')), DataColumn(label: Text('سعر بيع')), DataColumn(label: Text('نسبة ضريبة')), DataColumn(label: Text('قيمة ضريبة')), DataColumn(label: Text('خصم %')), DataColumn(label: Text('قيمة خصم')), DataColumn(label: Text('إجمالي القيمة')), DataColumn(label: Text(''))],
               rows: List<DataRow>.generate(_pendingLines.length, (index) {
                 final line = _pendingLines[index];
                 final lineGross = _n(line['quantity']) * _n(line['unit_price']);
