@@ -77,7 +77,7 @@ void main() {
   test('supplier cards show order limits and the negotiation policy', () {
     expect(app, contains("term('أقل قيمة فاتورة', minimumInvoice, money: true)"));
     expect(app, contains("term('أقصى قيمة فاتورة', maximumInvoice, money: true)"));
-    expect(app, contains("term('أقل كمية للصنف', '${_catalogMinimumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}')"));
+    expect(app, contains(r"term('أقل كمية للصنف', '${_catalogMinimumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}')"));
     expect(app, contains("_catalogMaximumForSelectedUnit(offerProduct)"));
     expect(app, contains("'غير محدد'"));
     expect(app, contains("negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'"));
