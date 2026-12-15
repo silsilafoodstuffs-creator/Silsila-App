@@ -1339,7 +1339,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                           if (sourceItems != null) Text(sourceDetails, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF3E007D))),
                         ])),
                         SizedBox(width: 85, child: Text(_money(price))),
-                        SizedBox(width: 90, child: Text(_money(sourceItems != null ? _n(item['offer_price']) : (pickerPolicyPrices[id] ?? price))),
+                        SizedBox(width: 90, child: Text(_money(sourceItems != null ? _n(item['offer_price']) : (pickerPolicyPrices[id] ?? price)))),
                         SizedBox(width: 75, child: Text(_money(onHand))),
                         SizedBox(width: 75, child: Text(_money(held), style: const TextStyle(color: Color(0xFFB56B00)))),
                         SizedBox(width: 75, child: Text(_money(available), style: TextStyle(color: available < 0 ? Colors.red : const Color(0xFF3E007D), fontWeight: FontWeight.w800))),
