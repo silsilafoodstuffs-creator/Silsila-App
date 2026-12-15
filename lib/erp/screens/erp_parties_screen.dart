@@ -311,7 +311,6 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
           ? (await client.from('profiles')
               .select('id,full_name,phone,activity_type,customer_type,account_status')
               .eq('role', 'customer')
-              .inFilter('account_status', ['approved', 'active', 'مفعل', 'معتمد'])
               .order('full_name')
               .limit(2000))
               .map((e) => Map<String, dynamic>.from(e))
