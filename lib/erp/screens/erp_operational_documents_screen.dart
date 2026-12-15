@@ -303,16 +303,6 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   void _recalculatePendingTax() {
     for (var index = 0; index < _pendingLines.length; index++) {
       final line = _pendingLines[index];
-      if (adjustedPrice != null) {
-        final policyPrice = _n(line['policy_price']);
-        final pricingLimit = _n(line['discount_limit']);
-        final minimumAllowed = (policyPrice - pricingLimit).clamp(0, double.infinity);
-        final finalPrice = adjustedPrice < minimumAllowed ? minimumAllowed : adjustedPrice;
-        line['adjusted_price'] = finalPrice;
-        final qty = _n(line['quantity']);
-        line['discount'] = qty <= 0 ? 0.0 : ((policyPrice - finalPrice).clamp(0, double.infinity) * qty);
-        line['discount_percent'] = policyPrice <= 0 ? 0.0 : ((policyPrice - finalPrice).clamp(0, double.infinity) * 100 / policyPrice);
-      }
       final gross = _n(line['quantity']) * _n(line['unit_price']);
       final invoiceDiscount = _invoiceDiscountForLine(index);
       final taxable = (gross - _n(line['discount']) - invoiceDiscount).clamp(0, double.infinity);
@@ -363,7 +353,18 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         final percent = _n(line['discount_percent']);
         line['discount'] = gross * percent / 100;
       }
-      line['adjusted_price'] = _n(line['unit_price']) - (_n(line['quantity']) <= 0 ? 0 : _n(line['discount']) / _n(line['quantity']));
+      if (adjustedPrice != null) {
+        final policyPrice = _n(line['policy_price']);
+        final pricingLimit = _n(line['discount_limit']);
+        final minimumAllowed = (policyPrice - pricingLimit).clamp(0, double.infinity);
+        final finalPrice = adjustedPrice < minimumAllowed ? minimumAllowed : adjustedPrice;
+        line['adjusted_price'] = finalPrice;
+        final qty = _n(line['quantity']);
+        line['discount'] = qty <= 0 ? 0.0 : ((policyPrice - finalPrice).clamp(0, double.infinity) * qty);
+        line['discount_percent'] = policyPrice <= 0 ? 0.0 : ((policyPrice - finalPrice).clamp(0, double.infinity) * 100 / policyPrice);
+      } else {
+        line['adjusted_price'] = _n(line['unit_price']) - (_n(line['quantity']) <= 0 ? 0 : _n(line['discount']) / _n(line['quantity']));
+      }
       _pendingLines[index] = line;
       final subtotal = _pendingGross;
       final currentPercent = double.tryParse(_invoiceDiscountPercent.text.trim()) ?? 0;
@@ -451,7 +452,10 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             if (savedDate != null) _documentDate = savedDate;
             _fiscalYear.text = _s(current.first['fiscal_year']).isEmpty ? _documentDate.year.toString() : _s(current.first['fiscal_year']);
             _fiscalPeriodId = _s(current.first['fiscal_period_id']).isEmpty ? null : _s(current.first['fiscal_period_id']);
-            _paymentType = _s(current.first['payment_type']).isEmpty ? 'آجل' : _s(current.first['payment_type']);\n            _deliveryPeriodId = _s(current.first['delivery_period_id']).isEmpty ? null : _s(current.first['delivery_period_id']);\n            _deliveryDate = DateTime.tryParse(_s(current.first['delivery_date'])) ?? _deliveryDate;\n            _invoiceExpenses.text = _money(current.first['invoice_expenses']);
+            _paymentType = _s(current.first['payment_type']).isEmpty ? 'آجل' : _s(current.first['payment_type']);
+            _deliveryPeriodId = _s(current.first['delivery_period_id']).isEmpty ? null : _s(current.first['delivery_period_id']);
+            _deliveryDate = DateTime.tryParse(_s(current.first['delivery_date'])) ?? _deliveryDate;
+            _invoiceExpenses.text = _money(current.first['invoice_expenses']);
           }
           final documentPartyId = _s(widget.kind == ErpOperationalKind.purchase
               ? current.first['supplier_id']
@@ -823,7 +827,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   leading: const Icon(Icons.local_offer_outlined, color: Color(0xFF3E007D)),
                   title: Text(_s(c['title']), style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text('الفترة: ' + _s(c['start_date']) + ' إلى ' + _s(c['end_date']) +
-                    (owner.isEmpty || campaignType == 'customer_magazine' ? '' : '\n' + (campaignType == 'promotion' ? 'المورد: ' : 'مسؤول الشراء: ') + owner)),
+                    (owner.isEmpty || campaignType == 'customer_magazine' ? '' : '
+' + (campaignType == 'promotion' ? 'المورد: ' : 'مسؤول الشراء: ') + owner)),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => Navigator.pop(dialogContext, c),
                 );
@@ -2786,6 +2791,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 ],
               ),
             ],
+            )),
             if ((_pendingLines.isNotEmpty || _lines.isNotEmpty) && (layoutProfile['view'] as String? ?? 'table') != 'table')
               _salesInvoiceAlternateLinesView(context, layoutProfile['view'] as String),
             if (_lines.isNotEmpty) ...[
