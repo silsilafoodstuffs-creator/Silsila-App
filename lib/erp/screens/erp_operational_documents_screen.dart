@@ -2816,7 +2816,9 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
               const SizedBox(height: 8),
               Wrap(spacing: 8,runSpacing: 8,children: [
                 _invoiceTotalPill('عدد الأصناف',_pendingLines.where((line)=>_s(line['item_id']).isNotEmpty).length.toString()),
+                _invoiceTotalPill('إجمالي الكميات',_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['quantity'])))),
                 _invoiceTotalPill('قيمة الأصناف',_money(gross)),
+                _invoiceTotalPill('قيمة البيع قبل خصم الفاتورة',_money(gross-lineDiscounts)),
                 _invoiceTotalPill('خصم الأصناف',_money(lineDiscounts)),
                 _invoiceTotalPill('خصم الفاتورة',_money(invoiceDiscount)),
                 _invoiceTotalPill('قيمة الضريبة',_money(taxTotal)),
