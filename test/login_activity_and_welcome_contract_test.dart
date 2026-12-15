@@ -26,6 +26,14 @@ void main() {
     expect(erpLogin, contains("write(key: _savedPasswordKey, value: _password.text)"));
     expect(erpLogin, contains("title: Text(silsilaText('تذكرني')"));
     expect(erpLogin, contains("getActivities(includeHidden: false)"));
+    expect(erpLogin, isNot(contains('استكشاف التطبيق كزائر')));
+  });
+
+  test('app administrators can sign in regardless of the selected account type', () {
+    expect(app, contains('Resolve ERP administrator identity independently'));
+    expect(app, contains("if (!isAdminAccount && normalize(registeredType)"));
+    expect(app, contains("if (!isAdminAccount && registeredActivity.isNotEmpty"));
+    expect(app, contains("استكشاف التطبيق كزائر"));
   });
 
   test('guest preview remains in the app and administrators can browse all published activities', () {
