@@ -20,12 +20,12 @@ void main() {
     expect(source, contains('if (next) {\n                    hideCategoryImages = false;'));
   });
 
-  test('all suppliers mode groups equivalent products and sorts real supplier offers by effective price', () {
+  test('catalog always expands equivalent products into supplier offers and sorts by effective price', () {
     final source = File('lib/main.dart').readAsStringSync();
-    expect(source, contains("label: 'كل الموردين'"));
-    expect(source, contains('showAllSuppliers = true'));
+    expect(source, isNot(contains("label: 'كل الموردين'")));
+    expect(source, contains('_catalogSupplierOffersCard(product)'));
     expect(source, contains('_catalogProductGroupKey(candidate) == groupKey'));
-    expect(source, contains('return aPrice.compareTo(bPrice);'));
+    expect(source, contains('_catalogEffectiveSmallUnitPrice(a).compareTo'));
     expect(source, contains("details?['logo_url']"));
     expect(source, contains('_catalogSupplierOfferLine'));
   });
@@ -33,7 +33,7 @@ void main() {
   test('supplier logos are loaded in bulk from the approved public details view', () {
     final service = File('lib/services/supplier_service.dart').readAsStringSync();
     expect(service, contains(".from('supplier_public_details')"));
-    expect(service, contains(".select('supplier_id, business_name, logo_url')"));
+    expect(service, contains(".select('supplier_id, business_name, logo_url, minimum_invoice"));
     expect(service, contains(".inFilter('supplier_id', ids)"));
   });
 }
