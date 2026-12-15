@@ -274,6 +274,47 @@ class ProductService {
           '_erp_master_item_id': itemId,
         });
       }
+      // Silsila is a real approved supplier profile, but it is not an ERP
+      // party. Its catalog policy is intentionally "all master items".
+      // Add its offer row per exact item without widening other suppliers' links.
+      try {
+        final silsilaRows = await _requireClient
+            .from('supplier_directory')
+            .select('id,full_name,avatar_url')
+            .eq('full_name', 'سلسلة')
+            .eq('role', 'supplier')
+            .eq('account_status', 'approved')
+            .limit(1);
+        if (silsilaRows is List && silsilaRows.isNotEmpty) {
+          final silsila = Map<String, dynamic>.from(silsilaRows.first as Map);
+          final silsilaId = (silsila['id'] ?? '').toString().trim();
+          if (silsilaId.isNotEmpty) {
+            for (final master in masterRows) {
+              final itemId = (master['_erp_master_item_id'] ?? master['id'] ?? '').toString();
+              if (itemId.isEmpty) continue;
+              final alreadyLinked = result.any((offer) =>
+                  (offer['item_id'] ?? offer['_erp_master_item_id'] ?? '').toString() == itemId &&
+                  (offer['supplier_id'] ?? '').toString() == silsilaId);
+              if (alreadyLinked) continue;
+              result.add(<String, dynamic>{
+                ...master,
+                'id': itemId,
+                'supplier_id': silsilaId,
+                'name': master['name'],
+                'price': master['price'],
+                'unit': master['unit'],
+                'min_quantity': 1,
+                'minimum_quantity': 1,
+                'supplier_name': silsila['full_name'] ?? 'سلسلة',
+                'supplier_logo_url': silsila['avatar_url'],
+                '_erp_master_item_id': itemId,
+              });
+            }
+          }
+        }
+      } catch (_) {
+        // Keep other suppliers' real assignments if the directory is unavailable.
+      }
       return result;
     } catch (_) {
       // A supplier directory issue must not hide the shared product catalog.
