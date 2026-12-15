@@ -2689,7 +2689,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                       ],
                       onChanged: hasDraft || _sourceDocumentIds.isNotEmpty ? null : (v)=>setState(()=>_sourceChannel=v??'manual')),
                     const SizedBox(height:7),
-                    valueBox('حالة الفاتورة', status),
+                    valueBox('حالة الفاتورة', status == 'posted' ? 'مرحلة' : 'غير مرحلة'),
                     const SizedBox(height:7),
                     DropdownButtonFormField<String>(itemHeight: 52, value: deliveryOptions.any((p)=>_s(p['id'])==_deliveryPeriodId)?_deliveryPeriodId:null, isExpanded:true,
                       decoration: field('فترة التوصيل المفضلة'),
