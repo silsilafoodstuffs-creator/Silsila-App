@@ -2832,62 +2832,50 @@ class _MainShellState extends State<MainShell> {
     return Expanded(
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(17),
-        child: Ink(
-          decoration: selected
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(17),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFC15A), Color(0xFFFFA015), Color(0xFFE88900)],
-                  ),
-                  border: Border.all(color: const Color(0xFFFFE6B8), width: 1.1),
-                  boxShadow: [
-                    BoxShadow(color: orange.withValues(alpha: .58), blurRadius: 15, spreadRadius: 1),
-                    BoxShadow(color: pink.withValues(alpha: .30), blurRadius: 10, spreadRadius: -2),
-                  ],
-                )
-              : null,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(17),
-            onTap: () {
-              setState(() => tab = index);
-              if (index == 5) _loadFavoritesScreenData();
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 1),
-              child: Column(
+        borderRadius: BorderRadius.circular(30),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: () {
+            setState(() => tab = index);
+            if (index == 5) _loadFavoritesScreenData();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+            padding: EdgeInsets.symmetric(vertical: selected ? 9 : 7, horizontal: 1),
+            decoration: selected
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFFFC15A), Color(0xFFFFA015), Color(0xFFE88900)],
+                    ),
+                    border: Border.all(color: const Color(0xFFFFE6B8), width: 1.1),
+                    boxShadow: [
+                      BoxShadow(color: orange.withValues(alpha: .58), blurRadius: 13, spreadRadius: 1, offset: const Offset(0, -2)),
+                      BoxShadow(color: pink.withValues(alpha: .22), blurRadius: 8, spreadRadius: -2),
+                    ],
+                  )
+                : null,
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(
-                      icon,
-                      size: 22,
-                      color: Colors.white,
-                    ),
+                    Icon(icon, size: 22, color: Colors.white),
                     if (badgeCount > 0)
                       Positioned(
                         top: -6,
                         right: -9,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 1,
-                          ),
-                          decoration: const BoxDecoration(
-                            color: pink,
-                            shape: BoxShape.circle,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: const BoxDecoration(color: pink, shape: BoxShape.circle),
                           child: Text(
-                            badgeCount > 99 ? '99+' : '$badgeCount',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            badgeCount > 99 ? '99+' : badgeCount.toString(),
+                            style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
@@ -2896,24 +2884,15 @@ class _MainShellState extends State<MainShell> {
                 const SizedBox(height: 3),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight:
-                          selected ? FontWeight.bold : FontWeight.normal,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: Text(label, maxLines: 1,
+                    style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.bold : FontWeight.normal, color: Colors.white)),
                 ),
               ],
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget homePage() {
@@ -5064,7 +5043,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator(color: purple));
     final name = (supplier?['full_name'] ?? widget.fallbackName).toString();
-    final rating = ratingSummary?['average'] ?? details?['rating'];
+    final rating = ratingSummary?['average'];
     final reviewCount = ratingSummary?['count'] ?? 0;
     final minimumInvoice = details?['minimum_invoice'];
     return RefreshIndicator(
@@ -5088,7 +5067,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                   Padding(padding: const EdgeInsets.only(top: 8), child: Text(details!['description'].toString())),
                 if (minimumInvoice != null) Text('الحد الأدنى للفاتورة: $minimumInvoice ج.م'),
                 if (details?['minimum_items'] != null) Text('الحد الأدنى للأصناف: ${details?['minimum_items']}'),
-                if (rating is num) Text('التقييم: ${rating.toStringAsFixed(1)} / 5 • ${reviewCount} تقييم'),
+                if (rating is num && reviewCount > 0) Row(children: [ ...List.generate(5, (index) => Icon(index < rating.round() ? Icons.star_rounded : Icons.star_outline_rounded, size: 16, color: orange)), const SizedBox(width: 5), Text(rating.toStringAsFixed(1) + ' / 5 • ' + reviewCount.toString() + ' تقييم', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)) ]),
                 Text(details?['accepts_negotiation'] == true ? 'الأسعار قابلة للتفاوض' : 'راجع سياسة الأسعار مع المورد'),
                 if (details?['is_verified'] == true)
                   Padding(padding: EdgeInsets.only(top: 8), child: Chip(label: Text(silsilaText(silsilaText('مورد موثّق'))))),
@@ -10632,220 +10611,318 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
   }
 
   Widget _marketProductNode(Map<String,dynamic> product) {
-    final id=(product['id']??'').toString();
-    final name=(product['name']??'').toString();
-    final key=id.isEmpty?name:id;
-    final selected=selectedProducts.contains(key);
-    final quantityController=_productQuantities.putIfAbsent(
-      key, () => TextEditingController(text:selected?'1':'0'),
+    final id = (product['id'] ?? '').toString();
+    final name = (product['name'] ?? '').toString();
+    final key = id.isEmpty ? name : id;
+    final selected = selectedProducts.contains(key);
+    final quantityController = _productQuantities.putIfAbsent(
+      key, () => TextEditingController(text: selected ? '1' : '0'),
     );
-    final imageBytes=_marketImageBytes(product['image_data']);
-    final units=_marketUnitOptions(product);
-    final originalBasePrice=_marketNumber(product['base_price']??product['price']);
-    final offerBasePrice=_marketOfferPrices[id];
-    final hasOffer=offerBasePrice!=null&&offerBasePrice>0&&offerBasePrice<originalBasePrice;
-    final effectiveBasePrice=hasOffer?offerBasePrice:originalBasePrice;
-    final selectedBasePrice=_productBasePrices[key]??effectiveBasePrice;
-    final selectedFactor=_productUnitFactors[key]??_marketNumber(units.first['conversion_factor'],1);
-    final selectedUnit=_productUnits[key]??(units.first['unit_name']??product['unit']??'وحدة').toString();
-    final displayPrice=selectedBasePrice*selectedFactor;
-    final enteredUnitPrice=double.tryParse(_productPrices[key]?.text.trim()??'')??displayPrice;
-    final weight=_marketNumber(product['weight_kg']);
-    final reorderLevel=_marketNumber(product['reorder_level']);
-    final innerCount=_marketNumber(units.firstWhere(
-      (unit)=>(unit['unit_name']??'').toString()==selectedUnit,
-      orElse:()=>units.first,
-    )['inner_quantity']??selectedFactor,selectedFactor);
-    final dimensions=[
-      if(_marketNumber(product['length_cm'])>0)'طول ${_marketNumber(product['length_cm']).toStringAsFixed(1)} سم',
-      if(_marketNumber(product['width_cm'])>0)'عرض ${_marketNumber(product['width_cm']).toStringAsFixed(1)} سم',
-      if(_marketNumber(product['height_cm'])>0)'ارتفاع ${_marketNumber(product['height_cm']).toStringAsFixed(1)} سم',
-    ].join(' • ');
-    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Row(children:[
-        Column(mainAxisSize:MainAxisSize.min,children:[
-          Checkbox(
-            visualDensity:VisualDensity.compact,
-            materialTapTargetSize:MaterialTapTargetSize.shrinkWrap,
-            value:selected,
-            onChanged:(value)=>setState(()=>_selectMarketProducts([product],value==true)),
-          ),
-          IconButton(
-            visualDensity:VisualDensity.compact,
-            constraints:const BoxConstraints.tightFor(width:30,height:26),
-            padding:EdgeInsets.zero,
-            tooltip:(_productNegotiable[key] ?? isNegotiable) ? 'التفاوض البسيط مسموح' : 'بلا تفاوض',
-            onPressed:() {
-              final next = !(_productNegotiable[key] ?? isNegotiable);
-              setState(() => _productNegotiable[key] = next);
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content:Text(next
-                  ? 'مسموح بالتفاوض البسيط في سعر هذا الصنف.'
-                  : 'تم إيقاف التفاوض على سعر هذا الصنف.'),
-                duration:const Duration(seconds:2),
-              ));
-            },
-            icon:Icon(Icons.handshake_outlined,
-              color:(_productNegotiable[key] ?? isNegotiable)?const Color(0xFF008C72):Colors.grey,size:18),
-          ),
-          IconButton(
-            visualDensity:VisualDensity.compact,
-            constraints:const BoxConstraints.tightFor(width:30,height:26),
-            padding:EdgeInsets.zero,
-            tooltip:_marketFavoriteIds.contains(id)?'إزالة من المفضلة':'إضافة للمفضلة',
-            onPressed:_favoriteUpdatingIds.contains(id)?null:()=>_toggleMarketFavorite(id),
-            icon:Icon(_marketFavoriteIds.contains(id)?Icons.favorite:Icons.favorite_border,
-              color:_marketFavoriteIds.contains(id)?Colors.red:purple,size:17),
-          ),
-        ]),
-        ClipRRect(
-          borderRadius:BorderRadius.circular(8),
-          child:Container(
-            width:44,height:44,color:Colors.white,
-            child:imageBytes!=null?Image.memory(imageBytes,fit:BoxFit.cover):
-              ((product['image_url']??'').toString().trim().isEmpty
-                ?const Icon(Icons.inventory_2_outlined,color:purple)
-                :Image.network(product['image_url'].toString(),fit:BoxFit.cover,
-                  errorBuilder:(_,__,___)=>const Icon(Icons.inventory_2_outlined,color:purple))),
-          ),
-        ),
-        const SizedBox(width:5),
-        Expanded(child:Text(name,maxLines:2,overflow:TextOverflow.ellipsis,
-          style:const TextStyle(fontWeight:FontWeight.w800,fontSize:11))),
-        IconButton(
-          visualDensity:VisualDensity.compact,
-          constraints:const BoxConstraints.tightFor(width:27,height:30),
-          padding:EdgeInsets.zero,
-          tooltip:'زيادة الكمية',
-          onPressed:()=>setState((){
-            if(!selected) {
-              _selectMarketProducts([product],true);
-            } else {
-              _adjustMarketQuantity(key,1);
-            }
-          }),
-          icon:const Icon(Icons.add_circle_outline,size:19,color:purple),
-        ),
-        SizedBox(
-          width:48,
-          child:TextField(
-            controller:quantityController,
-            keyboardType:const TextInputType.numberWithOptions(decimal:true),
-            textAlign:TextAlign.center,
-            style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800),
-            onSubmitted:(raw){
-              final value=double.tryParse(raw.trim());
-              if(value==null||!value.isFinite||value<0||value>9999.999||
-                ((value*1000).roundToDouble()-value*1000).abs()>0.000001) {
-                quantityController.text=selected?'1':'0';
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content:Text('أدخل كمية صحيحة حتى 3 منازل عشرية.')),
-                );
-                return;
-              }
-              setState((){
-                if(value==0) {
-                  _selectMarketProducts([product],false);
-                } else {
-                  if(!selected)_selectMarketProducts([product],true);
-                  quantityController.text=value.toStringAsFixed(value==value.roundToDouble()?0:3);
-                }
-              });
-            },
-            decoration:const InputDecoration(
-              isDense:true,
-              hintText:'0',
-              contentPadding:EdgeInsets.symmetric(horizontal:3,vertical:8),
-              border:OutlineInputBorder(),
+    final imageBytes = _marketImageBytes(product['image_data']);
+    final units = _marketUnitOptions(product);
+    final originalBasePrice = _marketNumber(product['base_price'] ?? product['price']);
+    final offerBasePrice = _marketOfferPrices[id];
+    final hasOffer = offerBasePrice != null && offerBasePrice > 0 && offerBasePrice < originalBasePrice;
+    final effectiveBasePrice = hasOffer ? offerBasePrice : originalBasePrice;
+    final selectedBasePrice = _productBasePrices[key] ?? effectiveBasePrice;
+    final selectedFactor = _productUnitFactors[key] ?? _marketNumber(units.first['conversion_factor'], 1);
+    final selectedUnit = _productUnits[key] ?? (units.first['unit_name'] ?? product['unit'] ?? 'وحدة').toString();
+    final displayPrice = selectedBasePrice * selectedFactor;
+    final enteredUnitPrice = double.tryParse(_productPrices[key]?.text.trim() ?? '') ?? displayPrice;
+    final selectedUnitRow = units.firstWhere(
+      (unit) => (unit['unit_name'] ?? '').toString() == selectedUnit,
+      orElse: () => units.first,
+    );
+    final innerCount = _marketNumber(selectedUnitRow['inner_quantity'] ?? selectedFactor, selectedFactor);
+    final negotiable = _productNegotiable[key] ?? isNegotiable;
+    final quality = _productQuality[key] ?? 'good';
+    final expiryDate = _productExpiryDates[key];
+    final image = imageBytes != null
+        ? Image.memory(imageBytes, fit: BoxFit.contain)
+        : ((product['image_url'] ?? '').toString().trim().isEmpty
+            ? const Icon(Icons.inventory_2_outlined, color: purple, size: 27)
+            : Image.network(product['image_url'].toString(), fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(Icons.inventory_2_outlined, color: purple, size: 27)));
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: selected ? 2 : 0,
+      color: selected ? const Color(0xFFFFFAF1) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: selected ? orange.withValues(alpha: .75) : purple.withValues(alpha: .13), width: selected ? 1.3 : .8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(9),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 30,
+                  child: Checkbox(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    value: selected,
+                    onChanged: (value) => setState(() => _selectMarketProducts([product], value == true)),
+                  ),
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: Container(
+                    width: 48, height: 48, color: const Color(0xFFF5EFFB),
+                    alignment: Alignment.center, child: image,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, height: 1.2)),
+                      if ((product['brand'] ?? '').toString().trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(product['brand'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                        ),
+                      if ((product['item_code'] ?? '').toString().trim().isNotEmpty)
+                        Text('كود: ' + product['item_code'].toString(), style: const TextStyle(fontSize: 9, color: Colors.black45)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 30, height: 32),
+                  padding: EdgeInsets.zero,
+                  tooltip: _marketFavoriteIds.contains(id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                  onPressed: _favoriteUpdatingIds.contains(id) ? null : () => _toggleMarketFavorite(id),
+                  icon: Icon(_marketFavoriteIds.contains(id) ? Icons.favorite : Icons.favorite_border,
+                    color: _marketFavoriteIds.contains(id) ? Colors.red : purple, size: 18),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 30, height: 32),
+                  padding: EdgeInsets.zero,
+                  tooltip: negotiable ? 'إيقاف التفاوض' : 'السماح بالتفاوض',
+                  onPressed: () => setState(() => _productNegotiable[key] = !negotiable),
+                  icon: Icon(Icons.handshake_outlined, color: negotiable ? const Color(0xFF008C72) : Colors.grey, size: 18),
+                ),
+              ],
             ),
-          ),
-        ),
-        IconButton(
-          visualDensity:VisualDensity.compact,
-          constraints:const BoxConstraints.tightFor(width:27,height:30),
-          padding:EdgeInsets.zero,
-          tooltip:'تقليل الكمية',
-          onPressed:selected?()=>setState((){
-            final value=double.tryParse(quantityController.text.trim())??1;
-            if(value<=1) {
-              _selectMarketProducts([product],false);
-            } else {
-              _adjustMarketQuantity(key,-1);
-            }
-          }):null,
-          icon:const Icon(Icons.remove_circle_outline,size:19,color:purple),
-        ),
-      ]),
-      Padding(padding:const EdgeInsetsDirectional.only(start:42,end:4,bottom:4),child:Wrap(spacing:8,runSpacing:3,crossAxisAlignment:WrapCrossAlignment.center,children:[
-        Text((_productNegotiable[key] ?? isNegotiable) ? 'تفاوض' : 'بلا تفاوض',
-          style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,
-            color:(_productNegotiable[key] ?? isNegotiable)?const Color(0xFF008C72):Colors.black54)),
-        if(hasOffer)Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:orange.withValues(alpha:.15),borderRadius:BorderRadius.circular(6)),child:const Text('عرض خاص',style:TextStyle(color:Color(0xFF9A5700),fontWeight:FontWeight.w800,fontSize:10))),
-        Text('السعر الأساسي: ',style:const TextStyle(fontSize:10,color:Colors.black54)),
-        if(hasOffer)Text('${(originalBasePrice*selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:11,color:Colors.black54,decoration:TextDecoration.lineThrough)),
-        Text('${(effectiveBasePrice*selectedFactor).toStringAsFixed(2)} ج.م',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,color:hasOffer?Colors.green.shade800:purple)),
-        Text('سعر الوحدة الصغرى: ${effectiveBasePrice.toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
-      ])),
-      if(selected)Padding(padding:const EdgeInsetsDirectional.only(start:42,bottom:9,end:4),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Wrap(spacing:8,runSpacing:7,crossAxisAlignment:WrapCrossAlignment.center,children:[
-          SizedBox(width:170,child:DropdownButtonFormField<String>(
-            value:units.any((unit)=>(unit['unit_name']??'').toString()==selectedUnit)?selectedUnit:(units.first['unit_name']??product['unit']??'وحدة').toString(),
-            isExpanded:true,
-            decoration:const InputDecoration(labelText:'الوحدة',isDense:true,border:OutlineInputBorder()),
-            items:units.map((unit){
-              final unitName=(unit['unit_name']??'وحدة').toString();
-              final factor=_marketNumber(unit['conversion_factor'],1);
-              final count=_marketNumber(unit['inner_quantity'],factor);
-              final level=(unit['display_level']??'').toString();
-              final label='$unitName ${level.isEmpty?'':'• $level'}${factor>1?' (${count.toStringAsFixed(count==count.roundToDouble()?0:2)} × ${product['unit']??'وحدة'})':''}';
-              return DropdownMenuItem<String>(value:unitName,child:Text(label,overflow:TextOverflow.ellipsis));
-            }).toList(),
-            onChanged:(value){
-              if(value==null)return;
-              final chosen=units.firstWhere((unit)=>(unit['unit_name']??'').toString()==value,orElse:()=>units.first);
-              final factor=_marketNumber(chosen['conversion_factor'],1);
-              setState((){
-                _productUnits[key]=value;
-                _productUnitFactors[key]=factor;
-                _productPrices[key]?.text=(selectedBasePrice*factor).toStringAsFixed(2);
-              });
-            },
-          )),
-          SizedBox(width:135,child:TextField(controller:_productPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setState((){}),decoration:const InputDecoration(labelText:'السعر المطلوب',isDense:true,border:OutlineInputBorder()))),
-          if (_productNegotiable[key] ?? isNegotiable)
-            SizedBox(width:155,child:TextField(
-              controller:_productNegotiationFloors.putIfAbsent(key,()=>TextEditingController()),
-              keyboardType:const TextInputType.numberWithOptions(decimal:true),
-              decoration:const InputDecoration(labelText:'حد التفاوض الأدنى',helperText:'اختياري',isDense:true,border:OutlineInputBorder()),
-            )),
-        ]),
-        Text('عدد الوحدات الداخلية: ${innerCount.toStringAsFixed(innerCount==innerCount.roundToDouble()?0:2)} • السعر المحسوب للوحدة الصغرى: ${(enteredUnitPrice/selectedFactor).toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:10,color:Colors.black54)),
-        Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Align(alignment:AlignmentDirectional.centerStart,child:FilterChip(
-            label:const Text('صلاحية جيدة'),
-            selected:(_productQuality[key]??'good')=='good',
-            onSelected:(value)=>setState(()=>_productQuality[key]=value?'good':'near_expiry'),
-          )),
-          Row(children:[
-            FilterChip(
-              label:const Text('صلاحية قريبة'),
-              selected:(_productQuality[key]??'good')=='near_expiry',
-              onSelected:(value)=>setState(()=>_productQuality[key]=value?'near_expiry':'good'),
+            const SizedBox(height: 7),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(color: const Color(0xFFF7F3FB), borderRadius: BorderRadius.circular(8)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(negotiable ? 'التفاوض مسموح' : 'السعر غير قابل للتفاوض',
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                        color: negotiable ? const Color(0xFF008C72) : Colors.black54)),
+                  ),
+                  if (hasOffer) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(color: orange.withValues(alpha: .18), borderRadius: BorderRadius.circular(6)),
+                      child: const Text('عرض خاص', style: TextStyle(color: Color(0xFF9A5700), fontSize: 9, fontWeight: FontWeight.w800)),
+                    ),
+                    const SizedBox(width: 7),
+                    Text((originalBasePrice * selectedFactor).toStringAsFixed(2) + ' ج.م',
+                      style: const TextStyle(fontSize: 9, color: Colors.black45, decoration: TextDecoration.lineThrough)),
+                  ],
+                  const SizedBox(width: 5),
+                  Text((effectiveBasePrice * selectedFactor).toStringAsFixed(2) + ' ج.م',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: hasOffer ? Colors.green.shade800 : purple)),
+                ],
+              ),
             ),
-            if((_productQuality[key]??'good')=='near_expiry')...[
-              const SizedBox(width:4),
-              Expanded(child:TextButton.icon(
-                style:TextButton.styleFrom(visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:4)),
-                onPressed:()async{final now=DateTime.now();final d=await showDatePicker(context:context,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),initialDate:_productExpiryDates[key]??now.add(const Duration(days:30)));if(d!=null)setState(()=>_productExpiryDates[key]=d);},
-                icon:const Icon(Icons.calendar_month,size:16),
-                label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تحديد تاريخ الانتهاء',maxLines:1,overflow:TextOverflow.ellipsis),
-              )),
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      side: BorderSide(color: orange.withValues(alpha: .6)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    onPressed: () => setState(() {
+                      if (!selected) {
+                        _selectMarketProducts([product], true);
+                      } else {
+                        _adjustMarketQuantity(key, 1);
+                      }
+                    }),
+                    icon: const Icon(Icons.add, size: 16, color: purple),
+                    label: const Text('زيادة', style: TextStyle(fontSize: 10, color: purple)),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                SizedBox(
+                  width: 68,
+                  child: TextField(
+                    controller: quantityController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                    onSubmitted: (raw) {
+                      final value = double.tryParse(raw.trim());
+                      if (value == null || !value.isFinite || value < 0 || value > 9999.999 ||
+                          ((value * 1000).roundToDouble() - value * 1000).abs() > 0.000001) {
+                        quantityController.text = selected ? '1' : '0';
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أدخل كمية صحيحة حتى 3 منازل عشرية.')));
+                        return;
+                      }
+                      setState(() {
+                        if (value == 0) {
+                          _selectMarketProducts([product], false);
+                        } else {
+                          if (!selected) _selectMarketProducts([product], true);
+                          quantityController.text = value.toStringAsFixed(value == value.roundToDouble() ? 0 : 3);
+                        }
+                      });
+                    },
+                    decoration: const InputDecoration(
+                      isDense: true, hintText: '0',
+                      contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      side: BorderSide(color: purple.withValues(alpha: .2)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    onPressed: selected ? () => setState(() {
+                      final value = double.tryParse(quantityController.text.trim()) ?? 1;
+                      if (value <= 1) {
+                        _selectMarketProducts([product], false);
+                      } else {
+                        _adjustMarketQuantity(key, -1);
+                      }
+                    }) : null,
+                    icon: const Icon(Icons.remove, size: 16, color: purple),
+                    label: const Text('تقليل', style: TextStyle(fontSize: 10, color: purple)),
+                  ),
+                ),
+              ],
+            ),
+            if (selected) ...[
+              const Divider(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: DropdownButtonFormField<String>(
+                      value: units.any((unit) => (unit['unit_name'] ?? '').toString() == selectedUnit)
+                          ? selectedUnit : (units.first['unit_name'] ?? product['unit'] ?? 'وحدة').toString(),
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'الوحدة', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 9)),
+                      items: units.map((unit) {
+                        final unitName = (unit['unit_name'] ?? 'وحدة').toString();
+                        final factor = _marketNumber(unit['conversion_factor'], 1);
+                        final count = _marketNumber(unit['inner_quantity'], factor);
+                        final level = (unit['display_level'] ?? '').toString();
+                        final label = unitName + (level.isEmpty ? '' : ' • ' + level) +
+                            (factor > 1 ? ' (' + count.toStringAsFixed(count == count.roundToDouble() ? 0 : 2) + ' × ' + (product['unit'] ?? 'وحدة').toString() + ')' : '');
+                        return DropdownMenuItem<String>(value: unitName, child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)));
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        final chosen = units.firstWhere((unit) => (unit['unit_name'] ?? '').toString() == value, orElse: () => units.first);
+                        final factor = _marketNumber(chosen['conversion_factor'], 1);
+                        setState(() {
+                          _productUnits[key] = value;
+                          _productUnitFactors[key] = factor;
+                          _productPrices[key]?.text = (selectedBasePrice * factor).toStringAsFixed(2);
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    flex: 4,
+                    child: TextField(
+                      controller: _productPrices[key],
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(labelText: 'السعر المطلوب', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 9)),
+                    ),
+                  ),
+                ],
+              ),
+              if (negotiable) ...[
+                const SizedBox(height: 7),
+                TextField(
+                  controller: _productNegotiationFloors.putIfAbsent(key, () => TextEditingController()),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'حد التفاوض الأدنى • اختياري', isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 9)),
+                ),
+              ],
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  'الوحدة الصغرى: ' + effectiveBasePrice.toStringAsFixed(2) + ' ج.م  •  عدد الوحدات الداخلية: ' +
+                  innerCount.toStringAsFixed(innerCount == innerCount.roundToDouble() ? 0 : 2) +
+                  '  •  سعر الوحدة الصغرى المحسوب: ' + (enteredUnitPrice / selectedFactor).toStringAsFixed(2) + ' ج.م',
+                  style: const TextStyle(fontSize: 9, color: Colors.black54, height: 1.3),
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilterChip(
+                      visualDensity: VisualDensity.compact,
+                      label: const Text('صلاحية جيدة', style: TextStyle(fontSize: 10)),
+                      selected: quality == 'good',
+                      onSelected: (_) => setState(() => _productQuality[key] = 'good'),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: FilterChip(
+                      visualDensity: VisualDensity.compact,
+                      label: const Text('صلاحية قريبة', style: TextStyle(fontSize: 10)),
+                      selected: quality == 'near_expiry',
+                      onSelected: (_) => setState(() => _productQuality[key] = 'near_expiry'),
+                    ),
+                  ),
+                ],
+              ),
+              if (quality == 'near_expiry')
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4)),
+                    onPressed: () async {
+                      final now = DateTime.now();
+                      final chosen = await showDatePicker(
+                        context: context,
+                        firstDate: DateTime(now.year, now.month, now.day),
+                        lastDate: DateTime(2100),
+                        initialDate: expiryDate ?? now.add(const Duration(days: 30)),
+                      );
+                      if (chosen != null) setState(() => _productExpiryDates[key] = chosen);
+                    },
+                    icon: const Icon(Icons.calendar_month, size: 16),
+                    label: Text(expiryDate?.toIso8601String().split('T').first ?? 'تحديد تاريخ الانتهاء', style: const TextStyle(fontSize: 10)),
+                  ),
+                ),
             ],
-          ]),
-        ]),
-      ])),
-    ]);
+          ],
+        ),
+      ),
+    );
   }
+
   Future<void> savePost() async {
     if (detailsController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
