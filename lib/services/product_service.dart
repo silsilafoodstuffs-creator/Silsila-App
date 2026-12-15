@@ -23,13 +23,13 @@ class ProductService {
 
   static const String _productCatalogColumns =
       'id, supplier_id, name, category, category_id, '
-      'description, price, unit, min_quantity, minimum_quantity, '
+      'description, price, unit, min_quantity, minimum_quantity, max_quantity, '
       'activity_type, is_active, image_url, subcategory, brand, '
       'package_count, small_unit, offer_price, created_at';
 
   static const String _productColumns =
       'id, supplier_id, name, category, category_id, '
-      'description, price, unit, min_quantity, minimum_quantity, '
+      'description, price, unit, min_quantity, minimum_quantity, max_quantity, '
       'activity_type, is_active, image_url, subcategory, brand, '
       'package_count, small_unit, offer_price, image_data, image_mime_type, created_at';
 
