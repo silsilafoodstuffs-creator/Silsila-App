@@ -176,7 +176,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
       content: SizedBox(width: 900, height: 680, child: loading ? const Center(child: CircularProgressIndicator()) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (error.isNotEmpty) Text(error, style: const TextStyle(color: Colors.red)),
         if (message.isNotEmpty) Text(message, style: const TextStyle(color: Colors.green)),
-        CheckboxListTile(value: mode == 'all', onChanged: saving ? null : (v) => setState(() => mode = v == true ? 'all' : 'selected'), title: const Text('عرض كل الأصناف'), subtitle: const Text('عند التفعيل تظهر الأصناف الحالية والجديدة للمورد.')),
+        CheckboxListTile(value: mode == 'all', onChanged: saving ? null : (v) => setState(() { mode = v == true ? 'all' : 'selected'; if (mode == 'all') selectedItems.addAll(items.map((item) => s(item['id'])).where((id) => id.isNotEmpty)); }), title: const Text('عرض كل الأصناف'), subtitle: const Text('عند التفعيل تظهر الأصناف الحالية والجديدة للمورد.')),
         TextField(controller: search, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'بحث باسم الصنف أو الكود')),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 4, children: [
@@ -201,7 +201,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                 final item = filtered[index];
                 final id = s(item['id']);
                 final checked = selectedItems.contains(id);
-                return ListTile(dense: true, leading: Checkbox(value: checked, onChanged: (v) => setState(() { if (v == true) selectedItems.add(id); else selectedItems.remove(id); })),
+                return ListTile(dense: true, leading: Checkbox(value: checked, onChanged: mode == 'all' ? null : (v) => setState(() { if (v == true) selectedItems.add(id); else selectedItems.remove(id); })),
                   title: Text(s(item['item_name'])), subtitle: Text(s(item['item_code']) + ' • ' + s(item['category_id'])),
                   trailing: SizedBox(
                     width: 405,
