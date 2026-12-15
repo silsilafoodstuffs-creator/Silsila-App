@@ -2668,6 +2668,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     ]),
                     const SizedBox(height: 5),
                     valueBox('طريقة الائتمان', creditMethodLabel),
+                    valueBox('عدد الفواتير المسموح ببقائها', _s(_selectedPartyData['credit_invoice_count']).isEmpty ? '0' : _s(_selectedPartyData['credit_invoice_count'])),
                     if (_s(_selectedPartyData['credit_notes']).isNotEmpty)
                       valueBox('ملاحظات مسؤول الائتمان', _s(_selectedPartyData['credit_notes'])),
                   ]);
@@ -2690,10 +2691,10 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     DropdownButtonFormField<String>(itemHeight: 52, value: deliveryOptions.any((p)=>_s(p['id'])==_deliveryPeriodId)?_deliveryPeriodId:null, isExpanded:true,
                       decoration: field('فترة التوصيل المفضلة'),
                       items: deliveryOptions.map((p)=>DropdownMenuItem<String>(value:_s(p['id']),child:Text(_s(p['period_name'])+' ('+_s(p['starts_at'])+'–'+_s(p['ends_at'])+')',overflow:TextOverflow.ellipsis))).toList(),
-                      onChanged: hasDraft ? null : (v)=>setState(()=>_deliveryPeriodId=v)),
+                      onChanged: hasDraft || !_canChangeDocumentDate ? null : (v)=>setState(()=>_deliveryPeriodId=v)),
                     const SizedBox(height:7),
                     OutlinedButton.icon(
-                      onPressed: hasDraft ? null : () async {
+                      onPressed: hasDraft || !_canChangeDocumentDate ? null : () async {
                         final chosen=await showDatePicker(context:context,initialDate:periodDate,firstDate:DateTime(2000),lastDate:DateTime(2100));
                         if(chosen!=null&&mounted)setState(()=>_deliveryDate=chosen);
                       },
