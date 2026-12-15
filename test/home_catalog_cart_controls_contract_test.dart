@@ -38,9 +38,10 @@ void main() {
     expect(source, contains("..._visibleOffers.map((offer)"));
   });
 
-  test('visitor and admin activity selectors include every active published activity', () {
+  test('administrators see the full activity master while guests see active published activities', () {
     final source = File('lib/main.dart').readAsStringSync();
     expect(source, contains("getActivityNames(includeHidden: false)"));
+    expect(source, contains('includeHidden: isAdmin'));
     final activityService = File('lib/services/activity_service.dart').readAsStringSync();
     expect(activityService, contains("if (!includeHidden)"));
     expect(activityService, contains("query = query.eq('is_active', true).eq('show_in_app', true);"));
