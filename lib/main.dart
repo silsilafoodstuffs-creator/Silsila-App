@@ -222,6 +222,10 @@ class Product {
     this.supplierId,
     this.minQuantity = 1,
     this.maxQuantity,
+    this.supplierName,
+    this.minimumInvoice,
+    this.maximumInvoice,
+    this.pricePolicy,
     this.imageUrl,
     this.imageBytes,
     this.subcategory,
@@ -242,6 +246,10 @@ class Product {
   final String? supplierId;
   final int minQuantity;
   final int? maxQuantity;
+  final String? supplierName;
+  final double? minimumInvoice;
+  final double? maximumInvoice;
+  final String? pricePolicy;
   final String? imageUrl;
   final Uint8List? imageBytes;
   final String? subcategory;
@@ -252,7 +260,11 @@ class Product {
   final String? masterItemId;
   final List<Map<String, dynamic>> unitOptions;
 
-  String get cartKey => id == null ? 'demo:$name' : 'product:$id';
+  String get cartKey => id == null
+      ? 'demo:$name'
+      : (supplierId != null && masterItemId != null
+          ? 'product:$id:$supplierId'
+          : 'product:$id');
 
   Product copyWith({Uint8List? imageBytes, String? unit, double? price, int? minQuantity, int? maxQuantity, List<Map<String, dynamic>>? unitOptions}) => Product(
     name,
@@ -264,6 +276,10 @@ class Product {
     supplierId: supplierId,
     minQuantity: minQuantity ?? this.minQuantity,
     maxQuantity: maxQuantity ?? this.maxQuantity,
+    supplierName: supplierName,
+    minimumInvoice: minimumInvoice,
+    maximumInvoice: maximumInvoice,
+    pricePolicy: pricePolicy,
     imageUrl: imageUrl,
     imageBytes: imageBytes ?? this.imageBytes,
     subcategory: subcategory,
@@ -2294,6 +2310,26 @@ class _MainShellState extends State<MainShell> {
         final minQuantity = rawMin is num
             ? rawMin.toInt()
             : int.tryParse(rawMin?.toString() ?? '') ?? 1;
+        final unitItemId = (row['_erp_master_item_id'] ?? id ?? '').toString();
+        final itemUnits = unitOptionsByItem[unitItemId] ?? const <Map<String, dynamic>>[];
+        final baseUnitMeta = itemUnits.cast<Map<String, dynamic>?>().firstWhere(
+          (unit) => unit?['is_base_unit'] == true,
+          orElse: () => null,
+        );
+        final smallUnitMeta = itemUnits.cast<Map<String, dynamic>?>().firstWhere(
+          (unit) => unit?['is_base_unit'] != true,
+          orElse: () => null,
+        );
+        final rawInnerQuantity = baseUnitMeta?['inner_quantity'];
+        final rawSmallFactor = smallUnitMeta?['conversion_factor'];
+        final derivedPackageCount = rawInnerQuantity is num && rawInnerQuantity > 0
+            ? rawInnerQuantity.round()
+            : (rawSmallFactor is num && rawSmallFactor > 0 && rawSmallFactor < 1
+                ? (1 / rawSmallFactor).round()
+                : 1);
+        double? optionalMoney(dynamic value) => value is num
+            ? value.toDouble()
+            : double.tryParse(value?.toString() ?? '');
         return Product(
           (row['name'] ?? '').toString(),
           category,
@@ -2304,21 +2340,23 @@ class _MainShellState extends State<MainShell> {
           supplierId: row['supplier_id']?.toString(),
           minQuantity: minQuantity < 1 ? 1 : minQuantity,
           maxQuantity: row['max_quantity'] == null ? null : (row['max_quantity'] is num ? (row['max_quantity'] as num).toInt() : int.tryParse(row['max_quantity'].toString())),
+          supplierName: (row['supplier_name'] ?? '').toString().trim().isEmpty ? null : row['supplier_name'].toString(),
+          minimumInvoice: optionalMoney(row['minimum_invoice']),
+          maximumInvoice: optionalMoney(row['maximum_invoice']),
+          pricePolicy: (row['price_policy'] ?? '').toString().trim().isEmpty ? null : row['price_policy'].toString(),
           imageUrl: null,
           // Full-size image bytes are fetched lazily when the product group is opened.
           imageBytes: null,
           subcategory: (row['subcategory'] ?? '').toString().trim().isEmpty ? null : row['subcategory'].toString(),
           brand: (row['brand'] ?? '').toString().trim().isEmpty ? null : row['brand'].toString(),
-          packageCount: (row['package_count'] is num ? (row['package_count'] as num).toInt() : int.tryParse((row['package_count'] ?? '1').toString()) ?? 1).clamp(1, 100000).toInt(),
-          smallUnit: (row['small_unit'] ?? '').toString().trim().isEmpty ? null : row['small_unit'].toString(),
+          packageCount: (row['package_count'] is num ? (row['package_count'] as num).toInt() : int.tryParse((row['package_count'] ?? derivedPackageCount).toString()) ?? derivedPackageCount).clamp(1, 100000).toInt(),
+          smallUnit: (row['small_unit'] ?? smallUnitMeta?['unit_name'] ?? '').toString().trim().isEmpty ? null : (row['small_unit'] ?? smallUnitMeta?['unit_name']).toString(),
           offerPrice: activeOfferPrices[id ?? ''] ??
               (row['offer_price'] is num
                   ? (row['offer_price'] as num).toDouble()
                   : double.tryParse((row['offer_price'] ?? '').toString())),
           masterItemId: row['_erp_master_item_id']?.toString(),
-          unitOptions: unitOptionsByItem[
-                (row['_erp_master_item_id'] ?? id ?? '').toString()] ??
-              const <Map<String, dynamic>>[],
+          unitOptions: itemUnits,
         );
       }).where((p) => p.id != null && p.name.trim().isNotEmpty).toList();
       if (!mounted) return;
@@ -3597,7 +3635,7 @@ class _MainShellState extends State<MainShell> {
     for (final row in liveSuppliers) {
       if ((row['id'] ?? '').toString() == supplierId) { directory = row; break; }
     }
-    final name = (details?['business_name'] ?? directory?['full_name'] ?? '').toString();
+    final name = (product.supplierName ?? details?['business_name'] ?? directory?['full_name'] ?? '').toString();
     return name.toLowerCase().contains('سلسلة') || name.toLowerCase().contains('silsila');
   }
 
@@ -3711,19 +3749,21 @@ class _MainShellState extends State<MainShell> {
     }
     final publicSupplierName = (details?['business_name'] ?? '').toString().trim();
     final directorySupplierName = (directory?['full_name'] ?? '').toString().trim();
-    final supplierName = publicSupplierName.isNotEmpty
-        ? publicSupplierName
-        : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
+    final supplierName = (offerProduct.supplierName ?? '').trim().isNotEmpty
+        ? offerProduct.supplierName!.trim()
+        : publicSupplierName.isNotEmpty
+            ? publicSupplierName
+            : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
     final logoUrl = (details?['logo_url'] ?? '').toString().trim();
     final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
     final packageCount = offerProduct.packageCount < 1 ? 1 : offerProduct.packageCount;
     final smallUnit = (offerProduct.smallUnit ?? 'وحدة').trim();
     final baseSmallUnitPrice = offerProduct.price / packageCount;
     final activeSmallUnitPrice = _catalogEffectiveSmallUnitPrice(offerProduct);
-    final minimumInvoice = details?['minimum_invoice'];
-    final maximumInvoice = details?['maximum_invoice'];
-    final negotiationAllowed = details?['price_policy'] == 'negotiable' ||
-        details?['accepts_negotiation'] == true;
+    final minimumInvoice = offerProduct.minimumInvoice ?? details?['minimum_invoice'];
+    final maximumInvoice = offerProduct.maximumInvoice ?? details?['maximum_invoice'];
+    final negotiationAllowed = offerProduct.pricePolicy == 'negotiable' ||
+        details?['price_policy'] == 'negotiable' || details?['accepts_negotiation'] == true;
     final maxQuantity = offerProduct.maxQuantity;
 
     void changeQuantity(int delta) {
