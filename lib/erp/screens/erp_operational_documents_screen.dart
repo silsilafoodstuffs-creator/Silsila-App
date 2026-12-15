@@ -2713,9 +2713,19 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     const SizedBox(height:5),
                     valueBox('خصم الأصناف',_money(lineDiscounts)+' ج.م'),
                     const SizedBox(height:5),
-                    valueBox('نسبة خصم الفاتورة',_money((gross-lineDiscounts)<=0?0:invoiceDiscount*100/(gross-lineDiscounts))+'%'),
+                    TextField(controller:_invoiceDiscountPercent,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:field('نسبة خصم الفاتورة %'),onChanged:(value){
+                      final percent=(double.tryParse(value)??0).clamp(0,100);
+                      final base=(gross-lineDiscounts).clamp(0,double.infinity);
+                      _invoiceDiscountAmount.text=(base*percent/100).toStringAsFixed(2);
+                      setState(_recalculatePendingTax);
+                    }),
                     const SizedBox(height:5),
-                    valueBox('قيمة خصم الفاتورة',_money(invoiceDiscount)+' ج.م'),
+                    TextField(controller:_invoiceDiscountAmount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:field('قيمة خصم الفاتورة'),onChanged:(value){
+                      final amount=(double.tryParse(value)??0).clamp(0,(gross-lineDiscounts).clamp(0,double.infinity));
+                      final base=(gross-lineDiscounts).clamp(0,double.infinity);
+                      _invoiceDiscountPercent.text=base<=0?'0':(amount*100/base).toStringAsFixed(2);
+                      setState(_recalculatePendingTax);
+                    }),
                     const SizedBox(height:5),
                     valueBox('نسبة الضريبة',_money((gross-lineDiscounts-invoiceDiscount)<=0?0:taxTotal*100/(gross-lineDiscounts-invoiceDiscount))+'%'),
                     const SizedBox(height:5),
