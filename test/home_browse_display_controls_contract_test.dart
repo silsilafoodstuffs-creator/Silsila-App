@@ -46,7 +46,7 @@ void main() {
 
   test('admin and guest activity lists are not narrowed to a single default activity', () {
     expect(source, contains('if (isAdmin || authId == null)'));
-    expect(source, contains('getActivityNames(includeHidden: true)'));
-    expect(source, contains('findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null)'));
+    expect(source, contains('getActivityNames(includeHidden: false)'));
+    expect(source, contains('findActivity(activity, includeHidden: false)'));
   });
 }
