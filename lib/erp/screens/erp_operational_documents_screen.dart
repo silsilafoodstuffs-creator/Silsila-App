@@ -189,6 +189,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_handleGlobalKey);
     _company.text = widget.initialCompanyId ?? '';
     _documentType = widget.initialDocumentType ?? 'invoice';
     _selectedDocumentId = widget.initialDocumentId;
@@ -2809,7 +2810,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['tax']))))),
                   const DataCell(Text('—')),
                   DataCell(Text(_money(_pendingLineDiscounts))),
-                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['adjusted_price'])-_n(l['discount'])+_n(l['tax']))))),
+                  DataCell(Text(_money(_pendingLines.fold<double>(0,(s,l)=>s+_n(l['quantity'])*_n(l['unit_price'])-_n(l['discount'])+_n(l['tax']))))),
                   const DataCell(Text('—')),
                 ],
               ),
