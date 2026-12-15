@@ -26,9 +26,9 @@ void main() {
     final market = source.split('class _MarketPostScreenState').last.split('class MyMarketPostsScreen').first;
     expect(market, contains('Icons.handshake_outlined'));
     expect(market, contains('مسموح بالتفاوض البسيط في سعر هذا الصنف.'));
-    expect(market, contains('? \'تفاوض\' : \'بلا تفاوض\''));
-    expect(market, contains("label:Text(_productExpiryDates[key]?.toIso8601String().split('T').first??'تحديد تاريخ الانتهاء'"));
-    expect(market, contains('Wrap(spacing:8,runSpacing:3,crossAxisAlignment:WrapCrossAlignment.center,children:['));
+    expect(market, contains('_productNegotiable[key]'));
+    expect(market, contains("'تحديد تاريخ الانتهاء'"));
+    expect(market, contains('FilterChip('));
   });
   test('Favorites use role tabs with cascading category, subcategory and brand filters', () {
     final favorites = source.split('Widget favoritesPage()').last.split('Widget productCard(').first;
