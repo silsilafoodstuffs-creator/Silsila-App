@@ -2712,12 +2712,17 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   ))),
                   DataCell(SizedBox(width: 78, child: TextFormField(
       textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-qty-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['quantity']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, quantity: double.tryParse(v) ?? 0)))),
-                  DataCell(Text(_money(line['unit_price']))),
-                  DataCell(SizedBox(width: 82, child: TextFormField(
-      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-disc-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['discount']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, discountAmount: double.tryParse(v) ?? 0)))),
+                  DataCell(Text(_money(line['base_price']))),
+                  DataCell(Text(_money(line['policy_price']))),
+                  DataCell(Text(_money(line['discount_limit']))),
+                  DataCell(SizedBox(width: 88, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-price-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['adjusted_price']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, adjustedPrice: double.tryParse(v) ?? 0)))),
+                  DataCell(Text(_money(line['tax_rate']) + '%')),
+                  DataCell(Text(_isTaxInvoice ? _money(line['tax']) : '0')),
                   DataCell(SizedBox(width: 75, child: TextFormField(
       textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-discpct-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['discount_percent']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, discountPercent: double.tryParse(v) ?? 0)))),
-                  DataCell(Text(_isTaxInvoice ? _money(line['tax']) : '—')),
+                  DataCell(SizedBox(width: 82, child: TextFormField(
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-disc-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['discount']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, discountAmount: double.tryParse(v) ?? 0)))),
                   DataCell(Text(_money(total), style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900))),
                   DataCell(IconButton(tooltip: 'حذف من المعاينة', icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: _saving ? null : () => setState(() {
                     _pendingLines.removeAt(index);
