@@ -1054,6 +1054,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     List<Map<String, dynamic>> unitRows = [];
     List<Map<String, dynamic>> balanceRows = [];
     List<Map<String, dynamic>> reservationRows = [];
+    List<Map<String, dynamic>> allBalanceRows = [];
+    List<Map<String, dynamic>> allReservationRows = [];
     try {
       try {
         unitRows = await _repo.fetchUnits(
@@ -1070,6 +1072,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       reservationRows = await _repo.fetchActiveReservations(
         companyId: _company.text.trim(), warehouseId: _warehouseId!,
       );
+      allBalanceRows = await Supabase.instance.client.from('erp_stock_balances').select('item_id,quantity_on_hand').eq('company_id',_company.text.trim());
+      allReservationRows = await Supabase.instance.client.from('erp_stock_reservations').select('item_id,quantity_base').eq('company_id',_company.text.trim()).eq('status','active');
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -1089,6 +1093,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
 
     final actual = <String, double>{};
     final reserved = <String, double>{};
+    final allActual = <String,double>{};
+    final allReserved = <String,double>{};
     for (final row in balanceRows) {
       final id = _s(row['item_id']);
       actual[id] = (actual[id] ?? 0) + _n(row['quantity_on_hand']);
@@ -1097,11 +1103,15 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       final id = _s(row['item_id']);
       reserved[id] = (reserved[id] ?? 0) + _n(row['quantity_base']);
     }
+    for (final row in allBalanceRows) { final id=_s(row['item_id']); allActual[id]=(allActual[id]??0)+_n(row['quantity_on_hand']); }
+    for (final row in allReservationRows) { final id=_s(row['item_id']); allReserved[id]=(allReserved[id]??0)+_n(row['quantity_base']); }
 
     final quantities = <String, TextEditingController>{};
     final quantityFocusNodes = <String, FocusNode>{};
     final unitFocusNodes = <String, FocusNode>{};
     final selectedUnits = <String, String>{};
+    final pickerPolicyPrices = <String,double>{};
+    final pickerPolicyLoading = <String>{};
     final search = TextEditingController();
     final searchFocusNode = FocusNode();
     bool pickerSearchLoading = false;
@@ -1206,7 +1216,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           return Focus(
             autofocus: true,
             onKeyEvent: (node, event) {
-              if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.f1) {
+              if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.f11) {
                 if (selectedItems.isNotEmpty) Navigator.pop(dialogContext, buildPickedResult());
                 return KeyEventResult.handled;
               }
@@ -1214,7 +1224,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             },
             child: AlertDialog(
             title: Row(children: [
-              Expanded(child: Text(sourceTitle == null ? 'اختيار الأصناف — F1' : 'اختيار الأصناف — ' + sourceTitle + ' (F1)', style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900))),
+              Expanded(child: Text(sourceTitle == null ? 'اختيار الأصناف — F11' : 'اختيار الأصناف — ' + sourceTitle + ' (F11)', style: const TextStyle(color: Color(0xFF3E007D), fontWeight: FontWeight.w900))),
               Chip(label: Text('${selectedItems.length} صنف')),
             ]),
             content: SizedBox(
