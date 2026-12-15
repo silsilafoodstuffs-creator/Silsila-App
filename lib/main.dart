@@ -3151,7 +3151,7 @@ class _MainShellState extends State<MainShell> {
                             ),
                             child: Center(
                               child: Text(
-                                entity,
+                                entity == 'فئات' ? 'أصناف' : entity,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
