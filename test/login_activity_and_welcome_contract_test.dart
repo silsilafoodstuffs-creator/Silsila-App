@@ -25,14 +25,17 @@ void main() {
     expect(erpLogin, contains("'activity_user_type': 'مستخدم'"));
     expect(erpLogin, contains("write(key: _savedPasswordKey, value: _password.text)"));
     expect(erpLogin, contains("title: Text(silsilaText('تذكرني')"));
-    expect(erpLogin, contains("getActivities(includeHidden: true)"));
+    expect(erpLogin, contains("getActivities(includeHidden: false)"));
   });
 
-  test('guest preview and administrators can browse the complete activity catalogue', () {
-    expect(app, contains("getActivityNames(includeHidden: true)"));
+  test('guest preview remains in the app and administrators can browse all published activities', () {
+    expect(app, contains("getActivityNames(includeHidden: false)"));
+    expect(app, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames]"));
+    expect(app, contains("if (isAdmin || authId == null)"));
+    expect(erpLogin, contains("getActivities(includeHidden: false)"));
     expect(app, contains("if (isAdmin || authId == null) {\n      allowedNames = List<String>.from(activityTypes);"));
     expect(app, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames]"));
-    expect(app, contains("includeHidden: isAdmin || authId == null"));
+    expect(app, contains("includeHidden: false"));
   });
 
   test('second welcome screen places the Silsila logo at the top above Start', () {
