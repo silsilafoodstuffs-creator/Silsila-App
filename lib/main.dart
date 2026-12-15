@@ -79,7 +79,7 @@ Future<void> _loadActivityTypes() async {
     // Role is not resolved while the login/guest activity selector loads.
     // Load the complete catalogue here; MainShell enforces assigned scopes
     // after an authenticated user's role and permissions are known.
-    final sharedActivities = await ActivityService().getActivityNames(includeHidden: true);
+    final sharedActivities = await ActivityService().getActivityNames(includeHidden: false);
     // The database is the single source of truth, including an intentionally
     // empty list when all activities are hidden or inactive.
     activityTypes = List<String>.unmodifiable(sharedActivities);
@@ -2018,33 +2018,53 @@ class _MainShellState extends State<MainShell> {
       await _loadActivityPermissions();
       return;
     }
+
+    // Profile metadata is optional for ERP-linked users. A profile read failure
+    // must not prevent resolving the administrator role from ERP master data.
+    Map<String, dynamic>? profile;
     try {
-      final profile = await ProfileService().getMyProfile();
-      var admin = ['admin','administrator','مدير النظام','مسؤول النظام'].contains((profile?['role'] ?? '').toString().trim().toLowerCase());
-      final client = database;
-      final authId = client?.auth.currentUser?.id;
-      if (!admin && client != null && authId != null) {
-        try {
-          final userRows = await client.from('erp_users').select('user_type_id')
-              .eq('auth_user_id', authId).eq('is_active', true).limit(1);
-          if ((userRows as List).isNotEmpty) {
-            final typeId = (userRows.first as Map)['user_type_id'];
-            final type = await client.from('erp_user_types').select('name_ar').eq('id', typeId).maybeSingle();
-            final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\s+'), '');
-            admin = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
-          }
-        } catch (_) {}
+      profile = await ProfileService().getMyProfile();
+    } catch (_) {
+      profile = null;
+    }
+    var admin = ['admin', 'administrator', 'مدير النظام', 'مسؤول النظام']
+        .contains((profile?['role'] ?? '').toString().trim().toLowerCase());
+    final client = database;
+    final authId = client?.auth.currentUser?.id;
+    if (!admin && client != null && authId != null) {
+      try {
+        final userRows = await client.from('erp_users')
+            .select('user_type_id')
+            .eq('auth_user_id', authId)
+            .eq('is_active', true)
+            .limit(1);
+        if ((userRows as List).isNotEmpty) {
+          final typeId = (userRows.first as Map)['user_type_id'];
+          final type = await client.from('erp_user_types')
+              .select('name_ar')
+              .eq('id', typeId)
+              .maybeSingle();
+          final typeName = (type?['name_ar'] ?? '')
+              .toString()
+              .toLowerCase()
+              .replaceAll(RegExp(r'\\s+'), '');
+          admin = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام')
+              .hasMatch(typeName);
+        }
+      } catch (_) {
+        // Keep profile-based role if ERP role lookup is temporarily unavailable.
       }
-      if (mounted) setState(() {
+    }
+
+    if (mounted) {
+      setState(() {
         isAdmin = admin;
         isApprovedSupplier = profile?['role'] == 'supplier' &&
-            ['approved', 'active', 'مفعل', 'معتمد'].contains(profile?['account_status']);
+            ['approved', 'active', 'مفعل', 'معتمد']
+                .contains(profile?['account_status']);
       });
-      await _loadActivityPermissions();
-    } catch (_) {
-      if (mounted) setState(() { isAdmin = false; isApprovedSupplier = false; });
-      await _loadActivityPermissions();
     }
+    await _loadActivityPermissions();
   }
 
   Future<void> _loadActivityPermissions() async {
@@ -2057,7 +2077,7 @@ class _MainShellState extends State<MainShell> {
       try {
         activityTypes = List<String>.unmodifiable(
           await ActivityService().getActivityNames(
-            includeHidden: isAdmin,
+            includeHidden: false,
           ),
         );
       } catch (_) {}
@@ -2140,7 +2160,7 @@ class _MainShellState extends State<MainShell> {
       }
     });
     if (activity.isNotEmpty) _ensureBrowseEntityLoaded(selectedEntity);
-    final selected = activity == 'الكل' ? null : await ActivityService().findActivity(activity, includeHidden: isAdmin || authId == null);
+    final selected = activity == 'الكل' ? null : await ActivityService().findActivity(activity, includeHidden: false);
     if (!mounted) return;
     final code = selected?['code']?.toString();
     setState(() => currentActivityCode = code);
