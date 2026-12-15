@@ -375,10 +375,6 @@ class SilsilaApp extends StatelessWidget {
       title: 'سلسلة Silsila',
       debugShowCheckedModeBanner: false,
       theme: SilsilaThemeController.resolve(ThemeData(
-        checkboxTheme: const CheckboxThemeData(
-          visualDensity: VisualDensity(horizontal: -2, vertical: -2),
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
         useMaterial3: true,
         buttonTheme: const ButtonThemeData(height: 42, alignedDropdown: true, padding: EdgeInsets.symmetric(horizontal: 8)),
         fontFamily: 'Tajawal',
@@ -499,7 +495,8 @@ class SilsilaApp extends StatelessWidget {
             return Colors.white;
           }),
           splashRadius: 20,
-          visualDensity: VisualDensity.standard,
+          visualDensity: VisualDensity(horizontal: -2, vertical: -2),
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         hoverColor: orange.withValues(alpha: 0.10),
         splashColor: pink.withValues(alpha: 0.12),
