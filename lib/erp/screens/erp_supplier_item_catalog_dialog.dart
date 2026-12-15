@@ -58,6 +58,12 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
       links = (results[3] as List).map((e) => Map<String,dynamic>.from(e)).toList();
       rules = (results[4] as List).map((e) => Map<String,dynamic>.from(e)).toList();
       selectedItems = links.where((e) => e['is_active'] == true).map((e) => s(e['item_id'])).toSet();
+      // In "all" mode keep the selector visible and preselect every active
+      // master item. This lets the supplier maintain its own item codes,
+      // offer prices and Excel mapping without changing the all-items policy.
+      if (mode == 'all') {
+        selectedItems.addAll(items.map((item) => s(item['id'])).where((id) => id.isNotEmpty));
+      }
       selectedCategories = rules.map((e) => s(e['category_id'])).toSet();
       for (final row in links) {
         final id = s(row['item_id']);
@@ -171,15 +177,14 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         if (error.isNotEmpty) Text(error, style: const TextStyle(color: Colors.red)),
         if (message.isNotEmpty) Text(message, style: const TextStyle(color: Colors.green)),
         CheckboxListTile(value: mode == 'all', onChanged: saving ? null : (v) => setState(() => mode = v == true ? 'all' : 'selected'), title: const Text('عرض كل الأصناف'), subtitle: const Text('عند التفعيل تظهر الأصناف الحالية والجديدة للمورد.')),
-        if (mode == 'selected') ...[
-          TextField(controller: search, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'بحث باسم الصنف أو الكود')),
-          const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 4, children: [
+        TextField(controller: search, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'بحث باسم الصنف أو الكود')),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 4, children: [
             OutlinedButton.icon(onPressed: _importExcel, icon: const Icon(Icons.upload_file), label: const Text('استيراد Excel')),
             Text('الأصناف المحددة: ' + selectedItems.length.toString() + ' • الفئات: ' + selectedCategories.length.toString()),
           ]),
-          const SizedBox(height: 6),
-          Expanded(child: Row(children: [
+        const SizedBox(height: 6),
+        Expanded(child: Row(children: [
             SizedBox(width: 245, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('اختيار حسب الفئة', style: TextStyle(fontWeight: FontWeight.bold, color: purple)),
               Expanded(child: ListView(children: categories.map((cat) => CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero,
@@ -230,7 +235,6 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
               })),
             ])),
           ])),
-        ],
         const Divider(),
         ExpansionTile(title: const Text('إعداد الربط API'), subtitle: const Text('إعداد الاتصال آمنًا عبر مرجع سر محفوظ خارج قاعدة البيانات'), children: [
           const ListTile(leading: Icon(Icons.info_outline), title: Text('إعداد API متاح للتجهيز'), subtitle: Text('لن تبدأ المزامنة الفعلية قبل ربط خدمة تكامل آمنة ومخطط API الخاص بالمورد.')),
