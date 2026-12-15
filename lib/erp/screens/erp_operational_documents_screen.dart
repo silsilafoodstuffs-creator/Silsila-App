@@ -2933,7 +2933,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   DataCell(Text(_money(line['policy_price']))),
                   DataCell(Text(_money(line['discount_limit']))),
                   DataCell(SizedBox(width: 88, child: TextFormField(
-      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-price-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['adjusted_price']), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, adjustedPrice: double.tryParse(v) ?? 0)))),
+      textAlignVertical: TextAlignVertical.center,key: ValueKey('sale-price-' + index.toString() + _s(line['item_id'])), initialValue: _money(line['adjusted_price']), enabled: hasDraft && _canChangeDocumentDate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 8)), onChanged: (v) => _updatePendingLine(index, adjustedPrice: double.tryParse(v) ?? 0)))),
                   DataCell(Text(_money(line['tax_rate']) + '%')),
                   DataCell(Text(_isTaxInvoice ? _money(line['tax']) : '0')),
                   DataCell(SizedBox(width: 75, child: TextFormField(
