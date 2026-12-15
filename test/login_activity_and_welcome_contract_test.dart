@@ -37,6 +37,8 @@ void main() {
     expect(erpLogin, contains("final isAdmin = isPrimaryAdminEmail ||"));
     expect(app, contains("== 'attymanatty@gmail.com'"));
     expect(app, contains("admin = primaryAdminEmail ||"));
+    expect(app, contains("final primaryAdminEmail = (authResponse.user!.email ?? '').trim().toLowerCase()"));
+    expect(app, contains("isAdminAccount = isAdminAccount || primaryAdminEmail ||"));
     expect(app, contains("استكشاف التطبيق كزائر"));
   });
 
