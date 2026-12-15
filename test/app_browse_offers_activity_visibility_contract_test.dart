@@ -56,11 +56,11 @@ void main() {
   });
 
   test('administrators and guests see all active app-published activities', () {
-    expect(app, contains('findActivity(activity, includeHidden: false)'));
+    expect(app, contains('findActivity(activity, includeHidden: isAdmin)'));
     final start = app.indexOf('Future<void> _loadActivityPermissions()');
     final end = app.indexOf('Future<void> loadLiveSuppliers()', start);
     final loader = app.substring(start, end);
-    expect(loader, contains('includeHidden: false'));
+    expect(loader, contains('includeHidden: isAdmin'));
     expect(loader, contains('if (isAdmin || authId == null)'));
     expect(loader, contains('allowedCodes.contains(code)'));
 
