@@ -1550,6 +1550,8 @@ class _MainShellState extends State<MainShell> {
   final Map<String, String> _favoriteProductUnits = <String, String>{};
   final Map<String, String> _catalogProductUnits = <String, String>{};
   final Map<String, String> _catalogGlobalUnits = <String, String>{};
+  final Map<String, Map<String, dynamic>> _brandCatalogMeta = <String, Map<String, dynamic>>{};
+  final Map<String, int> _activityDisplayOrder = <String, int>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final Map<String,TextEditingController> _catalogQuantityControllers = {};
@@ -2356,6 +2358,32 @@ class _MainShellState extends State<MainShell> {
         if (bCode.isEmpty) return -1;
         return aCode.compareTo(bCode);
       });
+      final brandMeta = <String, Map<String, dynamic>>{};
+      final activityOrder = <String, int>{};
+      try {
+        final results = await Future.wait<dynamic>([
+          database!.from('erp_brands')
+              .select('brand_name,brand_code,display_order,activity_code')
+              .eq('is_active', true).eq('show_in_app', true).limit(3000),
+          database!.from('activity_types')
+              .select('code,sort_order').eq('is_active', true).eq('show_in_app', true)
+              .order('sort_order').limit(500),
+        ]);
+        for (final raw in (results[0] as List)) {
+          if (raw is! Map) continue;
+          final meta = Map<String, dynamic>.from(raw);
+          final name = (meta['brand_name'] ?? '').toString().trim();
+          if (name.isNotEmpty) brandMeta[name] = meta;
+        }
+        for (final raw in (results[1] as List)) {
+          if (raw is! Map) continue;
+          final code = (raw['code'] ?? '').toString().trim();
+          final order = raw['sort_order'];
+          if (code.isNotEmpty) activityOrder[code] = order is num ? order.toInt() : 999999;
+        }
+      } catch (_) {
+        // Keep the catalogue usable when optional brand-order metadata is unavailable.
+      }
       Map<String, double> activeOfferPrices = <String, double>{};
       try {
         activeOfferPrices = await OfferService().getActiveProductOfferPrices();
@@ -2465,6 +2493,8 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       setState(() {
         _productsLoaded = true;
+        _brandCatalogMeta..clear()..addAll(brandMeta);
+        _activityDisplayOrder..clear()..addAll(activityOrder);
         liveProducts = mapped;
         loadingLiveProducts = false;
         productLoadMessage = mapped.isEmpty
@@ -3645,7 +3675,19 @@ class _MainShellState extends State<MainShell> {
         .map((product) => (product.brand ?? '').trim().isEmpty ? 'بدون ماركة' : product.brand!.trim())
         .toSet()
         .toList()
-      ..sort();
+      ..sort((a, b) {
+        final am = _brandCatalogMeta[a] ?? const <String, dynamic>{};
+        final bm = _brandCatalogMeta[b] ?? const <String, dynamic>{};
+        final aa = _activityDisplayOrder[(am['activity_code'] ?? '').toString()] ?? 999999;
+        final ba = _activityDisplayOrder[(bm['activity_code'] ?? '').toString()] ?? 999999;
+        if (aa != ba) return aa.compareTo(ba);
+        final ao = am['display_order'] is num ? (am['display_order'] as num).toInt() : 999999;
+        final bo = bm['display_order'] is num ? (bm['display_order'] as num).toInt() : 999999;
+        if (ao != bo) return ao.compareTo(bo);
+        final ac = (am['brand_code'] ?? a).toString();
+        final bc = (bm['brand_code'] ?? b).toString();
+        return ac.compareTo(bc);
+      });
     final selectedBrand = selectedCatalogBrands[category] ?? 'الكل';
     final filteredProducts = selectedBrand == 'الكل'
         ? subcategoryProducts
@@ -3756,7 +3798,17 @@ class _MainShellState extends State<MainShell> {
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
                   child: Column(
-                    children: brands.entries.map((brandEntry) {
+                    children: brands.entries.toList()..sort((left, right) {
+                      final lm = _brandCatalogMeta[left.key] ?? const <String, dynamic>{};
+                      final rm = _brandCatalogMeta[right.key] ?? const <String, dynamic>{};
+                      final la = _activityDisplayOrder[(lm['activity_code'] ?? '').toString()] ?? 999999;
+                      final ra = _activityDisplayOrder[(rm['activity_code'] ?? '').toString()] ?? 999999;
+                      if (la != ra) return la.compareTo(ra);
+                      final lo = lm['display_order'] is num ? (lm['display_order'] as num).toInt() : 999999;
+                      final ro = rm['display_order'] is num ? (rm['display_order'] as num).toInt() : 999999;
+                      if (lo != ro) return lo.compareTo(ro);
+                      return (lm['brand_code'] ?? left.key).toString().compareTo((rm['brand_code'] ?? right.key).toString());
+                    }).map((brandEntry) {
                       final brandKey = '$subKey::${brandEntry.key}';
                       final brandExpanded = expandedCatalogBrands.contains(brandKey);
                       return Column(
