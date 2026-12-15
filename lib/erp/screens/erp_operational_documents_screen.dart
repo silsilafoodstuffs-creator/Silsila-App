@@ -2556,18 +2556,18 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     Row(children: [
                       Expanded(child: valueBox('الرصيد الحالي', _money(_customerCurrentBalance) + ' ج.م')),
                       const SizedBox(width: 6),
-                      Expanded(child: valueBox('نوع العميل', _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['transaction_type']).isEmpty ? _paymentType : _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['transaction_type']))),
+                      Expanded(child: valueBox('نوع العميل', _s(_selectedPartyData['transaction_type']).isEmpty ? _paymentType : _s(_selectedPartyData['transaction_type']))),
                     ]),
                     const SizedBox(height: 7),
                     Row(children: [
-                      Expanded(child: valueBox('مدة الائتمان', _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_days']) + ' يوم')),
+                      Expanded(child: valueBox('مدة الائتمان', _s(_selectedPartyData['credit_days']) + ' يوم')),
                       const SizedBox(width: 6),
-                      Expanded(child: valueBox('قيمة الائتمان', _money((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_limit']) + ' ج.م')),
+                      Expanded(child: valueBox('قيمة الائتمان', _money(_selectedPartyData['credit_limit']) + ' ج.م')),
                     ]),
                     const SizedBox(height: 5),
                     valueBox('طريقة الائتمان', creditMethodLabel),
-                    if (_s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_notes']).isNotEmpty)
-                      valueBox('ملاحظات مسؤول الائتمان', _s((_parties.where((p)=>_s(p['id'])==_partyId).toList().firstOrNull ?? {})['credit_notes'])),
+                    if (_s(_selectedPartyData['credit_notes']).isNotEmpty)
+                      valueBox('ملاحظات مسؤول الائتمان', _s(_selectedPartyData['credit_notes'])),
                   ]);
                   final center = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     DropdownButtonFormField<String>(itemHeight: 52, value: _sourceChannel, isExpanded: true,
