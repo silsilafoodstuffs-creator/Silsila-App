@@ -28,7 +28,7 @@ class ErpOperationalDocumentsRepository {
       ? 'erp_purchase_documents' : 'erp_sales_documents';
     final columns = kind == ErpOperationalKind.purchase
       ? 'id, company_id, branch_id, warehouse_id, supplier_id, auto_number, document_number, document_date, document_timestamp, document_type, status, subtotal, discount_total, tax_total, grand_total, paid_total, notes, source_document_ids'
-      : 'id, company_id, branch_id, warehouse_id, customer_id, sales_rep_id, is_tax_invoice, auto_number, document_number, document_date, document_timestamp, posted_at, delivery_period_id, delivery_date, invoice_expenses, document_type, fiscal_year, fiscal_period_id, payment_type, status, subtotal, discount_total, tax_total, grand_total, paid_total, notes, source_channel, source_document_ids';
+      : 'id, company_id, branch_id, warehouse_id, customer_id, sales_rep_id, is_tax_invoice, auto_number, document_number, document_date, document_timestamp, posted_at, delivery_period_id, delivery_date, invoice_expenses, invoice_discount_amount, invoice_discount_percent, document_type, fiscal_year, fiscal_period_id, payment_type, status, subtotal, discount_total, tax_total, grand_total, paid_total, notes, source_channel, source_document_ids';
     var query = _db.from(table)
       .select(columns)
       .eq('company_id', companyId.trim());
