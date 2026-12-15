@@ -13,7 +13,7 @@ void main() {
 
     expect(source, contains('onChanged:(raw)'));
     expect(source, contains('cartProducts[key] = _cartProductSnapshot(product);'));
-    expect(source, contains('price: hasOffer ? product.offerPrice : product.price'));
+    expect(source, contains('price: packagePrice * unitFactor'));
     expect(source, contains('_catalogProductUnits[key] = value'));
     expect(catalog, contains('_catalogUnitSelector(offerProduct)'));
     expect(source, contains('_catalogListProduct(Product product) =>'));
