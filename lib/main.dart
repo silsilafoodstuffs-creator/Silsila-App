@@ -226,6 +226,7 @@ class Product {
     this.minimumInvoice,
     this.maximumInvoice,
     this.pricePolicy,
+    this.supplierLogoUrl,
     this.imageUrl,
     this.imageBytes,
     this.subcategory,
@@ -250,6 +251,7 @@ class Product {
   final double? minimumInvoice;
   final double? maximumInvoice;
   final String? pricePolicy;
+  final String? supplierLogoUrl;
   final String? imageUrl;
   final Uint8List? imageBytes;
   final String? subcategory;
@@ -280,6 +282,7 @@ class Product {
     minimumInvoice: minimumInvoice,
     maximumInvoice: maximumInvoice,
     pricePolicy: pricePolicy,
+    supplierLogoUrl: supplierLogoUrl,
     imageUrl: imageUrl,
     imageBytes: imageBytes ?? this.imageBytes,
     subcategory: subcategory,
@@ -2343,6 +2346,7 @@ class _MainShellState extends State<MainShell> {
           minimumInvoice: optionalMoney(row['minimum_invoice']),
           maximumInvoice: optionalMoney(row['maximum_invoice']),
           pricePolicy: (row['price_policy'] ?? '').toString().trim().isEmpty ? null : row['price_policy'].toString(),
+          supplierLogoUrl: (row['supplier_logo_url'] ?? '').toString().trim().isEmpty ? null : row['supplier_logo_url'].toString(),
           imageUrl: null,
           // Full-size image bytes are fetched lazily when the product group is opened.
           imageBytes: null,
@@ -3751,7 +3755,7 @@ class _MainShellState extends State<MainShell> {
         : publicSupplierName.isNotEmpty
             ? publicSupplierName
             : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
-    final logoUrl = (details?['logo_url'] ?? '').toString().trim();
+    final logoUrl = (offerProduct.supplierLogoUrl ?? details?['logo_url'] ?? '').toString().trim();
     final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
     final packageCount = offerProduct.packageCount < 1 ? 1 : offerProduct.packageCount;
     final smallUnit = (offerProduct.smallUnit ?? 'وحدة').trim();
