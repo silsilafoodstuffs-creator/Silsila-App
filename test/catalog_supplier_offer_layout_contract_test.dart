@@ -63,7 +63,7 @@ void main() {
     expect(supplierItemDialog, contains('سعر العرض'));
     expect(supplierItemDialog, contains('أقصى كمية'));
     expect(erpPartiesScreen, contains("'logo_url': fields['logo_url']"));
-    expect(app, contains('supplierLogoUrl: (row['supplier_logo_url']'));
+    expect(app, contains("supplierLogoUrl: (row['supplier_logo_url']"));
   });
 
   test('supplier cards show order limits and the negotiation policy', () {
