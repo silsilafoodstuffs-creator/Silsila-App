@@ -3788,12 +3788,12 @@ class _MainShellState extends State<MainShell> {
     final maximumInvoice = offerProduct.maximumInvoice ?? details?['maximum_invoice'];
     final negotiationAllowed = offerProduct.pricePolicy == 'negotiable' ||
         details?['price_policy'] == 'negotiable' || details?['accepts_negotiation'] == true;
-    final maxQuantity = offerProduct.maxQuantity;
 
     void changeQuantity(int delta) {
       final current = int.tryParse(_catalogQuantityControllers[key]?.text.trim() ?? '') ?? cart[key] ?? 0;
       if (current == 0 && delta > 0) { addToCart(offerProduct); return; }
       final next = current + delta;
+      final minimumAllowed = _catalogMinimumForSelectedUnit(offerProduct);
       final productMaximum = _catalogMaximumForSelectedUnit(offerProduct);
       final allowedMaximum = productMaximum == null
           ? CartService.maxQuantityPerProduct
@@ -3801,6 +3801,10 @@ class _MainShellState extends State<MainShell> {
       if (next <= 0) {
         setState(() { cart.remove(key); cartProducts.remove(key); });
         _catalogQuantityControllers[key]?.text = '0';
+      } else if (next < minimumAllowed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('الحد الأدنى المسموح لهذا الصنف لدى المورد هو $minimumAllowed.')),
+        );
       } else if (next <= allowedMaximum) {
         setState(() { cartProducts[key] = _cartProductSnapshot(offerProduct); cart[key] = next; });
       } else {
