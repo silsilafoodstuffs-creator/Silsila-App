@@ -8,6 +8,8 @@ void main() {
   late String supplierService;
   late String supplierDetailsService;
   late String supplierProductService;
+  late String erpPartiesScreen;
+  late String supplierItemDialog;
 
   setUpAll(() {
     app = File('lib/main.dart').readAsStringSync();
@@ -15,6 +17,8 @@ void main() {
     supplierService = File('lib/services/supplier_service.dart').readAsStringSync();
     supplierDetailsService = File('lib/services/supplier_details_service.dart').readAsStringSync();
     supplierProductService = File('lib/services/supplier_product_service.dart').readAsStringSync();
+    erpPartiesScreen = File('lib/erp/screens/erp_parties_screen.dart').readAsStringSync();
+    supplierItemDialog = File('lib/erp/screens/erp_supplier_item_catalog_dialog.dart').readAsStringSync();
   });
 
   test('catalog removes supplier mode buttons and always expands supplier offers', () {
@@ -47,6 +51,17 @@ void main() {
     expect(app, contains("RegExp.escape(brandName)"));
     expect(app, contains('final itemSelectionProduct = offers.isNotEmpty ? offers.first : product;'));
     expect(app, contains('return packagePrice * unitFactor;'));
+  });
+
+  test('ERP supplier cards and item links can maintain the displayed limits', () {
+    expect(erpPartiesScreen, contains("'minimum_invoice','maximum_invoice'"));
+    expect(erpPartiesScreen, contains("'price_policy': selectedPricePolicy"));
+    expect(erpPartiesScreen, contains('أقصى قيمة فاتورة'));
+    expect(supplierItemDialog, contains("'offer_price': offerPrice"));
+    expect(supplierItemDialog, contains("'min_quantity': minQuantity"));
+    expect(supplierItemDialog, contains("'max_quantity': maxQuantity"));
+    expect(supplierItemDialog, contains('سعر العرض'));
+    expect(supplierItemDialog, contains('أقصى كمية'));
   });
 
   test('supplier cards show order limits and the negotiation policy', () {
