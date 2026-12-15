@@ -46,7 +46,7 @@ void main() {
   test('ERP supplier-visible item links are loaded as separate offers under a shared product', () {
     final service = File('lib/services/product_service.dart').readAsStringSync();
     expect(service, contains("from('erp_supplier_visible_items')"));
-    expect(service, contains("'supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,item_is_active'"));
+    expect(service, contains("'supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active'"));
     expect(app, contains("comparableName = comparableName"));
     expect(app, contains("RegExp.escape(brandName)"));
     expect(app, contains('final itemSelectionProduct = offers.isNotEmpty ? offers.first : product;'));
@@ -62,6 +62,8 @@ void main() {
     expect(supplierItemDialog, contains("'max_quantity': maxQuantity"));
     expect(supplierItemDialog, contains('سعر العرض'));
     expect(supplierItemDialog, contains('أقصى كمية'));
+    expect(erpPartiesScreen, contains("'logo_url': fields['logo_url']"));
+    expect(app, contains('supplierLogoUrl: (row['supplier_logo_url']'));
   });
 
   test('supplier cards show order limits and the negotiation policy', () {
