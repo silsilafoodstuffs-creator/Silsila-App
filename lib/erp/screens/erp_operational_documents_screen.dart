@@ -692,6 +692,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           'delivery_period_id': _deliveryPeriodId,
           'delivery_date': _deliveryDate.toIso8601String().substring(0,10),
           'invoice_expenses': _n(_invoiceExpenses.text),
+          'invoice_discount_amount': invoiceDiscount,
+          'invoice_discount_percent': grossTotal<=0?0.0:invoiceDiscount*100/grossTotal,
         }).eq('id', id).eq('company_id', _company.text.trim()).eq('status', 'draft');
       }
       if (!mounted) return;
@@ -1539,8 +1541,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         final unitPrice = fixedOfferPrice != null
             ? _n(fixedOfferPrice)
             : _n(resolved['base_unit_price']) / (hasThreeLevels ? 1 : factor);
-        final discountPercent = fixedOfferPrice != null ? 0.0 : _n(resolved['discount_percent']);
-        final discount = quantity * unitPrice * discountPercent / 100;
+        final discountPercent = 0.0;
+        final discount = 0.0;
         final item = _items.firstWhere((row) => _s(row['id']) == itemId, orElse: () => <String, dynamic>{});
         final majorUnitPrice = widget.kind == ErpOperationalKind.purchase ? _n(item['purchase_price']) : _n(item['sale_price']);
         final basePrice = hasThreeLevels
@@ -1554,18 +1556,18 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
             ? _n(fixedOfferPrice)
             : _n(resolved['net_unit_price']) / (hasThreeLevels ? 1 : factor);
         final taxRate = widget.kind == ErpOperationalKind.sales ? _n(item['tax_rate']) : 0.0;
-        final tax = ((quantity * unitPrice - discount).clamp(0, double.infinity)) * (_isTaxInvoice ? taxRate : 0.0) / 100;
+        final tax = ((quantity * adjustedPrice - discount).clamp(0, double.infinity)) * (_isTaxInvoice ? taxRate : 0.0) / 100;
         pricedLines.add({
           'item_id': itemId,
           'quantity': quantity,
           'unit_id': _s(line['unit_id']).isEmpty ? null : line['unit_id'],
           'base_price': basePrice,
-          'policy_price': unitPrice,
+          'policy_price': adjustedPrice,
           'adjusted_price': adjustedPrice,
           'discount_percent': discountPercent,
           'discount_limit': _n(item['discount_limit']),
           'conversion_factor': factor,
-          'unit_price': unitPrice,
+          'unit_price': adjustedPrice,
           'discount': discount,
           'tax': tax,
           'tax_rate': taxRate,
@@ -1668,6 +1670,11 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
           'unit_price': line['unit_price'],
           'discount': totalDiscount,
           'tax': taxAmount,
+          'policy_unit_price': line['policy_price'] ?? line['unit_price'],
+          'pricing_limit': line['discount_limit'] ?? 0,
+          'tax_rate': line['tax_rate'] ?? 0,
+          'discount_percent': line['discount_percent'] ?? 0,
+          'invoice_discount_share': allocatedDiscount,
           'campaign_item_id': line['campaign_item_id'],
           'shortage_id': line['shortage_id'],
         });
