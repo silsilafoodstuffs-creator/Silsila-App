@@ -685,7 +685,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         companyId: _company.text, kind: widget.kind, documentNumber: _documentNumber.text,
         documentType: _documentType, partyId: _partyId!, warehouseId: _warehouseId!, notes: _notes.text,
         documentDate: _documentDate, salesRepId: _salesRepId, isTaxInvoice: _isTaxInvoice,
-        fiscalYear: _fiscalYear.text.trim(), fiscalPeriodId: _fiscalPeriodId, paymentType: _paymentType,
+        fiscalYear: _fiscalYear.text.trim(), fiscalPeriodId: _fiscalPeriodId, paymentType: _s(_selectedPartyData['transaction_type']).isEmpty ? _paymentType : _s(_selectedPartyData['transaction_type']),
         sourceChannel: _sourceChannel, sourceDocumentIds: _sourceDocumentIds,
       );
       if (widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') {
