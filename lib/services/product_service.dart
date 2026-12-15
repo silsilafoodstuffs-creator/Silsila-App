@@ -197,6 +197,7 @@ class ProductService {
       final subcategoryName = path.length > 1 ? (path[1]['category_name'] ?? '').toString() : '';
       results.add(<String, dynamic>{
         'id': item['id'],
+        'item_code': item['item_code'],
         'supplier_id': null,
         'name': item['item_name'],
         'category': rootName,
