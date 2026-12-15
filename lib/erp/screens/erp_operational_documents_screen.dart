@@ -367,7 +367,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
         final policyPrice = _n(line['policy_price']);
         final pricingLimit = _n(line['discount_limit']);
         final minimumAllowed = (policyPrice - pricingLimit).clamp(0, double.infinity);
-        final finalPrice = adjustedPrice < minimumAllowed ? minimumAllowed : adjustedPrice;
+        final finalPrice = adjustedPrice < minimumAllowed ? minimumAllowed : (adjustedPrice > policyPrice ? policyPrice : adjustedPrice);
         line['adjusted_price'] = finalPrice;
         final qty = _n(line['quantity']);
         line['discount'] = qty <= 0 ? 0.0 : ((policyPrice - finalPrice).clamp(0, double.infinity) * qty);
