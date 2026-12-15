@@ -3131,8 +3131,7 @@ class _MainShellState extends State<MainShell> {
         ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
-          _sectionTitle('فئات الأصناف', categoryBrowseNames.length),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           if (categoryBrowseNames.isEmpty)
             Padding(
               padding: EdgeInsets.all(20),
@@ -3194,13 +3193,7 @@ class _MainShellState extends State<MainShell> {
           }),
 
         ] else if (selectedEntity == 'موردين') ...[
-          _sectionTitle(
-            'الموردون',
-            database == null
-                ? suppliers.where((name) => search.isEmpty || name.toLowerCase().contains(search.toLowerCase())).length
-                : _matchingDirectoryRecords(liveSuppliers, nameField: 'full_name', matchSupplierTarget: true).length,
-          ),
-          if (database == null)
+          const SizedBox(height: 4),          if (database == null)
             Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 8),
               child: Text(
@@ -3231,11 +3224,7 @@ class _MainShellState extends State<MainShell> {
               child: Center(child: Text('لا توجد حسابات موردين معتمدة منشورة حاليًا.', textAlign: TextAlign.center)),
             ),
         ] else if (selectedEntity == 'عملاء') ...[
-          _sectionTitle(
-            'العملاء',
-            _matchingDirectoryRecords(liveCustomers, nameField: 'full_name').length,
-          ),
-          if (loadingLiveCustomers) const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 4),          if (loadingLiveCustomers) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
           if (liveCustomers.isNotEmpty)
             _directoryClassificationGroups(
@@ -3282,11 +3271,7 @@ class _MainShellState extends State<MainShell> {
               child: Center(child: Text('لا توجد حسابات عملاء معتمدة منشورة حاليًا.')),
             ),
         ] else ...[
-          _sectionTitle(
-            'شركات الشحن',
-            _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name').length,
-          ),
-          if (loadingLiveShippingCompanies) const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 4),          if (loadingLiveShippingCompanies) const LinearProgressIndicator(minHeight: 2),
           const SizedBox(height: 6),
           if (liveShippingCompanies.isNotEmpty)
             _directoryClassificationGroups(
@@ -4124,7 +4109,10 @@ class _MainShellState extends State<MainShell> {
       children: [
         _sectionTitle('المفضلة', totalCount),
         const SizedBox(height: 8),
-        Wrap(spacing: 7, runSpacing: 7, children: tabs),
+        Row(children: tabs.map((tab) => Expanded(child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 5),
+          child: Center(child: tab),
+        ))).toList()),
         const SizedBox(height: 10),
         if (favorites.isEmpty)
           const Padding(
@@ -4502,7 +4490,16 @@ class _MainShellState extends State<MainShell> {
       final groupName = rawName.isEmpty ? 'غير مصنف' : rawName;
       grouped.putIfAbsent(groupName, () => <Map<String, dynamic>>[]).add(record);
     }
-    final groupNames = grouped.keys.toList()..sort();
+    final groupNames = grouped.keys.toList()..sort((a, b) {
+      final aRecord = grouped[a]!.first;
+      final bRecord = grouped[b]!.first;
+      final aCode = (aRecord['supplier_classification_code'] ?? aRecord['classification_code'] ??
+          aRecord['type_code'] ?? aRecord['code'] ?? '').toString();
+      final bCode = (bRecord['supplier_classification_code'] ?? bRecord['classification_code'] ??
+          bRecord['type_code'] ?? bRecord['code'] ?? '').toString();
+      final codeOrder = aCode.compareTo(bCode);
+      return codeOrder != 0 ? codeOrder : a.compareTo(b);
+    });
     return Column(
       children: groupNames.map((groupName) {
         final key = '$entityKey::$groupName';
@@ -4553,7 +4550,7 @@ class _MainShellState extends State<MainShell> {
           child: Icon(Icons.store, color: purple),
         ),
         title: Text(name),
-        subtitle: Text(silsilaText(silsilaText('مورد تجريبي • تاجر جملة'))),
+        subtitle: Text(silsilaText(silsilaText('مورد تجريبي • تاجر جملة جملة'))),
         trailing: IconButton(
           icon: Icon(
             favorite ? Icons.favorite : Icons.favorite_border,
@@ -7052,19 +7049,27 @@ class _StoriesScreenState extends State<StoriesScreen> {
             )).toList(),
           ),
           const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: ['الكل', 'غير مقروءة', 'مقروءة', 'محذوفة'].map((filter) =>
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 6),
-                child: ChoiceChip(
-                  label: Text(filter),
-                  selected: storyStatusFilter == filter,
-                  selectedColor: filter == 'محذوفة'
-                      ? const Color(0xFFFFE4E4) : const Color(0xFFFFE4F4),
-                  onSelected: (_) => setState(() => storyStatusFilter = filter),
+          Wrap(
+            spacing: 10,
+            runSpacing: 3,
+            children: ['الكل', 'غير مقروءة', 'مقروءة', 'محذوفة'].map((filter) =>
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() => storyStatusFilter = filter),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 2, end: 7, top: 3, bottom: 3),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Checkbox(
+                      value: storyStatusFilter == filter,
+                      onChanged: (_) => setState(() => storyStatusFilter = filter),
+                      activeColor: purple,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    Text(filter, style: const TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.w700)),
+                  ]),
                 ),
-              )).toList()),
+              )).toList(),
           ),
           const SizedBox(height: 8),
           Text(silsilaText('تختفي القصة تلقائيًا عند انتهاء مدتها.')),
