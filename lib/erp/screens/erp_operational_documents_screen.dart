@@ -2800,6 +2800,8 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                     const SizedBox(height:5),
                     valueBox('خصم الأصناف',_money(lineDiscounts)+' ج.م'),
                     const SizedBox(height:5),
+                    valueBox('نسبة خصم الأصناف',_money(gross<=0?0:lineDiscounts*100/gross)+'%'),
+                    const SizedBox(height:5),
                     TextField(controller:_invoiceDiscountPercent,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:field('نسبة خصم الفاتورة %'),onChanged:(value){
                       final percent=(double.tryParse(value)??0).clamp(0,100);
                       final base=(gross-lineDiscounts).clamp(0,double.infinity);
