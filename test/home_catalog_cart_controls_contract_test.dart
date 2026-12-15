@@ -28,7 +28,10 @@ void main() {
     expect(source, contains('cartProducts[entry.key] = snapshot.copyWith(imageBytes: bytes)'));
     expect(source, contains('Image.memory(product.imageBytes!'));
     expect(source, contains('accent: purple'));
-    expect(source, contains('color: selected ? purple : Colors.transparent'));
+    expect(source, contains('value: itemQuantity > 0'));
+    expect(source, contains('activeColor: purple'));
+    expect(source, contains('onChanged: offers.isEmpty ? null : (selected)'));
+
   });
 
   test('supplier offers are filterable by the supplier directory classification', () {
