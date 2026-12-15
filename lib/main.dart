@@ -2069,8 +2069,12 @@ class _MainShellState extends State<MainShell> {
               .toString()
               .toLowerCase()
               .replaceAll(RegExp(r'\s+'), '');
-          admin = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام')
-              .hasMatch(typeName);
+          final primaryAdminEmail = (client.auth.currentUser?.email ?? '')
+              .trim()
+              .toLowerCase() == 'attymanatty@gmail.com';
+          admin = primaryAdminEmail ||
+              RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام')
+                  .hasMatch(typeName);
         }
       } catch (_) {
         // Keep profile-based role if ERP role lookup is temporarily unavailable.
