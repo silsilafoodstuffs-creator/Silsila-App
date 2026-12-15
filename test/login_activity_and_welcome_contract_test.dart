@@ -33,6 +33,10 @@ void main() {
     expect(app, contains('Resolve ERP administrator identity independently'));
     expect(app, contains("if (!isAdminAccount && normalize(registeredType)"));
     expect(app, contains("if (!isAdminAccount && registeredActivity.isNotEmpty"));
+    expect(erpLogin, contains("email == 'attymanatty@gmail.com'"));
+    expect(erpLogin, contains("final isAdmin = isPrimaryAdminEmail ||"));
+    expect(app, contains("== 'attymanatty@gmail.com'"));
+    expect(app, contains("admin = primaryAdminEmail ||"));
     expect(app, contains("استكشاف التطبيق كزائر"));
   });
 
