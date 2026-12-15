@@ -1563,6 +1563,7 @@ class _MainShellState extends State<MainShell> {
   bool loadingLiveCustomers = false;
   bool _customersLoaded = false;
   List<Map<String, dynamic>> liveShippingCompanies = [];
+  final Map<String, Map<String, dynamic>> _directoryRatings = <String, Map<String, dynamic>>{};
   bool loadingLiveShippingCompanies = false;
   bool _shippingCompaniesLoaded = false;
   bool _categoriesLoaded = false;
@@ -2192,6 +2193,46 @@ class _MainShellState extends State<MainShell> {
     await _showStartupAdvertisement(code);
   }
 
+  Future<void> _refreshDirectoryRatings() async {
+    final ids = <String>{
+      ...liveSuppliers.map((row) => (row['id'] ?? '').toString()),
+      ...liveCustomers.map((row) => (row['id'] ?? '').toString()),
+      ...liveShippingCompanies.map((row) => (row['profile_id'] ?? '').toString()),
+    }..removeWhere((id) => id.trim().isEmpty);
+    if (ids.isEmpty) return;
+    try {
+      final summaries = await ReviewService().getRatings(ids.toList());
+      if (!mounted) return;
+      setState(() {
+        _directoryRatings..clear()..addAll(summaries);
+      });
+    } catch (_) {
+      // Keep directory browsing available if ratings cannot be loaded.
+    }
+  }
+
+  Widget _directoryRating(String profileId) {
+    final summary = _directoryRatings[profileId];
+    final average = summary?['average'];
+    final count = summary?['count'] ?? 0;
+    if (average is! num || count is! int || count < 1) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ...List.generate(5, (index) => Icon(
+            index < average.round() ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: 13, color: orange,
+          )),
+          const SizedBox(width: 4),
+          Text(average.toStringAsFixed(1) + ' (' + count.toString() + ')',
+            style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
   Future<void> loadLiveSuppliers() async {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
@@ -2205,6 +2246,7 @@ class _MainShellState extends State<MainShell> {
         _suppliersLoaded = true;
         liveSuppliers = rows;
       });
+      _refreshDirectoryRatings();
     } catch (_) {
       if (!mounted) return;
       setState(() => liveSuppliers = []);
@@ -2227,6 +2269,7 @@ class _MainShellState extends State<MainShell> {
         _customersLoaded = true;
         liveCustomers = List<Map<String, dynamic>>.from(rows);
       });
+      _refreshDirectoryRatings();
     } catch (_) {
       if (mounted) setState(() => liveCustomers = []);
     } finally {
@@ -2244,6 +2287,7 @@ class _MainShellState extends State<MainShell> {
         _shippingCompaniesLoaded = true;
         liveShippingCompanies = rows;
       });
+      _refreshDirectoryRatings();
     } catch (_) {
       if (mounted) setState(() => liveShippingCompanies = []);
     } finally {
@@ -3241,10 +3285,9 @@ class _MainShellState extends State<MainShell> {
                   child: ListTile(
                     leading: _directoryLeading(Icons.person_outline),
                     title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
-                    subtitle: Text([
-                      customer['customer_type'],
-                      location,
-                    ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text([
+                      customer['customer_type'], location,
+                    ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')), _directoryRating(customerId)]),
                     trailing: Builder(builder: (_) {
                       final customerId = (customer['id'] ?? '').toString();
                       final key = 'customer:$customerId';
@@ -3286,7 +3329,7 @@ class _MainShellState extends State<MainShell> {
                   child: ListTile(
                     leading: _directoryLeading(Icons.local_shipping_outlined),
                     title: Text(companyName),
-                    subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()), _directoryRating((company['profile_id'] ?? '').toString())]),
                     trailing: IconButton(
                       tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                       onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
@@ -4440,7 +4483,7 @@ class _MainShellState extends State<MainShell> {
       child: ListTile(
         leading: _directoryLeading(Icons.store),
         title: Text(name),
-        subtitle: Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location), _directoryRating(id)]),
         trailing: IconButton(
           icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
             color: favorite ? pink : purple),
