@@ -28,7 +28,7 @@ class ErpOperationalDocumentsRepository {
       ? 'erp_purchase_documents' : 'erp_sales_documents';
     final columns = kind == ErpOperationalKind.purchase
       ? 'id, company_id, branch_id, warehouse_id, supplier_id, auto_number, document_number, document_date, document_timestamp, document_type, status, subtotal, discount_total, tax_total, grand_total, paid_total, notes, source_document_ids'
-      : 'id, company_id, branch_id, warehouse_id, customer_id, sales_rep_id, is_tax_invoice, auto_number, document_number, document_date, document_timestamp, document_type, fiscal_year, fiscal_period_id, payment_type, status, subtotal, discount_total, tax_total, grand_total, paid_total, notes, source_channel, source_document_ids';
+      : 'id, company_id, branch_id, warehouse_id, customer_id, sales_rep_id, is_tax_invoice, auto_number, document_number, document_date, document_timestamp, posted_at, delivery_period_id, delivery_date, invoice_expenses, document_type, fiscal_year, fiscal_period_id, payment_type, status, subtotal, discount_total, tax_total, grand_total, paid_total, notes, source_channel, source_document_ids';
     var query = _db.from(table)
       .select(columns)
       .eq('company_id', companyId.trim());
@@ -45,7 +45,7 @@ class ErpOperationalDocumentsRepository {
   Future<List<Map<String, dynamic>>> fetchParties(String companyId, ErpOperationalKind kind, {int offset = 0, int pageSize = 500, String search = ''}) async {
     if (offset < 0 || pageSize < 1 || pageSize > 1000) throw ArgumentError('نطاق صفحة الأطراف غير صالح.');
     var query = _db.from('erp_parties')
-      .select('id, party_code, party_name, party_name_en, party_kind, transaction_type, customer_type, business_classification, sales_rep_id, sales_rep_employee_id, default_warehouse_id')
+      .select('id, party_code, party_name, party_name_en, party_kind, transaction_type, customer_type, business_classification, credit_limit, credit_days, credit_method, credit_invoice_count, credit_notes, opening_balance, sales_rep_id, sales_rep_employee_id, default_warehouse_id')
       .eq('company_id', companyId.trim()).eq('is_active', true)
       .inFilter('party_kind', kind == ErpOperationalKind.purchase ? ['supplier','both'] : ['customer','both']);
     final normalizedSearch = search.trim();
