@@ -3681,7 +3681,7 @@ class _MainShellState extends State<MainShell> {
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 activeColor: purple,
-                onChanged: (selected) {
+                onChanged: offers.isEmpty ? null : (selected) {
                   if (selected == true && itemQuantity == 0) {
                     addToCart(itemSelectionProduct);
                   } else if (selected != true && itemQuantity > 0) {
