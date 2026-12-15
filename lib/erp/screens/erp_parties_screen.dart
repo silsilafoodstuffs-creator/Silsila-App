@@ -226,8 +226,11 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   String? error, message;
   List<Map<String,dynamic>> rows = [], geos = [], classifications = [], reps = [];
   List<Map<String,dynamic>> availableSuppliers = [];
+  List<Map<String,dynamic>> registeredSupplierProfiles = [];
+  List<Map<String,dynamic>> registeredCustomerProfiles = [];
   final Set<String> selectedSupplierIds = <String>{};
   bool isGeneralCustomer = false;
+  String? selectedLinkedProfileId;
   final Map<String,TextEditingController> fields = {
     for (final key in ['party_code','name_ar','name_en','address','country','geo_governorate','geo_district','geo_area','customer_type','transaction_type','minimum_invoice','maximum_invoice','logo_url'])
       key: TextEditingController(text: key == 'country' ? 'مصر' : key == 'transaction_type' ? 'نقدي' : ''),
@@ -275,7 +278,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       // actual supplier records.
       final partyQuery = client
           .from('erp_parties')
-          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,is_general_customer,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active,minimum_invoice,maximum_invoice,price_policy,logo_url')
+          .select('id,party_code,party_name,party_name_en,party_kind,country,address,governorate,district,center,area,geo_area_id,geographic_area_id,customer_type,business_classification,is_general_customer,linked_profile_id,activity_code,show_in_app,transaction_type,sales_rep_employee_id,is_active,minimum_invoice,maximum_invoice,price_policy,logo_url')
           .eq('company_id', cid);
       final partyResponse = kind == 'supplier'
           ? await partyQuery.inFilter('party_kind', ['supplier', 'both']).order('party_code').limit(2000)
@@ -290,6 +293,26 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
               .inFilter('party_kind', ['supplier', 'both'])
               .eq('is_active', true)
               .order('party_name')
+              .limit(2000))
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
+      final loadedSupplierProfiles = kind == 'customer'
+          ? (await client.from('profiles')
+              .select('id,full_name,activity_type,account_status')
+              .eq('role', 'supplier')
+              .inFilter('account_status', ['approved', 'active', 'مفعل', 'معتمد'])
+              .order('full_name')
+              .limit(2000))
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
+      final loadedCustomerProfiles = kind == 'customer'
+          ? (await client.from('profiles')
+              .select('id,full_name,phone,activity_type,customer_type,account_status')
+              .eq('role', 'customer')
+              .inFilter('account_status', ['approved', 'active', 'مفعل', 'معتمد'])
+              .order('full_name')
               .limit(2000))
               .map((e) => Map<String, dynamic>.from(e))
               .toList()
@@ -327,6 +350,8 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       setState(() {
         rows = loadedRows;
         availableSuppliers = loadedSuppliers;
+        registeredSupplierProfiles = loadedSupplierProfiles;
+        registeredCustomerProfiles = loadedCustomerProfiles;
         geos = lookups[0];
         classifications = lookups[1];
         reps = lookups[2].where((e) {
@@ -367,7 +392,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
   List<Map<String,dynamic>> _geoLevel(String level, [String? parent]) => geos.where((g)=>s(g['level'])==level && (parent==null ? g['parent_id']==null : s(g['parent_id'])==parent)).toList();
   Future<void> _new() async {
-    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; supplierShowAllItems = true; supplierInStockOnly = false; isGeneralCustomer = false; selectedSupplierIds.clear(); });
+    setState(() { editing = true; error = null; message = null; selectedPartyId = null; selectedClassification = null; selectedGovernorate = null; selectedDistrict = null; selectedArea = null; selectedRep = null; selectedPricePolicy = 'fixed'; supplierShowAllItems = true; supplierInStockOnly = false; isGeneralCustomer = false; selectedLinkedProfileId = null; selectedSupplierIds.clear(); });
     for(final e in fields.entries){e.value.text='';}
     fields['country']!.text='مصر'; fields['transaction_type']!.text='نقدي';
     fields['party_code']!.text=await _nextCode();
@@ -404,7 +429,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
   }
 
   void _select(Map<String,dynamic> row) {
-    setState(() { editing = false; selectedPartyId = s(row['id']); isGeneralCustomer = row['is_general_customer'] == true; selectedSupplierIds.clear(); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(kind == 'supplier' ? row['business_classification'] : row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
+    setState(() { editing = false; selectedPartyId = s(row['id']); isGeneralCustomer = row['is_general_customer'] == true; selectedLinkedProfileId = s(row['linked_profile_id']).isEmpty ? null : s(row['linked_profile_id']); selectedSupplierIds.clear(); selectedClassification = classifications.where((c) => s(c['name_ar']) == s(kind == 'supplier' ? row['business_classification'] : row['customer_type'])).map((c) => s(c['id'])).firstOrNull; selectedGovernorate = geos.where((g) => s(g['name_ar']) == s(row['governorate']) && s(g['level']) == 'governorate').map((g) => s(g['id'])).firstOrNull; selectedRep = s(row['sales_rep_employee_id']).isEmpty ? null : s(row['sales_rep_employee_id']); });
     fields['party_code']!.text=s(row['party_code']); fields['name_ar']!.text=s(row['party_name']); fields['name_en']!.text=s(row['party_name_en']); fields['country']!.text=s(row['country']).isEmpty?'مصر':s(row['country']); fields['address']!.text=s(row['address']); fields['customer_type']!.text=s(kind == 'supplier' ? row['business_classification'] : row['customer_type']); fields['transaction_type']!.text=s(row['transaction_type']).isEmpty?'نقدي':s(row['transaction_type']); fields['minimum_invoice']!.text=s(row['minimum_invoice']); fields['maximum_invoice']!.text=s(row['maximum_invoice']); fields['logo_url']!.text=s(row['logo_url']); selectedPricePolicy = s(row['price_policy']) == 'negotiable' ? 'negotiable' : 'fixed';
     final gov=selectedGovernorate; selectedDistrict=geos.where((g)=>s(g['name_ar'])==s(row['district'])&&s(g['parent_id'])==s(gov)).map((g)=>s(g['id'])).firstOrNull;
     selectedArea=s(row['geographic_area_id']).isNotEmpty?s(row['geographic_area_id']):geos.where((g)=>s(g['name_ar'])==s(row['area'])&&s(g['parent_id'])==s(selectedDistrict)).map((g)=>s(g['id'])).firstOrNull;
@@ -421,14 +446,20 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
     if (client == null || cid == null || customerId.isEmpty) return;
     try {
       final rows = await client.from('erp_customer_supplier_assignments')
-          .select('supplier_party_id')
+          .select('supplier_party_id,supplier_profile_id')
           .eq('company_id', cid)
           .eq('customer_party_id', customerId);
       if (!mounted || selectedPartyId != customerId) return;
       setState(() {
         selectedSupplierIds
           ..clear()
-          ..addAll((rows as List).map((row) => s(row['supplier_party_id'])).where((id) => id.isNotEmpty));
+          ..addAll((rows as List).map((row) {
+            final partyId = s(row['supplier_party_id']);
+            final profileId = s(row['supplier_profile_id']);
+            if (partyId.isNotEmpty) return 'party:$partyId';
+            if (profileId.isNotEmpty) return 'profile:$profileId';
+            return '';
+          }).where((id) => id.isNotEmpty));
       });
     } catch (e) {
       if (mounted) setState(() => error = 'تعذر تحميل الموردين المخصصين للعميل: $e');
@@ -442,9 +473,23 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refresh) {
           final q = search.text.trim().toLowerCase();
-          final filtered = availableSuppliers.where((supplier) =>
-            s(supplier['party_name']).toLowerCase().contains(q) ||
-            s(supplier['party_code']).toLowerCase().contains(q)).toList();
+          final options = <Map<String, dynamic>>[
+            ...availableSuppliers.map((supplier) => {
+              ...supplier,
+              'target_key': 'party:${s(supplier['id'])}',
+              'target_label': s(supplier['party_name']),
+              'target_subtitle': s(supplier['party_code']),
+            }),
+            ...registeredSupplierProfiles.map((profile) => {
+              ...profile,
+              'target_key': 'profile:${s(profile['id'])}',
+              'target_label': s(profile['full_name']),
+              'target_subtitle': 'حساب مورد مسجل في التطبيق',
+            }),
+          ];
+          final filtered = options.where((supplier) =>
+            s(supplier['target_label']).toLowerCase().contains(q) ||
+            s(supplier['target_subtitle']).toLowerCase().contains(q)).toList();
           return AlertDialog(
             title: const Text('تحديد الموردين'),
             content: SizedBox(
@@ -468,14 +513,14 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                         itemCount: filtered.length,
                         itemBuilder: (_, index) {
                           final supplier = filtered[index];
-                          final id = s(supplier['id']);
+                          final targetKey = s(supplier['target_key']);
                           return CheckboxListTile(
                             dense: true,
-                            value: temp.contains(id),
-                            title: Text(s(supplier['party_name'])),
-                            subtitle: Text(s(supplier['party_code'])),
+                            value: temp.contains(targetKey),
+                            title: Text(s(supplier['target_label'])),
+                            subtitle: Text(s(supplier['target_subtitle'])),
                             onChanged: (value) => refresh(() {
-                              if (value == true) { temp.add(id); } else { temp.remove(id); }
+                              if (value == true) { temp.add(targetKey); } else { temp.remove(targetKey); }
                             }),
                           );
                         },
@@ -555,6 +600,7 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
       'governorate':gov==null?null:s(gov['name_ar']),'district':dist==null?null:s(dist['name_ar']),'area':area==null?null:s(area['name_ar']),'geographic_area_id':kind=='customer'?selectedArea:null,
       'customer_type':kind=='customer' && cls!=null?s(cls['name_ar']):null,
       if (kind == 'customer') 'is_general_customer': isGeneralCustomer,
+      if (kind == 'customer') 'linked_profile_id': selectedLinkedProfileId,
       'business_classification':kind=='supplier' && cls!=null?s(cls['name_ar']):null,
       'transaction_type':kind=='customer'?(fields['transaction_type']!.text.isEmpty?'نقدي':fields['transaction_type']!.text):null,
       'sales_rep_employee_id':selectedRep,
@@ -580,10 +626,19 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
             .eq('customer_party_id', savedPartyId);
         if (!isGeneralCustomer && selectedSupplierIds.isNotEmpty) {
           await client.from('erp_customer_supplier_assignments').insert(
-            selectedSupplierIds.map((supplierId) => {
-              'company_id': companyId,
-              'customer_party_id': savedPartyId,
-              'supplier_party_id': supplierId,
+            selectedSupplierIds.map((target) {
+              if (target.startsWith('profile:')) {
+                return {
+                  'company_id': companyId,
+                  'customer_party_id': savedPartyId,
+                  'supplier_profile_id': target.substring('profile:'.length),
+                };
+              }
+              return {
+                'company_id': companyId,
+                'customer_party_id': savedPartyId,
+                'supplier_party_id': target.substring('party:'.length),
+              };
             }).toList(),
           );
         }
@@ -848,6 +903,18 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                 Expanded(child: Text('المندوب: $repName')),
               ],
             ),
+            if (kind == 'customer')
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  s(row['linked_profile_id']).isNotEmpty ? 'مسجل في التطبيق' : 'غير مسجل في التطبيق',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: s(row['linked_profile_id']).isNotEmpty ? Colors.green.shade700 : Colors.black54,
+                  ),
+                ),
+              ),
             if (kind == 'supplier') Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Wrap(spacing: 10, runSpacing: 4, children: [
@@ -910,6 +977,26 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
                     if (isGeneralCustomer) selectedSupplierIds.clear();
                   }) : null,
                 ),
+                DropdownButtonFormField<String>(
+                  value: selectedLinkedProfileId ?? '',
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'حساب العميل المسجل في التطبيق',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('غير مرتبط بحساب مسجل')),
+                    ...registeredCustomerProfiles.map((profile) => DropdownMenuItem(
+                      value: s(profile['id']),
+                      child: Text('${s(profile['full_name'])} • ${s(profile['account_status'])}'),
+                    )),
+                  ],
+                  onChanged: editing ? (value) => setState(() {
+                    selectedLinkedProfileId = (value == null || value.isEmpty) ? null : value;
+                  }) : null,
+                ),
+                const SizedBox(height: 8),
                 Row(children: [
                   Expanded(child: Text(
                     isGeneralCustomer ? 'هذا العميل متاح لجميع الموردين.' : 'عميل خاص • ${selectedSupplierIds.length} مورد محدد',
