@@ -302,6 +302,16 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
   void _recalculatePendingTax() {
     for (var index = 0; index < _pendingLines.length; index++) {
       final line = _pendingLines[index];
+      if (adjustedPrice != null) {
+        final policyPrice = _n(line['policy_price']);
+        final pricingLimit = _n(line['discount_limit']);
+        final minimumAllowed = (policyPrice - pricingLimit).clamp(0, double.infinity);
+        final finalPrice = adjustedPrice < minimumAllowed ? minimumAllowed : adjustedPrice;
+        line['adjusted_price'] = finalPrice;
+        final qty = _n(line['quantity']);
+        line['discount'] = qty <= 0 ? 0.0 : ((policyPrice - finalPrice).clamp(0, double.infinity) * qty);
+        line['discount_percent'] = policyPrice <= 0 ? 0.0 : ((policyPrice - finalPrice).clamp(0, double.infinity) * 100 / policyPrice);
+      }
       final gross = _n(line['quantity']) * _n(line['unit_price']);
       final invoiceDiscount = _invoiceDiscountForLine(index);
       final taxable = (gross - _n(line['discount']) - invoiceDiscount).clamp(0, double.infinity);
@@ -315,6 +325,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     double? quantity,
     double? discountAmount,
     double? discountPercent,
+    double? adjustedPrice,
     String? unitId,
   }) {
     if (index < 0 || index >= _pendingLines.length) return;
