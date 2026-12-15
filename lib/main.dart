@@ -375,6 +375,10 @@ class SilsilaApp extends StatelessWidget {
       title: 'سلسلة Silsila',
       debugShowCheckedModeBanner: false,
       theme: SilsilaThemeController.resolve(ThemeData(
+        checkboxTheme: const CheckboxThemeData(
+          visualDensity: VisualDensity(horizontal: -2, vertical: -2),
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
         useMaterial3: true,
         buttonTheme: const ButtonThemeData(height: 42, alignedDropdown: true, padding: EdgeInsets.symmetric(horizontal: 8)),
         fontFamily: 'Tajawal',
@@ -7485,27 +7489,27 @@ class _StoriesScreenState extends State<StoriesScreen> {
             )).toList(),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 3,
+          Row(
             children: ['الكل', 'غير مقروءة', 'مقروءة', 'محذوفة'].map((filter) =>
-              InkWell(
+              Expanded(child: InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => setState(() => storyStatusFilter = filter),
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 2, end: 7, top: 3, bottom: 3),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Checkbox(
-                      value: storyStatusFilter == filter,
-                      onChanged: (_) => setState(() => storyStatusFilter = filter),
-                      activeColor: purple,
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    Text(filter, style: const TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.w700)),
-                  ]),
+                  padding: const EdgeInsetsDirectional.only(start: 1, end: 1, top: 2, bottom: 2),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Transform.scale(scale: .78, child: Checkbox(
+                        value: storyStatusFilter == filter,
+                        onChanged: (_) => setState(() => storyStatusFilter = filter),
+                        activeColor: purple,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      )),
+                      Text(filter, style: const TextStyle(color: purple, fontSize: 9, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
                 ),
-              )).toList(),
+              ))).toList(),
           ),
           const SizedBox(height: 8),
           Text(silsilaText('تختفي القصة تلقائيًا عند انتهاء مدتها.')),
