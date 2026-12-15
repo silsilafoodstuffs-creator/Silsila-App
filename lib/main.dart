@@ -1960,7 +1960,7 @@ class _MainShellState extends State<MainShell> {
     try {
       final selectedActivity = activity == 'الكل'
           ? null
-          : await ActivityService().findActivity(activity, includeHidden: isAdmin || database?.auth.currentUser == null);
+          : await ActivityService().findActivity(activity, includeHidden: false);
       final activityCode = selectedActivity?['code']?.toString();
       final rows = await categoryService.getCategories(
         activityType: activity == 'الكل' ? null : activity,
@@ -9326,7 +9326,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _loadAllActivityChoices() async {
     try {
-      final names = await ActivityService().getActivityNames(includeHidden: true);
+      final names = await ActivityService().getActivityNames(includeHidden: false);
       if (!mounted || names.isEmpty) return;
       setState(() {
         activityTypes = List<String>.unmodifiable(names);
