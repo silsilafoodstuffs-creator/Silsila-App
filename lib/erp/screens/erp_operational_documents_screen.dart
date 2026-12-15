@@ -2848,7 +2848,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                   DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['tax']))))),
                   const DataCell(Text('—')),
                   DataCell(Text(_money(_pendingLineDiscounts))),
-                  DataCell(Text(_money(_pendingLines.fold<double>(0,(sum,line)=>sum+_n(line['quantity'])*_n(line['unit_price'])-_n(line['discount'])-_invoiceDiscountForLine(_pendingLines.indexOf(line))+_n(line['tax'])))), style: const TextStyle(fontWeight: FontWeight.w900))),
+                  DataCell(Text(_money(net + _n(_invoiceExpenses.text)), style: const TextStyle(fontWeight: FontWeight.w900))),
                   const DataCell(Text('—')),
                 ],
               ),
