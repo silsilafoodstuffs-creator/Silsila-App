@@ -2436,8 +2436,13 @@ class _MainShellState extends State<MainShell> {
   Product _cartProductSnapshot(Product product) {
     final hasOffer = product.offerPrice != null && product.offerPrice! < product.price;
     final selectedUnit = _catalogProductUnits[product.cartKey] ?? product.unit;
-    final selectedUnitMeta = product.unitOptions.where((row) =>
-        (row['unit_name'] ?? '').toString() == selectedUnit).firstOrNull;
+    Map<String, dynamic>? selectedUnitMeta;
+    for (final row in product.unitOptions) {
+      if ((row['unit_name'] ?? '').toString() == selectedUnit) {
+        selectedUnitMeta = row;
+        break;
+      }
+    }
     final conversion = selectedUnitMeta?['conversion_factor'];
     final unitFactor = conversion is num && conversion > 0 ? conversion.toDouble() : 1.0;
     final packagePrice = hasOffer ? product.offerPrice! : product.price;
