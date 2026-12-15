@@ -2047,7 +2047,7 @@ class _MainShellState extends State<MainShell> {
           final typeName = (type?['name_ar'] ?? '')
               .toString()
               .toLowerCase()
-              .replaceAll(RegExp(r'\\s+'), '');
+              .replaceAll(RegExp(r'\s+'), '');
           admin = RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام')
               .hasMatch(typeName);
         }
