@@ -2980,7 +2980,12 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _browseModeOption(String label, bool selected, VoidCallback onTap) => Padding(
+  Widget _browseModeOption(
+    String label,
+    bool selected,
+    VoidCallback onTap, {
+    Widget? labelContent,
+  }) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 2, end: 5, top: 2, bottom: 2),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Checkbox(
@@ -2993,7 +2998,7 @@ class _MainShellState extends State<MainShell> {
       const SizedBox(width: 2),
       GestureDetector(
         onTap: onTap,
-        child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+        child: labelContent ?? Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
           color: selected ? purple : Colors.black54)),
       ),
     ]),
@@ -3148,21 +3153,26 @@ class _MainShellState extends State<MainShell> {
               _browseModeOption('الشركة مباشرة', browseShippingByName, () => setState(() => browseShippingByName = true)),
             ],
             _browseModeOption('صور مكبرة', enlargeCategoryImages, () {
+              final next = !enlargeCategoryImages;
               setState(() {
-                enlargeCategoryImages = !enlargeCategoryImages;
-                if (enlargeCategoryImages) { hideCategoryImages = false; showProductImages = true; }
+                enlargeCategoryImages = next;
+                if (next) {
+                    hideCategoryImages = false;
+                    showProductImages = true;
+                }
               });
-              if (enlargeCategoryImages) _loadProductImagesForProducts(allProducts);
+              if (next) _loadProductImagesForProducts(allProducts);
             }),
             if (selectedEntity == 'فئات')
               _browseModeOption('بدون صور', hideCategoryImages, () {
+                final next = !hideCategoryImages;
                 setState(() {
-                  hideCategoryImages = !hideCategoryImages;
-                  showProductImages = !hideCategoryImages;
-                  if (hideCategoryImages) enlargeCategoryImages = false;
+                  hideCategoryImages = next;
+                  showProductImages = !next;
+                  if (next) enlargeCategoryImages = false;
                 });
-                if (!hideCategoryImages) _loadProductImagesForProducts(allProducts);
-              }),
+                if (!next) _loadProductImagesForProducts(allProducts);
+              }, labelContent: const Text('بدون صور')),
           ],
         ),
         Row(
