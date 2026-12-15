@@ -9419,7 +9419,9 @@ class _LoginScreenState extends State<LoginScreen> {
           final typeId = (userRows.first as Map)['user_type_id'];
           final type = await client.from('erp_user_types').select('name_ar').eq('id', typeId).maybeSingle();
           final typeName = (type?['name_ar'] ?? '').toString().toLowerCase().replaceAll(RegExp(r'\s+'), '');
-          isAdminAccount = isAdminAccount || RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
+          final primaryAdminEmail = (authResponse.user!.email ?? '').trim().toLowerCase() == 'attymanatty@gmail.com';
+          isAdminAccount = isAdminAccount || primaryAdminEmail ||
+              RegExp(r'admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام').hasMatch(typeName);
         }
       } catch (_) {
         // Profile role remains a valid administrator signal when ERP lookup is unavailable.
