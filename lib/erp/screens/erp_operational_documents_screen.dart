@@ -268,8 +268,17 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
     }
   }
 
+  bool _handleGlobalKey(KeyEvent event) {
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.f11 && widget.kind == ErpOperationalKind.sales && _documentType == 'invoice') {
+      _openItemPicker();
+      return true;
+    }
+    return false;
+  }
+
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleGlobalKey);
     _company.dispose(); _documentNumber.dispose(); _fiscalYear.dispose(); _partyCode.dispose(); _notes.dispose(); _quantity.dispose();
     _unitPrice.dispose(); _discount.dispose(); _tax.dispose(); _invoiceDiscountAmount.dispose(); _invoiceDiscountPercent.dispose(); _invoiceExpenses.dispose(); super.dispose();
   }
