@@ -3313,6 +3313,24 @@ class _MainShellState extends State<MainShell> {
           if (liveCustomers.isNotEmpty)
             browseCustomersByName
                 ? Column(children: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name').map((customer) {
+                    final id = (customer['id'] ?? '').toString();
+                    final location = [customer['governorate'], customer['district']]
+                        .where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ');
+                    final key = 'customer:$id';
+                    final saved = favorites.contains(key);
+                    return Card(color: Colors.white, child: ListTile(
+                      leading: _directoryLeading(Icons.person_outline),
+                      title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
+                      subtitle: Text([customer['customer_type'], location].where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ')),
+                      trailing: IconButton(
+                        tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                        onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
+                        icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
+                    ));
+                  }).toList())
+                : _directoryClassificationGroups(
+              entityKey: 'customers',
+              records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
               classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
               icon: Icons.person_outline,
               countLabel: 'عميل',
@@ -3344,33 +3362,6 @@ class _MainShellState extends State<MainShell> {
                   ),
                 );
               },
-            }).toList())
-                : _directoryClassificationGroups(
-              entityKey: 'customers',
-              records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
-              classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
-              icon: Icons.person_outline,
-              countLabel: 'عميل',
-              itemBuilder: (customer) {
-                final location = [customer['governorate'], customer['district']]
-                    .where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ');
-                final customerId = (customer['id'] ?? '').toString();
-                return Card(color: Colors.white, child: ListTile(
-                  leading: _directoryLeading(Icons.person_outline),
-                  title: Text((customer['full_name'] ?? 'عميل سلسلة').toString()),
-                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text([customer['customer_type'], location].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')),
-                    _directoryRating(customerId)]),
-                  trailing: Builder(builder: (_) {
-                    final id = (customer['id'] ?? '').toString();
-                    final key = 'customer:$id';
-                    final saved = favorites.contains(key);
-                    return IconButton(tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
-                      onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
-                      icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple));
-                  }),
-                ));
-              },
             )
           else if (!loadingLiveCustomers)
             const Padding(
@@ -3383,6 +3374,27 @@ class _MainShellState extends State<MainShell> {
           if (liveShippingCompanies.isNotEmpty)
             browseShippingByName
                 ? Column(children: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name').map((company) {
+                    final id = (company['id'] ?? '').toString();
+                    final name = (company['name'] ?? 'شركة شحن').toString();
+                    final key = 'shipping:$id';
+                    final saved = favorites.contains(key);
+                    return Card(color: Colors.white, child: ListTile(
+                      leading: _directoryLeading(Icons.local_shipping_outlined),
+                      title: Text(name),
+                      subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                      trailing: IconButton(
+                        tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                        onPressed: id.isEmpty ? null : () => toggleShippingFavorite(id),
+                        icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
+                      onTap: () => openPage(name, SimpleListPage(title: name,
+                        details: (company['phone'] ?? '').toString().trim().isEmpty
+                          ? 'بيانات شركة الشحن المسجلة على سلسلة.' : 'الهاتف: ${company['phone']}',
+                        icon: Icons.local_shipping_outlined)),
+                    ));
+                  }).toList())
+                : _directoryClassificationGroups(
+              entityKey: 'shipping',
+              records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
               classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
               icon: Icons.local_shipping_outlined,
               countLabel: 'شركة شحن',
@@ -3412,33 +3424,6 @@ class _MainShellState extends State<MainShell> {
                     )),
                   ),
                 );
-              },
-            }).toList())
-                : _directoryClassificationGroups(
-              entityKey: 'shipping',
-              records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
-              classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
-              icon: Icons.local_shipping_outlined,
-              countLabel: 'شركة شحن',
-              itemBuilder: (company) {
-                final companyId = (company['id'] ?? '').toString();
-                final companyName = (company['name'] ?? 'شركة شحن').toString();
-                final companyKey = 'shipping:$companyId';
-                final isFavorite = favorites.contains(companyKey);
-                return Card(color: Colors.white, child: ListTile(
-                  leading: _directoryLeading(Icons.local_shipping_outlined),
-                  title: Text(companyName),
-                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
-                    _directoryRating((company['profile_id'] ?? '').toString())]),
-                  trailing: IconButton(tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
-                    onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
-                    icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border, color: isFavorite ? Colors.red : purple)),
-                  onTap: () => openPage(companyName, SimpleListPage(title: companyName,
-                    details: (company['phone'] ?? '').toString().trim().isEmpty
-                      ? 'بيانات شركة الشحن المسجلة على سلسلة.' : 'الهاتف: ${company['phone']}',
-                    icon: Icons.local_shipping_outlined)),
-                ));
               },
             )
           else if (!loadingLiveShippingCompanies)
