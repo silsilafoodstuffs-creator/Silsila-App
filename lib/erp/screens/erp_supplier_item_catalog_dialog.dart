@@ -115,9 +115,19 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         'company_id': widget.companyId, 'supplier_id': widget.supplierId, 'selection_mode': mode,
         'default_source': 'manual', 'updated_at': DateTime.now().toIso8601String(),
       }, onConflict: 'company_id,supplier_id');
-      await db.from('erp_supplier_item_links').update({'is_active': false}).eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId);
+      // Activate/update the chosen links first. Only after all upserts succeed
+      // are previously linked, now-unselected items marked inactive.
       for (final link in preparedLinks) {
         await db.from('erp_supplier_item_links').upsert(link, onConflict: 'company_id,supplier_id,item_id');
+      }
+      for (final existing in links) {
+        final existingId = s(existing['item_id']);
+        if (existingId.isEmpty || selectedItems.contains(existingId)) continue;
+        await db.from('erp_supplier_item_links')
+            .update({'is_active': false})
+            .eq('company_id', widget.companyId)
+            .eq('supplier_id', widget.supplierId)
+            .eq('item_id', existingId);
       }
       await db.from('erp_supplier_category_rules').delete().eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId);
       for (final id in selectedCategories) {
