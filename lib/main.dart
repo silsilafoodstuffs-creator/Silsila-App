@@ -4010,8 +4010,19 @@ class _MainShellState extends State<MainShell> {
         if (aSilsila != bSilsila) return aSilsila ? -1 : 1;
         double ratingOf(Product item) {
           final id = (item.supplierId ?? '').trim();
-          final rating = _directoryRatings[id]?['average'];
-          return rating is num ? rating.toDouble() : 0;
+          final directRating = _directoryRatings[id]?['average'];
+          if (directRating is num) return directRating.toDouble();
+          // ERP party IDs and marketplace profile IDs are different keys.
+          // Resolve the public supplier profile by the exact directory name
+          // when the ERP party has no linked_profile_id.
+          final supplierName = (item.supplierName ?? '').trim();
+          for (final supplier in liveSuppliers) {
+            if ((supplier['full_name'] ?? '').toString().trim() != supplierName) continue;
+            final profileId = (supplier['id'] ?? '').toString().trim();
+            final rating = _directoryRatings[profileId]?['average'];
+            if (rating is num) return rating.toDouble();
+          }
+          return 0;
         }
         return ratingOf(b).compareTo(ratingOf(a));
       });
