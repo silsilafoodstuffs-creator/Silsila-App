@@ -34,7 +34,7 @@ void main() {
   });
 
   test('no-images control hides category and product artwork', () {
-    expect(app, contains("Text('بدون صور'"));
+    expect(app, contains("_browseModeOption('بدون صور'"));
     expect(app, contains('final next = !hideCategoryImages;'));
     expect(app, contains('showProductImages = !next'));
     expect(app, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
