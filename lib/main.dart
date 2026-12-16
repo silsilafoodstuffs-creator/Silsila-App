@@ -1549,6 +1549,7 @@ class _MainShellState extends State<MainShell> {
   final Map<String, String> _catalogGlobalUnits = <String, String>{};
   final Map<String, Map<String, dynamic>> _brandCatalogMeta = <String, Map<String, dynamic>>{};
   final Map<String, int> _activityDisplayOrder = <String, int>{};
+  final Map<String, String> _activityDisplayNames = <String, String>{};
   final cart = <String, int>{};
   final cartProducts = <String, Product>{};
   final Map<String,TextEditingController> _catalogQuantityControllers = {};
@@ -2357,13 +2358,14 @@ class _MainShellState extends State<MainShell> {
       });
       final brandMeta = <String, Map<String, dynamic>>{};
       final activityOrder = <String, int>{};
+      final activityNames = <String, String>{};
       try {
         final results = await Future.wait<dynamic>([
           database!.from('erp_brands')
               .select('brand_name,brand_code,display_order,activity_code')
               .eq('is_active', true).eq('show_in_app', true).limit(3000),
           database!.from('activity_types')
-              .select('code,sort_order').eq('is_active', true).eq('show_in_app', true)
+              .select('code,name,sort_order').eq('is_active', true).eq('show_in_app', true)
               .order('sort_order').limit(500),
         ]);
         for (final raw in (results[0] as List)) {
@@ -2376,7 +2378,11 @@ class _MainShellState extends State<MainShell> {
           if (raw is! Map) continue;
           final code = (raw['code'] ?? '').toString().trim();
           final order = raw['sort_order'];
-          if (code.isNotEmpty) activityOrder[code] = order is num ? order.toInt() : 999999;
+          final name = (raw['name'] ?? '').toString().trim();
+          if (code.isNotEmpty) {
+            activityOrder[code] = order is num ? order.toInt() : 999999;
+            if (name.isNotEmpty) activityNames[code] = name;
+          }
         }
       } catch (_) {
         // Keep the catalogue usable when optional brand-order metadata is unavailable.
@@ -2492,6 +2498,7 @@ class _MainShellState extends State<MainShell> {
         _productsLoaded = true;
         _brandCatalogMeta..clear()..addAll(brandMeta);
         _activityDisplayOrder..clear()..addAll(activityOrder);
+        _activityDisplayNames..clear()..addAll(activityNames);
         liveProducts = mapped;
         loadingLiveProducts = false;
         productLoadMessage = mapped.isEmpty
@@ -3290,6 +3297,8 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
+          if (activity == 'الكل' && !browseCategoriesByItem && _brandCatalogMeta.isNotEmpty)
+            _catalogAllActivitiesBrandIndex(),
           if (browseCategoriesByItem)
             ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
           else ...[
@@ -3743,6 +3752,77 @@ class _MainShellState extends State<MainShell> {
         else
           ..._catalogUniqueProducts(filteredProducts).map(_catalogListProduct),
       ],
+    );
+  }
+
+  Widget _catalogAllActivitiesBrandIndex() {
+    final grouped = <String, List<MapEntry<String, Map<String, dynamic>>>>{};
+    for (final entry in _brandCatalogMeta.entries) {
+      final code = (entry.value['activity_code'] ?? '').toString().trim();
+      grouped.putIfAbsent(code, () => <MapEntry<String, Map<String, dynamic>>>[]).add(entry);
+    }
+    final activityCodes = grouped.keys.toList()
+      ..sort((a, b) {
+        final ao = _activityDisplayOrder[a] ?? 999999;
+        final bo = _activityDisplayOrder[b] ?? 999999;
+        if (ao != bo) return ao.compareTo(bo);
+        return a.compareTo(b);
+      });
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ExpansionTile(
+        leading: const Icon(Icons.sell_outlined, color: orange),
+        title: const Text('البراندات حسب الأنشطة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+        subtitle: Text('${_brandCatalogMeta.length} براند مسجل، بما فيها البراندات التي لم تنشر أصنافًا بعد'),
+        children: activityCodes.map((code) {
+          final brands = grouped[code]!..sort((a, b) {
+            final ao = a.value['display_order'] is num ? (a.value['display_order'] as num).toInt() : 999999;
+            final bo = b.value['display_order'] is num ? (b.value['display_order'] as num).toInt() : 999999;
+            if (ao != bo) return ao.compareTo(bo);
+            return (a.value['brand_code'] ?? a.key).toString().compareTo((b.value['brand_code'] ?? b.key).toString());
+          });
+          final activityName = _activityDisplayNames[code] ?? (code.isEmpty ? 'أنشطة غير محددة' : code);
+          return ExpansionTile(
+            tilePadding: const EdgeInsetsDirectional.only(start: 14, end: 12),
+            title: Text(activityName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            subtitle: Text('${brands.length} براند'),
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 10),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: brands.map((entry) {
+                    final itemCount = allProducts.where((product) => (product.brand ?? '').trim() == entry.key).length;
+                    final brandCode = (entry.value['brand_code'] ?? '').toString().trim();
+                    return Container(
+                      constraints: const BoxConstraints(minWidth: 112, maxWidth: 190),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: purple.withValues(alpha: .055),
+                        border: Border.all(color: purple.withValues(alpha: .18)),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(entry.key, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                          if (brandCode.isNotEmpty)
+                            Text(brandCode, style: const TextStyle(fontSize: 9, color: Colors.black54)),
+                          Text(itemCount == 0 ? 'لا توجد أصناف منشورة' : '$itemCount صنف',
+                            style: TextStyle(fontSize: 9, color: itemCount == 0 ? Colors.black45 : purple)),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          );
+        }).toList(),
+      ),
     );
   }
 
