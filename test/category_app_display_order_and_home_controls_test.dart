@@ -17,7 +17,9 @@ void main() {
     expect(source, contains('bool enlargeCategoryImages = false;'));
     expect(source, contains('bool hideCategoryImages = false;'));
     expect(source, contains('if (next) enlargeCategoryImages = false;'));
-    expect(source, contains('if (next) {\n                    hideCategoryImages = false;'));
+    expect(source, contains('hideCategoryImages = false; showProductImages = true;'));
+    expect(source, contains('if (next) enlargeCategoryImages = false;'));
+    expect(source, contains("_browseModeOption('بدون صور'"));
   });
 
   test('catalog always expands equivalent products into supplier offers and sorts by effective price', () {
