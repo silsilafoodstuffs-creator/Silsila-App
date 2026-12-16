@@ -81,7 +81,7 @@ void main() {
 
   test('all registered brands remain visible by activity even without published products', () {
     expect(app, contains('Widget _catalogAllActivitiesBrandIndex()'));
-    expect(app, contains("activity == 'الكل' && !browseCategoriesByItem"));
+    expect(app, contains("activity == 'الكل' && _brandCatalogMeta.isNotEmpty"));
     expect(app, contains("_activityDisplayNames[code]"));
     expect(app, contains("entry.value['display_order']"));
     expect(app, contains("entry.value['brand_code']"));
