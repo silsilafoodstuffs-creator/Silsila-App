@@ -29,7 +29,8 @@ void main() {
 
   test('category image visibility can be disabled independently of image enlargement', () {
     expect(source, contains('bool hideCategoryImages = false;'));
-    expect(source, contains("Text('بدون صور'"));
+    expect(source, contains("_browseModeOption('بدون صور'"));
+    expect(source, contains('showProductImages = !next'));
     expect(source, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
   });
 
