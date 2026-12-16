@@ -85,13 +85,10 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
   Future<void> _save() async {
     setState(() { saving = true; error = ''; message = ''; });
     try {
-      await db.from('erp_supplier_item_settings').upsert({
-        'company_id': widget.companyId, 'supplier_id': widget.supplierId, 'selection_mode': mode,
-        'default_source': 'manual', 'updated_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'company_id,supplier_id');
-      final activeIds = selectedItems.toList();
-      await db.from('erp_supplier_item_links').update({'is_active': false}).eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId);
-      for (final id in activeIds) {
+      // Validate every selected row before changing any persisted supplier links.
+      // This prevents a bad value late in the list from leaving all old links disabled.
+      final preparedLinks = <Map<String, dynamic>>[];
+      for (final id in selectedItems) {
         final code = supplierCodes[id]?.text.trim() ?? '';
         final minRaw = minimumQuantities.putIfAbsent(id, () => TextEditingController(text: '1')).text.trim();
         final maxRaw = maximumQuantities.putIfAbsent(id, () => TextEditingController()).text.trim();
@@ -104,7 +101,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
             (offerRaw.isNotEmpty && (offerPrice == null || !offerPrice.isFinite || offerPrice < 0))) {
           throw StateError('راجع سعر العرض والحد الأدنى والأقصى للكميات للصنف: $id');
         }
-        await db.from('erp_supplier_item_links').upsert({
+        preparedLinks.add({
           'company_id': widget.companyId, 'supplier_id': widget.supplierId, 'item_id': id,
           'supplier_item_code': code.isEmpty ? null : code,
           'offer_price': offerPrice,
@@ -112,7 +109,15 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
           'max_quantity': maxQuantity,
           'source': 'manual', 'is_active': true,
           'updated_at': DateTime.now().toIso8601String(),
-        }, onConflict: 'company_id,supplier_id,item_id');
+        });
+      }
+      await db.from('erp_supplier_item_settings').upsert({
+        'company_id': widget.companyId, 'supplier_id': widget.supplierId, 'selection_mode': mode,
+        'default_source': 'manual', 'updated_at': DateTime.now().toIso8601String(),
+      }, onConflict: 'company_id,supplier_id');
+      await db.from('erp_supplier_item_links').update({'is_active': false}).eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId);
+      for (final link in preparedLinks) {
+        await db.from('erp_supplier_item_links').upsert(link, onConflict: 'company_id,supplier_id,item_id');
       }
       await db.from('erp_supplier_category_rules').delete().eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId);
       for (final id in selectedCategories) {
