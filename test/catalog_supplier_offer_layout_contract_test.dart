@@ -102,6 +102,10 @@ void main() {
       supplierItemDialog.indexOf('final preparedLinks'),
       lessThan(supplierItemDialog.indexOf("update({'is_active': false})")),
     );
+    expect(
+      supplierItemDialog.indexOf("upsert(link, onConflict: 'company_id,supplier_id,item_id')"),
+      lessThan(supplierItemDialog.indexOf("update({'is_active': false})")),
+    );
     expect(supplierItemDialog, contains('استيراد Excel'));
     expect(supplierItemDialog, contains('كود الصنف لدى المورد'));
   });
