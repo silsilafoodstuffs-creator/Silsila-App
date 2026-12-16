@@ -32,6 +32,8 @@ void main() {
     expect(app, contains('_isSilsilaSupplier(Product product)'));
     expect(app, contains('if (aSilsila != bSilsila) return aSilsila ? -1 : 1;'));
     expect(app, contains('_catalogEffectiveSmallUnitPrice(a).compareTo'));
+    expect(app, contains("supplier['full_name']"));
+    expect(app, contains("_directoryRatings[profileId]?['average']"));
     expect(app, contains('return packagePrice / packageCount;'));
   });
 
