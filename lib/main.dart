@@ -2361,9 +2361,7 @@ class _MainShellState extends State<MainShell> {
       final activityNames = <String, String>{};
       try {
         final results = await Future.wait<dynamic>([
-          database!.from('erp_brands')
-              .select('brand_name,brand_code,display_order,activity_code')
-              .eq('is_active', true).eq('show_in_app', true).limit(3000),
+          database!.rpc('get_app_visible_brands'),
           database!.from('activity_types')
               .select('code,name,sort_order').eq('is_active', true).eq('show_in_app', true)
               .order('sort_order').limit(500),
