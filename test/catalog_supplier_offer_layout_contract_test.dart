@@ -79,6 +79,28 @@ void main() {
     expect(app, contains("supplierLogoUrl: (row['supplier_logo_url']"));
   });
 
+  test('all registered brands remain visible by activity even without published products', () {
+    expect(app, contains('Widget _catalogAllActivitiesBrandIndex()'));
+    expect(app, contains("activity == 'الكل' && !browseCategoriesByItem"));
+    expect(app, contains("_activityDisplayNames[code]"));
+    expect(app, contains("entry.value['display_order']"));
+    expect(app, contains("entry.value['brand_code']"));
+    expect(app, contains('لا توجد أصناف منشورة'));
+  });
+
+  test('all-items supplier mode preselects every item and validates before disabling old links', () {
+    expect(supplierItemDialog, contains("if (mode == 'all')"));
+    expect(supplierItemDialog, contains("selectedItems.addAll(items.map((item) => s(item['id']))"));
+    expect(supplierItemDialog, contains('final preparedLinks = <Map<String, dynamic>>[];'));
+    expect(supplierItemDialog, contains("for (final link in preparedLinks)"));
+    expect(
+      supplierItemDialog.indexOf('final preparedLinks'),
+      lessThan(supplierItemDialog.indexOf("update({'is_active': false})")),
+    );
+    expect(supplierItemDialog, contains('استيراد Excel'));
+    expect(supplierItemDialog, contains('كود الصنف لدى المورد'));
+  });
+
   test('supplier cards show order limits and the negotiation policy', () {
     expect(app, contains("term('أقل قيمة فاتورة', minimumInvoice, money: true)"));
     expect(app, contains("term('أقصى قيمة فاتورة', maximumInvoice, money: true)"));
