@@ -1,3 +1,4 @@
+import '../widgets/erp_status_badge.dart';
 import 'package:excel/excel.dart' hide Border;
 import '../services/erp_print_support.dart';
 import 'package:file_saver/file_saver.dart';
@@ -178,7 +179,7 @@ class _ErpHrLeaveScreenState extends State<ErpHrLeaveScreen>{
                               if (s(r['reason']).isNotEmpty) Text('السبب: ${s(r['reason'])}'),
                               Row(
                                 children: [
-                                  Chip(label: Text(status)),
+                                  ErpStatusBadge(value: status),
                                   const Spacer(),
                                   if (status == 'pending') TextButton(onPressed: saving ? null : () => decide(r, 'rejected'), child: const Text('رفض')),
                                   if (status == 'pending') FilledButton(onPressed: saving ? null : () => decide(r, 'approved'), child: const Text('اعتماد')),
