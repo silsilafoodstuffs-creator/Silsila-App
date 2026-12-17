@@ -1,3 +1,4 @@
+import '../widgets/erp_status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -137,7 +138,7 @@ class _ErpCustomerShortagesScreenState extends State<ErpCustomerShortagesScreen>
                 DataCell(Text(requested.toStringAsFixed(2))),
                 DataCell(Text(fulfilled.toStringAsFixed(2))),
                 DataCell(Text((requested - fulfilled).clamp(0, double.infinity).toStringAsFixed(2))),
-                DataCell(Chip(label: Text(_statusLabel(status)), backgroundColor: status == 'open' ? const Color(0xFFFFE6E6) : status == 'partial' ? const Color(0xFFFFF0D8) : const Color(0xFFE7F5EB))),
+                DataCell(ErpStatusBadge(value: _statusLabel(status), compact: true)),
                 DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(tooltip: 'تعديل الكمية المنفذة', onPressed: _saving || status == 'closed' || status == 'cancelled' ? null : () => _editFulfilled(r), icon: const Icon(Icons.edit_outlined, color: Color(0xFF3E007D))),
                   IconButton(tooltip: 'حذف النقص', onPressed: _saving ? null : () => _delete(r), icon: const Icon(Icons.delete_outline, color: Colors.red)),
