@@ -1,3 +1,4 @@
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_keyboard_navigation.dart';
 import '../services/erp_print_support.dart';
 import '../services/erp_excel_export_service.dart';
@@ -3549,7 +3550,7 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
                 const Icon(Icons.description_outlined, color: Color(0xFF3E007D)),
                 const SizedBox(width: 8),
                 Expanded(child: Text('مسلسل آلي ${_s(r['auto_number'])} • رقم المستند ${_s(r['document_number'])}', style: const TextStyle(fontWeight: FontWeight.w900))),
-                Chip(label: Text(status)),
+                ErpStatusBadge(value: status),
               ]),
               const SizedBox(height: 4),
               Text('النوع: $type • التاريخ: $date'),
