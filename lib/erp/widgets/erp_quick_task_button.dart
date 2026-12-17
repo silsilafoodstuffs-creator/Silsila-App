@@ -241,6 +241,11 @@ class ErpQuickTaskButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: color,
           foregroundColor: Colors.white,
+          animationDuration: const Duration(milliseconds: 180),
+          elevation: 1.5,
+          shadowColor: color.withValues(alpha: .22),
+          overlayColor: Colors.white.withValues(alpha: .16),
+          side: BorderSide(color: Colors.white.withValues(alpha: .24)),
           disabledBackgroundColor: color.withValues(alpha: .35),
           disabledForegroundColor: Colors.white70,
           padding: EdgeInsets.symmetric(

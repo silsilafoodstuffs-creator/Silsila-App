@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_quick_task_button.dart';
 import '../widgets/erp_screen_frame.dart';
 import '../services/erp_hr_repository.dart';
@@ -178,7 +179,7 @@ class _ErpHrLeaveScreenState extends State<ErpHrLeaveScreen>{
                               if (s(r['reason']).isNotEmpty) Text('السبب: ${s(r['reason'])}'),
                               Row(
                                 children: [
-                                  Chip(label: Text(status)),
+                                  ErpStatusBadge(value: status),
                                   const Spacer(),
                                   if (status == 'pending') TextButton(onPressed: saving ? null : () => decide(r, 'rejected'), child: const Text('رفض')),
                                   if (status == 'pending') FilledButton(onPressed: saving ? null : () => decide(r, 'approved'), child: const Text('اعتماد')),

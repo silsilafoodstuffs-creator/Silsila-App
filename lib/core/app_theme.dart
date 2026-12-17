@@ -43,6 +43,28 @@ class SilsilaTheme {
       ),
       visualDensity: VisualDensity.standard,
       splashFactory: InkRipple.splashFactory,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          animationDuration: const Duration(milliseconds: 180),
+          overlayColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.hovered)) return purple.withValues(alpha: .08);
+            if (states.contains(WidgetState.pressed)) return orange.withValues(alpha: .18);
+            return null;
+          }),
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      ),
 
       // AppBar
       appBarTheme: const AppBarTheme(
@@ -149,12 +171,25 @@ class SilsilaTheme {
       ),
 
       // Text fields
-      dataTableTheme: const DataTableThemeData(
+      dataTableTheme: DataTableThemeData(
+        headingRowColor: WidgetStateProperty.all(purple),
+        headingTextStyle: const TextStyle(
+          fontFamily: 'Tajawal', color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900,
+        ),
+        dataTextStyle: const TextStyle(
+          fontFamily: 'Tajawal', color: silsilaInk, fontSize: 12, fontWeight: FontWeight.w600,
+        ),
         dataRowMinHeight: 36,
         dataRowMaxHeight: 36,
-        headingRowHeight: 36,
+        headingRowHeight: 38,
         columnSpacing: 2,
         horizontalMargin: 2,
+        dividerThickness: .8,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFDCD2E7)),
+        ),
       ),
 
       inputDecorationTheme: InputDecorationTheme(

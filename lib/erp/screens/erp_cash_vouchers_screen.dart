@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/erp_status_badge.dart';
 import '../services/erp_excel_export_service.dart';
 import '../widgets/erp_quick_task_button.dart';
 import '../widgets/erp_keyboard_navigation.dart';
@@ -275,7 +276,7 @@ class _ErpCashVouchersScreenState extends State<ErpCashVouchersScreen> {
           title: Text('${_typeLabel(_s(v['voucher_type']))} رقم ${_s(v['voucher_number'])}'),
           subtitle: Text('${_money(v['amount'])} ج.م • ${_s(v['voucher_date'])}\n${_s(v['description'])}\n${_cashboxName(_s(v['source_cashbox_id']))}'),
           isThreeLine: true,
-          trailing: status == 'draft' ? FilledButton(onPressed: _saving ? null : () => _post(v), child: const Text('ترحيل')) : Chip(label: Text(status)),
+          trailing: status == 'draft' ? FilledButton(onPressed: _saving ? null : () => _post(v), child: const Text('ترحيل')) : ErpStatusBadge(value: status),
         ));
       }),
     ],

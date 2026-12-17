@@ -124,17 +124,17 @@ class ErpScreenFrame extends StatelessWidget {
           cardTheme: CardThemeData(
             color: themePreset == 'platinum' ? const Color(0xFFF8F9FC) : Colors.white,
             elevation: isLuxury ? 5 : 1,
-            shadowColor: accent.withValues(alpha: isLuxury ? .24 : .10),
+            shadowColor: primary.withValues(alpha: isLuxury ? .13 : .07),
             surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(radius + (isLuxury ? 3 : 0)),
-              side: BorderSide(color: accent.withValues(alpha: isLuxury ? .22 : .10)),
+              side: BorderSide(color: primary.withValues(alpha: isLuxury ? .12 : .08)),
             ),
           ),
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
               backgroundColor: buttonFill, foregroundColor: buttonForeground,
-              elevation: buttonElevation, padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+              elevation: buttonElevation, animationDuration: const Duration(milliseconds: 180), padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
               shadowColor: accent.withValues(alpha: .32),
             ),
@@ -163,7 +163,8 @@ class ErpScreenFrame extends StatelessWidget {
             dataRowMinHeight: 36,
             dataRowMaxHeight: rowHeight,
             headingRowHeight: 36,
-            headingTextStyle: TextStyle(color: primary, fontWeight: FontWeight.w900, fontSize: 12),
+            headingRowColor: WidgetStateProperty.all(primary),
+            headingTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12),
             dataTextStyle: const TextStyle(fontSize: 12),
             dividerThickness: tableStyle == 'minimal' ? .4 : 1,
             decoration: BoxDecoration(
@@ -302,8 +303,8 @@ class ErpScreenFrame extends StatelessWidget {
               borderRadius: BorderRadius.circular(radius + (darkHeader ? 3 : 0)),
               border: Border.all(color: darkHeader ? accent.withValues(alpha: .72) : primary.withValues(alpha: .18), width: darkHeader ? 1.2 : .8),
               boxShadow: [
-                BoxShadow(color: primary.withValues(alpha: darkHeader ? .26 : .10), blurRadius: darkHeader ? 20 : 10, offset: const Offset(0, 4)),
-                if (darkHeader) BoxShadow(color: accent.withValues(alpha: .16), blurRadius: 18, spreadRadius: -4),
+                BoxShadow(color: primary.withValues(alpha: darkHeader ? .18 : .08), blurRadius: darkHeader ? 15 : 9, offset: const Offset(0, 3)),
+                if (darkHeader) BoxShadow(color: primary.withValues(alpha: .10), blurRadius: 14, spreadRadius: -5),
               ],
             ),
             child: LayoutBuilder(builder: (context, constraints) {

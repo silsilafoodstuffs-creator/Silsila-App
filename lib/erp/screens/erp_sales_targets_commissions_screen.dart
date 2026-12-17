@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/erp_center_toast.dart';
 import '../widgets/erp_quick_task_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 
 const _p = Color(0xFF3E007D);
 const _o = Color(0xFFFFA015);
@@ -422,7 +423,7 @@ Future<void> _previewSalesTargets() async {
                 Text((x['representative_name']??_repNameForRun(x['representative_id'])).toString(),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
                 Text((x['period_start']??'').toString()+' — '+(x['period_end']??'').toString(),style:const TextStyle(color:Colors.black54,fontSize:12)),
               ])),
-              Chip(label:Text(label),backgroundColor:status=='approved'||status=='paid'?const Color(0xFFE2F6EA):const Color(0xFFFFF0D9)),
+              ErpStatusBadge(value: label, compact: true),
             ]),
             const SizedBox(height:8),
             Wrap(spacing:14,runSpacing:6,children:[

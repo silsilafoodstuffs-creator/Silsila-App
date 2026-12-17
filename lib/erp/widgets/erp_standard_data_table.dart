@@ -10,7 +10,7 @@ class ErpStandardDataTable extends StatelessWidget {
     super.key,
     required this.columns,
     required this.rows,
-    this.headingColor = const Color(0xFFF5EFFB),
+    this.headingColor = const Color(0xFF3E007D),
     this.headingHeight = 36,
     this.rowHeight = 36,
     this.horizontalMargin = 2,
@@ -86,7 +86,35 @@ class ErpStandardDataTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final orderedRows = _rowsInCodeOrder();
-    return DataTable(
+    final styledRows = List<DataRow>.generate(orderedRows.length, (index) {
+      final row = orderedRows[index];
+      final rowColor = row.color ?? WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.selected)) return const Color(0xFFE9DDF6);
+        if (states.contains(WidgetState.hovered)) return const Color(0xFFF1E9F9);
+        return index.isEven ? Colors.white : const Color(0xFFFCFAFE);
+      });
+      return DataRow(
+        key: row.key,
+        selected: row.selected,
+        onSelectChanged: row.onSelectChanged,
+        onLongPress: row.onLongPress,
+        color: rowColor,
+        mouseCursor: row.mouseCursor,
+        cells: row.cells,
+      );
+    });
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFDCD2E7), width: .9),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A3E007D), blurRadius: 12, offset: Offset(0, 3)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: DataTable(
       headingRowColor: WidgetStateProperty.all(headingColor),
       headingRowHeight: headingHeight,
       dataRowMinHeight: rowHeight,
@@ -94,15 +122,21 @@ class ErpStandardDataTable extends StatelessWidget {
       horizontalMargin: horizontalMargin,
       columnSpacing: columnSpacing,
       dividerThickness: dividerThickness,
-      headingTextStyle: headingTextStyle,
-      dataTextStyle: dataTextStyle,
       checkboxHorizontalMargin: checkboxHorizontalMargin,
       onSelectAll: onSelectAll,
       showCheckboxColumn: showCheckboxColumn,
       sortColumnIndex: sortColumnIndex,
       sortAscending: sortAscending,
       columns: columns,
-      rows: orderedRows,
+      headingTextStyle: headingTextStyle ?? const TextStyle(
+        fontFamily: 'Tajawal', color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900,
+      ),
+      dataTextStyle: dataTextStyle ?? const TextStyle(
+        fontFamily: 'Tajawal', color: Color(0xFF282333), fontSize: 12, fontWeight: FontWeight.w600,
+      ),
+      rows: styledRows,
+        ),
+      ),
     );
   }
 }
