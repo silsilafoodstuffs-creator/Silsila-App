@@ -1,3 +1,4 @@
+import '../widgets/erp_status_badge.dart';
 import 'package:flutter/material.dart';
 import '../services/erp_excel_export_service.dart';
 import '../widgets/erp_quick_task_button.dart';
@@ -176,7 +177,7 @@ class _ErpFiscalPeriodsScreenState extends State<ErpFiscalPeriodsScreen> {
         subtitle: Text(_s(r['starts_on']) + ' إلى ' + _s(r['ends_on'])),
         trailing: _s(r['status']) == 'open'
           ? OutlinedButton(onPressed: _saving ? null : () => _close(r), child: const Text('إقفال'))
-          : const Chip(label: Text('مغلقة')),
+          : const ErpStatusBadge(value: 'مغلقة', compact: true),
       ))),
     ],
   )));
