@@ -122,8 +122,6 @@ class ErpStandardDataTable extends StatelessWidget {
       horizontalMargin: horizontalMargin,
       columnSpacing: columnSpacing,
       dividerThickness: dividerThickness,
-      headingTextStyle: headingTextStyle,
-      dataTextStyle: dataTextStyle,
       checkboxHorizontalMargin: checkboxHorizontalMargin,
       onSelectAll: onSelectAll,
       showCheckboxColumn: showCheckboxColumn,
