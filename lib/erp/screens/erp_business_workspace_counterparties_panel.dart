@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/erp_center_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 
 const _partyPurple = Color(0xFF3E007D);
 
@@ -219,7 +220,7 @@ class _ErpBusinessWorkspaceCounterpartiesPanelState extends State<ErpBusinessWor
         Switch(value:r['is_active']==true,onChanged:(v)=>_setActive(r,v)),
         IconButton(tooltip:'تعديل',onPressed:()=>_edit(r),icon:const Icon(Icons.edit_outlined,color:_partyPurple)),
         IconButton(tooltip:'حذف من الدفتر',onPressed:()=>_delete(r),icon:const Icon(Icons.delete_outline,color:Colors.redAccent)),
-      ]):Text(r['is_active']==true?'نشط':'غير نشط'),
+      ]):ErpStatusBadge(value:r['is_active']==true?'نشط':'غير نشط',compact:true),
     ))),
   ]);
 }

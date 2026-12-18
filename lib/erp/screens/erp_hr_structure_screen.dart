@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../widgets/erp_quick_task_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 
 const _hrStructurePurple = Color(0xFF3E007D);
 const _hrStructureOrange = Color(0xFFFFA015);
@@ -234,7 +235,7 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
       child: ExpansionTile(
         leading: Icon(kind == 'location' ? Icons.location_on_outlined : kind == 'job' ? Icons.work_outline : Icons.account_tree_outlined, color: _hrStructureOrange),
         title: Text(row[codeKey].toString() + ' • ' + row[nameKey].toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(row['is_active'] == false ? 'غير نشط' : 'نشط'),
+        subtitle: ErpStatusBadge(value: row['is_active'] == false ? 'غير نشط' : 'نشط', compact: true),
         trailing: Wrap(spacing: 2, children: [
           IconButton(tooltip: 'تعديل', onPressed: () => _edit(row, kind), icon: const Icon(Icons.edit_outlined, color: _hrStructurePurple)),
           IconButton(tooltip: row['is_active'] == true ? 'إيقاف' : 'تنشيط', onPressed: () => _toggleActive(row, kind), icon: Icon(row['is_active'] == true ? Icons.pause_circle_outline : Icons.check_circle_outline, color: _hrStructureOrange)),
@@ -330,7 +331,7 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
                 DataCell(SizedBox(width: 220, child: Text((d['name_ar'] ?? '').toString()))),
                 DataCell(Text(level)),
                 DataCell(SizedBox(width: 180, child: Text((parent['name_ar'] ?? '—').toString()))),
-                DataCell(Text(d['is_active'] == false ? 'غير نشط' : 'نشط')),
+                DataCell(ErpStatusBadge(value: d['is_active'] == false ? 'غير نشط' : 'نشط', compact: true)),
                 DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(tooltip: 'تعديل', onPressed: () => _edit(d, 'department'), icon: const Icon(Icons.edit_outlined, color: _hrStructurePurple)),
                   IconButton(tooltip: d['is_active'] == true ? 'إيقاف' : 'تنشيط', onPressed: () => _toggleActive(d, 'department'), icon: const Icon(Icons.toggle_on_outlined, color: _hrStructureOrange)),
@@ -380,7 +381,7 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
           DataCell(Text((job['name_ar'] ?? '').toString())),
           DataCell(Text(department.isEmpty ? '—' : (department.first['name_ar'] ?? '').toString())),
           DataCell(Text(grade.isEmpty ? '—' : (grade.first['name_ar'] ?? '').toString())),
-          DataCell(Text(job['is_active'] == true ? 'نشط' : 'موقوف')),
+          DataCell(ErpStatusBadge(value: job['is_active'] == true ? 'نشط' : 'موقوف', compact: true)),
           DataCell(IconButton(tooltip: 'عرض وتعديل متطلبات التعيين', onPressed: () => _editJobRequirements(job), icon: const Icon(Icons.fact_check_outlined, color: _hrStructurePurple))),
         ]);
       }),
@@ -562,7 +563,7 @@ class _ErpHrStructureScreenState extends State<ErpHrStructureScreen> with Single
               return ListTile(
                 dense:true,
                 title:Text(_quickCode(row)+' — '+_quickName(row)),
-                subtitle:Text(row['is_active']==true?'نشط':'موقوف'),
+                subtitle:ErpStatusBadge(value: row['is_active']==true?'نشط':'موقوف', compact: true),
                 onTap:()=>Navigator.pop(ctx,Map<String,dynamic>.from(row)),
               );
             },

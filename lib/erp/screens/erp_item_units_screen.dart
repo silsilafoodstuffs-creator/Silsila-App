@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_quick_task_button.dart';
 import '../widgets/erp_standard_data_table.dart';
 
@@ -313,7 +314,7 @@ class _ErpItemUnitsScreenState extends State<ErpItemUnitsScreen> {
         rows: rows.map((r) => DataRow(cells: [
           DataCell(Text(_activityName(_s(r['activity_code'])))),
           DataCell(Text(_s(r['unit_code']))), DataCell(Text(_s(r['unit_name_ar']))),
-          DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
+          DataCell(ErpStatusBadge(value: r['is_active'] == true ? 'نشط' : 'غير نشط', compact: true)),
         ])).toList(),
       ))),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],

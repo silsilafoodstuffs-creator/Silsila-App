@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/erp_center_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 
 const _hrCatalogPurple = Color(0xFF3E007D);
 
@@ -262,7 +263,7 @@ class _ErpHrCatalogScreenState extends State<ErpHrCatalogScreen> {
                               rows: visible.map((r) => DataRow(cells: [
                                 DataCell(Text(r['code']?.toString() ?? '')),
                                 DataCell(Text(r['name_ar']?.toString() ?? '')),
-                                DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
+                                DataCell(ErpStatusBadge(value: r['is_active'] == true ? 'نشط' : 'غير نشط', compact: true)),
                                 DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                                   IconButton(tooltip: 'تعديل', onPressed: () => _edit(row: r), icon: const Icon(Icons.edit_outlined, color: _hrCatalogPurple)),
                                   IconButton(tooltip: 'حذف', onPressed: () => _delete(r), icon: const Icon(Icons.delete_outline, color: Colors.red)),

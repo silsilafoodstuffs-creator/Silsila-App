@@ -224,6 +224,34 @@ jobs:
           print("Permanent signing configuration prepared")
           PY
 
+      - name: Install pinned Android NDK with retry
+        shell: bash
+        run: |
+          set -eu
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: Android SDK manager was not found"
+            exit 1
+          fi
+
+          # A transient/corrupt SDK archive can make AGP fail before compilation.
+          # Clear only the SDK download temp area and retry the exact pinned NDK.
+          for attempt in 1 2 3; do
+            echo "Installing NDK 27.0.12077973 (attempt $attempt/3)"
+            rm -rf "$ANDROID_HOME/temp"/*
+            if yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;27.0.12077973"; then
+              if [ -x "$ANDROID_HOME/ndk/27.0.12077973/ndk-build" ]; then
+                echo "SUCCESS: pinned NDK installed and verified"
+                exit 0
+              fi
+            fi
+            echo "NDK install attempt $attempt did not produce a valid installation."
+            sleep 12
+          done
+
+          echo "ERROR: NDK 27.0.12077973 could not be installed after three attempts"
+          exit 1
+
       - name: Test catalog image matching
         run: python3 -m unittest tools/catalog_import/test_import_real_product_images.py -v
 

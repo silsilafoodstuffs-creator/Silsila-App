@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/erp_excel_export_service.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_quick_task_button.dart';
 import '../widgets/erp_standard_data_table.dart';
 import '../widgets/erp_catalog_tree_card.dart';
@@ -336,7 +337,7 @@ class _ErpCostCentersScreenState extends State<ErpCostCentersScreen> {
         rows: _tree.map((r) => DataRow(cells: [
           DataCell(Text(_s(r['center_code']))), DataCell(Text('${_child(r) ? '↳ ' : ''}${_ar(r)}')),
           DataCell(Text(_child(r) ? 'فرعي' : 'رئيسي')),
-          DataCell(Text(_branchName(r['branch_id']))), DataCell(Text(r['is_active'] == true ? 'نشط' : 'غير نشط')),
+          DataCell(Text(_branchName(r['branch_id']))), DataCell(ErpStatusBadge(value: r['is_active'] == true ? 'نشط' : 'غير نشط', compact: true)),
         ])).toList(),
       ))),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],

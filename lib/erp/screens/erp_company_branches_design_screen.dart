@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../widgets/erp_status_badge.dart';
 import '../services/erp_excel_export_service.dart';
 import '../services/erp_geographic_data_repository.dart';
 import '../widgets/erp_quick_task_button.dart';
@@ -377,7 +378,7 @@ class _ErpCompanyBranchesDesignScreenState extends State<ErpCompanyBranchesDesig
               DataCell(Text(_geoName(visible[i]['governorate_id']).isEmpty ? '—' : _geoName(visible[i]['governorate_id']))),
               DataCell(Text(_warehouseCount(_s(visible[i]['id'])).toString())),
               DataCell(Text(visible[i]['is_main'] == true ? 'رئيسي' : 'فرعي')),
-              DataCell(Text(visible[i]['is_active'] == true ? 'نشط' : 'موقوف', style: TextStyle(color: visible[i]['is_active'] == true ? Colors.green : Colors.red))),
+              DataCell(ErpStatusBadge(value: visible[i]['is_active'] == true ? 'نشط' : 'موقوف', compact: true)),
               DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(tooltip: 'تعديل', onPressed: () => _openEditor(visible[i]), icon: const Icon(Icons.edit_outlined, color: _purple, size: 19)),
                 IconButton(tooltip: 'الموقع', onPressed: () => _openMap(visible[i]), icon: const Icon(Icons.map_outlined, size: 19)),

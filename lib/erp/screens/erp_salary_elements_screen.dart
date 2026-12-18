@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_quick_task_button.dart';
 
 const _salaryPurple = Color(0xFF3E007D);
@@ -204,7 +205,7 @@ class _ErpSalaryElementsScreenState extends State<ErpSalaryElementsScreen> {
                   leading:_locked(row)?const Icon(Icons.lock_outline,color:Colors.grey):Text((index+1).toString()),
                   title:Text(_s(row['element_code'])+' — '+_s(row['name_ar'])),
                   subtitle:Text((_s(row['element_type'])=='earning'?'استحقاق':'استقطاع')+' • '+(_s(row['value_mode'])=='fixed'?'ثابت':'متغير')+' • '+_s(row['default_value'])+' '+unit),
-                  trailing:Text(row['is_active']==true?'نشط':'موقوف'),
+                  trailing:ErpStatusBadge(value: row['is_active']==true?'نشط':'موقوف', compact: true),
                 );
               },
             ),
