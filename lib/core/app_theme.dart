@@ -43,6 +43,9 @@ class SilsilaTheme {
       ),
       visualDensity: VisualDensity.standard,
       splashFactory: InkRipple.splashFactory,
+      hoverColor: purple.withValues(alpha: .05),
+      splashColor: orange.withValues(alpha: .14),
+      highlightColor: purple.withValues(alpha: .06),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
