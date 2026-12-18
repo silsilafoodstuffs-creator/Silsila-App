@@ -12,7 +12,7 @@ class ErpStatusBadge extends StatelessWidget {
   final bool compact;
 
   Color get _color {
-    final status = value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ');
+    final status = value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
     const success = <String>{
       'نشط', 'فعال', 'مفعل', 'active', 'enabled', 'completed', 'complete',
       'مكتمل', 'تم', 'مرحّل', 'مرحل', 'posted', 'fulfilled', 'approved',
