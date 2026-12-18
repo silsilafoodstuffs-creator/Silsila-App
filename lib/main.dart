@@ -590,7 +590,7 @@ class SilsilaApp extends StatelessWidget {
           dataRowMaxHeight: 36,
           horizontalMargin: 2,
           columnSpacing: 2,
-          dividerThickness: 0.7,
+          dividerThickness: 1.0,
           headingRowColor: WidgetStatePropertyAll(Color(0xFFF3E9FB)),
           headingTextStyle: TextStyle(
             color: Color(0xFF3E007D),
@@ -602,7 +602,7 @@ class SilsilaApp extends StatelessWidget {
             color: Color(0xFF241735),
             fontFamily: 'Tajawal',
             fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
         // Shared Silsila visual language: crisp surfaces, warm interactive states,
