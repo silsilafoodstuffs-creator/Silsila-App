@@ -14,12 +14,12 @@ class ErpStatusBadge extends StatelessWidget {
   Color get _color {
     final status = value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
     const success = <String>{
-      'نشط', 'فعال', 'مفعل', 'active', 'enabled', 'completed', 'complete',
+      'نشط', 'نشطة', 'فعال', 'فعالة', 'مفعل', 'مفعلة', 'active', 'enabled', 'completed', 'complete',
       'مكتمل', 'تم', 'مرحّل', 'مرحل', 'posted', 'fulfilled', 'approved',
       'مقبول', 'معتمد', 'paid', 'مدفوع', 'processed', 'تمت المعالجة',
     };
     const danger = <String>{
-      'ملغي', 'ملغى', 'مرفوض', 'cancelled', 'canceled', 'rejected',
+      'ملغي', 'ملغى', 'ملغية', 'ملغاة', 'مرفوض', 'مرفوضة', 'cancelled', 'canceled', 'rejected',
       'failed', 'فشل', 'متأخر', 'overdue', 'expired', 'منتهي', 'محذوف',
     };
     const warning = <String>{
@@ -27,7 +27,7 @@ class ErpStatusBadge extends StatelessWidget {
       'قيد المراجعة', 'تحت المراجعة', 'قيد المعالجة', 'processing',
     };
     const neutral = <String>{
-      'غير مفعل', 'غير نشط', 'معطل', 'موقوف', 'مسودة', 'draft',
+      'غير مفعل', 'غير مفعلة', 'غير نشط', 'غير نشطة', 'معطل', 'معطلة', 'موقوف', 'موقوفة', 'مسودة', 'draft',
       'inactive', 'disabled', 'off', 'مغلق', 'closed',
     };
     if (success.contains(status)) return const Color(0xFF16865B);
