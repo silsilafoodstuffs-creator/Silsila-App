@@ -246,7 +246,22 @@ jobs:
             echo "Installing NDK 27.0.12077973 (attempt $attempt/3)"
             rm -rf "$SDK_ROOT/temp"/*
             yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "ndk;27.0.12077973" || true
-            if [ -f "$NDK_DIR/source.properties" ] && grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*27\.0\.12077973      - name: Test catalog image matching
+            if [ -f "$NDK_DIR/source.properties" ]; then
+              REVISION="$(sed -n 's/^Pkg.Revision *= *//p' "$NDK_DIR/source.properties" | head -n 1)"
+              if [ "$REVISION" = "27.0.12077973" ]; then
+                echo "SUCCESS: pinned NDK package version verified"
+                exit 0
+              fi
+            fi
+            echo "NDK install attempt $attempt did not produce the expected SDK package."
+            find "$SDK_ROOT/ndk" -maxdepth 3 -name source.properties -print 2>/dev/null || true
+            sleep 12
+          done
+
+          echo "ERROR: NDK 27.0.12077973 could not be installed after three attempts"
+          exit 1
+
+      - name: Test catalog image matching
         run: python3 -m unittest tools/catalog_import/test_import_real_product_images.py -v
 
       - name: Check code
