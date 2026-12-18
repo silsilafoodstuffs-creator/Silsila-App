@@ -6,7 +6,7 @@ void main() {
   test('bottom navigation uses accessible touch targets and readable labels', () {
     final source = File('lib/main.dart').readAsStringSync();
     final start = source.indexOf('Widget _quickTask(');
-    final end = source.indexOf('\n  void _loadFavoritesScreenData()', start);
+    final end = source.indexOf('\n  Widget _browseModeOption', start);
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final navigation = source.substring(start, end);
