@@ -228,24 +228,33 @@ jobs:
         shell: bash
         run: |
           set -eu
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ERROR: Android SDK root is not configured"
+            exit 1
+          fi
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
           if [ -z "$SDKMANAGER" ]; then
             echo "ERROR: Android SDK manager was not found"
             exit 1
           fi
 
-          # A transient/corrupt SDK archive can make AGP fail before compilation.
-          # Clear only the SDK download temp area and retry the exact pinned NDK.
+          NDK_DIR="$SDK_ROOT/ndk/27.0.12077973"
+          # source.properties is the SDK package's authoritative installed-version
+          # marker. ndk-build executable bits vary across SDK archive extraction.
           for attempt in 1 2 3; do
             echo "Installing NDK 27.0.12077973 (attempt $attempt/3)"
-            rm -rf "$ANDROID_HOME/temp"/*
-            if yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;27.0.12077973"; then
-              if [ -x "$ANDROID_HOME/ndk/27.0.12077973/ndk-build" ]; then
-                echo "SUCCESS: pinned NDK installed and verified"
+            rm -rf "$SDK_ROOT/temp"/*
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "ndk;27.0.12077973" || true
+            if [ -f "$NDK_DIR/source.properties" ]; then
+              REVISION="$(sed -n 's/^Pkg.Revision *= *//p' "$NDK_DIR/source.properties" | head -n 1)"
+              if [ "$REVISION" = "27.0.12077973" ]; then
+                echo "SUCCESS: pinned NDK package version verified"
                 exit 0
               fi
             fi
-            echo "NDK install attempt $attempt did not produce a valid installation."
+            echo "NDK install attempt $attempt did not produce the expected SDK package."
+            find "$SDK_ROOT/ndk" -maxdepth 3 -name source.properties -print 2>/dev/null || true
             sleep 12
           done
 
