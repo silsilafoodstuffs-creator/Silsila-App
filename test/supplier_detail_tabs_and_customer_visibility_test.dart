@@ -47,8 +47,8 @@ void main() {
     final start = mainSource.indexOf('Widget _quickTask(');
     final end = mainSource.indexOf('Widget _browseModeOption', start);
     final section = mainSource.substring(start, end);
-    expect(section, contains('width: 40'));
-    expect(section, contains('height: 40'));
+    expect(section, contains('width: 44'));
+    expect(section, contains('height: 44'));
     expect(section, contains('shape: BoxShape.circle'));
     expect(section, isNot(contains('borderRadius: BorderRadius.circular(30),\n                    gradient:')));
   });

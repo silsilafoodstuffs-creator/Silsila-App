@@ -590,7 +590,7 @@ class SilsilaApp extends StatelessWidget {
           dataRowMaxHeight: 36,
           horizontalMargin: 2,
           columnSpacing: 2,
-          dividerThickness: 0.7,
+          dividerThickness: 1.0,
           headingRowColor: WidgetStatePropertyAll(Color(0xFFF3E9FB)),
           headingTextStyle: TextStyle(
             color: Color(0xFF3E007D),
@@ -602,7 +602,7 @@ class SilsilaApp extends StatelessWidget {
             color: Color(0xFF241735),
             fontFamily: 'Tajawal',
             fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
         // Shared Silsila visual language: crisp surfaces, warm interactive states,
@@ -2695,8 +2695,8 @@ class _MainShellState extends State<MainShell> {
               ),
               border: Border.all(color: const Color(0xFFD7B7FF), width: 1.15),
               boxShadow: [
-                BoxShadow(color: pink.withValues(alpha: .48), blurRadius: 17, spreadRadius: 1, offset: const Offset(0, -3)),
-                BoxShadow(color: const Color(0x7747D9FF), blurRadius: 11, spreadRadius: -2),
+                BoxShadow(color: pink.withValues(alpha: .34), blurRadius: 13, spreadRadius: 0, offset: const Offset(0, -2)),
+                BoxShadow(color: const Color(0x5547D9FF), blurRadius: 8, spreadRadius: -3),
                 BoxShadow(color: purple.withValues(alpha: .34), blurRadius: 10, offset: const Offset(0, 3)),
               ],
             ),
@@ -2905,7 +2905,7 @@ class _MainShellState extends State<MainShell> {
               ],
             ),
             clipBehavior: Clip.antiAlias,
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
             child: Row(
               children: [
                 _quickTask(Icons.local_offer_outlined, 'العروض', 0),
@@ -2962,7 +2962,8 @@ class _MainShellState extends State<MainShell> {
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 1),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 1),
+            constraints: const BoxConstraints(minHeight: 64),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -2971,8 +2972,8 @@ class _MainShellState extends State<MainShell> {
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
-                      width: 40,
-                      height: 40,
+                      width: 44,
+                      height: 44,
                       alignment: Alignment.center,
                       decoration: selected
                           ? BoxDecoration(
@@ -2989,18 +2990,18 @@ class _MainShellState extends State<MainShell> {
                               ],
                             )
                           : const BoxDecoration(shape: BoxShape.circle),
-                      child: Icon(icon, size: 22, color: Colors.white),
+                      child: Icon(icon, size: 23, color: Colors.white),
                     ),
                     if (badgeCount > 0)
                       Positioned(
                         top: -6,
                         right: -9,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                           decoration: const BoxDecoration(color: pink, shape: BoxShape.circle),
                           child: Text(
                             badgeCount > 99 ? '99+' : badgeCount.toString(),
-                            style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
@@ -3010,7 +3011,7 @@ class _MainShellState extends State<MainShell> {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(label, maxLines: 1,
-                    style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.bold : FontWeight.normal, color: Colors.white)),
+                    style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.bold : FontWeight.w600, color: Colors.white)),
                 ),
               ],
             ),
