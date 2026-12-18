@@ -120,6 +120,9 @@ class ErpScreenFrame extends StatelessWidget {
         final baseTheme = Theme.of(context);
         final themed = baseTheme.copyWith(
           colorScheme: baseTheme.colorScheme.copyWith(primary: primary, secondary: accent),
+          hoverColor: primary.withValues(alpha: .05),
+          splashColor: accent.withValues(alpha: .14),
+          highlightColor: primary.withValues(alpha: .06),
           textTheme: fontFamily == null || fontFamily.isEmpty ? baseTheme.textTheme : baseTheme.textTheme.apply(fontFamily: fontFamily),
           cardTheme: CardThemeData(
             color: themePreset == 'platinum' ? const Color(0xFFF8F9FC) : Colors.white,
@@ -423,6 +426,26 @@ class ErpScreenFrame extends StatelessWidget {
         final effectiveContentWidth = applyContentWidth && viewportWidth >= 1440
             ? contentWidth / 100
             : 1.0;
+        final animatedChild = AnimatedSwitcher(
+          duration: const Duration(milliseconds: 210),
+          reverseDuration: const Duration(milliseconds: 160),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, .012),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey<String>('$key::$title'),
+            child: child,
+          ),
+        );
         final contentRow = Row(
           mainAxisSize: MainAxisSize.max,
           crossAxisAlignment: shrinkWrap ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
@@ -439,10 +462,10 @@ class ErpScreenFrame extends StatelessWidget {
                             ? Scrollbar(
                                 thumbVisibility: false,
                                 scrollbarOrientation: scrollPosition == 'left' ? ScrollbarOrientation.left : ScrollbarOrientation.right,
-                                child: SingleChildScrollView(child: child),
+                                child: SingleChildScrollView(child: animatedChild),
                               )
-                            : SingleChildScrollView(child: child))
-                        : child,
+                            : SingleChildScrollView(child: animatedChild))
+                        : animatedChild,
                   ),
                 ),
               ),
