@@ -142,13 +142,17 @@ class ErpScreenFrame extends StatelessWidget {
           filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
               backgroundColor: buttonFill, foregroundColor: buttonForeground,
-              elevation: buttonElevation, padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+              elevation: buttonElevation, animationDuration: const Duration(milliseconds: 180),
+              overlayColor: accent.withValues(alpha: .14),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
             ),
           ),
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
               foregroundColor: primary, side: BorderSide(color: accent.withValues(alpha: .75)),
+              animationDuration: const Duration(milliseconds: 180),
+              overlayColor: primary.withValues(alpha: .07),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
             ),
@@ -159,7 +163,25 @@ class ErpScreenFrame extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
             ),
           ),
+          iconButtonTheme: IconButtonThemeData(
+            style: ButtonStyle(
+              animationDuration: const Duration(milliseconds: 180),
+              overlayColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.pressed)) return accent.withValues(alpha: .18);
+                if (states.contains(WidgetState.hovered)) return primary.withValues(alpha: .08);
+                return null;
+              }),
+              shape: WidgetStateProperty.all(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+              ),
+            ),
+          ),
           dataTableTheme: baseTheme.dataTableTheme.copyWith(
+            dataRowColor: WidgetStateProperty.resolveWith<Color?>((states) {
+              if (states.contains(WidgetState.selected)) return const Color(0xFFE9DDF6);
+              if (states.contains(WidgetState.hovered)) return const Color(0xFFF1E9F9);
+              return Colors.white;
+            }),
             dataRowMinHeight: 36,
             dataRowMaxHeight: rowHeight,
             headingRowHeight: 36,
