@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/erp_standard_data_table.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_quick_task_button.dart';
 import '../widgets/erp_keyboard_navigation.dart';
 import '../services/erp_cashboxes_repository.dart';
@@ -249,7 +250,7 @@ class _ErpCashboxesScreenState extends State<ErpCashboxesScreen> {
         : SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: _rows.take(100).map((r) => ListTile(
           dense: true,
           title: Text('${r['name'] ?? r['cashbox_name'] ?? r['code'] ?? r['cashbox_code'] ?? '—'}'),
-          subtitle: Text('${r['code'] ?? r['cashbox_code'] ?? ''} • ${r['is_active'] == true ? 'نشط' : 'موقوف'}'),
+          subtitle: Row(mainAxisSize: MainAxisSize.min, children: [Text('${r['code'] ?? r['cashbox_code'] ?? ''} • '), ErpStatusBadge(value: r['is_active'] == true ? 'نشط' : 'موقوف', compact: true)]),
         )).toList()))),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
     ));

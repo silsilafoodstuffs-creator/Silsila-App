@@ -7,6 +7,7 @@ import 'package:excel/excel.dart' as excel;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 
 import '../widgets/erp_quick_task_button.dart';
 import '../widgets/erp_keyboard_navigation.dart';
@@ -475,7 +476,7 @@ class _ErpPaymentMethodsScreenState extends State<ErpPaymentMethodsScreen> {
                     DataCell(Icon(_filtered[i]['allow_receipts'] == true ? Icons.check_circle : Icons.remove_circle_outline, color: _filtered[i]['allow_receipts'] == true ? Colors.green : Colors.grey, size: 18)),
                     DataCell(Icon(_filtered[i]['allow_payments'] == true ? Icons.check_circle : Icons.remove_circle_outline, color: _filtered[i]['allow_payments'] == true ? Colors.green : Colors.grey, size: 18)),
                     DataCell(Text(_filtered[i]['requires_reference'] == true ? 'نعم' : 'لا')),
-                    DataCell(Text(_filtered[i]['is_active'] == true ? 'نشطة' : 'موقوفة')),
+                    DataCell(ErpStatusBadge(value: _filtered[i]['is_active'] == true ? 'نشطة' : 'موقوفة', compact: true)),
                     DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(tooltip: 'تعديل', visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(width: 32, height: 32), padding: EdgeInsets.zero, onPressed: () => _edit(_filtered[i]), icon: const Icon(Icons.edit_outlined, color: _paymentPurple)),
                       IconButton(tooltip: 'تفعيل/إيقاف', visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(width: 32, height: 32), padding: EdgeInsets.zero, onPressed: () => _toggle(_filtered[i]), icon: Icon(_filtered[i]['is_active'] == true ? Icons.toggle_on : Icons.toggle_off, color: _paymentOrange)),
