@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 
 import '../services/erp_geographic_data_repository.dart';
 import '../services/erp_inventory_master_repository.dart';
@@ -718,7 +719,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
                 title:Text(isWarehouse
                   ? _s(row['warehouse_code'])+' — '+_s(row['warehouse_name'])
                   : _s(row['item_code'])+' — '+_s(row['item_name'])),
-                subtitle:Text(row['is_active']==true?'نشط':'موقوف'),
+                subtitle:ErpStatusBadge(value: row['is_active']==true?'نشط':'موقوف', compact: true),
                 onTap:()=>Navigator.pop(ctx,Map<String,dynamic>.from(row)),
               );
             },
@@ -853,7 +854,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
         : SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: rows.take(100).map((r) => ListTile(
           dense: true,
           title: Text(_view == 'warehouses' ? '${_s(r['warehouse_code'])} — ${_s(r['warehouse_name'])}' : '${_s(r['item_code'])} — ${_s(r['item_name'])}'),
-          subtitle: Text(r['is_active'] == true ? 'نشط' : 'موقوف'),
+          subtitle: ErpStatusBadge(value: r['is_active'] == true ? 'نشط' : 'موقوف', compact: true),
         )).toList()))),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
     ));
