@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_standard_data_table.dart';
 
 const _activityPurple = Color(0xFF3E007D);
@@ -249,7 +250,7 @@ class _ErpActivityBranchesScreenState extends State<ErpActivityBranchesScreen> {
   Widget _status(bool active, ValueChanged<bool> onChanged) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(active ? 'نشط' : 'غير نشط', style: TextStyle(fontSize: 10, color: active ? Colors.green.shade700 : Colors.red.shade700, fontWeight: FontWeight.w700)),
+      ErpStatusBadge(value: active ? 'نشط' : 'غير نشط', compact: true),
       Switch(value: active, onChanged: onChanged, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
     ],
   );
