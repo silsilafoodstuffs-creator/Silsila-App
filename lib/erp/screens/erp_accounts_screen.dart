@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/erp_status_badge.dart';
 import '../widgets/erp_quick_task_button.dart';
 import '../widgets/erp_standard_data_table.dart';
 import '../widgets/erp_catalog_tree_card.dart';
@@ -501,7 +502,7 @@ class _ErpAccountsScreenState extends State<ErpAccountsScreen> {
               DataCell(Text(_value(r, 'account_code'))), DataCell(Text(_value(r, 'account_name'))), DataCell(Text(_value(r, 'account_type'))),
               DataCell(Text(_value(r, 'normal_balance') == 'debit' ? 'مدين' : 'دائن')),
               DataCell(Text(_value(r, 'parent_id').isEmpty ? 'رئيسي' : 'فرعي')),
-              DataCell(Text(r['is_active'] == true ? 'نشط' : 'معطل')),
+              DataCell(ErpStatusBadge(value: r['is_active'] == true ? 'نشط' : 'معطل', compact: true)),
               DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(tooltip: 'تعديل', onPressed: () => _openAccountEditor(account: r), icon: const Icon(Icons.edit_outlined, color: Color(0xFFFFA015))),
                 IconButton(tooltip: 'إيقاف', onPressed: () => _confirmDeactivate(r), icon: const Icon(Icons.delete_outline, color: Colors.red)),
