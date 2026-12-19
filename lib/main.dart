@@ -3256,7 +3256,7 @@ class _MainShellState extends State<MainShell> {
               Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
                 child: _browseModeOption(
                   selectedEntity == 'فئات' ? 'بالفئة' : selectedEntity == 'موردين' ? 'بالتصنيف' : selectedEntity == 'عملاء' ? 'بالتصنيف' : 'بالتصنيف',
-                  selectedEntity == 'فئات' ? !browseCategoriesByItem : selectedEntity == 'موردين' ? !browseSuppliersByName : selectedEntity == 'عملاء' ? !browseCustomersByName : !browseShippingByName,
+                  selectedEntity == 'فئات' ? (!browseCategoriesByItem && !browseCategoriesByBrand) : selectedEntity == 'موردين' ? !browseSuppliersByName : selectedEntity == 'عملاء' ? !browseCustomersByName : !browseShippingByName,
                   () => setState(() {
                     if (selectedEntity == 'فئات') { browseCategoriesByItem = false; browseCategoriesByBrand = false; }
                     else if (selectedEntity == 'موردين') browseSuppliersByName = false;
