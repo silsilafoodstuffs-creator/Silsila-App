@@ -1515,6 +1515,7 @@ class _MainShellState extends State<MainShell> {
   bool enlargeCategoryImages = false;
   bool hideCategoryImages = false;
   bool browseCategoriesByItem = false;
+  bool browseCategoriesByBrand = false;
   bool browseSuppliersByName = false;
   bool browseCustomersByName = false;
   bool browseShippingByName = false;
@@ -3027,19 +3028,19 @@ class _MainShellState extends State<MainShell> {
     VoidCallback onTap, {
     Widget? labelContent,
   }) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: 2, end: 5, top: 2, bottom: 2),
+    padding: const EdgeInsetsDirectional.only(start: 0, end: 2, top: 1, bottom: 1),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Transform.scale(scale: .78, child: Checkbox(
+      Transform.scale(scale: .92, child: Checkbox(
         value: selected,
         onChanged: (_) => onTap(),
         activeColor: purple,
-        visualDensity: VisualDensity.compact,
+        visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       )),
       const SizedBox(width: 1),
       GestureDetector(
         onTap: onTap,
-        child: labelContent ?? Text(label, style: TextStyle(fontSize: 8, height: 1, fontWeight: FontWeight.w700,
+        child: labelContent ?? Text(label, style: TextStyle(fontSize: 11, height: 1.05, fontWeight: FontWeight.w700,
           color: selected ? purple : Colors.black54)),
       ),
     ]),
@@ -3255,20 +3256,26 @@ class _MainShellState extends State<MainShell> {
               Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
                 child: _browseModeOption(
                   selectedEntity == 'فئات' ? 'بالفئة' : selectedEntity == 'موردين' ? 'بالتصنيف' : selectedEntity == 'عملاء' ? 'بالتصنيف' : 'بالتصنيف',
-                  selectedEntity == 'فئات' ? !browseCategoriesByItem : selectedEntity == 'موردين' ? !browseSuppliersByName : selectedEntity == 'عملاء' ? !browseCustomersByName : !browseShippingByName,
+                  selectedEntity == 'فئات' ? (!browseCategoriesByItem && !browseCategoriesByBrand) : selectedEntity == 'موردين' ? !browseSuppliersByName : selectedEntity == 'عملاء' ? !browseCustomersByName : !browseShippingByName,
                   () => setState(() {
-                    if (selectedEntity == 'فئات') browseCategoriesByItem = false;
+                    if (selectedEntity == 'فئات') { browseCategoriesByItem = false; browseCategoriesByBrand = false; }
                     else if (selectedEntity == 'موردين') browseSuppliersByName = false;
                     else if (selectedEntity == 'عملاء') browseCustomersByName = false;
                     else browseShippingByName = false;
                   }),
                 ))),
+              if (selectedEntity == 'فئات')
+                Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                  child: _browseModeOption('بالبراند', browseCategoriesByBrand, () => setState(() {
+                    browseCategoriesByBrand = !browseCategoriesByBrand;
+                    if (browseCategoriesByBrand) browseCategoriesByItem = false;
+                  })))),
               Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
                 child: _browseModeOption(
-                  selectedEntity == 'فئات' ? 'بالصنف مباشرة' : selectedEntity == 'موردين' ? 'بالمورد مباشرة' : selectedEntity == 'عملاء' ? 'بالعميل مباشرة' : 'بالشركة مباشرة',
+                  selectedEntity == 'فئات' ? 'بالصنف' : selectedEntity == 'موردين' ? 'بالمورد مباشرة' : selectedEntity == 'عملاء' ? 'بالعميل مباشرة' : 'بالشركة مباشرة',
                   selectedEntity == 'فئات' ? browseCategoriesByItem : selectedEntity == 'موردين' ? browseSuppliersByName : selectedEntity == 'عملاء' ? browseCustomersByName : browseShippingByName,
                   () => setState(() {
-                    if (selectedEntity == 'فئات') browseCategoriesByItem = true;
+                    if (selectedEntity == 'فئات') { browseCategoriesByItem = true; browseCategoriesByBrand = false; }
                     else if (selectedEntity == 'موردين') browseSuppliersByName = true;
                     else if (selectedEntity == 'عملاء') browseCustomersByName = true;
                     else browseShippingByName = true;
@@ -3299,9 +3306,11 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
-          if (activity == 'الكل' && _brandCatalogMeta.isNotEmpty)
+          if (activity == 'الكل' && _brandCatalogMeta.isNotEmpty && !browseCategoriesByBrand)
             _catalogAllActivitiesBrandIndex(),
-          if (browseCategoriesByItem)
+          if (browseCategoriesByBrand)
+            ..._catalogBrandBrowseGroups(_catalogUniqueProducts(visible))
+          else if (browseCategoriesByItem)
             ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
           else ...[
           if (categoryBrowseNames.isEmpty)
@@ -3634,6 +3643,28 @@ class _MainShellState extends State<MainShell> {
     final parentId = (parent['id'] ?? '').toString();
     return liveCategoryRows.where((row) => (row['parent_id'] ?? '').toString() == parentId).toList()
       ..sort((a, b) => ((a['sort_order'] ?? a['app_display_order'] ?? 0) as num).compareTo((b['sort_order'] ?? b['app_display_order'] ?? 0) as num));
+  }
+
+  List<Widget> _catalogBrandBrowseGroups(List<Product> source) {
+    final grouped = <String, List<Product>>{};
+    for (final product in source) {
+      final brand = (product.brand ?? '').trim().isEmpty ? 'بدون ماركة' : product.brand!.trim();
+      grouped.putIfAbsent(brand, () => <Product>[]).add(product);
+    }
+    final brands = grouped.keys.toList()..sort((a, b) => a.compareTo(b));
+    return brands.map((brand) {
+      final products = grouped[brand]!..sort((a, b) => a.name.compareTo(b.name));
+      return Card(
+        margin: const EdgeInsets.only(bottom: 7),
+        child: ExpansionTile(
+          leading: const Icon(Icons.sell_outlined, color: purple),
+          title: Text(brand, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+          subtitle: Text('${products.length} صنف', style: const TextStyle(fontSize: 10)),
+          children: products.map(_catalogSupplierOffersCard).toList(growable: false),
+        ),
+      );
+    }).toList(growable: false);
   }
 
   Widget _catalogFilterButton({

@@ -27,6 +27,15 @@ void main() {
     expect(section, contains('SingleChildScrollView('));
   });
 
+  test('home browse filters keep category, brand, and item modes distinct and compact', () {
+    expect(source, contains("_browseModeOption('بالبراند'"));
+    expect(source, contains("selectedEntity == 'فئات' ? 'بالصنف'"));
+    expect(source, contains('bool browseCategoriesByBrand = false;'));
+    expect(source, contains('_catalogBrandBrowseGroups(_catalogUniqueProducts(visible))'));
+    expect(source, contains('fontSize: 11, height: 1.05'));
+    expect(source, contains('scale: .92'));
+  });
+
   test('category image visibility can be disabled independently of image enlargement', () {
     expect(source, contains('bool hideCategoryImages = false;'));
     expect(source, contains("_browseModeOption('بدون صور'"));
