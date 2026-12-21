@@ -198,6 +198,7 @@ class ProductService {
           .where((id) => id.isNotEmpty).toList(growable: false);
       final allWarehouseIds = warehousesByCompany.values.expand((ids) => ids).toSet().toList(growable: false);
       if (allWarehouseIds.isNotEmpty) {
+        // Keep an item visible when at least one active company warehouse still permits sale.
         final stopRows = await db.from('erp_item_warehouse_settings')
             .select('item_id,warehouse_id,stop_sale')
             .inFilter('item_id', itemIds)
