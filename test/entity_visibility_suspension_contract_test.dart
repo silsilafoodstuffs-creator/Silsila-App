@@ -28,6 +28,7 @@ void main() {
     expect(products, contains("'stop_sale'"));
     expect(products, contains('stoppedByItem[itemId]?.intersection(companyWarehouses)'));
     expect(products, contains('companyWarehouses.length'));
+    expect(products, contains('rawItems.removeWhere'));
   });
 
   test('availability migration is additive and leaves RLS and Auth unchanged', () {
