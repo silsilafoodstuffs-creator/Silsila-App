@@ -9,7 +9,8 @@ void main() {
   final migration = File('supabase/migrations/20261202003900_erp_user_activity_scope.sql').readAsStringSync();
 
   test('activity selector is centered in the purple app header and only admins can change it', () {
-    final headerStart = home.indexOf('appBar: AppBar(', home.indexOf('class _MainShellState'));
+    final mainBuildStart = home.indexOf('  Widget build(BuildContext context) {', home.indexOf('class _MainShellState'));
+    final headerStart = home.indexOf('appBar: AppBar(', mainBuildStart);
     final headerEnd = home.indexOf('body: IndexedStack', headerStart);
     final header = home.substring(headerStart, headerEnd);
     expect(header, contains('title: Center('));
