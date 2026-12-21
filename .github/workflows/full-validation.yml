@@ -2,6 +2,20 @@ name: Silsila Full Validation - All Recent Changes
 
 # Full validation runs automatically for every relevant main update; manual runs remain available.
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'tools/**'
+      - 'android/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'assets/**'
+      - 'supabase/**'
+      - '.github/workflows/**'
   push:
     branches: [main]
     paths:
