@@ -36,6 +36,7 @@ class DeliveryService {
   }) async {
     _validateLimit(limit);
 
+    // A shipping company appears only while active, visible, and outside its suspension window.
     final response = await _requireClient
         .from('shipping_companies')
         .select()
