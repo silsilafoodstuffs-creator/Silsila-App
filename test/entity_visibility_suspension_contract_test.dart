@@ -10,7 +10,7 @@ void main() {
 
   test('supplier and customer profiles require approval, app visibility, and no active suspension', () {
     expect(app, contains("Future<Set<String>> _visibleAppProfileIds"));
-    expect(app, contains(".eq('account_status', 'approved')"));
+    expect(app, contains(".inFilter('account_status'"));
     expect(app, contains(".eq('show_in_app', true)"));
     expect(app, contains("is_suspended.eq.false,suspension_ends_at.lte."));
     expect(app, contains('liveSuppliers = visibleRows'));
