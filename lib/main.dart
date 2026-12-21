@@ -5503,7 +5503,7 @@ class _MainShellState extends State<MainShell> {
                         onSuccess: () { if (mounted) setState(() { cart.clear(); cartProducts.clear(); }); },
                       ),
                     ),
-                    child: const Text('متابعة تمام الطلبات'),
+                    child: const Text('متابعة كل الطلبات'),
                   ),
                 ),
               ]),
