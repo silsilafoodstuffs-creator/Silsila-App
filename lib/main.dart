@@ -1535,7 +1535,6 @@ class _MainShellState extends State<MainShell> {
   String selectedCategory = 'الكل';
   String? adSupplierTargetId;
   String search = '';
-  bool searchExpanded = false;
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
@@ -2715,68 +2714,48 @@ class _MainShellState extends State<MainShell> {
           ),
           titleSpacing: 1,
           leadingWidth: 116,
-          title: Row(
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              if (searchExpanded)
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    height: 40,
-                    child: TextField(
-                      controller: searchController,
-                      autofocus: true,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (value) => setState(() => search = value),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'ابحث عن فئة أو صنف أو مورد أو عميل...',
-                        hintStyle: const TextStyle(fontSize: 11),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(9),
-                          borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+          title: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 156),
+              child: isAdmin
+                  ? DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: visibleActivityTypes.contains(activity) ? activity : null,
+                        isExpanded: true,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 21),
+                        dropdownColor: const Color(0xFF4B0788),
+                        borderRadius: BorderRadius.circular(13),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Tajawal',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
                         ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(9),
-                          borderSide: BorderSide(color: purple.withValues(alpha: .18)),
-                        ),
-                        suffixIcon: search.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'مسح البحث',
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-                                padding: EdgeInsets.zero,
-                                onPressed: () {
-                                  searchController.clear();
-                                  setState(() => search = '');
-                                },
-                                icon: const Icon(Icons.close, size: 17),
-                              ),
+                        hint: const Text('نوع النشاط', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
+                          value: type,
+                          child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                        )).toList(growable: false),
+                        onChanged: (next) {
+                          if (next != null) _changeActivity(next);
+                        },
+                      ),
+                    )
+                  : Text(
+                      activity.isEmpty ? 'نوع النشاط' : activity,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Tajawal',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                ),
-              IconButton(
-                tooltip: 'بحث',
-                visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
-                constraints: const BoxConstraints.tightFor(width: 34, height: 38),
-                padding: EdgeInsets.zero,
-                color: Colors.white,
-                icon: const Icon(Icons.search_rounded, size: 23),
-                onPressed: () => setState(() {
-                  searchExpanded = !searchExpanded;
-                  if (!searchExpanded) {
-                    searchController.clear();
-                    search = '';
-                  }
-                }),
-              ),
-            ],
+            ),
           ),
           leading: Builder(
             builder: (drawerContext) => Row(
@@ -3099,68 +3078,6 @@ class _MainShellState extends State<MainShell> {
               style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(
-              width: 58,
-              child: Text(
-                'نوع نشاط',
-                textAlign: TextAlign.right,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 9,
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                  color: purple,
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: SizedBox(
-                height: 43,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: visibleActivityTypes.map((type) {
-                    final selected = activity == type;
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 7),
-                      child: ChoiceChip(
-                        avatar: Icon(
-                          Icons.business_center_outlined,
-                          size: 17,
-                          color: selected ? Colors.white : purple,
-                        ),
-                        label: Text(type),
-                        selected: selected,
-                        showCheckmark: false,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          color: selected ? Colors.white : purple,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        backgroundColor: Colors.white,
-                        selectedColor: purple,
-                        side: BorderSide(
-                          color: purple.withValues(alpha: .15),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        onSelected: (_) {
-                          if (activity == type) return;
-                          _changeActivity(type);
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 7),
         _HomeAdvertisementsCarousel(activityCode: currentActivityCode, onDestinationTap: _handleAdDestination),
         const SizedBox(height: 6),
         _HomeTickerAdsStrip(
@@ -3176,8 +3093,7 @@ class _MainShellState extends State<MainShell> {
             });
           },
         ),
-        const SizedBox(height: 12),
-        const SizedBox(height: 8),
+        const SizedBox(height: 9),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -3302,6 +3218,53 @@ class _MainShellState extends State<MainShell> {
                 }))),
             ])),
           ],
+        ),
+        const SizedBox(height: 9),
+        SizedBox(
+          width: double.infinity,
+          height: 42,
+          child: TextField(
+            controller: searchController,
+            textInputAction: TextInputAction.search,
+            onChanged: (value) => setState(() => search = value),
+            decoration: InputDecoration(
+              hintText: selectedEntity == 'فئات'
+                  ? 'ابحث عن فئة أو صنف أو براند أو مورد...'
+                  : selectedEntity == 'موردين'
+                      ? 'ابحث عن مورد أو تصنيف...'
+                      : selectedEntity == 'عملاء'
+                          ? 'ابحث عن عميل أو تصنيف...'
+                          : 'ابحث عن شركة شحن أو تصنيف...',
+              hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF766783)),
+              prefixIcon: const Icon(Icons.search_rounded, color: purple, size: 20),
+              suffixIcon: search.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'مسح البحث',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        searchController.clear();
+                        setState(() => search = '');
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 18, color: purple),
+                    ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: pink, width: 1.4),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
