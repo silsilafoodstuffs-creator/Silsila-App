@@ -4901,7 +4901,7 @@ class _MainShellState extends State<MainShell> {
     final classification = (company['category'] ?? company['classification'] ?? '').toString().trim();
     final ratingId = (company['profile_id'] ?? company['rating_profile_id'] ?? company['id'] ?? '').toString();
     final details = [
-      if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: \${company['phone']}',
+      if ((company['phone'] ?? '').toString().trim().isNotEmpty) "الهاتف: ${company['phone']}",
       if (classification.isNotEmpty) 'التصنيف: $classification',
     ].join('\n');
     return Card(
