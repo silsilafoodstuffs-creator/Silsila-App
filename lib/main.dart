@@ -11165,7 +11165,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             _selectedMarketBrand = 'الكل';
             selectAllProducts = false;
           }),
-          color: orange,
+          color: purple,
         ),
       if (selectedMain.isNotEmpty && brands.isNotEmpty)
         _marketChoiceTabs(
