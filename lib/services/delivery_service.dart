@@ -36,10 +36,13 @@ class DeliveryService {
   }) async {
     _validateLimit(limit);
 
+    // A shipping company appears only while active, visible, and outside its suspension window.
     final response = await _requireClient
         .from('shipping_companies')
         .select()
         .eq('is_active', true)
+        .eq('show_in_app', true)
+        .or('is_suspended.eq.false,suspension_ends_at.lte.${DateTime.now().toUtc().toIso8601String()}')
         .order('name', ascending: true)
         .limit(limit);
 
