@@ -8,8 +8,35 @@ void main() {
   final activities = File('lib/erp/screens/erp_activity_types_screen.dart').readAsStringSync();
   final migration = File('supabase/migrations/20261202003900_erp_user_activity_scope.sql').readAsStringSync();
 
-  test('home activity selector appears directly before the advertisement carousel', () {
-    expect(home.indexOf("'نوع نشاط'"), lessThan(home.indexOf('_HomeAdvertisementsCarousel(activityCode: currentActivityCode')));
+  test('activity selector is centered in the purple app header and only admins can change it', () {
+    final headerStart = home.indexOf('appBar: AppBar(', home.indexOf('class _MainShellState'));
+    final headerEnd = home.indexOf('body: IndexedStack', headerStart);
+    final header = home.substring(headerStart, headerEnd);
+    expect(header, contains('title: Center('));
+    expect(header, contains('child: isAdmin'));
+    expect(header, contains('DropdownButton<String>('));
+    expect(header, contains('onChanged: (next)'));
+    expect(header, contains("activity.isEmpty ? 'نوع النشاط' : activity"));
+    final homePageStart = home.indexOf('Widget homePage()');
+    final homePageEnd = home.indexOf('Widget ', homePageStart + 20);
+    final homePage = home.substring(homePageStart, homePageEnd < 0 ? home.length : homePageEnd);
+    expect(homePage.indexOf('_HomeAdvertisementsCarousel(activityCode: currentActivityCode'),
+        lessThan(homePage.indexOf('_HomeTickerAdsStrip(')));
+    expect(homePage, isNot(contains('ChoiceChip(')));
+  });
+
+  test('contextual full-width search follows browse tabs and filter checkboxes', () {
+    final homePageStart = home.indexOf('Widget homePage()');
+    final homePageEnd = home.indexOf('Widget ', homePageStart + 20);
+    final homePage = home.substring(homePageStart, homePageEnd < 0 ? home.length : homePageEnd);
+    final tabs = homePage.indexOf("final entities = <String>['فئات', 'موردين', 'عملاء', 'شركات شحن']");
+    final checkboxFilters = homePage.indexOf("_browseModeOption('بدون صور'");
+    final searchField = homePage.indexOf('controller: searchController', checkboxFilters);
+    expect(tabs, greaterThanOrEqualTo(0));
+    expect(checkboxFilters, greaterThan(tabs));
+    expect(searchField, greaterThan(checkboxFilters));
+    expect(homePage, contains('width: double.infinity'));
+    expect(homePage, contains('onChanged: (value) => setState(() => search = value)'));
   });
 
   test('home limits non-admin activity choices to active app-visible user assignments', () {
