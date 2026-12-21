@@ -3575,7 +3575,7 @@ class _MainShellState extends State<MainShell> {
                         icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
                       onTap: () => openPage(name, SimpleListPage(title: name,
                         details: (company['phone'] ?? '').toString().trim().isEmpty
-                          ? 'بيانات شركة الشحن المسجلة على سلسلة.' : 'الهاتف: ${company['phone']}',
+      if ((company['phone'] ?? '').toString().trim().isNotEmpty) "الهاتف: ${company['phone']}",
                         icon: Icons.local_shipping_outlined)),
                     ));
                   }).toList())
