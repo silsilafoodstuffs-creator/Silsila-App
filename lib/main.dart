@@ -10746,20 +10746,37 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
         labelPadding: const EdgeInsets.symmetric(horizontal: 9),
       );
 
-  Widget _marketStatusFilter(String label, String value) => InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => setState(() => _selectedPostStatus = value),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: 2, end: 8, top: 2, bottom: 2),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Checkbox(
-              value: _selectedPostStatus == value,
-              onChanged: (_) => setState(() => _selectedPostStatus = value),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  Widget _marketStatusFilter(String label, String value) => Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(7),
+          onTap: () => setState(() => _selectedPostStatus = value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 22,
+                  height: 24,
+                  child: Transform.scale(
+                    scale: .72,
+                    child: Checkbox(
+                      value: _selectedPostStatus == value,
+                      onChanged: (_) => setState(() => _selectedPostStatus = value),
+                      visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: Text(label, maxLines: 1, softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: const TextStyle(color: purple, fontSize: 9.5, fontWeight: FontWeight.w700)),
+                ),
+              ],
             ),
-            Text(label, style: const TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
+          ),
         ),
       );
 
@@ -10820,12 +10837,14 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               _marketSectionChip('عايز أنقل', 'transfer', _selectedPostType, pink, () => setState(() => _selectedPostType = 'transfer')),
             ]),
             const SizedBox(height: 7),
-            Wrap(spacing: 10, runSpacing: 3, children: [
-              _marketStatusFilter('الكل', 'all'),
-              _marketStatusFilter('مقروء', 'read'),
-              _marketStatusFilter('غير مقروء', 'unread'),
-              _marketStatusFilter('محذوف', 'deleted'),
-            ]),
+            Row(
+              children: [
+                _marketStatusFilter('الكل', 'all'),
+                _marketStatusFilter('مقروء', 'read'),
+                _marketStatusFilter('غير مقروء', 'unread'),
+                _marketStatusFilter('محذوف', 'deleted'),
+              ],
+            ),
             const SizedBox(height: 8),
             if (visiblePosts.isEmpty)
               Card(child: Padding(
