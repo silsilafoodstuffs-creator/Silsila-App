@@ -5431,6 +5431,43 @@ class _MainShellState extends State<MainShell> {
                     );
                   }),
                   supplierTerms(supplierId, supplierRows),
+                  const SizedBox(height: 9),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: supplierId.startsWith('unknown:')
+                          ? null
+                          : () => openPage(
+                            'إتمام طلب $supplierName',
+                            CheckoutScreen(
+                              total: supplierTotal,
+                              itemCount: supplierRows.fold<int>(0, (sum, entry) => sum + entry.value),
+                              items: supplierRows.map((entry) => <String, dynamic>{
+                                'product': productForCartKey(entry.key) ??
+                                    Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket),
+                                'quantity': entry.value,
+                              }).toList(),
+                              onSuccess: () {
+                                if (!mounted) return;
+                                setState(() {
+                                  for (final entry in supplierRows) {
+                                    cart.remove(entry.key);
+                                    cartProducts.remove(entry.key);
+                                  }
+                                });
+                              },
+                            ),
+                          ),
+                      icon: const Icon(Icons.receipt_long_rounded, size: 17),
+                      label: const Text('متابعة طلب'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: purple,
+                        side: BorderSide(color: purple.withValues(alpha: .35)),
+                        minimumSize: const Size.fromHeight(40),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
