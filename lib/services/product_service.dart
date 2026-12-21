@@ -174,27 +174,34 @@ class ProductService {
     // IN filter based on the category query: category visibility and pagination can
     // differ, and that filter silently drops otherwise valid item rows.
     var itemQuery = db.from('erp_items')
-        .select('id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
+        .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
         .eq('is_active', true)
         .eq('show_in_app', true);
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
     final itemRows = await itemQuery.order('item_name').limit(500);
     final rawItems = (itemRows as List).map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
-    // A product remains purchasable if at least one active warehouse permits sale.
-    // It is hidden from the marketplace only when every active warehouse is stopped.
+    // A product remains purchasable if at least one active warehouse in its own company permits sale.
+    // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
+      final companyIds = rawItems.map((row) => (row['company_id'] ?? '').toString())
+          .where((id) => id.isNotEmpty).toSet().toList(growable: false);
       final warehouseRows = await db.from('erp_warehouses')
-          .select('id').eq('is_active', true).limit(1000);
-      final warehouseIds = (warehouseRows as List)
-          .map((row) => (row['id'] ?? '').toString())
+          .select('id,company_id').inFilter('company_id', companyIds)
+          .eq('is_active', true).limit(3000);
+      final warehousesByCompany = <String, Set<String>>{};
+      for (final raw in (warehouseRows as List)) {
+        final row = Map<String, dynamic>.from(raw as Map);
+        (warehousesByCompany[(row['company_id'] ?? '').toString()] ??= <String>{})
+            .add((row['id'] ?? '').toString());
+      }
+      final itemIds = rawItems.map((row) => (row['id'] ?? '').toString())
           .where((id) => id.isNotEmpty).toList(growable: false);
-      if (warehouseIds.isNotEmpty) {
-        final itemIds = rawItems.map((row) => (row['id'] ?? '').toString())
-            .where((id) => id.isNotEmpty).toList(growable: false);
+      final allWarehouseIds = warehousesByCompany.values.expand((ids) => ids).toSet().toList(growable: false);
+      if (allWarehouseIds.isNotEmpty) {
         final stopRows = await db.from('erp_item_warehouse_settings')
             .select('item_id,warehouse_id,stop_sale')
             .inFilter('item_id', itemIds)
-            .inFilter('warehouse_id', warehouseIds);
+            .inFilter('warehouse_id', allWarehouseIds);
         final stoppedByItem = <String, Set<String>>{};
         for (final raw in (stopRows as List)) {
           final row = Map<String, dynamic>.from(raw as Map);
@@ -204,8 +211,11 @@ class ProductService {
           }
         }
         rawItems.removeWhere((row) {
-          final id = (row['id'] ?? '').toString();
-          return (stoppedByItem[id]?.length ?? 0) >= warehouseIds.length;
+          final itemId = (row['id'] ?? '').toString();
+          final companyId = (row['company_id'] ?? '').toString();
+          final companyWarehouses = warehousesByCompany[companyId] ?? <String>{};
+          return companyWarehouses.isNotEmpty &&
+              (stoppedByItem[itemId]?.intersection(companyWarehouses).length ?? 0) >= companyWarehouses.length;
         });
       }
     }
