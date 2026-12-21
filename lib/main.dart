@@ -3337,6 +3337,25 @@ class _MainShellState extends State<MainShell> {
               ),
             );
           }),
+          // Search registered brands too, including brands that have no
+          // published products yet; this result is independent of browse mode.
+          if (search.trim().isNotEmpty)
+            ..._brandCatalogMeta.entries
+                .where((entry) => entry.key.toLowerCase().contains(search.trim().toLowerCase()))
+                .map((entry) => Card(
+                  margin: const EdgeInsets.only(bottom: 7),
+                  child: ListTile(
+                    leading: const Icon(Icons.sell_outlined, color: orange),
+                    title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(_activityDisplayNames[(entry.value['activity_code'] ?? '').toString()] ?? 'براند مسجل'),
+                    onTap: () => setState(() {
+                      search = entry.key;
+                      searchController.text = entry.key;
+                      browseCategoriesByBrand = true;
+                      browseCategoriesByItem = false;
+                    }),
+                  ),
+                )),
           // While searching, show every matching item/brand as well as matching
           // category names, regardless of the selected browse-mode checkboxes.
           if (search.trim().isNotEmpty)
