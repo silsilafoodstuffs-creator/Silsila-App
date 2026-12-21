@@ -5246,74 +5246,185 @@ class _MainShellState extends State<MainShell> {
 
   Widget cartPage() {
     final entries = cart.entries.toList();
+    final supplierGroups = <String, List<MapEntry<String, int>>>{};
+    for (final entry in entries) {
+      final product = productForCartKey(entry.key) ??
+          Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket);
+      final supplierId = (product.supplierId ?? '').trim();
+      supplierGroups.putIfAbsent(
+        supplierId.isEmpty ? 'unknown:${entry.key}' : supplierId,
+        () => <MapEntry<String, int>>[],
+      ).add(entry);
+    }
+
+    String supplierNameFor(String supplierId, List<MapEntry<String, int>> rows) {
+      final firstProduct = productForCartKey(rows.first.key);
+      final details = supplierPublicDetails[supplierId];
+      Map<String, dynamic>? directory;
+      for (final row in liveSuppliers) {
+        if ((row['id'] ?? '').toString() == supplierId) {
+          directory = row;
+          break;
+        }
+      }
+      final fromProduct = (firstProduct?.supplierName ?? '').trim();
+      final fromDetails = (details?['business_name'] ?? '').toString().trim();
+      final fromDirectory = (directory?['full_name'] ?? '').toString().trim();
+      if (fromProduct.isNotEmpty) return fromProduct;
+      if (fromDetails.isNotEmpty) return fromDetails;
+      if (fromDirectory.isNotEmpty) return fromDirectory;
+      return supplierId.startsWith('unknown:') ? 'مورد غير محدد' : 'مورد سلسلة';
+    }
+
+    Widget supplierTerms(String supplierId, List<MapEntry<String, int>> rows) {
+      final details = supplierPublicDetails[supplierId];
+      Map<String, dynamic>? directory;
+      for (final row in liveSuppliers) {
+        if ((row['id'] ?? '').toString() == supplierId) {
+          directory = row;
+          break;
+        }
+      }
+      final firstProduct = productForCartKey(rows.first.key);
+      final minimumInvoice = firstProduct?.minimumInvoice ?? details?['minimum_invoice'] ?? directory?['minimum_invoice'];
+      final maximumInvoice = firstProduct?.maximumInvoice ?? details?['maximum_invoice'] ?? directory?['maximum_invoice'];
+      final minimumItems = details?['minimum_items'] ?? directory?['minimum_items'];
+      final minimumCartons = directory?['minimum_cartons'];
+      final maximumCartons = directory?['maximum_cartons'];
+      final pricePolicy = firstProduct?.pricePolicy ?? details?['price_policy'] ?? directory?['price_policy'];
+      final acceptsNegotiation = details?['accepts_negotiation'] == true ||
+          directory?['accepts_negotiation'] == true ||
+          pricePolicy == 'negotiable';
+      final conditions = <String>[];
+      if (minimumInvoice != null) conditions.add('أقل فاتورة: ${minimumInvoice} ج.م');
+      if (maximumInvoice != null) conditions.add('أقصى فاتورة: ${maximumInvoice} ج.م');
+      if (minimumItems != null) conditions.add('أقل عدد أصناف: $minimumItems');
+      if (minimumCartons != null) conditions.add('أقل عدد كراتين: $minimumCartons');
+      if (maximumCartons != null) conditions.add('أقصى عدد كراتين: $maximumCartons');
+      conditions.add(acceptsNegotiation ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية');
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8F4FC),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('شروط المورد', style: TextStyle(
+              color: purple, fontSize: 11, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              children: conditions.map((condition) => Text(condition,
+                style: const TextStyle(fontSize: 10, color: Colors.black87))).toList(),
+            ),
+          ],
+        ),
+      );
+    }
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(silsilaText(silsilaText('سلة المشتريات')),
-          style: TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-            color: purple,
-          ),
-        ),
+          style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: purple)),
         const SizedBox(height: 12),
         if (entries.isEmpty)
           Padding(
-            padding: EdgeInsets.all(40),
-            child: Column(
-              children: [
-                Icon(Icons.shopping_cart_outlined, size: 65),
-                SizedBox(height: 12),
-                Text(silsilaText(silsilaText('السلة فارغة'))),
-              ],
-            ),
+            padding: const EdgeInsets.all(40),
+            child: Column(children: [
+              const Icon(Icons.shopping_cart_outlined, size: 65),
+              const SizedBox(height: 12),
+              Text(silsilaText(silsilaText('السلة فارغة'))),
+            ]),
           ),
-        ...entries.map((entry) {
-          final product = productForCartKey(entry.key) ?? Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket);
+        ...supplierGroups.entries.map((supplierEntry) {
+          final supplierId = supplierEntry.key;
+          final supplierRows = supplierEntry.value;
+          final supplierName = supplierNameFor(supplierId, supplierRows);
+          final supplierTotal = supplierRows.fold<double>(0, (sum, entry) {
+            final product = productForCartKey(entry.key);
+            return sum + (product?.price ?? 0) * entry.value;
+          });
           return Card(
             color: Colors.white,
-            child: ListTile(
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  width: 58,
-                  height: 58,
-                  child: product.imageBytes != null
-                      ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Icon(product.icon, color: purple))
-                      : (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty
-                          ? Image.network(product.imageUrl!, fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Icon(product.icon, color: purple))
-                          : Container(color: const Color(0xFFF5EFFB),
-                              alignment: Alignment.center, child: Icon(product.icon, color: purple))),
-                ),
-              ),
-              title: Text(product.name),
-              subtitle: Text(
-                '${product.price.toStringAsFixed(0)} ج.م × ${entry.value}',
-              ),
-              trailing: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  IconButton(
-                    onPressed: () => setState(() {
-                      if (entry.value <= product.minQuantity) {
-                        cart.remove(entry.key);
-                      } else {
-                        cart[entry.key] = entry.value - 1;
-                      }
-                    }),
-                    icon: const Icon(Icons.remove_circle_outline),
-                  ),
-                  Text('${entry.value}'),
-                  IconButton(
-                    onPressed: entry.value >= CartService.maxQuantityPerProduct
-                        ? null
-                        : () => setState(
-                              () => cart[entry.key] = entry.value + 1,
+                  Row(children: [
+                    const Icon(Icons.storefront_outlined, color: purple, size: 19),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('طلبية من: $supplierName',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: purple, fontWeight: FontWeight.w900, fontSize: 14))),
+                    Text('${supplierTotal.toStringAsFixed(2)} ج.م',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                  ]),
+                  const Divider(height: 13),
+                  ...supplierRows.map((entry) {
+                    final product = productForCartKey(entry.key) ??
+                        Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                            Expanded(child: Text(product.name,
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
+                            const SizedBox(width: 8),
+                            Text('${product.price.toStringAsFixed(2)} ج.م',
+                              style: const TextStyle(color: purple, fontWeight: FontWeight.w900, fontSize: 12)),
+                          ]),
+                          const SizedBox(height: 5),
+                          Row(children: [
+                            const Text('الكمية:', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                            const SizedBox(width: 5),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                              padding: EdgeInsets.zero,
+                              onPressed: () => setState(() {
+                                if (entry.value <= product.minQuantity) {
+                                  cart.remove(entry.key);
+                                  cartProducts.remove(entry.key);
+                                } else {
+                                  cart[entry.key] = entry.value - 1;
+                                }
+                              }),
+                              icon: const Icon(Icons.remove, color: purple, size: 20),
                             ),
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
+                            Text('${entry.value}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                              padding: EdgeInsets.zero,
+                              onPressed: entry.value >= CartService.maxQuantityPerProduct
+                                  ? null
+                                  : () => setState(() => cart[entry.key] = entry.value + 1),
+                              icon: const Icon(Icons.add, color: purple, size: 20),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text('الوحدة: ${product.unit}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.black54))),
+                            Text('${(product.price * entry.value).toStringAsFixed(2)} ج.م',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                          ]),
+                          const Divider(height: 8),
+                        ],
+                      ),
+                    );
+                  }),
+                  supplierTerms(supplierId, supplierRows),
                 ],
               ),
             ),
@@ -5323,50 +5434,38 @@ class _MainShellState extends State<MainShell> {
           Card(
             color: Colors.white,
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(silsilaText(silsilaText('الإجمالي التقديري')),
-                        style: TextStyle(fontWeight: FontWeight.bold),
+              padding: const EdgeInsets.all(14),
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(silsilaText(silsilaText('الإجمالي التقديري')),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text('${total.toStringAsFixed(2)} ج.م',
+                    style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+                ]),
+                const SizedBox(height: 8),
+                Text('كل مورد له طلبية مستقلة، ويتم إنشاء طلبات الموردين معًا عند المتابعة.',
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => openPage(
+                      'إتمام الطلبات',
+                      CheckoutScreen(
+                        total: total,
+                        itemCount: cart.values.fold<int>(0, (a, b) => a + b),
+                        items: entries.map((entry) => <String, dynamic>{
+                          'product': productForCartKey(entry.key) ??
+                              Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket),
+                          'quantity': entry.value,
+                        }).toList(),
+                        onSuccess: () { if (mounted) setState(() { cart.clear(); cartProducts.clear(); }); },
                       ),
-                      Text(
-                        '${total.toStringAsFixed(2)} ج.م',
-                        style: const TextStyle(
-                          color: purple,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    allProducts.any((p) => p.id != null) ? 'الإجمالي تقديري وقد يتغير عند تأكيد الطلب من قاعدة البيانات.' : 'الأسعار المعروضة أمثلة توضيحية وليست أسعار مورد مؤكدة.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => openPage(
-                        'إتمام الطلب',
-                        CheckoutScreen(
-                          total: total,
-                          itemCount: cart.values.fold<int>(0, (a, b) => a + b),
-                          items: entries.map((entry) => <String, dynamic>{
-                            'product': productForCartKey(entry.key) ?? Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket),
-                            'quantity': entry.value,
-                          }).toList(),
-                          onSuccess: () { if (mounted) setState(() { cart.clear(); cartProducts.clear(); }); },
-                        ),
-                      ),
-                      child: Text(silsilaText(silsilaText('متابعة إتمام الطلب'))),
                     ),
+                    child: const Text('متابعة تمام الطلبات'),
                   ),
-                ],
-              ),
+                ),
+              ]),
             ),
           ),
         ],
