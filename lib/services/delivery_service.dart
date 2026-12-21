@@ -40,6 +40,8 @@ class DeliveryService {
         .from('shipping_companies')
         .select()
         .eq('is_active', true)
+        .eq('show_in_app', true)
+        .eq('is_suspended', false)
         .order('name', ascending: true)
         .limit(limit);
 
