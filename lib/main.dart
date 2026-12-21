@@ -2295,6 +2295,18 @@ class _MainShellState extends State<MainShell> {
     ]);
   }
 
+  Future<Set<String>> _visibleAppProfileIds(Iterable<dynamic> rawIds) async {
+    final ids = rawIds.map((value) => (value ?? '').toString().trim())
+        .where((value) => value.isNotEmpty).toSet().toList(growable: false);
+    if (ids.isEmpty) return <String>{};
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = await database!.from('profiles').select('id')
+        .inFilter('id', ids).eq('account_status', 'approved')
+        .eq('show_in_app', true)
+        .or('is_suspended.eq.false,suspension_ends_at.lte.$now');
+    return (rows as List).map((row) => (row['id'] ?? '').toString()).toSet();
+  }
+
   Future<void> loadLiveSuppliers() async {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
@@ -2303,10 +2315,12 @@ class _MainShellState extends State<MainShell> {
         activityType: activity == 'الكل' ? null : activity,
         limit: 100,
       );
+      final visibleIds = await _visibleAppProfileIds(rows.map((row) => row['id'] ?? row['profile_id']));
+      final visibleRows = rows.where((row) => visibleIds.contains((row['id'] ?? row['profile_id'] ?? '').toString())).toList();
       if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
-        liveSuppliers = rows;
+        liveSuppliers = visibleRows;
       });
       _refreshDirectoryRatings();
     } catch (_) {
@@ -2346,6 +2360,8 @@ class _MainShellState extends State<MainShell> {
           row['id'] = row['customer_profile_id'];
           return row;
         }).toList();
+        final visibleIds = await _visibleAppProfileIds(loadedRows.map((row) => row['id']));
+        loadedRows = loadedRows.where((row) => visibleIds.contains((row['id'] ?? '').toString())).toList();
       } else {
         var query = database!
             .from('customer_directory')
@@ -2353,6 +2369,8 @@ class _MainShellState extends State<MainShell> {
         if (activity != 'الكل') query = query.eq('activity_type', activity);
         final rows = await query.order('full_name', ascending: true).limit(100);
         loadedRows = List<Map<String, dynamic>>.from(rows);
+        final visibleIds = await _visibleAppProfileIds(loadedRows.map((row) => row['id']));
+        loadedRows = loadedRows.where((row) => visibleIds.contains((row['id'] ?? '').toString())).toList();
       }
       if (!mounted) return;
       setState(() {
@@ -2375,10 +2393,12 @@ class _MainShellState extends State<MainShell> {
     if (mounted) setState(() => loadingLiveShippingCompanies = true);
     try {
       final rows = await DeliveryService().getShippingCompanies(limit: 100);
+      final visibleIds = await _visibleAppProfileIds(rows.map((row) => row['profile_id'] ?? row['id']));
+      final visibleRows = rows.where((row) => visibleIds.contains((row['profile_id'] ?? row['id'] ?? '').toString())).toList();
       if (!mounted) return;
       setState(() {
         _shippingCompaniesLoaded = true;
-        liveShippingCompanies = rows;
+        liveShippingCompanies = visibleRows;
       });
       _refreshDirectoryRatings();
     } catch (_) {
