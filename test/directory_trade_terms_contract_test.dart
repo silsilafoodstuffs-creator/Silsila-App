@@ -62,6 +62,8 @@ void main() {
     expect(supplierDirectory, contains('grant select (price_policy)'));
     expect(supplierDirectory, contains('left join public.supplier_details sd'));
     expect(supplierDirectory, contains('sd.is_active is null or sd.is_active = true'));
+    expect(supplierDirectory, contains("where p.role = 'supplier'"));
+    expect(supplierDirectory, contains("p.account_status = any"));
   });
 
 }
