@@ -2301,7 +2301,8 @@ class _MainShellState extends State<MainShell> {
     if (ids.isEmpty) return <String>{};
     final now = DateTime.now().toUtc().toIso8601String();
     final rows = await database!.from('profiles').select('id')
-        .inFilter('id', ids).eq('account_status', 'approved')
+        .inFilter('id', ids)
+        .inFilter('account_status', ['approved', 'active', 'مفعل', 'معتمد'])
         .eq('show_in_app', true)
         .or('is_suspended.eq.false,suspension_ends_at.lte.$now');
     return (rows as List).map((row) => (row['id'] ?? '').toString()).toSet();
