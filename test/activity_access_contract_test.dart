@@ -48,6 +48,7 @@ void main() {
     expect(homePage, contains("search.trim().isEmpty && browseCategoriesByBrand"));
     expect(homePage, contains("search.trim().isEmpty && browseCategoriesByItem"));
     expect(homePage, contains("if (search.trim().isNotEmpty)"));
+    expect(homePage, contains('_brandCatalogMeta.entries'));
     expect(home, contains("final searchable = record.values.map((value) => value?.toString().toLowerCase() ?? '').join(' ')"));
   });
 
