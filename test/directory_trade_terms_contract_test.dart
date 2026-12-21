@@ -8,6 +8,7 @@ void main() {
   final commercialTerms = File('supabase/migrations/20261221010000_customer_shipping_commercial_terms.sql').readAsStringSync();
   final scopedDirectory = File('supabase/migrations/20261221020000_customer_shipping_directory_terms.sql').readAsStringSync();
   final customerDirectory = File('supabase/migrations/20261221030000_customer_directory_erp_trade_terms.sql').readAsStringSync();
+  final supplierDirectory = File('supabase/migrations/20261221040000_supplier_directory_trade_terms.sql').readAsStringSync();
 
   test('customer directory exposes classification, location, invoice limits, carton limits, and payment preference', () {
     expect(app, contains('_customerDirectoryDetails(customer)'));
@@ -53,6 +54,14 @@ void main() {
     expect(app, contains("child: const Text('متابعة كل الطلبات')"));
     expect(app, contains('cart.remove(entry.key)'));
     expect(app, contains('cart.clear(); cartProducts.clear();'));
+  });
+
+  test('supplier commercial terms stay behind the invoker-secured public directory view', () {
+    expect(supplierDirectory, contains('with (security_invoker = true)'));
+    expect(supplierDirectory, contains('grant select (minimum_invoice, maximum_invoice, minimum_cartons, maximum_cartons)'));
+    expect(supplierDirectory, contains('grant select (price_policy)'));
+    expect(supplierDirectory, contains('left join public.supplier_details sd'));
+    expect(supplierDirectory, contains('sd.is_active is null or sd.is_active = true'));
   });
 
 }
