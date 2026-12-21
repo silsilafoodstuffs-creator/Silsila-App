@@ -14111,29 +14111,52 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    loadSavedAddresses();
+    loadCheckoutAddresses();
   }
 
-  Future<void> loadSavedAddresses() async {
+  Future<void> loadCheckoutAddresses() async {
     if (database?.auth.currentUser == null) return;
+
+    // ابدأ بعنوان المستخدم المسجل في ملفه الشخصي، فهو العنوان الافتراضي للطلب.
+    try {
+      final profile = await ProfileService().getMyProfile();
+      if (!mounted) return;
+      if (profile != null) {
+        final profileAddress = formatAddress({
+          'governorate': profile['governorate'],
+          'district': profile['district'],
+          'village': profile['area'],
+          'address': profile['address'],
+          'landmark': profile['landmark'],
+        });
+        if (profileAddress.trim().isNotEmpty) {
+          setState(() {
+            address.text = profileAddress;
+            selectedAddressId = null;
+          });
+        }
+      }
+    } catch (_) {
+      // Continue to saved addresses if profile data cannot be loaded.
+    }
+
     try {
       final rows = await addressService.getAddresses();
       if (!mounted) return;
       setState(() {
         savedAddresses = rows;
-        Map<String, dynamic>? preferred;
-        for (final row in rows) {
-          if (row['is_default'] == true) {
-            preferred = row;
-            break;
+        // العناوين المحفوظة تظل اختيارية؛ لا تستبدل عنوان الملف الشخصي تلقائيًا.
+        if (address.text.trim().isEmpty && rows.isNotEmpty) {
+          Map<String, dynamic>? preferred;
+          for (final row in rows) {
+            if (row['is_default'] == true) {
+              preferred = row;
+              break;
+            }
           }
-        }
-        if (preferred != null) {
-          selectedAddressId = preferred['id']?.toString();
-          address.text = formatAddress(preferred);
-        } else if (rows.isNotEmpty && address.text.trim().isEmpty) {
-          selectedAddressId = rows.first['id']?.toString();
-          address.text = formatAddress(rows.first);
+          final selected = preferred ?? rows.first;
+          selectedAddressId = selected['id']?.toString();
+          address.text = formatAddress(selected);
         }
       });
     } catch (_) {
@@ -14164,7 +14187,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       ),
     );
-    await loadSavedAddresses();
+    await loadCheckoutAddresses();
   }
   @override
   void dispose() { address.dispose(); notes.dispose(); super.dispose(); }
@@ -14237,7 +14260,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: TextButton.icon(
         onPressed: openAddressBook,
         icon: const Icon(Icons.location_on_outlined),
-        label: Text(silsilaText(silsilaText('إدارة العناوين المحفوظة'))),
+        label: Text(silsilaText(silsilaText('عناويني المفضلة'))),
       ),
     ),
     const SizedBox(height: 10),
