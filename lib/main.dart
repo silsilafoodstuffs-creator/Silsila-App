@@ -8681,38 +8681,89 @@ class _OffersScreenState extends State<OffersScreen> {
       final productPath = [(product.subcategory ?? '').trim(), (product.brand ?? '').trim()]
           .where((value) => value.isNotEmpty).join(' • ');
       return Container(
-        margin: const EdgeInsetsDirectional.only(start:18,bottom:7),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color:Colors.white,border:Border.all(color:purple.withValues(alpha:.12)),borderRadius:BorderRadius.circular(10)),
-        child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Row(children:[
-            Checkbox(shape:const CircleBorder(),value:selectedProductIds.contains(key),onChanged:(value)=>refresh(() {
-              if(value==true){selectedProductIds.add(key);}else{selectedProductIds.remove(key);}
-            })),
-            SizedBox(width:38,height:38,child:product.imageBytes!=null
-              ? ClipRRect(borderRadius:BorderRadius.circular(7),child:Image.memory(product.imageBytes!,fit:BoxFit.cover))
-              : product.imageUrl!=null
-                ? ClipRRect(borderRadius:BorderRadius.circular(7),child:Image.network(product.imageUrl!,fit:BoxFit.cover,errorBuilder:(_,__,___)=>Icon(product.icon,color:purple)))
-                : Icon(product.icon,color:purple)),
-            const SizedBox(width:7),
-            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(product.name,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12)),
-              if(productPath.isNotEmpty) Text(productPath,style:const TextStyle(fontSize:10,color:Colors.black54)),
-            ])),
-          ]),
-          Wrap(spacing:8,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[
-            SizedBox(width:132,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('السعر الحالي عند المورد',style:TextStyle(fontSize:10,color:Colors.black54)),
-              Text('${product.price.toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
-            ])),
-            SizedBox(width:142,child:TextField(controller:offerPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>refresh((){}),decoration:const InputDecoration(isDense:true,labelText:'سعر العرض',suffixText:'ج.م'))),
-            SizedBox(width:132,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('معاينة الفرق',style:TextStyle(fontSize:10,color:Colors.black54)),
-              Text('${difference>=0?'توفير':'زيادة'} ${difference.abs().toStringAsFixed(2)} ج.م',style:TextStyle(fontSize:11,color:difference>=0?Colors.green.shade700:Colors.red.shade700,fontWeight:FontWeight.w800)),
-            ])),
-            SizedBox(width:132,child:TextField(controller:minimumQuantities[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,labelText:'أقل كمية'))),
-          ]),
-        ]),
+        margin: const EdgeInsetsDirectional.only(start: 10, bottom: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: purple.withValues(alpha: .14)),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              shape: const CircleBorder(),
+              visualDensity: VisualDensity.compact,
+              value: selectedProductIds.contains(key),
+              onChanged: (value) => refresh(() {
+                if (value == true) { selectedProductIds.add(key); }
+                else { selectedProductIds.remove(key); }
+              }),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    SizedBox(
+                      width: 38, height: 38,
+                      child: product.imageBytes != null
+                        ? ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.memory(product.imageBytes!, fit: BoxFit.cover))
+                        : product.imageUrl != null
+                          ? ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.network(product.imageUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(product.icon, color: purple)))
+                          : Icon(product.icon, color: purple),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: purple)),
+                        if (productPath.isNotEmpty)
+                          Text(productPath, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                      ],
+                    )),
+                  ]),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 8, runSpacing: 7, crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(width: 116, child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('السعر الحالي', style: TextStyle(fontSize: 9, color: Colors.black54)),
+                          Text('${product.price.toStringAsFixed(2)} ج.م',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        ],
+                      )),
+                      SizedBox(width: 132, child: TextField(
+                        controller: offerPrices[key],
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (_) => refresh(() {}),
+                        decoration: const InputDecoration(isDense: true, labelText: 'سعر العرض', suffixText: 'ج.م'),
+                      )),
+                      SizedBox(width: 112, child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('فرق السعر', style: TextStyle(fontSize: 9, color: Colors.black54)),
+                          Text('${difference >= 0 ? 'توفير' : 'زيادة'} ${difference.abs().toStringAsFixed(2)} ج.م',
+                            style: TextStyle(fontSize: 10, color: difference >= 0 ? Colors.green.shade700 : Colors.red.shade700, fontWeight: FontWeight.w800)),
+                        ],
+                      )),
+                      SizedBox(width: 116, child: TextField(
+                        controller: minimumQuantities[key],
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(isDense: true, labelText: 'أقل كمية'),
+                      )),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -8741,6 +8792,19 @@ class _OffersScreenState extends State<OffersScreen> {
       return searchable.contains(query);
     }
 
+    IconData offerCategoryIcon(String name) {
+      final value = name.toLowerCase();
+      if (value.contains('زيت') || value.contains('سمن')) return Icons.water_drop_rounded;
+      if (value.contains('مكرون') || value.contains('أرز') || value.contains('حبوب')) return Icons.ramen_dining_rounded;
+      if (value.contains('مشروب') || value.contains('عصير') || value.contains('مياه')) return Icons.local_drink_rounded;
+      if (value.contains('ألبان') || value.contains('جبن')) return Icons.icecream_rounded;
+      if (value.contains('منظف')) return Icons.cleaning_services_rounded;
+      if (value.contains('حلويات') || value.contains('شيكولاتة')) return Icons.cookie_rounded;
+      if (value.contains('معلب')) return Icons.inventory_2_rounded;
+      if (value.contains('ورق')) return Icons.description_rounded;
+      return Icons.category_rounded;
+    }
+
     Widget offerCategoryNode(Map<String,dynamic> category, int depth, void Function(void Function()) refresh) {
       final id=(category['id']??'').toString();
       final products=offerDescendantProducts(id).where(matchesOfferProduct).toList();
@@ -8754,11 +8818,18 @@ class _OffersScreenState extends State<OffersScreen> {
         padding:EdgeInsetsDirectional.only(start:depth*13.0),
         child:ExpansionTile(
           key:PageStorageKey<String>('offer-category-$id'),
-          leading:Checkbox(shape:const CircleBorder(),tristate:true,value:selectedCount==0?false:selectedCount==products.length?true:null,onChanged:(value)=>refresh(() {
-            if(value==true){selectedProductIds.addAll(products.map((product)=>product.cartKey));}
-            else{selectedProductIds.removeAll(products.map((product)=>product.cartKey));}
-          })),
-          title:Text('${(category['category_name']??'').toString()} (${products.length})',style:TextStyle(fontWeight:FontWeight.w900,color:depth==0?purple:orange)),
+          leading:Row(mainAxisSize:MainAxisSize.min,children:[
+            Checkbox(shape:const CircleBorder(),tristate:true,visualDensity:VisualDensity.compact,
+              value:selectedCount==0?false:selectedCount==products.length?true:null,
+              onChanged:(value)=>refresh(() {
+                if(value==true){selectedProductIds.addAll(products.map((product)=>product.cartKey));}
+                else{selectedProductIds.removeAll(products.map((product)=>product.cartKey));}
+              })),
+            Icon(offerCategoryIcon((category['category_name']??'').toString()),
+              color:depth==0?purple:orange,size:depth==0?23:19),
+          ]),
+          title:Text('${(category['category_name']??'').toString()} (${products.length})',
+            style:TextStyle(fontWeight:FontWeight.w900,color:depth==0?purple:orange,fontSize:depth==0?14:12)),
           children:[
             ...directGroups.entries.map((entry)=>offerBrandNode(id,entry.key,entry.value,refresh)),
             ...children.map((child)=>offerCategoryNode(child,depth+1,refresh)),
@@ -8794,74 +8865,6 @@ class _OffersScreenState extends State<OffersScreen> {
               TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان العرض / المجلة')),
               TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل العرض')),
               TextField(controller: discount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'نسبة الخصم (اختياري)')),
-              Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
-                onPressed: () => refresh(() => showProducts = !showProducts),
-                icon: const Icon(Icons.account_tree_outlined, size: 18),
-                label: Text(showProducts ? 'إخفاء الأصناف (${selectedProductIds.length})' : 'اختيار الأصناف (${selectedProductIds.length})'),
-              )),
-              if (showProducts && offerableProducts.isEmpty)
-                const Padding(padding: EdgeInsets.all(10), child: Text('لا توجد أصناف نشطة ومتاحة للتطبيق في كتالوج المورد الحالي. راجع فئات الأصناف وإعداد «إظهار في التطبيق».')),
-              if (showProducts) ...[
-                TextField(
-                  onChanged: (value) => refresh(() => productSearch = value),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded, color: purple, size: 20),
-                    hintText: 'ابحث باسم الصنف أو الفئة أو الماركة',
-                    suffixIcon: productSearch.isEmpty ? null : IconButton(
-                      tooltip: 'مسح البحث',
-                      onPressed: () => refresh(() => productSearch = ''),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFF7F3FB),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none),
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: purple.withValues(alpha: .07),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: purple.withValues(alpha: .12)),
-                  ),
-                  child: Row(children: [
-                    const Icon(Icons.check_circle_outline_rounded, color: purple, size: 17),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text('تم اختيار ${selectedProductIds.length} صنف', style: const TextStyle(color: purple, fontSize: 12, fontWeight: FontWeight.w800))),
-                    if (productSearch.isNotEmpty)
-                      Text('نتائج البحث: ${offerableProducts.where(matchesOfferProduct).length}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                  ]),
-                ),
-                const SizedBox(height: 5),
-                Row(children: [
-                  const Expanded(child: Text('اختر الفئة ثم الماركة أو الصنف', style: TextStyle(fontWeight: FontWeight.w800))),
-                  TextButton(onPressed: () => refresh(() {
-                    if (selectedProductIds.length == offerableProducts.length) {
-                      selectedProductIds.clear();
-                    } else {
-                      selectedProductIds..clear()..addAll(offerableProducts.map((p) => p.cartKey));
-                    }
-                  }), child: const Text('تحديد / إلغاء الكل')),
-                ]),
-                Theme(data: Theme.of(context).copyWith(checkboxTheme: CheckboxThemeData(shape: const CircleBorder())),
-                  child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                    if(rootOfferCategories.isNotEmpty)
-                      ...rootOfferCategories.map((category)=>offerCategoryNode(category,0,refresh)),
-                    ...legacyGroups.entries.map((group) {
-                      final selectedCount=group.value.where((product)=>selectedProductIds.contains(product.cartKey)).length;
-                      return ExpansionTile(
-                        leading:Checkbox(shape:const CircleBorder(),tristate:true,value:selectedCount==0?false:selectedCount==group.value.length?true:null,onChanged:(value)=>refresh(() {
-                          if(value==true){selectedProductIds.addAll(group.value.map((product)=>product.cartKey));}
-                          else{selectedProductIds.removeAll(group.value.map((product)=>product.cartKey));}
-                        })),
-                        title:Text('${group.key} (${group.value.length})',style:const TextStyle(fontWeight:FontWeight.w800)),
-                        children:group.value.map((product)=>offerProductNode(product,refresh)).toList(),
-                      );
-                    }),
-                  ])),
-              ],
               Row(children: [
                 const Expanded(child: Text('صورة العرض', style: TextStyle(fontWeight: FontWeight.w700))),
                 if (selectedImage != null) Expanded(child: Text(selectedImage!.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end)),
@@ -8973,6 +8976,93 @@ class _OffersScreenState extends State<OffersScreen> {
                 ],
                 onChanged: (value) => refresh(() => durationDays = value ?? 7),
               ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                decoration: BoxDecoration(
+                  color: purple.withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: purple.withValues(alpha: .18)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.inventory_2_rounded, color: purple, size: 20),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('اختيار أصناف العرض',
+                    style: TextStyle(color: purple, fontSize: 14, fontWeight: FontWeight.w900))),
+                  Text('${selectedProductIds.length} محدد',
+                    style: const TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+              const SizedBox(height: 7),
+              Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
+                onPressed: () => refresh(() => showProducts = !showProducts),
+                icon: const Icon(Icons.account_tree_outlined, size: 18),
+                label: Text(showProducts ? 'إخفاء الأصناف (${selectedProductIds.length})' : 'اختيار الأصناف (${selectedProductIds.length})'),
+              )),
+              if (showProducts && offerableProducts.isEmpty)
+                const Padding(padding: EdgeInsets.all(10), child: Text('لا توجد أصناف نشطة ومتاحة للتطبيق في كتالوج المورد الحالي. راجع فئات الأصناف وإعداد «إظهار في التطبيق».')),
+              if (showProducts) ...[
+                TextField(
+                  onChanged: (value) => refresh(() => productSearch = value),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded, color: purple, size: 20),
+                    hintText: 'ابحث باسم الصنف أو الفئة أو الماركة',
+                    suffixIcon: productSearch.isEmpty ? null : IconButton(
+                      tooltip: 'مسح البحث',
+                      onPressed: () => refresh(() => productSearch = ''),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF7F3FB),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: purple.withValues(alpha: .07),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: purple.withValues(alpha: .12)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.check_circle_outline_rounded, color: purple, size: 17),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('تم اختيار ${selectedProductIds.length} صنف', style: const TextStyle(color: purple, fontSize: 12, fontWeight: FontWeight.w800))),
+                    if (productSearch.isNotEmpty)
+                      Text('نتائج البحث: ${offerableProducts.where(matchesOfferProduct).length}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  ]),
+                ),
+                const SizedBox(height: 5),
+                Row(children: [
+                  const Expanded(child: Text('اختر الفئة ثم الماركة أو الصنف', style: TextStyle(fontWeight: FontWeight.w800))),
+                  TextButton(onPressed: () => refresh(() {
+                    if (selectedProductIds.length == offerableProducts.length) {
+                      selectedProductIds.clear();
+                    } else {
+                      selectedProductIds..clear()..addAll(offerableProducts.map((p) => p.cartKey));
+                    }
+                  }), child: const Text('تحديد / إلغاء الكل')),
+                ]),
+                Theme(data: Theme.of(context).copyWith(checkboxTheme: CheckboxThemeData(shape: const CircleBorder())),
+                  child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                    if(rootOfferCategories.isNotEmpty)
+                      ...rootOfferCategories.map((category)=>offerCategoryNode(category,0,refresh)),
+                    ...legacyGroups.entries.map((group) {
+                      final selectedCount=group.value.where((product)=>selectedProductIds.contains(product.cartKey)).length;
+                      return ExpansionTile(
+                        leading:Checkbox(shape:const CircleBorder(),tristate:true,value:selectedCount==0?false:selectedCount==group.value.length?true:null,onChanged:(value)=>refresh(() {
+                          if(value==true){selectedProductIds.addAll(group.value.map((product)=>product.cartKey));}
+                          else{selectedProductIds.removeAll(group.value.map((product)=>product.cartKey));}
+                        })),
+                        title:Text('${group.key} (${group.value.length})',style:const TextStyle(fontWeight:FontWeight.w800)),
+                        children:group.value.map((product)=>offerProductNode(product,refresh)).toList(),
+                      );
+                    }),
+                  ])),
+              ],
             ],
           )));
         }),
