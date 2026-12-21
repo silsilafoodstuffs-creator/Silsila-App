@@ -4285,8 +4285,8 @@ class _MainShellState extends State<MainShell> {
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.only(bottom: 6),
+      margin: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.only(bottom: 3),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: purple.withValues(alpha: .10)))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -4305,13 +4305,14 @@ class _MainShellState extends State<MainShell> {
                 }
               },
             ),
+            const SizedBox(height: 1),
             Material(
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
                 onTap: supplierProfileId.isEmpty ? null : () => toggleSupplierFavorite(supplierProfileId),
                 child: SizedBox(
-                  width: 27, height: 25,
+                  width: 27, height: 22,
                   child: Center(child: Icon(
                     supplierFavorite ? Icons.favorite : Icons.favorite_border,
                     color: supplierFavorite ? pink : purple, size: 17,
@@ -4349,19 +4350,21 @@ class _MainShellState extends State<MainShell> {
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(height: 3),
-            Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 5, children: [
-              Text('سعر الصنف: ${baseSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
-                style: TextStyle(fontSize: 9, color: hasOffer ? Colors.black45 : purple,
-                  fontWeight: FontWeight.w700,
-                  decoration: hasOffer ? TextDecoration.lineThrough : TextDecoration.none)),
-              if (hasOffer)
-                Text('سعر العرض: ${activeSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
-                  style: const TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w900)),
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Expanded(child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 5, children: [
+                Text('سعر الصنف: ${baseSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
+                  style: TextStyle(fontSize: 11, color: hasOffer ? Colors.black45 : purple,
+                    fontWeight: FontWeight.w800,
+                    decoration: hasOffer ? TextDecoration.lineThrough : TextDecoration.none)),
+                if (hasOffer)
+                  Text('سعر العرض: ${activeSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
+                    style: const TextStyle(fontSize: 11, color: pink, fontWeight: FontWeight.w900)),
+              ])),
             ]),
           ])),
         ]),
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 38, top: 2),
+          padding: const EdgeInsetsDirectional.only(start: 38, top: 0),
           child: Row(children: [
             _quantityControl(Icons.add, () => changeQuantity(1)),
             const SizedBox(width: 3),
@@ -4373,7 +4376,7 @@ class _MainShellState extends State<MainShell> {
           ]),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 38, top: 4),
+          padding: const EdgeInsetsDirectional.only(start: 38, top: 1),
           child: Wrap(children: [
             term('أقل قيمة فاتورة', minimumInvoice, money: true),
             term('أقصى قيمة فاتورة', maximumInvoice, money: true),
