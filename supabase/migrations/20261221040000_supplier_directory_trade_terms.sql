@@ -30,7 +30,8 @@ left join public.supplier_details sd
   on sd.supplier_id = p.id
  and sd.is_active = true
 where p.role = 'supplier'
-  and p.account_status = any (array['approved','active','مفعل','معتمد']::text[]);
+  and p.account_status = any (array['approved','active','مفعل','معتمد']::text[])
+  and (sd.is_active is null or sd.is_active = true);
 
 grant select on public.supplier_directory to anon, authenticated;
 
