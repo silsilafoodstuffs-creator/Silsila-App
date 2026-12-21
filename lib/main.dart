@@ -2318,6 +2318,7 @@ class _MainShellState extends State<MainShell> {
         activityType: activity == 'الكل' ? null : activity,
         limit: 100,
       );
+      // Exclude suppliers whose linked account is inactive, hidden, or currently suspended.
       final visibleIds = await _visibleAppProfileIds(rows.map((row) => row['id'] ?? row['profile_id']));
       final visibleRows = rows.where((row) => visibleIds.contains((row['id'] ?? row['profile_id'] ?? '').toString())).toList();
       if (!mounted) return;
