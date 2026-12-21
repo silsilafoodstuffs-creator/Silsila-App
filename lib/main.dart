@@ -4777,6 +4777,26 @@ class _MainShellState extends State<MainShell> {
         : (product.unit.trim().isNotEmpty ? product.unit.trim() : options.first);
     final selectedUnit = _favoriteProductUnits.putIfAbsent(key, () => defaultUnit);
     final validUnit = options.contains(selectedUnit) ? selectedUnit : options.first;
+    Map<String, dynamic>? selectedUnitOption;
+    Map<String, dynamic>? baseUnitOption;
+    for (final option in product.unitOptions) {
+      if ((option['unit_name'] ?? '').toString().trim() == validUnit) selectedUnitOption = option;
+      if (option['is_base_unit'] == true) baseUnitOption = option;
+    }
+    final conversionValue = selectedUnitOption?['conversion_factor'];
+    final innerValue = selectedUnitOption?['inner_quantity'];
+    var conversionFactor = conversionValue is num ? conversionValue.toDouble()
+        : innerValue is num ? innerValue.toDouble() : 1.0;
+    var conversionBaseName = (baseUnitOption?['unit_name'] ?? '').toString().trim();
+    if (conversionFactor <= 1 && validUnit == product.unit.trim() &&
+        product.packageCount > 1 && (product.smallUnit ?? '').trim().isNotEmpty) {
+      conversionFactor = product.packageCount.toDouble();
+      conversionBaseName = product.smallUnit!.trim();
+    }
+    final conversionCount = conversionFactor == conversionFactor.roundToDouble()
+        ? conversionFactor.toStringAsFixed(0) : conversionFactor.toStringAsFixed(2);
+    final favoriteConversionLabel = conversionFactor > 1 && conversionBaseName.isNotEmpty &&
+        validUnit != conversionBaseName ? '$validUnit = $conversionCount $conversionBaseName' : '';
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
@@ -4786,7 +4806,7 @@ class _MainShellState extends State<MainShell> {
             overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
           const SizedBox(height: 2),
           Row(children: [
-            Expanded(child: DropdownButtonHideUnderline(
+            SizedBox(width: 66, child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: validUnit, isExpanded: true, isDense: true,
                 items: options.map((unit) => DropdownMenuItem<String>(
@@ -4798,6 +4818,12 @@ class _MainShellState extends State<MainShell> {
                 },
               ),
             )),
+            const SizedBox(width: 5),
+            if (favoriteConversionLabel.isNotEmpty)
+              Expanded(child: Text(favoriteConversionLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w700)))
+            else
+              const Spacer(),
             IconButton(
               tooltip: 'إضافة للسلة بكمية 1', visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 34, height: 34), padding: EdgeInsets.zero,
