@@ -38,7 +38,7 @@ void main() {
   });
 
   test('trade-term migrations are additive and preserve existing records', () {
-    expect(commercialTerms, contains('ADD COLUMN IF NOT EXISTS minimum_cartons'));
+    expect(commercialTerms, contains('add column if not exists minimum_cartons'));
     expect(commercialTerms, contains('admin_save_shipping_company_with_terms'));
     expect(scopedDirectory, contains('supplier_app_customer_directory'));
     expect(customerDirectory, contains('left join lateral'));
