@@ -4844,8 +4844,9 @@ class _MainShellState extends State<MainShell> {
     final governorate = (supplier['governorate'] ?? '').toString().trim();
     final district = (supplier['district'] ?? '').toString().trim();
     final classification = (supplier['supplier_type'] ?? '').toString().trim();
-    final allowsNegotiation = supplier['accepts_negotiation'] == true ||
-        supplier['price_policy'] == 'negotiable';
+    final allowsNegotiation = supplier['accepts_negotiation'] is bool
+        ? supplier['accepts_negotiation'] as bool
+        : supplier['price_policy'] == 'negotiable';
     String displayValue(dynamic value) {
       if (value == null || value.toString().trim().isEmpty) return 'غير محدد';
       final parsed = value is num ? value.toDouble() : double.tryParse(value.toString());
