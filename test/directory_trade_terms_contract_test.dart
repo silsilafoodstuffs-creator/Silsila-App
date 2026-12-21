@@ -41,7 +41,7 @@ void main() {
     expect(commercialTerms, contains('ADD COLUMN IF NOT EXISTS minimum_cartons'));
     expect(commercialTerms, contains('admin_save_shipping_company_with_terms'));
     expect(scopedDirectory, contains('supplier_app_customer_directory'));
-    expect(customerDirectory, contains('LEFT JOIN LATERAL'));
+    expect(customerDirectory, contains('left join lateral'));
     for (final sql in [commercialTerms, scopedDirectory, customerDirectory]) {
       expect(sql.toLowerCase(), isNot(contains('delete from')));
       expect(sql.toLowerCase(), isNot(contains('drop policy')));
