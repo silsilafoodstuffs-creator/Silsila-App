@@ -14228,8 +14228,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+  Widget build(BuildContext context) {
+    final supplierCount = widget.items
+        .map((row) => (row['product'] as Product).supplierId)
+        .where((id) => id != null && id.isNotEmpty)
+        .toSet()
+        .length;
+    return ListView(padding: const EdgeInsets.all(16), children: [
     Card(child: ListTile(title: Text(silsilaText(silsilaText('عدد الوحدات'))), trailing: Text('${widget.itemCount}'))),
+    if (supplierCount > 1)
+      Card(
+        color: purple.withOpacity(.08),
+        child: ListTile(
+          title: Text(silsilaText(silsilaText('إجمالي كل الطلبات')), style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+          trailing: Text('${widget.total.toStringAsFixed(2)} ج.م', style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+        ),
+      ),
     Card(child: ListTile(title: Text(silsilaText(silsilaText('الإجمالي التقديري'))), trailing: Text('${widget.total.toStringAsFixed(2)} ج.م'))),
     if (savedAddresses.isNotEmpty)
       DropdownButtonFormField<String>(
@@ -14271,5 +14285,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'جارٍ الإرسال...' : 'تأكيد وإرسال الطلب')),
     Text(silsilaText(silsilaText('يتم التحقق من السعر داخل قاعدة البيانات عند إنشاء الطلب.')), style: TextStyle(fontSize: 12, color: Colors.black54)),
   ]);
+  }
 }
 
