@@ -4373,6 +4373,10 @@ class _MainShellState extends State<MainShell> {
             _quantityControl(Icons.remove, () => changeQuantity(-1)),
             const SizedBox(width: 4),
             _catalogUnitSelector(offerProduct),
+            const SizedBox(width: 4),
+            Flexible(child: Text(_catalogUnitConversionLabel(offerProduct),
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w700))),
           ]),
         ),
         Padding(
@@ -4454,6 +4458,26 @@ class _MainShellState extends State<MainShell> {
     ));
   }
 
+  String _catalogUnitConversionLabel(Product product) {
+    final selectedName = _catalogProductUnits[product.cartKey] ?? product.unit;
+    Map<String, dynamic>? selected;
+    Map<String, dynamic>? base;
+    for (final option in product.unitOptions) {
+      if ((option['unit_name'] ?? '').toString().trim() == selectedName) selected = option;
+      if (option['is_base_unit'] == true) base = option;
+    }
+    if (selected == null || base == null) return '';
+    final baseName = (base['unit_name'] ?? '').toString().trim();
+    final factorValue = selected['conversion_factor'];
+    final innerValue = selected['inner_quantity'];
+    final factor = factorValue is num ? factorValue.toDouble()
+        : innerValue is num ? innerValue.toDouble() : 1.0;
+    if (baseName.isEmpty || factor <= 1 || selectedName == baseName) return '';
+    final count = factor == factor.roundToDouble()
+        ? factor.toStringAsFixed(0) : factor.toStringAsFixed(2);
+    return '$selectedName = $count $baseName';
+  }
+
   Widget _catalogUnitSelector(Product product, {bool global = false}) {
     final key = product.cartKey;
     final groupKey = _catalogProductGroupKey(product);
@@ -4467,7 +4491,7 @@ class _MainShellState extends State<MainShell> {
         : (_catalogGlobalUnits[groupKey] ?? largestUnit);
     final selected = _catalogProductUnits.putIfAbsent(key, () => defaultUnit);
     final valid = options.contains(selected) ? selected : defaultUnit;
-    return SizedBox(width: 76, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
+    return SizedBox(width: 62, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
       value: valid, isExpanded: true, isDense: true,
       items: options.map((unit) => DropdownMenuItem<String>(value: unit,
         child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)))).toList(growable: false),
