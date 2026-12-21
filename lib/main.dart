@@ -2206,7 +2206,7 @@ class _MainShellState extends State<MainShell> {
   Future<void> _refreshDirectoryRatings() async {
     final ids = <String>{
       ...liveSuppliers.map((row) => (row['rating_profile_id'] ?? row['id'] ?? '').toString()),
-      ...liveCustomers.map((row) => (row['id'] ?? '').toString()),
+      ...liveCustomers.map((row) => (row['rating_profile_id'] ?? row['id'] ?? '').toString()),
       ...liveShippingCompanies.map((row) => (row['profile_id'] ?? '').toString()),
     }..removeWhere((id) => id.trim().isEmpty);
     if (ids.isEmpty) return;
@@ -2241,6 +2241,58 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
     );
+  }
+
+  String _directoryDisplayValue(dynamic value) {
+    if (value == null || value.toString().trim().isEmpty) return 'غير محدد';
+    final parsed = value is num ? value.toDouble() : double.tryParse(value.toString());
+    if (parsed == null) return value.toString();
+    return parsed == parsed.roundToDouble() ? parsed.toStringAsFixed(0) : parsed.toStringAsFixed(2);
+  }
+
+  Widget _customerDirectoryDetails(Map<String, dynamic> customer) {
+    final ratingId = (customer['rating_profile_id'] ?? customer['id'] ?? '').toString();
+    final classification = (customer['customer_type'] ?? '').toString().trim();
+    final governorate = (customer['governorate'] ?? '').toString().trim();
+    final district = (customer['district'] ?? '').toString().trim();
+    final credit = customer['customer_credit_preference'] == 'simple_credit'
+        ? 'يرغب في الآجل البسيط'
+        : customer['customer_credit_preference'] == 'cash_only'
+            ? 'يسدد نقدًا بلا آجل'
+            : 'نظام السداد غير محدد';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        _directoryRating(ratingId),
+      ]),
+      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(customer['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(customer['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(customer['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(customer['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
+      Text(credit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+    ]);
+  }
+
+  Widget _shippingDirectoryDetails(Map<String, dynamic> company) {
+    final profileId = (company['profile_id'] ?? '').toString();
+    final classification = (company['category'] ?? company['classification'] ?? '').toString().trim();
+    final governorate = (company['governorate'] ?? '').toString().trim();
+    final district = (company['district'] ?? '').toString().trim();
+    final pricing = switch ((company['pricing_method'] ?? '').toString()) {
+      'by_value' => 'حسب القيمة',
+      'by_cartons' => 'حسب الكراتين',
+      'fixed_area' => 'قيمة ثابتة للمنطقة',
+      _ => 'طريقة احتساب الشحن غير محددة',
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        _directoryRating(profileId),
+      ]),
+      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(company['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(company['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(company['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(company['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
+      Text(pricing, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+    ]);
   }
 
   Future<void> loadLiveSuppliers() async {
@@ -2285,7 +2337,7 @@ class _MainShellState extends State<MainShell> {
         // plus general customers; the view includes registered customer users only.
         final rows = await database!
             .from('supplier_app_customer_directory')
-            .select('customer_profile_id,full_name,activity_type,customer_type,governorate,district,is_general_customer,visibility_label')
+            .select('customer_profile_id,full_name,activity_type,customer_type,governorate,district,is_general_customer,visibility_label,minimum_invoice,maximum_invoice,minimum_cartons,maximum_cartons,customer_credit_preference,rating_profile_id')
             .eq('supplier_id', userId!)
             .order('full_name', ascending: true)
             .limit(500);
@@ -2297,7 +2349,7 @@ class _MainShellState extends State<MainShell> {
       } else {
         var query = database!
             .from('customer_directory')
-            .select('id,full_name,activity_type,customer_type,governorate,district');
+            .select('id,full_name,activity_type,customer_type,governorate,district,minimum_invoice,maximum_invoice,minimum_cartons,maximum_cartons,customer_credit_preference,rating_profile_id');
         if (activity != 'الكل') query = query.eq('activity_type', activity);
         final rows = await query.order('full_name', ascending: true).limit(100);
         loadedRows = List<Map<String, dynamic>>.from(rows);
@@ -3439,7 +3491,7 @@ class _MainShellState extends State<MainShell> {
                             ),
                         ],
                       ),
-                      subtitle: Text([customer['customer_type'], location].where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ')),
+                      subtitle: _customerDirectoryDetails(customer),
                       trailing: IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
@@ -3481,9 +3533,7 @@ class _MainShellState extends State<MainShell> {
                           ),
                       ],
                     ),
-                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text([
-                      customer['customer_type'], location,
-                    ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')), _directoryRating(customerId)]),
+                    subtitle: _customerDirectoryDetails(customer),
                     trailing: Builder(builder: (_) {
                       final customerId = (customer['id'] ?? '').toString();
                       final key = 'customer:$customerId';
@@ -3518,7 +3568,7 @@ class _MainShellState extends State<MainShell> {
                     return Card(color: Colors.white, child: ListTile(
                       leading: _directoryLeading(Icons.local_shipping_outlined),
                       title: Text(name),
-                      subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                      subtitle: _shippingDirectoryDetails(company),
                       trailing: IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty ? null : () => toggleShippingFavorite(id),
@@ -3545,7 +3595,7 @@ class _MainShellState extends State<MainShell> {
                   child: ListTile(
                     leading: _directoryLeading(Icons.local_shipping_outlined),
                     title: Text(companyName),
-                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()), _directoryRating((company['profile_id'] ?? '').toString())]),
+                    subtitle: _shippingDirectoryDetails(company),
                     trailing: IconButton(
                       tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                       onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
