@@ -14129,7 +14129,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           'address': profile['address'],
           'landmark': profile['landmark'],
         });
-        if (profileAddress.trim().isNotEmpty) {
+        if (profileAddress.trim().isNotEmpty && address.text.trim().isEmpty) {
           setState(() {
             address.text = profileAddress;
             selectedAddressId = null;
