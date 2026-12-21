@@ -4647,13 +4647,13 @@ class _MainShellState extends State<MainShell> {
                   selectedFavoriteBrand = 'الكل';
                 })),
             if (selectedFavoriteCategory != 'الكل' && subcategoriesForCategory.isNotEmpty)
-              _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, orange,
+              _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, purple,
                   (value) => setState(() {
                     selectedFavoriteSubcategory = value;
                     selectedFavoriteBrand = 'الكل';
                   })),
             if (selectedFavoriteSubcategory != 'الكل' && brandsForCategory.isNotEmpty)
-              _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, pink,
+              _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, purple,
                   (value) => setState(() => selectedFavoriteBrand = value)),
             ...productRows.map(_favoriteProductRow),
             if (productRows.isEmpty) _favoriteEmptyState('لا توجد أصناف في هذا التصنيف.'),
@@ -4665,13 +4665,13 @@ class _MainShellState extends State<MainShell> {
             if (supplierRows.isEmpty) _favoriteEmptyState('لا يوجد موردون في هذا التصنيف.'),
           ],
           if (favoritesTabIndex == 3) ...[
-            _favoriteFilterRow(<String>['الكل', ...customerClasses], selectedFavoriteClassification, orange,
+            _favoriteFilterRow(<String>['الكل', ...customerClasses], selectedFavoriteClassification, purple,
                 (value) => setState(() => selectedFavoriteClassification = value)),
             ...customerRows.map(_favoriteCustomerRow),
             if (customerRows.isEmpty) _favoriteEmptyState('لا يوجد عملاء في هذا التصنيف.'),
           ],
           if (favoritesTabIndex == 2) ...[
-            _favoriteFilterRow(<String>['الكل', ...shippingClasses], selectedFavoriteClassification, pink,
+            _favoriteFilterRow(<String>['الكل', ...shippingClasses], selectedFavoriteClassification, purple,
                 (value) => setState(() => selectedFavoriteClassification = value)),
             ...shippingRows.map(_favoriteShippingRow),
             if (shippingRows.isEmpty) _favoriteEmptyState('لا توجد شركات شحن في هذا التصنيف.'),
@@ -4684,9 +4684,14 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _favoriteTabChip(String label, int count, int index) => ChoiceChip(
-    label: Text('$label $count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+    showCheckmark: false,
+    label: Text('$label $count', style: TextStyle(
+      color: favoritesTabIndex == index ? Colors.white : purple,
+      fontWeight: FontWeight.w800, fontSize: 12)),
     selected: favoritesTabIndex == index,
-    selectedColor: const Color(0xFFFFE4F4),
+    selectedColor: purple,
+    backgroundColor: purple.withValues(alpha: .07),
+    side: BorderSide(color: purple.withValues(alpha: .28)),
     onSelected: (_) => setState(() {
       favoritesTabIndex = index;
       selectedFavoriteClassification = 'الكل';
@@ -4706,11 +4711,12 @@ class _MainShellState extends State<MainShell> {
       child: Row(children: values.map((value) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 5),
         child: ChoiceChip(
-          label: Text(value, style: TextStyle(fontSize: 11, color: selected == value ? Colors.white : color, fontWeight: FontWeight.w700)),
+          showCheckmark: false,
+          label: Text(value, style: TextStyle(fontSize: 11, color: selected == value ? Colors.white : purple, fontWeight: FontWeight.w700)),
           selected: selected == value,
-          selectedColor: color,
-          backgroundColor: color.withValues(alpha: .08),
-          side: BorderSide(color: color.withValues(alpha: .35)),
+          selectedColor: purple,
+          backgroundColor: purple.withValues(alpha: .07),
+          side: BorderSide(color: purple.withValues(alpha: .30)),
           onSelected: (_) => onSelected(value),
         ),
       )).toList()),
@@ -7917,6 +7923,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 2),
                 child: ChoiceChip(
+                  showCheckmark: false,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
                   padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0),
@@ -7942,22 +7949,23 @@ class _StoriesScreenState extends State<StoriesScreen> {
           const SizedBox(height: 8),
           Row(
             children: ['الكل', 'غير مقروءة', 'مقروءة', 'محذوفة'].map((filter) =>
-              Expanded(child: InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() => storyStatusFilter = filter),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 1, end: 1, top: 2, bottom: 2),
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Transform.scale(scale: .78, child: Checkbox(
-                        value: storyStatusFilter == filter,
-                        onChanged: (_) => setState(() => storyStatusFilter = filter),
-                        activeColor: purple,
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      )),
-                      Text(filter, style: const TextStyle(color: purple, fontSize: 9, fontWeight: FontWeight.w700)),
-                    ]),
+              Expanded(child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 2),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => storyStatusFilter = filter),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: storyStatusFilter == filter ? purple : purple.withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: purple.withValues(alpha: .28)),
+                    ),
+                    child: Text(filter, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: storyStatusFilter == filter ? Colors.white : purple,
+                        fontSize: 9, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ))).toList(),
