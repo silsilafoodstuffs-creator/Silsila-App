@@ -3575,7 +3575,8 @@ class _MainShellState extends State<MainShell> {
                         icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
                       onTap: () => openPage(name, SimpleListPage(title: name,
                         details: (company['phone'] ?? '').toString().trim().isEmpty
-      if ((company['phone'] ?? '').toString().trim().isNotEmpty) "الهاتف: ${company['phone']}",
+                            ? 'لا توجد بيانات إضافية.'
+                            : "الهاتف: ${company['phone']}",
                         icon: Icons.local_shipping_outlined)),
                     ));
                   }).toList())
@@ -4881,7 +4882,7 @@ class _MainShellState extends State<MainShell> {
     final classification = (company['category'] ?? company['classification'] ?? '').toString().trim();
     final ratingId = (company['profile_id'] ?? company['rating_profile_id'] ?? company['id'] ?? '').toString();
     final details = [
-      if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: \${company['phone']}',
+      if ((company['phone'] ?? '').toString().trim().isNotEmpty) "الهاتف: ${company['phone']}",
       if (classification.isNotEmpty) 'التصنيف: $classification',
     ].join('\n');
     return Card(
