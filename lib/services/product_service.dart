@@ -174,14 +174,54 @@ class ProductService {
     // IN filter based on the category query: category visibility and pagination can
     // differ, and that filter silently drops otherwise valid item rows.
     var itemQuery = db.from('erp_items')
-        .select('id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
+        .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
         .eq('is_active', true)
         .eq('show_in_app', true);
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
     final itemRows = await itemQuery.order('item_name').limit(500);
+    final rawItems = (itemRows as List).map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
+    // A product remains purchasable if at least one active warehouse in its own company permits sale.
+    // It is hidden only when every active warehouse belonging to that company is stopped.
+    if (rawItems.isNotEmpty) {
+      final companyIds = rawItems.map((row) => (row['company_id'] ?? '').toString())
+          .where((id) => id.isNotEmpty).toSet().toList(growable: false);
+      final warehouseRows = await db.from('erp_warehouses')
+          .select('id,company_id').inFilter('company_id', companyIds)
+          .eq('is_active', true).limit(3000);
+      final warehousesByCompany = <String, Set<String>>{};
+      for (final raw in (warehouseRows as List)) {
+        final row = Map<String, dynamic>.from(raw as Map);
+        (warehousesByCompany[(row['company_id'] ?? '').toString()] ??= <String>{})
+            .add((row['id'] ?? '').toString());
+      }
+      final itemIds = rawItems.map((row) => (row['id'] ?? '').toString())
+          .where((id) => id.isNotEmpty).toList(growable: false);
+      final allWarehouseIds = warehousesByCompany.values.expand((ids) => ids).toSet().toList(growable: false);
+      if (allWarehouseIds.isNotEmpty) {
+        // Keep an item visible when at least one active company warehouse still permits sale.
+        final stopRows = await db.from('erp_item_warehouse_settings')
+            .select('item_id,warehouse_id,stop_sale')
+            .inFilter('item_id', itemIds)
+            .inFilter('warehouse_id', allWarehouseIds);
+        final stoppedByItem = <String, Set<String>>{};
+        for (final raw in (stopRows as List)) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          if (row['stop_sale'] == true) {
+            final id = (row['item_id'] ?? '').toString();
+            (stoppedByItem[id] ??= <String>{}).add((row['warehouse_id'] ?? '').toString());
+          }
+        }
+        rawItems.removeWhere((row) {
+          final itemId = (row['id'] ?? '').toString();
+          final companyId = (row['company_id'] ?? '').toString();
+          final companyWarehouses = warehousesByCompany[companyId] ?? <String>{};
+          return companyWarehouses.isNotEmpty &&
+              (stoppedByItem[itemId]?.intersection(companyWarehouses).length ?? 0) >= companyWarehouses.length;
+        });
+      }
+    }
     final results = <Map<String, dynamic>>[];
-    for (final raw in (itemRows as List)) {
-      final item = Map<String, dynamic>.from(raw as Map);
+    for (final item in rawItems) {
       final itemCategory = categoriesById[(item['category_id'] ?? '').toString()];
       // Keep the item visible even if its category row is temporarily hidden or
       // missing from the category response. Missing category metadata must never
