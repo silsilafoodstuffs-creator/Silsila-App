@@ -30,7 +30,7 @@ void main() {
     final homePageStart = home.indexOf('Widget homePage()');
     final homePageEnd = home.indexOf('Widget ', homePageStart + 20);
     final homePage = home.substring(homePageStart, homePageEnd < 0 ? home.length : homePageEnd);
-    final tabs = homePage.indexOf("final entities = <String>['فئات', 'موردين', 'عملاء', 'شركات شحن']");
+    final tabs = homePage.indexOf("const entities = <String>['فئات', 'موردين', 'عملاء', 'شركات شحن']");
     final checkboxFilters = homePage.indexOf("_browseModeOption('بدون صور'");
     final searchField = homePage.indexOf('controller: searchController', checkboxFilters);
     expect(tabs, greaterThanOrEqualTo(0));
