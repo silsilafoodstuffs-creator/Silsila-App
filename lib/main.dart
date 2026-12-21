@@ -2250,6 +2250,7 @@ class _MainShellState extends State<MainShell> {
     return parsed == parsed.roundToDouble() ? parsed.toStringAsFixed(0) : parsed.toStringAsFixed(2);
   }
 
+  // Keep customer and supplier directory details aligned with shared ERP trade terms.
   Widget _customerDirectoryDetails(Map<String, dynamic> customer) {
     final ratingId = (customer['rating_profile_id'] ?? customer['id'] ?? '').toString();
     final classification = (customer['customer_type'] ?? '').toString().trim();
