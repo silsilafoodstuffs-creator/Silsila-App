@@ -3041,9 +3041,11 @@ class _MainShellState extends State<MainShell> {
 
   Widget homePage() {
     final visible = allProducts.where((p) {
-      final categoryMatch =
-          selectedCategory == 'الكل' || p.category == selectedCategory;
       final q = search.trim().toLowerCase();
+      // A text search is global within the active browse tab: selected category
+      // and the browse-mode checkboxes must not hide matching products/brands.
+      final categoryMatch = q.isNotEmpty ||
+          selectedCategory == 'الكل' || p.category == selectedCategory;
       final searchMatch = q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
           p.category.toLowerCase().contains(q) ||
@@ -3103,7 +3105,7 @@ class _MainShellState extends State<MainShell> {
                 'تصفح حسب',
                 textAlign: TextAlign.right,
                 maxLines: 1,
-                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: purple),
+                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w900, color: purple),
               ),
             ),
             const SizedBox(width: 2),
@@ -3165,7 +3167,7 @@ class _MainShellState extends State<MainShell> {
             const SizedBox(
               width: 25,
               child: Text('عرض', textAlign: TextAlign.right, maxLines: 1,
-                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: purple)),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: purple)),
             ),
             const SizedBox(width: 2),
             Expanded(child: Row(children: [
@@ -3269,14 +3271,14 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
-          if (activity == 'الكل' && _brandCatalogMeta.isNotEmpty && !browseCategoriesByBrand)
+          if (search.trim().isEmpty && activity == 'الكل' && _brandCatalogMeta.isNotEmpty && !browseCategoriesByBrand)
             _catalogAllActivitiesBrandIndex(),
-          if (browseCategoriesByBrand)
+          if (search.trim().isEmpty && browseCategoriesByBrand)
             ..._catalogBrandBrowseGroups(_catalogUniqueProducts(visible))
-          else if (browseCategoriesByItem)
+          else if (search.trim().isEmpty && browseCategoriesByItem)
             ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
           else ...[
-          if (categoryBrowseNames.isEmpty)
+          if (categoryBrowseNames.isEmpty && (search.trim().isEmpty || visible.isEmpty))
             Padding(
               padding: EdgeInsets.all(20),
               child: Text(silsilaText(silsilaText('لا توجد فئات مسجلة حتى الآن.')), textAlign: TextAlign.center),
@@ -3335,6 +3337,10 @@ class _MainShellState extends State<MainShell> {
               ),
             );
           }),
+          // While searching, show every matching item/brand as well as matching
+          // category names, regardless of the selected browse-mode checkboxes.
+          if (search.trim().isNotEmpty)
+            ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard),
           ],
         ] else if (selectedEntity == 'موردين') ...[
           const SizedBox(height: 4),          if (database == null)
