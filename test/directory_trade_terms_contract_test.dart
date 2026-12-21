@@ -48,4 +48,11 @@ void main() {
       expect(sql.toLowerCase(), isNot(contains('alter table auth.')));
     }
   });
+  test('cart offers supplier-specific checkout without clearing other suppliers, plus full-cart checkout', () {
+    expect(app, contains("label: const Text('متابعة طلب')"));
+    expect(app, contains("child: const Text('متابعة كل الطلبات')"));
+    expect(app, contains('cart.remove(entry.key)'));
+    expect(app, contains('cart.clear(); cartProducts.clear();'));
+  });
+
 }
