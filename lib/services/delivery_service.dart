@@ -41,7 +41,7 @@ class DeliveryService {
         .select()
         .eq('is_active', true)
         .eq('show_in_app', true)
-        .eq('is_suspended', false)
+        .or('is_suspended.eq.false,suspension_ends_at.lte.${DateTime.now().toUtc().toIso8601String()}')
         .order('name', ascending: true)
         .limit(limit);
 
