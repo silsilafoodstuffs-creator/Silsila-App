@@ -4118,78 +4118,82 @@ class _MainShellState extends State<MainShell> {
     final minorUnit = (product.smallUnit ?? '').trim().isEmpty ? 'وحدة صغرى' : product.smallUnit!.trim();
     final innerQuantity = product.packageCount > 0 ? product.packageCount : 1;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 7),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(9),
-        side: const BorderSide(color: purple, width: 1.15),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(
-            textDirection: Directionality.of(context),
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Checkbox(
-                value: itemQuantity > 0,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                activeColor: purple,
-                onChanged: offers.isEmpty ? null : (selected) {
-                  if (selected == true && itemQuantity == 0) {
-                    addToCart(itemSelectionProduct);
-                  } else if (selected != true && itemQuantity > 0) {
-                    setState(() { cart.remove(itemKey); cartProducts.remove(itemKey); });
-                    _catalogQuantityControllers[itemKey]?.text = '0';
-                  }
-                },
-              ),
-              Expanded(
-                child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, height: 1.15)),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          margin: const EdgeInsets.only(bottom: 2),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(9),
+            side: const BorderSide(color: purple, width: 1.15),
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 5, end: 5, bottom: 1),
-            child: Row(
-              children: [
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => toggleProductFavorite(product),
-                    child: SizedBox(
-                      width: 27, height: 25,
-                      child: Center(child: Icon(
-                        itemFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: itemFavorite ? pink : purple, size: 17,
-                      )),
-                    ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(
+                textDirection: Directionality.of(context),
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Checkbox(
+                    value: itemQuantity > 0,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    activeColor: purple,
+                    onChanged: offers.isEmpty ? null : (selected) {
+                      if (selected == true && itemQuantity == 0) {
+                        addToCart(itemSelectionProduct);
+                      } else if (selected != true && itemQuantity > 0) {
+                        setState(() { cart.remove(itemKey); cartProducts.remove(itemKey); });
+                        _catalogQuantityControllers[itemKey]?.text = '0';
+                      }
+                    },
                   ),
+                  Expanded(
+                    child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, height: 1.15)),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 5, end: 5, bottom: 1),
+                child: Row(
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => toggleProductFavorite(product),
+                        child: SizedBox(
+                          width: 27, height: 25,
+                          child: Center(child: Icon(
+                            itemFavorite ? Icons.favorite : Icons.favorite_border,
+                            color: itemFavorite ? pink : purple, size: 17,
+                          )),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text('$majorUnit = $innerQuantity $minorUnit',
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text('$majorUnit = $innerQuantity $minorUnit',
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
+              ),
+            ]),
           ),
-          const Divider(height: 9),
-          if (offers.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
-                style: TextStyle(fontSize: 10, color: Colors.black54)),
-            )
-          else
-            ...offers.map(_catalogSupplierOfferLine),
-        ]),
-      ),
+        ),
+        if (offers.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+            child: Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
+              style: TextStyle(fontSize: 10, color: Colors.black54)),
+          )
+        else
+          ...offers.map(_catalogSupplierOfferLine),
+      ],
     );
   }
 
