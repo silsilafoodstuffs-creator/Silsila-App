@@ -1535,7 +1535,6 @@ class _MainShellState extends State<MainShell> {
   String selectedCategory = 'الكل';
   String? adSupplierTargetId;
   String search = '';
-  bool searchExpanded = false;
   String accountName = 'تاجر سلسلة';
   final favorites = <String>{};
   final favoriteService = FavoriteService();
@@ -2205,8 +2204,8 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _refreshDirectoryRatings() async {
     final ids = <String>{
-      ...liveSuppliers.map((row) => (row['id'] ?? '').toString()),
-      ...liveCustomers.map((row) => (row['id'] ?? '').toString()),
+      ...liveSuppliers.map((row) => (row['rating_profile_id'] ?? row['id'] ?? '').toString()),
+      ...liveCustomers.map((row) => (row['rating_profile_id'] ?? row['id'] ?? '').toString()),
       ...liveShippingCompanies.map((row) => (row['profile_id'] ?? '').toString()),
     }..removeWhere((id) => id.trim().isEmpty);
     if (ids.isEmpty) return;
@@ -2243,6 +2242,74 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  // Render shared trade terms consistently in supplier, customer, and shipping directories.
+  String _directoryDisplayValue(dynamic value) {
+    if (value == null || value.toString().trim().isEmpty) return 'غير محدد';
+    final parsed = value is num ? value.toDouble() : double.tryParse(value.toString());
+    if (parsed == null) return value.toString();
+    return parsed == parsed.roundToDouble() ? parsed.toStringAsFixed(0) : parsed.toStringAsFixed(2);
+  }
+
+  // Keep customer and supplier directory details aligned with shared ERP trade terms.
+  Widget _customerDirectoryDetails(Map<String, dynamic> customer) {
+    final ratingId = (customer['rating_profile_id'] ?? customer['id'] ?? '').toString();
+    final classification = (customer['customer_type'] ?? '').toString().trim();
+    final governorate = (customer['governorate'] ?? '').toString().trim();
+    final district = (customer['district'] ?? '').toString().trim();
+    final credit = customer['customer_credit_preference'] == 'simple_credit'
+        ? 'يرغب في الآجل البسيط'
+        : customer['customer_credit_preference'] == 'cash_only'
+            ? 'يسدد نقدًا بلا آجل'
+            : 'نظام السداد غير محدد';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        _directoryRating(ratingId),
+      ]),
+      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(customer['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(customer['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(customer['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(customer['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
+      Text(credit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+    ]);
+  }
+
+  Widget _shippingDirectoryDetails(Map<String, dynamic> company) {
+    final profileId = (company['profile_id'] ?? '').toString();
+    final classification = (company['category'] ?? company['classification'] ?? '').toString().trim();
+    final governorate = (company['governorate'] ?? '').toString().trim();
+    final district = (company['district'] ?? '').toString().trim();
+    final pricing = switch ((company['pricing_method'] ?? '').toString()) {
+      'by_value' => 'حسب القيمة',
+      'by_cartons' => 'حسب الكراتين',
+      'fixed_area' => 'قيمة ثابتة للمنطقة',
+      _ => 'طريقة احتساب الشحن غير محددة',
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        _directoryRating(profileId),
+      ]),
+      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(company['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(company['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
+      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(company['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(company['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
+      Text(pricing, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+    ]);
+  }
+
+  // Filter marketplace lists by each linked account's live activity, visibility and suspension status.
+  Future<Set<String>> _visibleAppProfileIds(Iterable<dynamic> rawIds) async {
+    final ids = rawIds.map((value) => (value ?? '').toString().trim())
+        .where((value) => value.isNotEmpty).toSet().toList(growable: false);
+    if (ids.isEmpty) return <String>{};
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = await database!.from('profiles').select('id')
+        .inFilter('id', ids)
+        .inFilter('account_status', ['approved', 'active', 'مفعل', 'معتمد'])
+        .eq('show_in_app', true)
+        .or('is_suspended.eq.false,suspension_ends_at.lte.$now');
+    return (rows as List).map((row) => (row['id'] ?? '').toString()).toSet();
+  }
+
   Future<void> loadLiveSuppliers() async {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
@@ -2251,10 +2318,13 @@ class _MainShellState extends State<MainShell> {
         activityType: activity == 'الكل' ? null : activity,
         limit: 100,
       );
+      // Exclude suppliers whose linked account is inactive, hidden, or currently suspended.
+      final visibleIds = await _visibleAppProfileIds(rows.map((row) => row['id'] ?? row['profile_id']));
+      final visibleRows = rows.where((row) => visibleIds.contains((row['id'] ?? row['profile_id'] ?? '').toString())).toList();
       if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
-        liveSuppliers = rows;
+        liveSuppliers = visibleRows;
       });
       _refreshDirectoryRatings();
     } catch (_) {
@@ -2285,7 +2355,7 @@ class _MainShellState extends State<MainShell> {
         // plus general customers; the view includes registered customer users only.
         final rows = await database!
             .from('supplier_app_customer_directory')
-            .select('customer_profile_id,full_name,activity_type,customer_type,governorate,district,is_general_customer,visibility_label')
+            .select('customer_profile_id,full_name,activity_type,customer_type,governorate,district,is_general_customer,visibility_label,minimum_invoice,maximum_invoice,minimum_cartons,maximum_cartons,customer_credit_preference,rating_profile_id')
             .eq('supplier_id', userId!)
             .order('full_name', ascending: true)
             .limit(500);
@@ -2294,13 +2364,17 @@ class _MainShellState extends State<MainShell> {
           row['id'] = row['customer_profile_id'];
           return row;
         }).toList();
+        final visibleIds = await _visibleAppProfileIds(loadedRows.map((row) => row['id']));
+        loadedRows = loadedRows.where((row) => visibleIds.contains((row['id'] ?? '').toString())).toList();
       } else {
         var query = database!
             .from('customer_directory')
-            .select('id,full_name,activity_type,customer_type,governorate,district');
+            .select('id,full_name,activity_type,customer_type,governorate,district,minimum_invoice,maximum_invoice,minimum_cartons,maximum_cartons,customer_credit_preference,rating_profile_id');
         if (activity != 'الكل') query = query.eq('activity_type', activity);
         final rows = await query.order('full_name', ascending: true).limit(100);
         loadedRows = List<Map<String, dynamic>>.from(rows);
+        final visibleIds = await _visibleAppProfileIds(loadedRows.map((row) => row['id']));
+        loadedRows = loadedRows.where((row) => visibleIds.contains((row['id'] ?? '').toString())).toList();
       }
       if (!mounted) return;
       setState(() {
@@ -2323,10 +2397,12 @@ class _MainShellState extends State<MainShell> {
     if (mounted) setState(() => loadingLiveShippingCompanies = true);
     try {
       final rows = await DeliveryService().getShippingCompanies(limit: 100);
+      final visibleIds = await _visibleAppProfileIds(rows.map((row) => row['profile_id'] ?? row['id']));
+      final visibleRows = rows.where((row) => visibleIds.contains((row['profile_id'] ?? row['id'] ?? '').toString())).toList();
       if (!mounted) return;
       setState(() {
         _shippingCompaniesLoaded = true;
-        liveShippingCompanies = rows;
+        liveShippingCompanies = visibleRows;
       });
       _refreshDirectoryRatings();
     } catch (_) {
@@ -2715,68 +2791,48 @@ class _MainShellState extends State<MainShell> {
           ),
           titleSpacing: 1,
           leadingWidth: 116,
-          title: Row(
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              if (searchExpanded)
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    height: 40,
-                    child: TextField(
-                      controller: searchController,
-                      autofocus: true,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (value) => setState(() => search = value),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'ابحث عن فئة أو صنف أو مورد أو عميل...',
-                        hintStyle: const TextStyle(fontSize: 11),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(9),
-                          borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+          title: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 156),
+              child: isAdmin
+                  ? DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: visibleActivityTypes.contains(activity) ? activity : null,
+                        isExpanded: true,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 21),
+                        dropdownColor: const Color(0xFF4B0788),
+                        borderRadius: BorderRadius.circular(13),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Tajawal',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
                         ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(9),
-                          borderSide: BorderSide(color: purple.withValues(alpha: .18)),
-                        ),
-                        suffixIcon: search.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'مسح البحث',
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-                                padding: EdgeInsets.zero,
-                                onPressed: () {
-                                  searchController.clear();
-                                  setState(() => search = '');
-                                },
-                                icon: const Icon(Icons.close, size: 17),
-                              ),
+                        hint: const Text('نوع النشاط', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
+                          value: type,
+                          child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                        )).toList(growable: false),
+                        onChanged: (next) {
+                          if (next != null) _changeActivity(next);
+                        },
+                      ),
+                    )
+                  : Text(
+                      activity.isEmpty ? 'نوع النشاط' : activity,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Tajawal',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                ),
-              IconButton(
-                tooltip: 'بحث',
-                visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
-                constraints: const BoxConstraints.tightFor(width: 34, height: 38),
-                padding: EdgeInsets.zero,
-                color: Colors.white,
-                icon: const Icon(Icons.search_rounded, size: 23),
-                onPressed: () => setState(() {
-                  searchExpanded = !searchExpanded;
-                  if (!searchExpanded) {
-                    searchController.clear();
-                    search = '';
-                  }
-                }),
-              ),
-            ],
+            ),
           ),
           leading: Builder(
             builder: (drawerContext) => Row(
@@ -3062,9 +3118,11 @@ class _MainShellState extends State<MainShell> {
 
   Widget homePage() {
     final visible = allProducts.where((p) {
-      final categoryMatch =
-          selectedCategory == 'الكل' || p.category == selectedCategory;
       final q = search.trim().toLowerCase();
+      // A text search is global within the active browse tab: selected category
+      // and the browse-mode checkboxes must not hide matching products/brands.
+      final categoryMatch = q.isNotEmpty ||
+          selectedCategory == 'الكل' || p.category == selectedCategory;
       final searchMatch = q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
           p.category.toLowerCase().contains(q) ||
@@ -3084,6 +3142,10 @@ class _MainShellState extends State<MainShell> {
         }
         return codeOf(a).compareTo(codeOf(b));
       });
+    final matchingBrandEntries = _brandCatalogMeta.entries
+        .where((entry) => search.trim().isNotEmpty &&
+            entry.key.toLowerCase().contains(search.trim().toLowerCase()))
+        .toList(growable: false);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
@@ -3099,68 +3161,6 @@ class _MainShellState extends State<MainShell> {
               style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(
-              width: 58,
-              child: Text(
-                'نوع نشاط',
-                textAlign: TextAlign.right,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 9,
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                  color: purple,
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: SizedBox(
-                height: 43,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: visibleActivityTypes.map((type) {
-                    final selected = activity == type;
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 7),
-                      child: ChoiceChip(
-                        avatar: Icon(
-                          Icons.business_center_outlined,
-                          size: 17,
-                          color: selected ? Colors.white : purple,
-                        ),
-                        label: Text(type),
-                        selected: selected,
-                        showCheckmark: false,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          color: selected ? Colors.white : purple,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        backgroundColor: Colors.white,
-                        selectedColor: purple,
-                        side: BorderSide(
-                          color: purple.withValues(alpha: .15),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        onSelected: (_) {
-                          if (activity == type) return;
-                          _changeActivity(type);
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 7),
         _HomeAdvertisementsCarousel(activityCode: currentActivityCode, onDestinationTap: _handleAdDestination),
         const SizedBox(height: 6),
         _HomeTickerAdsStrip(
@@ -3176,8 +3176,7 @@ class _MainShellState extends State<MainShell> {
             });
           },
         ),
-        const SizedBox(height: 12),
-        const SizedBox(height: 8),
+        const SizedBox(height: 9),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -3187,7 +3186,7 @@ class _MainShellState extends State<MainShell> {
                 'تصفح حسب',
                 textAlign: TextAlign.right,
                 maxLines: 1,
-                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w700, color: purple),
+                style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w900, color: purple),
               ),
             ),
             const SizedBox(width: 2),
@@ -3249,7 +3248,7 @@ class _MainShellState extends State<MainShell> {
             const SizedBox(
               width: 25,
               child: Text('عرض', textAlign: TextAlign.right, maxLines: 1,
-                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: purple)),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: purple)),
             ),
             const SizedBox(width: 2),
             Expanded(child: Row(children: [
@@ -3303,17 +3302,64 @@ class _MainShellState extends State<MainShell> {
             ])),
           ],
         ),
+        const SizedBox(height: 9),
+        SizedBox(
+          width: double.infinity,
+          height: 42,
+          child: TextField(
+            controller: searchController,
+            textInputAction: TextInputAction.search,
+            onChanged: (value) => setState(() => search = value),
+            decoration: InputDecoration(
+              hintText: selectedEntity == 'فئات'
+                  ? 'ابحث عن فئة أو صنف أو براند أو مورد...'
+                  : selectedEntity == 'موردين'
+                      ? 'ابحث عن مورد أو تصنيف...'
+                      : selectedEntity == 'عملاء'
+                          ? 'ابحث عن عميل أو تصنيف...'
+                          : 'ابحث عن شركة شحن أو تصنيف...',
+              hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF766783)),
+              prefixIcon: const Icon(Icons.search_rounded, color: purple, size: 20),
+              suffixIcon: search.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'مسح البحث',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        searchController.clear();
+                        setState(() => search = '');
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 18, color: purple),
+                    ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: purple.withValues(alpha: .18)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: pink, width: 1.4),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
-          if (activity == 'الكل' && _brandCatalogMeta.isNotEmpty && !browseCategoriesByBrand)
+          if (search.trim().isEmpty && activity == 'الكل' && _brandCatalogMeta.isNotEmpty && !browseCategoriesByBrand)
             _catalogAllActivitiesBrandIndex(),
-          if (browseCategoriesByBrand)
+          if (search.trim().isEmpty && browseCategoriesByBrand)
             ..._catalogBrandBrowseGroups(_catalogUniqueProducts(visible))
-          else if (browseCategoriesByItem)
+          else if (search.trim().isEmpty && browseCategoriesByItem)
             ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
           else ...[
-          if (categoryBrowseNames.isEmpty)
+          if (categoryBrowseNames.isEmpty && search.trim().isEmpty)
             Padding(
               padding: EdgeInsets.all(20),
               child: Text(silsilaText(silsilaText('لا توجد فئات مسجلة حتى الآن.')), textAlign: TextAlign.center),
@@ -3372,6 +3418,33 @@ class _MainShellState extends State<MainShell> {
               ),
             );
           }),
+          // Search registered brands too, including brands that have no
+          // published products yet; this result is independent of browse mode.
+          if (search.trim().isNotEmpty && categoryBrowseNames.isEmpty &&
+              visible.isEmpty && matchingBrandEntries.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('لا توجد نتائج مطابقة للبحث.', textAlign: TextAlign.center),
+            ),
+          if (search.trim().isNotEmpty)
+            ...matchingBrandEntries.map((entry) => Card(
+                  margin: const EdgeInsets.only(bottom: 7),
+                  child: ListTile(
+                    leading: const Icon(Icons.sell_outlined, color: orange),
+                    title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(_activityDisplayNames[(entry.value['activity_code'] ?? '').toString()] ?? 'براند مسجل'),
+                    onTap: () => setState(() {
+                      search = entry.key;
+                      searchController.text = entry.key;
+                      browseCategoriesByBrand = true;
+                      browseCategoriesByItem = false;
+                    }),
+                  ),
+                )),
+          // While searching, show every matching item/brand as well as matching
+          // category names, regardless of the selected browse-mode checkboxes.
+          if (search.trim().isNotEmpty)
+            ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard),
           ],
         ] else if (selectedEntity == 'موردين') ...[
           const SizedBox(height: 4),          if (database == null)
@@ -3439,7 +3512,7 @@ class _MainShellState extends State<MainShell> {
                             ),
                         ],
                       ),
-                      subtitle: Text([customer['customer_type'], location].where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ')),
+                      subtitle: _customerDirectoryDetails(customer),
                       trailing: IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
@@ -3481,9 +3554,7 @@ class _MainShellState extends State<MainShell> {
                           ),
                       ],
                     ),
-                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text([
-                      customer['customer_type'], location,
-                    ].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')), _directoryRating(customerId)]),
+                    subtitle: _customerDirectoryDetails(customer),
                     trailing: Builder(builder: (_) {
                       final customerId = (customer['id'] ?? '').toString();
                       final key = 'customer:$customerId';
@@ -3518,14 +3589,15 @@ class _MainShellState extends State<MainShell> {
                     return Card(color: Colors.white, child: ListTile(
                       leading: _directoryLeading(Icons.local_shipping_outlined),
                       title: Text(name),
-                      subtitle: Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()),
+                      subtitle: _shippingDirectoryDetails(company),
                       trailing: IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty ? null : () => toggleShippingFavorite(id),
                         icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
                       onTap: () => openPage(name, SimpleListPage(title: name,
                         details: (company['phone'] ?? '').toString().trim().isEmpty
-                          ? 'بيانات شركة الشحن المسجلة على سلسلة.' : 'الهاتف: ${company['phone']}',
+                            ? 'لا توجد بيانات إضافية.'
+                            : "الهاتف: ${company['phone']}",
                         icon: Icons.local_shipping_outlined)),
                     ));
                   }).toList())
@@ -3545,7 +3617,7 @@ class _MainShellState extends State<MainShell> {
                   child: ListTile(
                     leading: _directoryLeading(Icons.local_shipping_outlined),
                     title: Text(companyName),
-                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text((company['category'] ?? company['classification'] ?? 'شركة شحن معتمدة على سلسلة').toString()), _directoryRating((company['profile_id'] ?? '').toString())]),
+                    subtitle: _shippingDirectoryDetails(company),
                     trailing: IconButton(
                       tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                       onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
@@ -4064,89 +4136,92 @@ class _MainShellState extends State<MainShell> {
     final itemQuantity = cart[itemKey] ?? 0;
     final itemFavoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final itemFavorite = favorites.contains(itemFavoriteKey);
+    final majorUnit = product.unit.trim().isEmpty ? 'وحدة كبرى' : product.unit.trim();
+    final minorUnit = (product.smallUnit ?? '').trim().isEmpty ? 'وحدة صغرى' : product.smallUnit!.trim();
+    final innerQuantity = product.packageCount > 0 ? product.packageCount : 1;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 7),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              Checkbox(
-                value: itemQuantity > 0,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                activeColor: purple,
-                onChanged: offers.isEmpty ? null : (selected) {
-                  if (selected == true && itemQuantity == 0) {
-                    addToCart(itemSelectionProduct);
-                  } else if (selected != true && itemQuantity > 0) {
-                    setState(() { cart.remove(itemKey); cartProducts.remove(itemKey); });
-                    _catalogQuantityControllers[itemKey]?.text = '0';
-                  }
-                },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          margin: const EdgeInsets.only(bottom: 2),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(9),
+            side: const BorderSide(color: purple, width: 1.15),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(
+                textDirection: Directionality.of(context),
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Checkbox(
+                    value: itemQuantity > 0,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    activeColor: purple,
+                    onChanged: offers.isEmpty ? null : (selected) {
+                      if (selected == true && itemQuantity == 0) {
+                        addToCart(itemSelectionProduct);
+                      } else if (selected != true && itemQuantity > 0) {
+                        setState(() { cart.remove(itemKey); cartProducts.remove(itemKey); });
+                        _catalogQuantityControllers[itemKey]?.text = '0';
+                      }
+                    },
+                  ),
+                  Expanded(
+                    child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, height: 1.15)),
+                  ),
+                ],
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(width: 27, height: 24),
-                padding: EdgeInsets.zero,
-                onPressed: () => toggleProductFavorite(product),
-                icon: Icon(itemFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: itemFavorite ? pink : purple, size: 17),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 5, end: 5, bottom: 1),
+                child: Row(
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => toggleProductFavorite(product),
+                        child: SizedBox(
+                          width: 27, height: 25,
+                          child: Center(child: Icon(
+                            itemFavorite ? Icons.favorite : Icons.favorite_border,
+                            color: itemFavorite ? pink : purple, size: 17,
+                          )),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text('$majorUnit = $innerQuantity $minorUnit',
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
               ),
             ]),
-            if (showProductImages)
-              Container(
-                width: enlargeCategoryImages ? 70 : 50,
-                height: enlargeCategoryImages ? 70 : 50,
-                margin: const EdgeInsetsDirectional.only(start: 2, end: 5),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: orange.withValues(alpha: .09),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: product.imageBytes != null
-                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain)
-                    : (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty
-                        ? Image.network(product.imageUrl!, fit: BoxFit.contain)
-                        : Icon(product.icon, color: purple, size: 25)),
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('وحدة الصنف', style: TextStyle(fontSize: 8, color: Colors.black54)),
-                    const SizedBox(width: 3),
-                    _catalogUnitSelector(product, global: true),
-                  ]),
-                ]),
-              ),
-            ),
-          ]),
-          const Divider(height: 9),
-          if (offers.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
-                style: TextStyle(fontSize: 10, color: Colors.black54)),
-            )
-          else
-            ...offers.map(_catalogSupplierOfferLine),
-        ]),
-      ),
+          ),
+        ),
+        if (offers.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+            child: Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
+              style: TextStyle(fontSize: 10, color: Colors.black54)),
+          )
+        else
+          ...offers.map(_catalogSupplierOfferLine),
+      ],
     );
   }
 
   Widget _catalogSupplierOfferLine(Product offerProduct) {
     final key = offerProduct.cartKey;
     final quantity = cart[key] ?? 0;
-    final favoriteKey = offerProduct.id == null ? offerProduct.name : 'product:${offerProduct.id}';
-    final favorite = favorites.contains(favoriteKey);
     final supplierId = offerProduct.supplierId ?? '';
     final details = supplierPublicDetails[supplierId];
     Map<String, dynamic>? directory;
@@ -4160,6 +4235,20 @@ class _MainShellState extends State<MainShell> {
         : publicSupplierName.isNotEmpty
             ? publicSupplierName
             : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
+    var supplierProfileId = (directory?['id'] ?? '').toString().trim();
+    if (supplierProfileId.isEmpty) {
+      for (final supplier in liveSuppliers) {
+        if ((supplier['full_name'] ?? '').toString().trim() == supplierName) {
+          supplierProfileId = (supplier['id'] ?? '').toString().trim();
+          break;
+        }
+      }
+    }
+    if (supplierProfileId.isEmpty) {
+      supplierProfileId = (details?['profile_id'] ?? details?['owner_id'] ?? '').toString().trim();
+    }
+    final supplierFavoriteKey = 'supplier:$supplierProfileId';
+    final supplierFavorite = supplierProfileId.isNotEmpty && favorites.contains(supplierFavoriteKey);
     final logoUrl = (offerProduct.supplierLogoUrl ?? details?['logo_url'] ?? '').toString().trim();
     final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
     final packageCount = offerProduct.packageCount < 1 ? 1 : offerProduct.packageCount;
@@ -4206,14 +4295,20 @@ class _MainShellState extends State<MainShell> {
               : value.toString();
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: 9, bottom: 3),
-        child: Text('$label: $rendered',
-          style: const TextStyle(fontSize: 9, color: Colors.black54, fontWeight: FontWeight.w600)),
+        child: RichText(
+          text: TextSpan(children: [
+            TextSpan(text: '$label: ', style: const TextStyle(
+              fontSize: 9, color: purple, fontWeight: FontWeight.w900)),
+            TextSpan(text: rendered, style: const TextStyle(
+              fontSize: 9, color: Colors.black54, fontWeight: FontWeight.w500)),
+          ]),
+        ),
       );
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.only(bottom: 6),
+      margin: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.only(bottom: 3),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: purple.withValues(alpha: .10)))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -4232,13 +4327,20 @@ class _MainShellState extends State<MainShell> {
                 }
               },
             ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 27, height: 24),
-              padding: EdgeInsets.zero,
-              onPressed: () => toggleProductFavorite(offerProduct),
-              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-                color: favorite ? pink : purple, size: 17),
+            const SizedBox(height: 1),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: supplierProfileId.isEmpty ? null : () => toggleSupplierFavorite(supplierProfileId),
+                child: SizedBox(
+                  width: 27, height: 22,
+                  child: Center(child: Icon(
+                    supplierFavorite ? Icons.favorite : Icons.favorite_border,
+                    color: supplierFavorite ? pink : purple, size: 17,
+                  )),
+                ),
+              ),
             ),
           ]),
           Column(mainAxisSize: MainAxisSize.min, children: [
@@ -4270,19 +4372,21 @@ class _MainShellState extends State<MainShell> {
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(height: 3),
-            Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 5, children: [
-              Text('سعر الصنف: ${baseSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
-                style: TextStyle(fontSize: 9, color: hasOffer ? Colors.black45 : purple,
-                  fontWeight: FontWeight.w700,
-                  decoration: hasOffer ? TextDecoration.lineThrough : TextDecoration.none)),
-              if (hasOffer)
-                Text('سعر العرض: ${activeSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
-                  style: const TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w900)),
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Expanded(child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 5, children: [
+                Text('سعر الصنف: ${baseSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
+                  style: TextStyle(fontSize: 11, color: hasOffer ? Colors.black45 : purple,
+                    fontWeight: FontWeight.w800,
+                    decoration: hasOffer ? TextDecoration.lineThrough : TextDecoration.none)),
+                if (hasOffer)
+                  Text('سعر العرض: ${activeSmallUnitPrice.toStringAsFixed(2)} ج.م / $smallUnit',
+                    style: const TextStyle(fontSize: 11, color: pink, fontWeight: FontWeight.w900)),
+              ])),
             ]),
           ])),
         ]),
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 38, top: 2),
+          padding: const EdgeInsetsDirectional.only(start: 38, top: 0),
           child: Row(children: [
             _quantityControl(Icons.add, () => changeQuantity(1)),
             const SizedBox(width: 3),
@@ -4291,10 +4395,14 @@ class _MainShellState extends State<MainShell> {
             _quantityControl(Icons.remove, () => changeQuantity(-1)),
             const SizedBox(width: 4),
             _catalogUnitSelector(offerProduct),
+            const SizedBox(width: 4),
+            Flexible(child: Text(_catalogUnitConversionLabel(offerProduct),
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w700))),
           ]),
         ),
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 38, top: 4),
+          padding: const EdgeInsetsDirectional.only(start: 38, top: 1),
           child: Wrap(children: [
             term('أقل قيمة فاتورة', minimumInvoice, money: true),
             term('أقصى قيمة فاتورة', maximumInvoice, money: true),
@@ -4304,9 +4412,13 @@ class _MainShellState extends State<MainShell> {
                 : '${_catalogMaximumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}'),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
-              child: Text(negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية',
-                style: TextStyle(fontSize: 9, color: negotiationAllowed ? pink : Colors.black54,
-                  fontWeight: FontWeight.w700)),
+              child: RichText(text: TextSpan(children: [
+                const TextSpan(text: 'سياسة الأسعار: ', style: TextStyle(
+                  fontSize: 9, color: purple, fontWeight: FontWeight.w900)),
+                TextSpan(text: negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية',
+                  style: TextStyle(fontSize: 9, color: negotiationAllowed ? pink : Colors.black54,
+                    fontWeight: FontWeight.w500)),
+              ])),
             ),
           ]),
         ),
@@ -4368,6 +4480,26 @@ class _MainShellState extends State<MainShell> {
     ));
   }
 
+  String _catalogUnitConversionLabel(Product product) {
+    final selectedName = _catalogProductUnits[product.cartKey] ?? product.unit;
+    Map<String, dynamic>? selected;
+    Map<String, dynamic>? base;
+    for (final option in product.unitOptions) {
+      if ((option['unit_name'] ?? '').toString().trim() == selectedName) selected = option;
+      if (option['is_base_unit'] == true) base = option;
+    }
+    if (selected == null || base == null) return '';
+    final baseName = (base['unit_name'] ?? '').toString().trim();
+    final factorValue = selected['conversion_factor'];
+    final innerValue = selected['inner_quantity'];
+    final factor = factorValue is num ? factorValue.toDouble()
+        : innerValue is num ? innerValue.toDouble() : 1.0;
+    if (baseName.isEmpty || factor <= 1 || selectedName == baseName) return '';
+    final count = factor == factor.roundToDouble()
+        ? factor.toStringAsFixed(0) : factor.toStringAsFixed(2);
+    return '$selectedName = $count $baseName';
+  }
+
   Widget _catalogUnitSelector(Product product, {bool global = false}) {
     final key = product.cartKey;
     final groupKey = _catalogProductGroupKey(product);
@@ -4381,7 +4513,7 @@ class _MainShellState extends State<MainShell> {
         : (_catalogGlobalUnits[groupKey] ?? largestUnit);
     final selected = _catalogProductUnits.putIfAbsent(key, () => defaultUnit);
     final valid = options.contains(selected) ? selected : defaultUnit;
-    return SizedBox(width: 76, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
+    return SizedBox(width: 62, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
       value: valid, isExpanded: true, isDense: true,
       items: options.map((unit) => DropdownMenuItem<String>(value: unit,
         child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)))).toList(growable: false),
@@ -4537,13 +4669,13 @@ class _MainShellState extends State<MainShell> {
                   selectedFavoriteBrand = 'الكل';
                 })),
             if (selectedFavoriteCategory != 'الكل' && subcategoriesForCategory.isNotEmpty)
-              _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, orange,
+              _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, purple,
                   (value) => setState(() {
                     selectedFavoriteSubcategory = value;
                     selectedFavoriteBrand = 'الكل';
                   })),
             if (selectedFavoriteSubcategory != 'الكل' && brandsForCategory.isNotEmpty)
-              _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, pink,
+              _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, purple,
                   (value) => setState(() => selectedFavoriteBrand = value)),
             ...productRows.map(_favoriteProductRow),
             if (productRows.isEmpty) _favoriteEmptyState('لا توجد أصناف في هذا التصنيف.'),
@@ -4555,13 +4687,13 @@ class _MainShellState extends State<MainShell> {
             if (supplierRows.isEmpty) _favoriteEmptyState('لا يوجد موردون في هذا التصنيف.'),
           ],
           if (favoritesTabIndex == 3) ...[
-            _favoriteFilterRow(<String>['الكل', ...customerClasses], selectedFavoriteClassification, orange,
+            _favoriteFilterRow(<String>['الكل', ...customerClasses], selectedFavoriteClassification, purple,
                 (value) => setState(() => selectedFavoriteClassification = value)),
             ...customerRows.map(_favoriteCustomerRow),
             if (customerRows.isEmpty) _favoriteEmptyState('لا يوجد عملاء في هذا التصنيف.'),
           ],
           if (favoritesTabIndex == 2) ...[
-            _favoriteFilterRow(<String>['الكل', ...shippingClasses], selectedFavoriteClassification, pink,
+            _favoriteFilterRow(<String>['الكل', ...shippingClasses], selectedFavoriteClassification, purple,
                 (value) => setState(() => selectedFavoriteClassification = value)),
             ...shippingRows.map(_favoriteShippingRow),
             if (shippingRows.isEmpty) _favoriteEmptyState('لا توجد شركات شحن في هذا التصنيف.'),
@@ -4574,9 +4706,14 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _favoriteTabChip(String label, int count, int index) => ChoiceChip(
-    label: Text('$label $count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+    showCheckmark: false,
+    label: Text('$label $count', style: TextStyle(
+      color: favoritesTabIndex == index ? Colors.white : purple,
+      fontWeight: FontWeight.w800, fontSize: 12)),
     selected: favoritesTabIndex == index,
-    selectedColor: const Color(0xFFFFE4F4),
+    selectedColor: purple,
+    backgroundColor: purple.withValues(alpha: .07),
+    side: BorderSide(color: purple.withValues(alpha: .28)),
     onSelected: (_) => setState(() {
       favoritesTabIndex = index;
       selectedFavoriteClassification = 'الكل';
@@ -4596,11 +4733,12 @@ class _MainShellState extends State<MainShell> {
       child: Row(children: values.map((value) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 5),
         child: ChoiceChip(
-          label: Text(value, style: TextStyle(fontSize: 11, color: selected == value ? Colors.white : color, fontWeight: FontWeight.w700)),
+          showCheckmark: false,
+          label: Text(value, style: TextStyle(fontSize: 11, color: selected == value ? Colors.white : purple, fontWeight: FontWeight.w700)),
           selected: selected == value,
-          selectedColor: color,
-          backgroundColor: color.withValues(alpha: .08),
-          side: BorderSide(color: color.withValues(alpha: .35)),
+          selectedColor: purple,
+          backgroundColor: purple.withValues(alpha: .07),
+          side: BorderSide(color: purple.withValues(alpha: .30)),
           onSelected: (_) => onSelected(value),
         ),
       )).toList()),
@@ -4686,13 +4824,25 @@ class _MainShellState extends State<MainShell> {
     final id = (supplier['id'] ?? '').toString();
     final name = (supplier['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'supplier:$id';
+    final classification = (supplier['supplier_type'] ?? supplier['supplier_classification'] ??
+        supplier['classification'] ?? supplier['category'] ?? '').toString().trim();
+    final ratingId = (supplier['rating_profile_id'] ?? supplier['id'] ?? '').toString();
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            if (classification.isNotEmpty) ...[
+              const SizedBox(width: 5),
+              Flexible(child: Text(classification, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700))),
+            ],
+            const SizedBox(width: 4),
+            _directoryRating(ratingId),
+          ])),
           TextButton(
             onPressed: () => openPage(name, SupplierDetailScreen(
               supplierId: id, fallbackName: name, onAddToCart: addToCart)),
@@ -4708,12 +4858,13 @@ class _MainShellState extends State<MainShell> {
     final id = (customer['id'] ?? '').toString();
     final name = (customer['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'customer:$id';
+    final classification = (customer['customer_type'] ?? '').toString().trim();
+    final ratingId = (customer['rating_profile_id'] ?? customer['id'] ?? '').toString();
     final location = [customer['governorate'], customer['district']]
         .where((value) => value != null && value.toString().trim().isNotEmpty)
         .join(' • ');
     final details = [
-      if ((customer['customer_type'] ?? '').toString().trim().isNotEmpty)
-        'التصنيف: ${customer['customer_type']}',
+      if (classification.isNotEmpty) 'التصنيف: $classification',
       if (location.isNotEmpty) 'العنوان: $location',
     ].join('\n');
     return Card(
@@ -4721,8 +4872,17 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            if (classification.isNotEmpty) ...[
+              const SizedBox(width: 5),
+              Flexible(child: Text(classification, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: orange, fontWeight: FontWeight.w700))),
+            ],
+            const SizedBox(width: 4),
+            _directoryRating(ratingId),
+          ])),
           TextButton(
             onPressed: () => openPage(name, SimpleListPage(
               title: name,
@@ -4740,18 +4900,28 @@ class _MainShellState extends State<MainShell> {
     final id = (company['id'] ?? '').toString();
     final name = (company['name'] ?? 'حساب سلسلة').toString();
     final key = 'shipping:$id';
+    final classification = (company['category'] ?? company['classification'] ?? '').toString().trim();
+    final ratingId = (company['profile_id'] ?? company['rating_profile_id'] ?? company['id'] ?? '').toString();
     final details = [
-      if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: ${company['phone']}',
-      if ((company['category'] ?? company['classification'] ?? '').toString().trim().isNotEmpty)
-        'التصنيف: ${company['category'] ?? company['classification']}',
+      if ((company['phone'] ?? '').toString().trim().isNotEmpty) "الهاتف: ${company['phone']}",
+      if (classification.isNotEmpty) 'التصنيف: $classification',
     ].join('\n');
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            if (classification.isNotEmpty) ...[
+              const SizedBox(width: 5),
+              Flexible(child: Text(classification, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w700))),
+            ],
+            const SizedBox(width: 4),
+            _directoryRating(ratingId),
+          ])),
           TextButton(
             onPressed: () => openPage(name, SimpleListPage(
               title: name,
@@ -4839,12 +5009,22 @@ class _MainShellState extends State<MainShell> {
 
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
     final id = (supplier['id'] ?? '').toString();
+    final ratingProfileId = (supplier['rating_profile_id'] ?? id).toString();
     final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
-    final location = [
-      supplier['governorate'],
-      supplier['district'],
-    ].where((value) => value != null && value.toString().trim().isNotEmpty)
-      .join(' • ');
+    final governorate = (supplier['governorate'] ?? '').toString().trim();
+    final district = (supplier['district'] ?? '').toString().trim();
+    final classification = (supplier['supplier_type'] ?? '').toString().trim();
+    final allowsNegotiation = supplier['accepts_negotiation'] is bool
+        ? supplier['accepts_negotiation'] as bool
+        : supplier['price_policy'] == 'negotiable';
+    String displayValue(dynamic value) {
+      if (value == null || value.toString().trim().isEmpty) return 'غير محدد';
+      final parsed = value is num ? value.toDouble() : double.tryParse(value.toString());
+      if (parsed == null) return value.toString();
+      return parsed == parsed.roundToDouble()
+          ? parsed.toStringAsFixed(0)
+          : parsed.toStringAsFixed(2);
+    }
     final favoriteKey = 'supplier:$id';
     final favorite = favorites.contains(favoriteKey);
     return Card(
@@ -4852,7 +5032,31 @@ class _MainShellState extends State<MainShell> {
       child: ListTile(
         leading: _directoryLeading(Icons.store),
         title: Text(name),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location), _directoryRating(id)]),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                _directoryRating(ratingProfileId),
+              ],
+            ),
+            Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate}  •  منطقة: ${district.isEmpty ? 'غير محدد' : district}',
+                style: const TextStyle(fontSize: 11)),
+            Text('حد أدنى للفاتورة قيمة: ${displayValue(supplier['minimum_invoice'])} ج.م  •  حد أقصى للفاتورة قيمة: ${displayValue(supplier['maximum_invoice'])} ج.م',
+                style: const TextStyle(fontSize: 11)),
+            Text('حد أدنى للفاتورة كراتين: ${displayValue(supplier['minimum_cartons'])}  •  حد أقصى للفاتورة كراتين: ${displayValue(supplier['maximum_cartons'])}',
+                style: const TextStyle(fontSize: 11)),
+            Text(allowsNegotiation ? 'يسمح بالتفاوض في الأسعار' : 'أسعار نهائية بلا تفاوض',
+                style: TextStyle(fontSize: 11, color: allowsNegotiation ? purple : Colors.black54,
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
         trailing: IconButton(
           icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
             color: favorite ? pink : purple),
@@ -5070,73 +5274,221 @@ class _MainShellState extends State<MainShell> {
 
   Widget cartPage() {
     final entries = cart.entries.toList();
+    final supplierGroups = <String, List<MapEntry<String, int>>>{};
+    for (final entry in entries) {
+      final product = productForCartKey(entry.key) ??
+          Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket);
+      final supplierId = (product.supplierId ?? '').trim();
+      supplierGroups.putIfAbsent(
+        supplierId.isEmpty ? 'unknown:${entry.key}' : supplierId,
+        () => <MapEntry<String, int>>[],
+      ).add(entry);
+    }
+
+    String supplierNameFor(String supplierId, List<MapEntry<String, int>> rows) {
+      final firstProduct = productForCartKey(rows.first.key);
+      final details = supplierPublicDetails[supplierId];
+      Map<String, dynamic>? directory;
+      for (final row in liveSuppliers) {
+        if ((row['id'] ?? '').toString() == supplierId) {
+          directory = row;
+          break;
+        }
+      }
+      final fromProduct = (firstProduct?.supplierName ?? '').trim();
+      final fromDetails = (details?['business_name'] ?? '').toString().trim();
+      final fromDirectory = (directory?['full_name'] ?? '').toString().trim();
+      if (fromProduct.isNotEmpty) return fromProduct;
+      if (fromDetails.isNotEmpty) return fromDetails;
+      if (fromDirectory.isNotEmpty) return fromDirectory;
+      return supplierId.startsWith('unknown:') ? 'مورد غير محدد' : 'مورد سلسلة';
+    }
+
+    Widget supplierTerms(String supplierId, List<MapEntry<String, int>> rows) {
+      final details = supplierPublicDetails[supplierId];
+      Map<String, dynamic>? directory;
+      for (final row in liveSuppliers) {
+        if ((row['id'] ?? '').toString() == supplierId) {
+          directory = row;
+          break;
+        }
+      }
+      final firstProduct = productForCartKey(rows.first.key);
+      final minimumInvoice = firstProduct?.minimumInvoice ?? details?['minimum_invoice'] ?? directory?['minimum_invoice'];
+      final maximumInvoice = firstProduct?.maximumInvoice ?? details?['maximum_invoice'] ?? directory?['maximum_invoice'];
+      final minimumItems = details?['minimum_items'] ?? directory?['minimum_items'];
+      final minimumCartons = directory?['minimum_cartons'];
+      final maximumCartons = directory?['maximum_cartons'];
+      final pricePolicy = firstProduct?.pricePolicy ?? details?['price_policy'] ?? directory?['price_policy'];
+      final acceptsNegotiation = details?['accepts_negotiation'] == true ||
+          directory?['accepts_negotiation'] == true ||
+          pricePolicy == 'negotiable';
+      final conditions = <String>[];
+      if (minimumInvoice != null) conditions.add('أقل فاتورة: ${minimumInvoice} ج.م');
+      if (maximumInvoice != null) conditions.add('أقصى فاتورة: ${maximumInvoice} ج.م');
+      if (minimumItems != null) conditions.add('أقل عدد أصناف: $minimumItems');
+      if (minimumCartons != null) conditions.add('أقل عدد كراتين: $minimumCartons');
+      if (maximumCartons != null) conditions.add('أقصى عدد كراتين: $maximumCartons');
+      conditions.add(acceptsNegotiation ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية');
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8F4FC),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('شروط المورد', style: TextStyle(
+              color: purple, fontSize: 11, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              children: conditions.map((condition) => Text(condition,
+                style: const TextStyle(fontSize: 10, color: Colors.black87))).toList(),
+            ),
+          ],
+        ),
+      );
+    }
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(silsilaText(silsilaText('سلة المشتريات')),
-          style: TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-            color: purple,
-          ),
-        ),
+          style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: purple)),
         const SizedBox(height: 12),
         if (entries.isEmpty)
           Padding(
-            padding: EdgeInsets.all(40),
-            child: Column(
-              children: [
-                Icon(Icons.shopping_cart_outlined, size: 65),
-                SizedBox(height: 12),
-                Text(silsilaText(silsilaText('السلة فارغة'))),
-              ],
-            ),
+            padding: const EdgeInsets.all(40),
+            child: Column(children: [
+              const Icon(Icons.shopping_cart_outlined, size: 65),
+              const SizedBox(height: 12),
+              Text(silsilaText(silsilaText('السلة فارغة'))),
+            ]),
           ),
-        ...entries.map((entry) {
-          final product = productForCartKey(entry.key) ?? Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket);
+        ...supplierGroups.entries.map((supplierEntry) {
+          final supplierId = supplierEntry.key;
+          final supplierRows = supplierEntry.value;
+          final supplierName = supplierNameFor(supplierId, supplierRows);
+          final supplierTotal = supplierRows.fold<double>(0, (sum, entry) {
+            final product = productForCartKey(entry.key);
+            return sum + (product?.price ?? 0) * entry.value;
+          });
           return Card(
             color: Colors.white,
-            child: ListTile(
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  width: 58,
-                  height: 58,
-                  child: product.imageBytes != null
-                      ? Image.memory(product.imageBytes!, fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Icon(product.icon, color: purple))
-                      : (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty
-                          ? Image.network(product.imageUrl!, fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Icon(product.icon, color: purple))
-                          : Container(color: const Color(0xFFF5EFFB),
-                              alignment: Alignment.center, child: Icon(product.icon, color: purple))),
-                ),
-              ),
-              title: Text(product.name),
-              subtitle: Text(
-                '${product.price.toStringAsFixed(0)} ج.م × ${entry.value}',
-              ),
-              trailing: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  IconButton(
-                    onPressed: () => setState(() {
-                      if (entry.value <= product.minQuantity) {
-                        cart.remove(entry.key);
-                      } else {
-                        cart[entry.key] = entry.value - 1;
-                      }
-                    }),
-                    icon: const Icon(Icons.remove_circle_outline),
-                  ),
-                  Text('${entry.value}'),
-                  IconButton(
-                    onPressed: entry.value >= CartService.maxQuantityPerProduct
-                        ? null
-                        : () => setState(
-                              () => cart[entry.key] = entry.value + 1,
+                  Row(children: [
+                    const Icon(Icons.storefront_outlined, color: purple, size: 19),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('طلبية من: $supplierName',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: purple, fontWeight: FontWeight.w900, fontSize: 14))),
+                    Text('${supplierTotal.toStringAsFixed(2)} ج.م',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                  ]),
+                  const Divider(height: 13),
+                  ...supplierRows.map((entry) {
+                    final product = productForCartKey(entry.key) ??
+                        Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                            Expanded(child: Text(product.name,
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
+                            const SizedBox(width: 8),
+                            Text('${product.price.toStringAsFixed(2)} ج.م',
+                              style: const TextStyle(color: purple, fontWeight: FontWeight.w900, fontSize: 12)),
+                          ]),
+                          const SizedBox(height: 5),
+                          Row(children: [
+                            const Text('الكمية:', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                            const SizedBox(width: 5),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                              padding: EdgeInsets.zero,
+                              onPressed: () => setState(() {
+                                if (entry.value <= product.minQuantity) {
+                                  cart.remove(entry.key);
+                                  cartProducts.remove(entry.key);
+                                } else {
+                                  cart[entry.key] = entry.value - 1;
+                                }
+                              }),
+                              icon: const Icon(Icons.remove, color: purple, size: 20),
                             ),
-                    icon: const Icon(Icons.add_circle_outline),
+                            Text('${entry.value}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                              padding: EdgeInsets.zero,
+                              onPressed: entry.value >= CartService.maxQuantityPerProduct
+                                  ? null
+                                  : () => setState(() => cart[entry.key] = entry.value + 1),
+                              icon: const Icon(Icons.add, color: purple, size: 20),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text('الوحدة: ${product.unit}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.black54))),
+                            Text('${(product.price * entry.value).toStringAsFixed(2)} ج.م',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                          ]),
+                          const Divider(height: 8),
+                        ],
+                      ),
+                    );
+                  }),
+                  supplierTerms(supplierId, supplierRows),
+                  const SizedBox(height: 9),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: supplierId.startsWith('unknown:')
+                          ? null
+                          : () => openPage(
+                            'إتمام طلب $supplierName',
+                            CheckoutScreen(
+                              total: supplierTotal,
+                              itemCount: supplierRows.fold<int>(0, (sum, entry) => sum + entry.value),
+                              items: supplierRows.map((entry) => <String, dynamic>{
+                                'product': productForCartKey(entry.key) ??
+                                    Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket),
+                                'quantity': entry.value,
+                              }).toList(),
+                              onSuccess: () {
+                                if (!mounted) return;
+                                setState(() {
+                                  for (final entry in supplierRows) {
+                                    cart.remove(entry.key);
+                                    cartProducts.remove(entry.key);
+                                  }
+                                });
+                              },
+                            ),
+                          ),
+                      icon: const Icon(Icons.receipt_long_rounded, size: 17),
+                      label: const Text('متابعة طلب'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: purple,
+                        side: BorderSide(color: purple.withValues(alpha: .35)),
+                        minimumSize: const Size.fromHeight(40),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -5147,50 +5499,38 @@ class _MainShellState extends State<MainShell> {
           Card(
             color: Colors.white,
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(silsilaText(silsilaText('الإجمالي التقديري')),
-                        style: TextStyle(fontWeight: FontWeight.bold),
+              padding: const EdgeInsets.all(14),
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(silsilaText(silsilaText('الإجمالي التقديري')),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text('${total.toStringAsFixed(2)} ج.م',
+                    style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+                ]),
+                const SizedBox(height: 8),
+                Text('كل مورد له طلبية مستقلة، ويتم إنشاء طلبات الموردين معًا عند المتابعة.',
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => openPage(
+                      'إتمام الطلبات',
+                      CheckoutScreen(
+                        total: total,
+                        itemCount: cart.values.fold<int>(0, (a, b) => a + b),
+                        items: entries.map((entry) => <String, dynamic>{
+                          'product': productForCartKey(entry.key) ??
+                              Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket),
+                          'quantity': entry.value,
+                        }).toList(),
+                        onSuccess: () { if (mounted) setState(() { cart.clear(); cartProducts.clear(); }); },
                       ),
-                      Text(
-                        '${total.toStringAsFixed(2)} ج.م',
-                        style: const TextStyle(
-                          color: purple,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    allProducts.any((p) => p.id != null) ? 'الإجمالي تقديري وقد يتغير عند تأكيد الطلب من قاعدة البيانات.' : 'الأسعار المعروضة أمثلة توضيحية وليست أسعار مورد مؤكدة.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => openPage(
-                        'إتمام الطلب',
-                        CheckoutScreen(
-                          total: total,
-                          itemCount: cart.values.fold<int>(0, (a, b) => a + b),
-                          items: entries.map((entry) => <String, dynamic>{
-                            'product': productForCartKey(entry.key) ?? Product(entry.key, '', 0, 'وحدة', Icons.shopping_basket),
-                            'quantity': entry.value,
-                          }).toList(),
-                          onSuccess: () { if (mounted) setState(() { cart.clear(); cartProducts.clear(); }); },
-                        ),
-                      ),
-                      child: Text(silsilaText(silsilaText('متابعة إتمام الطلب'))),
                     ),
+                    child: const Text('متابعة كل الطلبات'),
                   ),
-                ],
-              ),
+                ),
+              ]),
             ),
           ),
         ],
@@ -7642,6 +7982,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 2),
                 child: ChoiceChip(
+                  showCheckmark: false,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
                   padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0),
@@ -7667,22 +8008,23 @@ class _StoriesScreenState extends State<StoriesScreen> {
           const SizedBox(height: 8),
           Row(
             children: ['الكل', 'غير مقروءة', 'مقروءة', 'محذوفة'].map((filter) =>
-              Expanded(child: InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() => storyStatusFilter = filter),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 1, end: 1, top: 2, bottom: 2),
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Transform.scale(scale: .78, child: Checkbox(
-                        value: storyStatusFilter == filter,
-                        onChanged: (_) => setState(() => storyStatusFilter = filter),
-                        activeColor: purple,
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      )),
-                      Text(filter, style: const TextStyle(color: purple, fontSize: 9, fontWeight: FontWeight.w700)),
-                    ]),
+              Expanded(child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 2),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => storyStatusFilter = filter),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: storyStatusFilter == filter ? purple : purple.withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: purple.withValues(alpha: .28)),
+                    ),
+                    child: Text(filter, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: storyStatusFilter == filter ? Colors.white : purple,
+                        fontSize: 9, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ))).toList(),
@@ -8398,38 +8740,89 @@ class _OffersScreenState extends State<OffersScreen> {
       final productPath = [(product.subcategory ?? '').trim(), (product.brand ?? '').trim()]
           .where((value) => value.isNotEmpty).join(' • ');
       return Container(
-        margin: const EdgeInsetsDirectional.only(start:18,bottom:7),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color:Colors.white,border:Border.all(color:purple.withValues(alpha:.12)),borderRadius:BorderRadius.circular(10)),
-        child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Row(children:[
-            Checkbox(shape:const CircleBorder(),value:selectedProductIds.contains(key),onChanged:(value)=>refresh(() {
-              if(value==true){selectedProductIds.add(key);}else{selectedProductIds.remove(key);}
-            })),
-            SizedBox(width:38,height:38,child:product.imageBytes!=null
-              ? ClipRRect(borderRadius:BorderRadius.circular(7),child:Image.memory(product.imageBytes!,fit:BoxFit.cover))
-              : product.imageUrl!=null
-                ? ClipRRect(borderRadius:BorderRadius.circular(7),child:Image.network(product.imageUrl!,fit:BoxFit.cover,errorBuilder:(_,__,___)=>Icon(product.icon,color:purple)))
-                : Icon(product.icon,color:purple)),
-            const SizedBox(width:7),
-            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(product.name,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12)),
-              if(productPath.isNotEmpty) Text(productPath,style:const TextStyle(fontSize:10,color:Colors.black54)),
-            ])),
-          ]),
-          Wrap(spacing:8,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[
-            SizedBox(width:132,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('السعر الحالي عند المورد',style:TextStyle(fontSize:10,color:Colors.black54)),
-              Text('${product.price.toStringAsFixed(2)} ج.م',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
-            ])),
-            SizedBox(width:142,child:TextField(controller:offerPrices[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>refresh((){}),decoration:const InputDecoration(isDense:true,labelText:'سعر العرض',suffixText:'ج.م'))),
-            SizedBox(width:132,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('معاينة الفرق',style:TextStyle(fontSize:10,color:Colors.black54)),
-              Text('${difference>=0?'توفير':'زيادة'} ${difference.abs().toStringAsFixed(2)} ج.م',style:TextStyle(fontSize:11,color:difference>=0?Colors.green.shade700:Colors.red.shade700,fontWeight:FontWeight.w800)),
-            ])),
-            SizedBox(width:132,child:TextField(controller:minimumQuantities[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(isDense:true,labelText:'أقل كمية'))),
-          ]),
-        ]),
+        margin: const EdgeInsetsDirectional.only(start: 10, bottom: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: purple.withValues(alpha: .14)),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              shape: const CircleBorder(),
+              visualDensity: VisualDensity.compact,
+              value: selectedProductIds.contains(key),
+              onChanged: (value) => refresh(() {
+                if (value == true) { selectedProductIds.add(key); }
+                else { selectedProductIds.remove(key); }
+              }),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    SizedBox(
+                      width: 38, height: 38,
+                      child: product.imageBytes != null
+                        ? ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.memory(product.imageBytes!, fit: BoxFit.cover))
+                        : product.imageUrl != null
+                          ? ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.network(product.imageUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(product.icon, color: purple)))
+                          : Icon(product.icon, color: purple),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: purple)),
+                        if (productPath.isNotEmpty)
+                          Text(productPath, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                      ],
+                    )),
+                  ]),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 8, runSpacing: 7, crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(width: 116, child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('السعر الحالي', style: TextStyle(fontSize: 9, color: Colors.black54)),
+                          Text('${product.price.toStringAsFixed(2)} ج.م',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        ],
+                      )),
+                      SizedBox(width: 132, child: TextField(
+                        controller: offerPrices[key],
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (_) => refresh(() {}),
+                        decoration: const InputDecoration(isDense: true, labelText: 'سعر العرض', suffixText: 'ج.م'),
+                      )),
+                      SizedBox(width: 112, child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('فرق السعر', style: TextStyle(fontSize: 9, color: Colors.black54)),
+                          Text('${difference >= 0 ? 'توفير' : 'زيادة'} ${difference.abs().toStringAsFixed(2)} ج.م',
+                            style: TextStyle(fontSize: 10, color: difference >= 0 ? Colors.green.shade700 : Colors.red.shade700, fontWeight: FontWeight.w800)),
+                        ],
+                      )),
+                      SizedBox(width: 116, child: TextField(
+                        controller: minimumQuantities[key],
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(isDense: true, labelText: 'أقل كمية'),
+                      )),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -8458,6 +8851,19 @@ class _OffersScreenState extends State<OffersScreen> {
       return searchable.contains(query);
     }
 
+    IconData offerCategoryIcon(String name) {
+      final value = name.toLowerCase();
+      if (value.contains('زيت') || value.contains('سمن')) return Icons.water_drop_rounded;
+      if (value.contains('مكرون') || value.contains('أرز') || value.contains('حبوب')) return Icons.ramen_dining_rounded;
+      if (value.contains('مشروب') || value.contains('عصير') || value.contains('مياه')) return Icons.local_drink_rounded;
+      if (value.contains('ألبان') || value.contains('جبن')) return Icons.icecream_rounded;
+      if (value.contains('منظف')) return Icons.cleaning_services_rounded;
+      if (value.contains('حلويات') || value.contains('شيكولاتة')) return Icons.cookie_rounded;
+      if (value.contains('معلب')) return Icons.inventory_2_rounded;
+      if (value.contains('ورق')) return Icons.description_rounded;
+      return Icons.category_rounded;
+    }
+
     Widget offerCategoryNode(Map<String,dynamic> category, int depth, void Function(void Function()) refresh) {
       final id=(category['id']??'').toString();
       final products=offerDescendantProducts(id).where(matchesOfferProduct).toList();
@@ -8471,11 +8877,18 @@ class _OffersScreenState extends State<OffersScreen> {
         padding:EdgeInsetsDirectional.only(start:depth*13.0),
         child:ExpansionTile(
           key:PageStorageKey<String>('offer-category-$id'),
-          leading:Checkbox(shape:const CircleBorder(),tristate:true,value:selectedCount==0?false:selectedCount==products.length?true:null,onChanged:(value)=>refresh(() {
-            if(value==true){selectedProductIds.addAll(products.map((product)=>product.cartKey));}
-            else{selectedProductIds.removeAll(products.map((product)=>product.cartKey));}
-          })),
-          title:Text('${(category['category_name']??'').toString()} (${products.length})',style:TextStyle(fontWeight:FontWeight.w900,color:depth==0?purple:orange)),
+          leading:Row(mainAxisSize:MainAxisSize.min,children:[
+            Checkbox(shape:const CircleBorder(),tristate:true,visualDensity:VisualDensity.compact,
+              value:selectedCount==0?false:selectedCount==products.length?true:null,
+              onChanged:(value)=>refresh(() {
+                if(value==true){selectedProductIds.addAll(products.map((product)=>product.cartKey));}
+                else{selectedProductIds.removeAll(products.map((product)=>product.cartKey));}
+              })),
+            Icon(offerCategoryIcon((category['category_name']??'').toString()),
+              color:depth==0?purple:orange,size:depth==0?23:19),
+          ]),
+          title:Text('${(category['category_name']??'').toString()} (${products.length})',
+            style:TextStyle(fontWeight:FontWeight.w900,color:depth==0?purple:orange,fontSize:depth==0?14:12)),
           children:[
             ...directGroups.entries.map((entry)=>offerBrandNode(id,entry.key,entry.value,refresh)),
             ...children.map((child)=>offerCategoryNode(child,depth+1,refresh)),
@@ -8511,74 +8924,6 @@ class _OffersScreenState extends State<OffersScreen> {
               TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان العرض / المجلة')),
               TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'تفاصيل العرض')),
               TextField(controller: discount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'نسبة الخصم (اختياري)')),
-              Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
-                onPressed: () => refresh(() => showProducts = !showProducts),
-                icon: const Icon(Icons.account_tree_outlined, size: 18),
-                label: Text(showProducts ? 'إخفاء الأصناف (${selectedProductIds.length})' : 'اختيار الأصناف (${selectedProductIds.length})'),
-              )),
-              if (showProducts && offerableProducts.isEmpty)
-                const Padding(padding: EdgeInsets.all(10), child: Text('لا توجد أصناف نشطة ومتاحة للتطبيق في كتالوج المورد الحالي. راجع فئات الأصناف وإعداد «إظهار في التطبيق».')),
-              if (showProducts) ...[
-                TextField(
-                  onChanged: (value) => refresh(() => productSearch = value),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded, color: purple, size: 20),
-                    hintText: 'ابحث باسم الصنف أو الفئة أو الماركة',
-                    suffixIcon: productSearch.isEmpty ? null : IconButton(
-                      tooltip: 'مسح البحث',
-                      onPressed: () => refresh(() => productSearch = ''),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFF7F3FB),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none),
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: purple.withValues(alpha: .07),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: purple.withValues(alpha: .12)),
-                  ),
-                  child: Row(children: [
-                    const Icon(Icons.check_circle_outline_rounded, color: purple, size: 17),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text('تم اختيار ${selectedProductIds.length} صنف', style: const TextStyle(color: purple, fontSize: 12, fontWeight: FontWeight.w800))),
-                    if (productSearch.isNotEmpty)
-                      Text('نتائج البحث: ${offerableProducts.where(matchesOfferProduct).length}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                  ]),
-                ),
-                const SizedBox(height: 5),
-                Row(children: [
-                  const Expanded(child: Text('اختر الفئة ثم الماركة أو الصنف', style: TextStyle(fontWeight: FontWeight.w800))),
-                  TextButton(onPressed: () => refresh(() {
-                    if (selectedProductIds.length == offerableProducts.length) {
-                      selectedProductIds.clear();
-                    } else {
-                      selectedProductIds..clear()..addAll(offerableProducts.map((p) => p.cartKey));
-                    }
-                  }), child: const Text('تحديد / إلغاء الكل')),
-                ]),
-                Theme(data: Theme.of(context).copyWith(checkboxTheme: CheckboxThemeData(shape: const CircleBorder())),
-                  child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                    if(rootOfferCategories.isNotEmpty)
-                      ...rootOfferCategories.map((category)=>offerCategoryNode(category,0,refresh)),
-                    ...legacyGroups.entries.map((group) {
-                      final selectedCount=group.value.where((product)=>selectedProductIds.contains(product.cartKey)).length;
-                      return ExpansionTile(
-                        leading:Checkbox(shape:const CircleBorder(),tristate:true,value:selectedCount==0?false:selectedCount==group.value.length?true:null,onChanged:(value)=>refresh(() {
-                          if(value==true){selectedProductIds.addAll(group.value.map((product)=>product.cartKey));}
-                          else{selectedProductIds.removeAll(group.value.map((product)=>product.cartKey));}
-                        })),
-                        title:Text('${group.key} (${group.value.length})',style:const TextStyle(fontWeight:FontWeight.w800)),
-                        children:group.value.map((product)=>offerProductNode(product,refresh)).toList(),
-                      );
-                    }),
-                  ])),
-              ],
               Row(children: [
                 const Expanded(child: Text('صورة العرض', style: TextStyle(fontWeight: FontWeight.w700))),
                 if (selectedImage != null) Expanded(child: Text(selectedImage!.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end)),
@@ -8690,6 +9035,93 @@ class _OffersScreenState extends State<OffersScreen> {
                 ],
                 onChanged: (value) => refresh(() => durationDays = value ?? 7),
               ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                decoration: BoxDecoration(
+                  color: purple.withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: purple.withValues(alpha: .18)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.inventory_2_rounded, color: purple, size: 20),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('اختيار أصناف العرض',
+                    style: TextStyle(color: purple, fontSize: 14, fontWeight: FontWeight.w900))),
+                  Text('${selectedProductIds.length} محدد',
+                    style: const TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+              const SizedBox(height: 7),
+              Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(
+                onPressed: () => refresh(() => showProducts = !showProducts),
+                icon: const Icon(Icons.account_tree_outlined, size: 18),
+                label: Text(showProducts ? 'إخفاء الأصناف (${selectedProductIds.length})' : 'اختيار الأصناف (${selectedProductIds.length})'),
+              )),
+              if (showProducts && offerableProducts.isEmpty)
+                const Padding(padding: EdgeInsets.all(10), child: Text('لا توجد أصناف نشطة ومتاحة للتطبيق في كتالوج المورد الحالي. راجع فئات الأصناف وإعداد «إظهار في التطبيق».')),
+              if (showProducts) ...[
+                TextField(
+                  onChanged: (value) => refresh(() => productSearch = value),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded, color: purple, size: 20),
+                    hintText: 'ابحث باسم الصنف أو الفئة أو الماركة',
+                    suffixIcon: productSearch.isEmpty ? null : IconButton(
+                      tooltip: 'مسح البحث',
+                      onPressed: () => refresh(() => productSearch = ''),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF7F3FB),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: purple.withValues(alpha: .07),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: purple.withValues(alpha: .12)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.check_circle_outline_rounded, color: purple, size: 17),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('تم اختيار ${selectedProductIds.length} صنف', style: const TextStyle(color: purple, fontSize: 12, fontWeight: FontWeight.w800))),
+                    if (productSearch.isNotEmpty)
+                      Text('نتائج البحث: ${offerableProducts.where(matchesOfferProduct).length}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  ]),
+                ),
+                const SizedBox(height: 5),
+                Row(children: [
+                  const Expanded(child: Text('اختر الفئة ثم الماركة أو الصنف', style: TextStyle(fontWeight: FontWeight.w800))),
+                  TextButton(onPressed: () => refresh(() {
+                    if (selectedProductIds.length == offerableProducts.length) {
+                      selectedProductIds.clear();
+                    } else {
+                      selectedProductIds..clear()..addAll(offerableProducts.map((p) => p.cartKey));
+                    }
+                  }), child: const Text('تحديد / إلغاء الكل')),
+                ]),
+                Theme(data: Theme.of(context).copyWith(checkboxTheme: CheckboxThemeData(shape: const CircleBorder())),
+                  child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                    if(rootOfferCategories.isNotEmpty)
+                      ...rootOfferCategories.map((category)=>offerCategoryNode(category,0,refresh)),
+                    ...legacyGroups.entries.map((group) {
+                      final selectedCount=group.value.where((product)=>selectedProductIds.contains(product.cartKey)).length;
+                      return ExpansionTile(
+                        leading:Checkbox(shape:const CircleBorder(),tristate:true,value:selectedCount==0?false:selectedCount==group.value.length?true:null,onChanged:(value)=>refresh(() {
+                          if(value==true){selectedProductIds.addAll(group.value.map((product)=>product.cartKey));}
+                          else{selectedProductIds.removeAll(group.value.map((product)=>product.cartKey));}
+                        })),
+                        title:Text('${group.key} (${group.value.length})',style:const TextStyle(fontWeight:FontWeight.w800)),
+                        children:group.value.map((product)=>offerProductNode(product,refresh)).toList(),
+                      );
+                    }),
+                  ])),
+              ],
             ],
           )));
         }),
@@ -10463,20 +10895,37 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
         labelPadding: const EdgeInsets.symmetric(horizontal: 9),
       );
 
-  Widget _marketStatusFilter(String label, String value) => InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => setState(() => _selectedPostStatus = value),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: 2, end: 8, top: 2, bottom: 2),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Checkbox(
-              value: _selectedPostStatus == value,
-              onChanged: (_) => setState(() => _selectedPostStatus = value),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  Widget _marketStatusFilter(String label, String value) => Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(7),
+          onTap: () => setState(() => _selectedPostStatus = value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 22,
+                  height: 24,
+                  child: Transform.scale(
+                    scale: .72,
+                    child: Checkbox(
+                      value: _selectedPostStatus == value,
+                      onChanged: (_) => setState(() => _selectedPostStatus = value),
+                      visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: Text(label, maxLines: 1, softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: const TextStyle(color: purple, fontSize: 9.5, fontWeight: FontWeight.w700)),
+                ),
+              ],
             ),
-            Text(label, style: const TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
+          ),
         ),
       );
 
@@ -10537,12 +10986,14 @@ class _MarketPostsSectionState extends State<MarketPostsSection> {
               _marketSectionChip('عايز أنقل', 'transfer', _selectedPostType, pink, () => setState(() => _selectedPostType = 'transfer')),
             ]),
             const SizedBox(height: 7),
-            Wrap(spacing: 10, runSpacing: 3, children: [
-              _marketStatusFilter('الكل', 'all'),
-              _marketStatusFilter('مقروء', 'read'),
-              _marketStatusFilter('غير مقروء', 'unread'),
-              _marketStatusFilter('محذوف', 'deleted'),
-            ]),
+            Row(
+              children: [
+                _marketStatusFilter('الكل', 'all'),
+                _marketStatusFilter('مقروء', 'read'),
+                _marketStatusFilter('غير مقروء', 'unread'),
+                _marketStatusFilter('محذوف', 'deleted'),
+              ],
+            ),
             const SizedBox(height: 8),
             if (visiblePosts.isEmpty)
               Card(child: Padding(
@@ -11169,7 +11620,7 @@ class _MarketPostScreenState extends State<MarketPostScreen> {
             _selectedMarketBrand = 'الكل';
             selectAllProducts = false;
           }),
-          color: orange,
+          color: purple,
         ),
       if (selectedMain.isNotEmpty && brands.isNotEmpty)
         _marketChoiceTabs(
@@ -13682,29 +14133,52 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    loadSavedAddresses();
+    loadCheckoutAddresses();
   }
 
-  Future<void> loadSavedAddresses() async {
+  Future<void> loadCheckoutAddresses() async {
     if (database?.auth.currentUser == null) return;
+
+    // ابدأ بعنوان المستخدم المسجل في ملفه الشخصي، فهو العنوان الافتراضي للطلب.
+    try {
+      final profile = await ProfileService().getMyProfile();
+      if (!mounted) return;
+      if (profile != null) {
+        final profileAddress = formatAddress({
+          'governorate': profile['governorate'],
+          'district': profile['district'],
+          'village': profile['area'],
+          'address': profile['address'],
+          'landmark': profile['landmark'],
+        });
+        if (profileAddress.trim().isNotEmpty && address.text.trim().isEmpty) {
+          setState(() {
+            address.text = profileAddress;
+            selectedAddressId = null;
+          });
+        }
+      }
+    } catch (_) {
+      // Continue to saved addresses if profile data cannot be loaded.
+    }
+
     try {
       final rows = await addressService.getAddresses();
       if (!mounted) return;
       setState(() {
         savedAddresses = rows;
-        Map<String, dynamic>? preferred;
-        for (final row in rows) {
-          if (row['is_default'] == true) {
-            preferred = row;
-            break;
+        // العناوين المحفوظة تظل اختيارية؛ لا تستبدل عنوان الملف الشخصي تلقائيًا.
+        if (address.text.trim().isEmpty && rows.isNotEmpty) {
+          Map<String, dynamic>? preferred;
+          for (final row in rows) {
+            if (row['is_default'] == true) {
+              preferred = row;
+              break;
+            }
           }
-        }
-        if (preferred != null) {
-          selectedAddressId = preferred['id']?.toString();
-          address.text = formatAddress(preferred);
-        } else if (rows.isNotEmpty && address.text.trim().isEmpty) {
-          selectedAddressId = rows.first['id']?.toString();
-          address.text = formatAddress(rows.first);
+          final selected = preferred ?? rows.first;
+          selectedAddressId = selected['id']?.toString();
+          address.text = formatAddress(selected);
         }
       });
     } catch (_) {
@@ -13735,7 +14209,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       ),
     );
-    await loadSavedAddresses();
+    await loadCheckoutAddresses();
   }
   @override
   void dispose() { address.dispose(); notes.dispose(); super.dispose(); }
@@ -13776,8 +14250,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+  Widget build(BuildContext context) {
+    final supplierCount = widget.items
+        .map((row) => (row['product'] as Product).supplierId)
+        .where((id) => id != null && id.isNotEmpty)
+        .toSet()
+        .length;
+    return ListView(padding: const EdgeInsets.all(16), children: [
     Card(child: ListTile(title: Text(silsilaText(silsilaText('عدد الوحدات'))), trailing: Text('${widget.itemCount}'))),
+    if (supplierCount > 1)
+      Card(
+        color: purple.withOpacity(.08),
+        child: ListTile(
+          title: Text(silsilaText(silsilaText('إجمالي كل الطلبات')), style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+          trailing: Text('${widget.total.toStringAsFixed(2)} ج.م', style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+        ),
+      ),
     Card(child: ListTile(title: Text(silsilaText(silsilaText('الإجمالي التقديري'))), trailing: Text('${widget.total.toStringAsFixed(2)} ج.م'))),
     if (savedAddresses.isNotEmpty)
       DropdownButtonFormField<String>(
@@ -13808,16 +14296,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: TextButton.icon(
         onPressed: openAddressBook,
         icon: const Icon(Icons.location_on_outlined),
-        label: Text(silsilaText(silsilaText('إدارة العناوين المحفوظة'))),
+        label: Text(silsilaText(silsilaText('عناويني المفضلة'))),
       ),
     ),
     const SizedBox(height: 10),
     TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات إضافية')),
     const SizedBox(height: 10),
     Text(silsilaText(silsilaText('طريقة الدفع')), style: TextStyle(fontWeight: FontWeight.bold)),
-    ...['نقدي','آجل مورد','محفظة كاش','تحويل بنكي','من الرصيد'].map((v) => RadioListTile<String>(value: v, groupValue: method, title: Text(v), onChanged: (x) => setState(() => method = x ?? 'نقدي'))),
+    SizedBox(
+      width: double.infinity,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: ['نقدي','آجل مورد','محفظة كاش','تحويل بنكي','من الرصيد'].map((v) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Radio<String>(
+                value: v,
+                groupValue: method,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                onChanged: (x) => setState(() => method = x ?? 'نقدي'),
+              ),
+              Text(v, style: const TextStyle(fontSize: 11)),
+            ],
+          )).toList(),
+        ),
+      ),
+    ),
     FilledButton(onPressed: busy ? null : send, child: Text(busy ? 'جارٍ الإرسال...' : 'تأكيد وإرسال الطلب')),
     Text(silsilaText(silsilaText('يتم التحقق من السعر داخل قاعدة البيانات عند إنشاء الطلب.')), style: TextStyle(fontSize: 12, color: Colors.black54)),
   ]);
+  }
 }
 

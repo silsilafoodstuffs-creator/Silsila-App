@@ -39,7 +39,8 @@ class SupplierService {
         .from('supplier_directory')
         .select(
           'id, full_name, activity_type, supplier_type, '
-          'governorate, district, account_status',
+          'governorate, district, account_status, minimum_invoice, maximum_invoice, '
+          'minimum_cartons, maximum_cartons, price_policy, accepts_negotiation, rating_profile_id',
         );
 
     final activity = _clean(activityType);
@@ -83,7 +84,8 @@ class SupplierService {
         .from('supplier_directory')
         .select(
           'id, full_name, activity_type, supplier_type, '
-          'governorate, district, account_status',
+          'governorate, district, account_status, minimum_invoice, maximum_invoice, '
+          'minimum_cartons, maximum_cartons, price_policy, accepts_negotiation, rating_profile_id',
         )
         .eq('id', cleanId)
         .maybeSingle();
