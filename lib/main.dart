@@ -4772,13 +4772,25 @@ class _MainShellState extends State<MainShell> {
     final id = (supplier['id'] ?? '').toString();
     final name = (supplier['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'supplier:$id';
+    final classification = (supplier['supplier_type'] ?? supplier['supplier_classification'] ??
+        supplier['classification'] ?? supplier['category'] ?? '').toString().trim();
+    final ratingId = (supplier['rating_profile_id'] ?? supplier['id'] ?? '').toString();
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            if (classification.isNotEmpty) ...[
+              const SizedBox(width: 5),
+              Flexible(child: Text(classification, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700))),
+            ],
+            const SizedBox(width: 4),
+            _directoryRating(ratingId),
+          ])),
           TextButton(
             onPressed: () => openPage(name, SupplierDetailScreen(
               supplierId: id, fallbackName: name, onAddToCart: addToCart)),
@@ -4794,12 +4806,13 @@ class _MainShellState extends State<MainShell> {
     final id = (customer['id'] ?? '').toString();
     final name = (customer['full_name'] ?? 'حساب سلسلة').toString();
     final key = 'customer:$id';
+    final classification = (customer['customer_type'] ?? '').toString().trim();
+    final ratingId = (customer['rating_profile_id'] ?? customer['id'] ?? '').toString();
     final location = [customer['governorate'], customer['district']]
         .where((value) => value != null && value.toString().trim().isNotEmpty)
         .join(' • ');
     final details = [
-      if ((customer['customer_type'] ?? '').toString().trim().isNotEmpty)
-        'التصنيف: ${customer['customer_type']}',
+      if (classification.isNotEmpty) 'التصنيف: $classification',
       if (location.isNotEmpty) 'العنوان: $location',
     ].join('\n');
     return Card(
@@ -4807,8 +4820,17 @@ class _MainShellState extends State<MainShell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            if (classification.isNotEmpty) ...[
+              const SizedBox(width: 5),
+              Flexible(child: Text(classification, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: orange, fontWeight: FontWeight.w700))),
+            ],
+            const SizedBox(width: 4),
+            _directoryRating(ratingId),
+          ])),
           TextButton(
             onPressed: () => openPage(name, SimpleListPage(
               title: name,
@@ -4826,18 +4848,28 @@ class _MainShellState extends State<MainShell> {
     final id = (company['id'] ?? '').toString();
     final name = (company['name'] ?? 'حساب سلسلة').toString();
     final key = 'shipping:$id';
+    final classification = (company['category'] ?? company['classification'] ?? '').toString().trim();
+    final ratingId = (company['profile_id'] ?? company['rating_profile_id'] ?? company['id'] ?? '').toString();
     final details = [
-      if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: ${company['phone']}',
-      if ((company['category'] ?? company['classification'] ?? '').toString().trim().isNotEmpty)
-        'التصنيف: ${company['category'] ?? company['classification']}',
+      if ((company['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: \${company['phone']}',
+      if (classification.isNotEmpty) 'التصنيف: $classification',
     ].join('\n');
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         child: Row(children: [
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+          Expanded(child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+            if (classification.isNotEmpty) ...[
+              const SizedBox(width: 5),
+              Flexible(child: Text(classification, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: pink, fontWeight: FontWeight.w700))),
+            ],
+            const SizedBox(width: 4),
+            _directoryRating(ratingId),
+          ])),
           TextButton(
             onPressed: () => openPage(name, SimpleListPage(
               title: name,
