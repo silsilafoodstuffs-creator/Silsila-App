@@ -4114,15 +4114,24 @@ class _MainShellState extends State<MainShell> {
     final itemQuantity = cart[itemKey] ?? 0;
     final itemFavoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final itemFavorite = favorites.contains(itemFavoriteKey);
+    final majorUnit = product.unit.trim().isEmpty ? 'وحدة كبرى' : product.unit.trim();
+    final minorUnit = (product.smallUnit ?? '').trim().isEmpty ? 'وحدة صغرى' : product.smallUnit!.trim();
+    final innerQuantity = product.packageCount > 0 ? product.packageCount : 1;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 7),
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(9),
+        side: const BorderSide(color: purple, width: 1.15),
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(
+            textDirection: Directionality.of(context),
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
               Checkbox(
                 value: itemQuantity > 0,
                 visualDensity: VisualDensity.compact,
@@ -4137,47 +4146,39 @@ class _MainShellState extends State<MainShell> {
                   }
                 },
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(width: 27, height: 24),
-                padding: EdgeInsets.zero,
-                onPressed: () => toggleProductFavorite(product),
-                icon: Icon(itemFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: itemFavorite ? pink : purple, size: 17),
+              Expanded(
+                child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, height: 1.15)),
               ),
-            ]),
-            if (showProductImages)
-              Container(
-                width: enlargeCategoryImages ? 70 : 50,
-                height: enlargeCategoryImages ? 70 : 50,
-                margin: const EdgeInsetsDirectional.only(start: 2, end: 5),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: orange.withValues(alpha: .09),
-                  borderRadius: BorderRadius.circular(8),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 5, end: 5, bottom: 1),
+            child: Row(
+              children: [
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => toggleProductFavorite(product),
+                    child: SizedBox(
+                      width: 27, height: 25,
+                      child: Center(child: Icon(
+                        itemFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: itemFavorite ? pink : purple, size: 17,
+                      )),
+                    ),
+                  ),
                 ),
-                child: product.imageBytes != null
-                    ? Image.memory(product.imageBytes!, fit: BoxFit.contain)
-                    : (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty
-                        ? Image.network(product.imageUrl!, fit: BoxFit.contain)
-                        : Icon(product.icon, color: purple, size: 25)),
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('وحدة الصنف', style: TextStyle(fontSize: 8, color: Colors.black54)),
-                    const SizedBox(width: 3),
-                    _catalogUnitSelector(product, global: true),
-                  ]),
-                ]),
-              ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text('$majorUnit = $innerQuantity $minorUnit',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
+                ),
+              ],
             ),
-          ]),
+          ),
           const Divider(height: 9),
           if (offers.isEmpty)
             const Padding(
@@ -4195,8 +4196,6 @@ class _MainShellState extends State<MainShell> {
   Widget _catalogSupplierOfferLine(Product offerProduct) {
     final key = offerProduct.cartKey;
     final quantity = cart[key] ?? 0;
-    final favoriteKey = offerProduct.id == null ? offerProduct.name : 'product:${offerProduct.id}';
-    final favorite = favorites.contains(favoriteKey);
     final supplierId = offerProduct.supplierId ?? '';
     final details = supplierPublicDetails[supplierId];
     Map<String, dynamic>? directory;
@@ -4210,6 +4209,20 @@ class _MainShellState extends State<MainShell> {
         : publicSupplierName.isNotEmpty
             ? publicSupplierName
             : directorySupplierName.isNotEmpty ? directorySupplierName : 'مورد سلسلة';
+    var supplierProfileId = (directory?['id'] ?? '').toString().trim();
+    if (supplierProfileId.isEmpty) {
+      for (final supplier in liveSuppliers) {
+        if ((supplier['full_name'] ?? '').toString().trim() == supplierName) {
+          supplierProfileId = (supplier['id'] ?? '').toString().trim();
+          break;
+        }
+      }
+    }
+    if (supplierProfileId.isEmpty) {
+      supplierProfileId = (details?['profile_id'] ?? details?['owner_id'] ?? '').toString().trim();
+    }
+    final supplierFavoriteKey = 'supplier:$supplierProfileId';
+    final supplierFavorite = supplierProfileId.isNotEmpty && favorites.contains(supplierFavoriteKey);
     final logoUrl = (offerProduct.supplierLogoUrl ?? details?['logo_url'] ?? '').toString().trim();
     final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
     final packageCount = offerProduct.packageCount < 1 ? 1 : offerProduct.packageCount;
@@ -4282,13 +4295,19 @@ class _MainShellState extends State<MainShell> {
                 }
               },
             ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 27, height: 24),
-              padding: EdgeInsets.zero,
-              onPressed: () => toggleProductFavorite(offerProduct),
-              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-                color: favorite ? pink : purple, size: 17),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: supplierProfileId.isEmpty ? null : () => toggleSupplierFavorite(supplierProfileId),
+                child: SizedBox(
+                  width: 27, height: 25,
+                  child: Center(child: Icon(
+                    supplierFavorite ? Icons.favorite : Icons.favorite_border,
+                    color: supplierFavorite ? pink : purple, size: 17,
+                  )),
+                ),
+              ),
             ),
           ]),
           Column(mainAxisSize: MainAxisSize.min, children: [
