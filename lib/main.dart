@@ -2204,7 +2204,7 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _refreshDirectoryRatings() async {
     final ids = <String>{
-      ...liveSuppliers.map((row) => (row['id'] ?? '').toString()),
+      ...liveSuppliers.map((row) => (row['rating_profile_id'] ?? row['id'] ?? '').toString()),
       ...liveCustomers.map((row) => (row['id'] ?? '').toString()),
       ...liveShippingCompanies.map((row) => (row['profile_id'] ?? '').toString()),
     }..removeWhere((id) => id.trim().isEmpty);
@@ -4835,12 +4835,21 @@ class _MainShellState extends State<MainShell> {
 
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
     final id = (supplier['id'] ?? '').toString();
+    final ratingProfileId = (supplier['rating_profile_id'] ?? id).toString();
     final name = (supplier['full_name'] ?? 'مورد سلسلة').toString();
-    final location = [
-      supplier['governorate'],
-      supplier['district'],
-    ].where((value) => value != null && value.toString().trim().isNotEmpty)
-      .join(' • ');
+    final governorate = (supplier['governorate'] ?? '').toString().trim();
+    final district = (supplier['district'] ?? '').toString().trim();
+    final classification = (supplier['supplier_type'] ?? '').toString().trim();
+    final allowsNegotiation = supplier['accepts_negotiation'] == true ||
+        supplier['price_policy'] == 'negotiable';
+    String displayValue(dynamic value) {
+      if (value == null || value.toString().trim().isEmpty) return 'غير محدد';
+      final parsed = value is num ? value.toDouble() : double.tryParse(value.toString());
+      if (parsed == null) return value.toString();
+      return parsed == parsed.roundToDouble()
+          ? parsed.toStringAsFixed(0)
+          : parsed.toStringAsFixed(2);
+    }
     final favoriteKey = 'supplier:$id';
     final favorite = favorites.contains(favoriteKey);
     return Card(
@@ -4848,7 +4857,31 @@ class _MainShellState extends State<MainShell> {
       child: ListTile(
         leading: _directoryLeading(Icons.store),
         title: Text(name),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(location.isEmpty ? 'مورد معتمد على سلسلة' : location), _directoryRating(id)]),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                _directoryRating(ratingProfileId),
+              ],
+            ),
+            Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate}  •  منطقة: ${district.isEmpty ? 'غير محدد' : district}',
+                style: const TextStyle(fontSize: 11)),
+            Text('حد أدنى للفاتورة قيمة: ${displayValue(supplier['minimum_invoice'])} ج.م  •  حد أقصى للفاتورة قيمة: ${displayValue(supplier['maximum_invoice'])} ج.م',
+                style: const TextStyle(fontSize: 11)),
+            Text('حد أدنى للفاتورة كراتين: ${displayValue(supplier['minimum_cartons'])}  •  حد أقصى للفاتورة كراتين: ${displayValue(supplier['maximum_cartons'])}',
+                style: const TextStyle(fontSize: 11)),
+            Text(allowsNegotiation ? 'يسمح بالتفاوض في الأسعار' : 'أسعار نهائية بلا تفاوض',
+                style: TextStyle(fontSize: 11, color: allowsNegotiation ? purple : Colors.black54,
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
         trailing: IconButton(
           icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
             color: favorite ? pink : purple),
