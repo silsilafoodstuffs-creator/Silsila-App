@@ -2242,6 +2242,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  // Render shared trade terms consistently in supplier, customer, and shipping directories.
   String _directoryDisplayValue(dynamic value) {
     if (value == null || value.toString().trim().isEmpty) return 'غير محدد';
     final parsed = value is num ? value.toDouble() : double.tryParse(value.toString());
