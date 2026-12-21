@@ -40,6 +40,17 @@ void main() {
     expect(homePage, contains('onChanged: (value) => setState(() => search = value)'));
   });
 
+  test('home text search ignores browse-mode checkboxes and selected category', () {
+    final homePageStart = home.indexOf('Widget homePage()');
+    final homePageEnd = home.indexOf('Widget ', homePageStart + 20);
+    final homePage = home.substring(homePageStart, homePageEnd < 0 ? home.length : homePageEnd);
+    expect(homePage, contains('final categoryMatch = q.isNotEmpty ||'));
+    expect(homePage, contains("search.trim().isEmpty && browseCategoriesByBrand"));
+    expect(homePage, contains("search.trim().isEmpty && browseCategoriesByItem"));
+    expect(homePage, contains("if (search.trim().isNotEmpty)"));
+    expect(home, contains("final searchable = record.values.map((value) => value?.toString().toLowerCase() ?? '').join(' ')"));
+  });
+
   test('home limits non-admin activity choices to active app-visible user assignments', () {
     expect(home, contains("select('primary_activity_code,allowed_activity_codes')"));
     expect(home, contains("allowedCodes.contains(code)"));
