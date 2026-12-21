@@ -3065,6 +3065,10 @@ class _MainShellState extends State<MainShell> {
         }
         return codeOf(a).compareTo(codeOf(b));
       });
+    final matchingBrandEntries = _brandCatalogMeta.entries
+        .where((entry) => search.trim().isNotEmpty &&
+            entry.key.toLowerCase().contains(search.trim().toLowerCase()))
+        .toList(growable: false);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
@@ -3278,7 +3282,7 @@ class _MainShellState extends State<MainShell> {
           else if (search.trim().isEmpty && browseCategoriesByItem)
             ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
           else ...[
-          if (categoryBrowseNames.isEmpty && (search.trim().isEmpty || visible.isEmpty))
+          if (categoryBrowseNames.isEmpty && search.trim().isEmpty)
             Padding(
               padding: EdgeInsets.all(20),
               child: Text(silsilaText(silsilaText('لا توجد فئات مسجلة حتى الآن.')), textAlign: TextAlign.center),
@@ -3339,10 +3343,14 @@ class _MainShellState extends State<MainShell> {
           }),
           // Search registered brands too, including brands that have no
           // published products yet; this result is independent of browse mode.
+          if (search.trim().isNotEmpty && categoryBrowseNames.isEmpty &&
+              visible.isEmpty && matchingBrandEntries.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('لا توجد نتائج مطابقة للبحث.', textAlign: TextAlign.center),
+            ),
           if (search.trim().isNotEmpty)
-            ..._brandCatalogMeta.entries
-                .where((entry) => entry.key.toLowerCase().contains(search.trim().toLowerCase()))
-                .map((entry) => Card(
+            ...matchingBrandEntries.map((entry) => Card(
                   margin: const EdgeInsets.only(bottom: 7),
                   child: ListTile(
                     leading: const Icon(Icons.sell_outlined, color: orange),
