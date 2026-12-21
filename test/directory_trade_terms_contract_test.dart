@@ -1,0 +1,51 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final app = File('lib/main.dart').readAsStringSync();
+  final supplierService = File('lib/services/supplier_service.dart').readAsStringSync();
+  final commercialTerms = File('supabase/migrations/20261221010000_customer_shipping_commercial_terms.sql').readAsStringSync();
+  final scopedDirectory = File('supabase/migrations/20261221020000_customer_shipping_directory_terms.sql').readAsStringSync();
+  final customerDirectory = File('supabase/migrations/20261221030000_customer_directory_erp_trade_terms.sql').readAsStringSync();
+
+  test('customer directory exposes classification, location, invoice limits, carton limits, and payment preference', () {
+    expect(app, contains('_customerDirectoryDetails(customer)'));
+    expect(app, contains("customer['customer_credit_preference']"));
+    expect(app, contains("customer['minimum_invoice']"));
+    expect(app, contains("customer['maximum_cartons']"));
+    expect(app, contains('يرغب في الآجل البسيط'));
+    expect(app, contains('rating_profile_id'));
+  });
+
+  test('shipping directory exposes geographic scope, limits, and pricing method', () {
+    expect(app, contains('_shippingDirectoryDetails(company)'));
+    expect(app, contains("company['pricing_method']"));
+    expect(app, contains("company['minimum_cartons']"));
+    expect(app, contains('حسب القيمة'));
+    expect(app, contains('قيمة ثابتة للمنطقة'));
+  });
+
+  test('catalog shows major-to-minor unit conversion beside the item', () {
+    expect(app, contains('final majorUnit = product.unit.trim()'));
+    expect(app, contains('final innerQuantity = product.packageCount > 0'));
+    expect(app, contains(r"$majorUnit = $innerQuantity $minorUnit"));
+  });
+
+  test('supplier service requests the added commercial terms', () {
+    expect(supplierService, contains('minimum_cartons, maximum_cartons'));
+    expect(supplierService, contains('price_policy, accepts_negotiation, rating_profile_id'));
+  });
+
+  test('trade-term migrations are additive and preserve existing records', () {
+    expect(commercialTerms, contains('ADD COLUMN IF NOT EXISTS minimum_cartons'));
+    expect(commercialTerms, contains('admin_save_shipping_company_with_terms'));
+    expect(scopedDirectory, contains('supplier_app_customer_directory'));
+    expect(customerDirectory, contains('LEFT JOIN LATERAL'));
+    for (final sql in [commercialTerms, scopedDirectory, customerDirectory]) {
+      expect(sql.toLowerCase(), isNot(contains('delete from')));
+      expect(sql.toLowerCase(), isNot(contains('drop policy')));
+      expect(sql.toLowerCase(), isNot(contains('alter table auth.')));
+    }
+  });
+}
