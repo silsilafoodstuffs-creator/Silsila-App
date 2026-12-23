@@ -2314,22 +2314,49 @@ class _MainShellState extends State<MainShell> {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
     try {
-      final rows = await supplierService.getSuppliers(
-        activityType: activity == 'الكل' ? null : activity,
-        limit: 100,
-      );
-      // Exclude suppliers whose linked account is inactive, hidden, or currently suspended.
-      final visibleIds = await _visibleAppProfileIds(rows.map((row) => row['id'] ?? row['profile_id']));
-      final visibleRows = rows.where((row) => visibleIds.contains((row['id'] ?? row['profile_id'] ?? '').toString())).toList();
+      // Filter account visibility before completing the displayed page. Fetching
+      // only the first 100 directory rows and filtering afterward could leave
+      // visible suppliers out whenever hidden/suspended accounts occupy that page.
+      const pageSize = 100;
+      const maxPages = 5;
+      final visibleRows = <Map<String, dynamic>>[];
+      var offset = 0;
+      var page = 0;
+      while (visibleRows.length < pageSize && page < maxPages) {
+        final rows = await supplierService.getSuppliers(
+          activityType: activity == 'الكل' ? null : activity,
+          limit: pageSize,
+          offset: offset,
+        );
+        if (rows.isEmpty) break;
+
+        // Exclude suppliers whose linked account is inactive, hidden, or currently suspended.
+        final visibleIds = await _visibleAppProfileIds(
+          rows.map((row) => row['id'] ?? row['profile_id']),
+        );
+        visibleRows.addAll(
+          rows.where((row) => visibleIds.contains(
+            (row['id'] ?? row['profile_id'] ?? '').toString(),
+          )),
+        );
+
+        offset += rows.length;
+        page += 1;
+        if (rows.length < pageSize) break;
+      }
+
       if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
-        liveSuppliers = visibleRows;
+        liveSuppliers = visibleRows.take(pageSize).toList();
       });
       _refreshDirectoryRatings();
     } catch (_) {
       if (!mounted) return;
-      setState(() => liveSuppliers = []);
+      setState(() {
+        _suppliersLoaded = true;
+        liveSuppliers = [];
+      });
     } finally {
       if (mounted) setState(() => loadingLiveSuppliers = false);
     }

@@ -30,9 +30,13 @@ class SupplierService {
     String? supplierType,
     String? search,
     int limit = 100,
+    int offset = 0,
   }) async {
     if (limit < 1 || limit > 200) {
       throw ArgumentError('يجب أن يكون الحد بين 1 و200.');
+    }
+    if (offset < 0) {
+      throw ArgumentError('بداية صفحة الموردين غير صالحة.');
     }
 
     var query = _requireClient
@@ -59,9 +63,11 @@ class SupplierService {
       query = query.ilike('full_name', '%${_escapeLike(term)}%');
     }
 
+    // Stable ordering is required when the caller requests consecutive pages.
     final response = await query
         .order('full_name', ascending: true)
-        .limit(limit);
+        .order('id', ascending: true)
+        .range(offset, offset + limit - 1);
 
     return List<Map<String, dynamic>>.from(response);
   }
