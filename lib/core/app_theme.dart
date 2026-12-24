@@ -564,8 +564,7 @@ class SilsilaThemePresets {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     )),
   );
-
-
+}
 
 /// Lightweight persisted selector; policy values remain the source of truth,
 /// while this notifier applies a selection immediately to every Material route.
