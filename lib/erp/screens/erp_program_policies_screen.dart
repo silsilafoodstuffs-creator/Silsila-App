@@ -87,10 +87,10 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
     {'key':'supplier_rating_sort_desc','category':'شرائية','ar':'ترتيب الموردين حسب أعلى تقييم بعد السعر','en':'Sort suppliers by highest rating after price','value':'true','enabled_default':true,'all':true},
     {'key':'national_id_required','category':'إدارية','ar':'الرقم القومي الزامي لتسجيل موظف جديد','en':'Require national ID for new employees','all':true},
     {'key':'appearance.theme_preset','category':'الخطوط والألوان','ar':'الثيم الافتراضي','en':'Default theme','value':'glossy','options':['glossy','classic'],'mandatory':true,'all':true},
-    {'key':'appearance.dark_mode','category':'الخطوط والألوان','ar':'الوضع الداكن','en':'Dark mode','value':'false','options':['false','true'],'mandatory':true,'all':true},
+    {'key':'appearance.dark_mode','category':'الخطوط والألوان','ar':'الوضع الداكن','en':'Dark mode','value':'false','options':['false'],'mandatory':true,'all':true},
     {'key':'appearance.language','category':'الخطوط والألوان','ar':'لغة واجهة البرنامج والتطبيقات','en':'Program and apps interface language','value':'العربية','options':['العربية','الإنجليزية'],'mandatory':true,'all':true},
     {'key':'appearance.header_background','category':'الخطوط والألوان','ar':'لون الهيدر في جميع الشاشات والتقارير','en':'Header background color','value':'#3E007D','mandatory':true,'all':true},
-    {'key':'appearance.screen_background','category':'الخطوط والألوان','ar':'لون الخلفية في جميع الشاشات والتقارير','en':'Screen and report background color','value':'#FFFFFF','mandatory':true,'all':true},
+    {'key':'appearance.screen_background','category':'الخطوط والألوان','ar':'لون الخلفية في جميع الشاشات والتقارير','en':'Screen and report background color','value':'#F5EFFB','mandatory':true,'all':true},
     {'key':'appearance.header_text','category':'الخطوط والألوان','ar':'لون خط الهيدر ونوعه','en':'Header font style','value':'{"font":"Tajawal","size":25,"bold":false,"color":"#FFFFFF"}','mandatory':true,'all':true},
     {'key':'appearance.main_heading','category':'الخطوط والألوان','ar':'تنسيق خط العنوان الرئيسي ونوعه','en':'Main heading font style','value':'{"font":"Tajawal","size":20,"bold":true,"color":"#3E007D"}','mandatory':true,'all':true},
     {'key':'appearance.subheading_1','category':'الخطوط والألوان','ar':'تنسيق خط العنوان الفرعي الأول','en':'First subheading font style','value':'{"font":"Tajawal","size":15,"bold":true,"color":"#3E007D"}','mandatory':true,'all':true},
@@ -334,6 +334,13 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
       }
       if (values.containsKey('appearance.dark_mode')) {
         values['appearance.dark_mode']!['value'] = 'false';
+        values['appearance.dark_mode']!['options'] = ['false'];
+      }
+      if (values.containsKey('appearance.screen_background')) {
+        values['appearance.screen_background']!['value'] = '#F5EFFB';
+      }
+      if (values.containsKey('appearance.header_background')) {
+        values['appearance.header_background']!['value'] = '#3E007D';
       }
       await SilsilaThemeController.selectPreset('glossy');
       await SilsilaThemeController.selectDark(false);
