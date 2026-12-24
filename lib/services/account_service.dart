@@ -7,6 +7,7 @@ class AccountService {
       : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
+  static final PasswordSecurityService _passwordSecurity = PasswordSecurityService();
 
   String get _userId {
     final user = _client.auth.currentUser;
@@ -132,7 +133,7 @@ class AccountService {
 
   /// تحديث كلمة المرور للحساب الحالي.
   Future<void> changePassword(String newPassword) async {
-    await PasswordSecurityService().ensureNotBreached(newPassword);
+    await _passwordSecurity.ensureNotBreached(newPassword);
 
     await _client.auth.updateUser(
       UserAttributes(password: newPassword),
