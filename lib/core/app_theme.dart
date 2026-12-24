@@ -636,9 +636,9 @@ class SilsilaThemeController {
     } catch (_) {}
   }
 
-  static ThemeData resolve(ThemeData classic) {
-    return preset.value == 'classic'
-        ? classic
-        : SilsilaThemePresets.glossy(classic);
+  static ThemeData resolve(ThemeData base) {
+    // Always apply the bright Silsila identity, even if stale code or a
+    // previously cached preference attempts to select the classic preset.
+    return SilsilaThemePresets.glossy(base);
   }
 }
