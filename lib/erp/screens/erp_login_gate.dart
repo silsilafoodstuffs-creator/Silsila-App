@@ -400,7 +400,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                           obscureText: obscure,
                           decoration: InputDecoration(
                             labelText: 'كلمة المرور',
-                            helperText: '8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز',
+                            helperText: '12 حرفًا على الأقل مع حرف كبير وصغير ورقم ورمز',
                             suffixIcon: IconButton(
                               onPressed: () => refresh(() => obscure = !obscure),
                               icon: Icon(
