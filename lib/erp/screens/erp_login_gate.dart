@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/activity_service.dart';
 import '../erp_dashboard_screen.dart';
 import '../../services/app_language.dart';
+import '../../services/password_security_service.dart';
 
 const _silsilaPurple = Color(0xFF3E007D);
 const _silsilaOrange = Color(0xFFFFA015);
@@ -23,6 +24,7 @@ class ErpLoginGate extends StatefulWidget {
 }
 
 class _ErpLoginGateState extends State<ErpLoginGate> {
+  static final PasswordSecurityService _passwordSecurity = PasswordSecurityService();
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
@@ -279,10 +281,10 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
   });
 
   String? _validateNewPassword(String value) {
-    if (value.length < 8 || !RegExp(r'[A-Z]').hasMatch(value) ||
+    if (value.length < 12 || !RegExp(r'[A-Z]').hasMatch(value) ||
         !RegExp(r'[a-z]').hasMatch(value) || !RegExp(r'[0-9]').hasMatch(value) ||
         !RegExp(r'[^A-Za-z0-9]').hasMatch(value)) {
-      return 'استخدم 8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز.';
+      return 'استخدم 12 حرفًا على الأقل مع حرف كبير وصغير ورقم ورمز.';
     }
     return null;
   }
@@ -398,7 +400,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                           obscureText: obscure,
                           decoration: InputDecoration(
                             labelText: 'كلمة المرور',
-                            helperText: '8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز',
+                            helperText: '12 حرفًا على الأقل مع حرف كبير وصغير ورقم ورمز',
                             suffixIcon: IconButton(
                               onPressed: () => refresh(() => obscure = !obscure),
                               icon: Icon(
@@ -448,6 +450,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                     refresh(() { busy = true; error = ''; });
                     try {
                       final client = Supabase.instance.client;
+                      await _passwordSecurity.ensureNotBreached(password.text);
                       final response = await client.auth.signUp(
                         email: email.text.trim().toLowerCase(),
                         password: password.text,

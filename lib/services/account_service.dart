@@ -1,10 +1,13 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'password_security_service.dart';
+
 class AccountService {
   AccountService({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
+  static final PasswordSecurityService _passwordSecurity = PasswordSecurityService();
 
   String get _userId {
     final user = _client.auth.currentUser;
@@ -130,25 +133,11 @@ class AccountService {
 
   /// تحديث كلمة المرور للحساب الحالي.
   Future<void> changePassword(String newPassword) async {
-    if (!_isStrongPassword(newPassword)) {
-      throw ArgumentError(
-        'كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، '
-        'وحرف كبير وحرف صغير ورقم ورمز.',
-      );
-    }
+    await _passwordSecurity.ensureNotBreached(newPassword);
 
     await _client.auth.updateUser(
       UserAttributes(password: newPassword),
     );
-  }
-
-  /// التحقق من قوة كلمة المرور.
-  bool _isStrongPassword(String value) {
-    return value.length >= 8 &&
-        RegExp(r'[A-Z]').hasMatch(value) &&
-        RegExp(r'[a-z]').hasMatch(value) &&
-        RegExp(r'[0-9]').hasMatch(value) &&
-        RegExp(r'[^A-Za-z0-9]').hasMatch(value);
   }
 
   /// تحويل النص الفارغ إلى null وتنظيف المسافات المحيطة.

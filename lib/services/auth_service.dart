@@ -1,11 +1,14 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'password_security_service.dart';
+
 /// Email-first authentication for Silsila during pre-launch testing.
 /// Phone numbers are profile/contact data only; phone OTP is intentionally disabled.
 class AuthService {
   AuthService({SupabaseClient? client}) : _client = client ?? _defaultClient;
 
   final SupabaseClient? _client;
+  static final PasswordSecurityService _passwordSecurity = PasswordSecurityService();
 
   static SupabaseClient? get _defaultClient {
     try {
@@ -28,13 +31,6 @@ class AuthService {
   bool _isValidEmail(String value) =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
 
-  bool _isStrongPassword(String value) {
-    return value.length >= 8 &&
-        RegExp(r'[A-Z]').hasMatch(value) &&
-        RegExp(r'[a-z]').hasMatch(value) &&
-        RegExp(r'[0-9]').hasMatch(value) &&
-        RegExp(r'[^A-Za-z0-9]').hasMatch(value);
-  }
 
   /// Creates a user with email/password; optional contact details belong in metadata.
   Future<AuthResponse> register({
@@ -46,12 +42,7 @@ class AuthService {
     if (!_isValidEmail(normalizedEmail)) {
       throw ArgumentError('يرجى إدخال بريد إلكتروني صحيح.');
     }
-    if (!_isStrongPassword(password)) {
-      throw ArgumentError(
-        'كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، '
-        'وحرف كبير وحرف صغير ورقم ورمز.',
-      );
-    }
+    await _passwordSecurity.ensureNotBreached(password);
 
     return _requireClient.auth.signUp(
       email: normalizedEmail,
