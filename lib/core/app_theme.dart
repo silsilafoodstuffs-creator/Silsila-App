@@ -565,37 +565,7 @@ class SilsilaThemePresets {
     )),
   );
 
-  static ThemeData dark(ThemeData base) => base.copyWith(
-    brightness: Brightness.dark,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: purple, brightness: Brightness.dark,
-      primary: const Color(0xFFBD8BFF), secondary: orange,
-      tertiary: pink, surface: const Color(0xFF21152E),
-    ),
-    scaffoldBackgroundColor: const Color(0xFF130D1C),
-    appBarTheme: base.appBarTheme.copyWith(
-      backgroundColor: const Color(0xFF21152E),
-      foregroundColor: Colors.white,
-      shadowColor: pink.withValues(alpha: .35),
-    ),
-    cardTheme: CardThemeData(
-      color: const Color(0xFF21152E), elevation: 5,
-      shadowColor: pink.withValues(alpha: .25),
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: const Color(0xFFBD8BFF).withValues(alpha: .22)),
-      ),
-    ),
-    dialogTheme: base.dialogTheme.copyWith(
-      backgroundColor: const Color(0xFF21152E),
-      surfaceTintColor: Colors.transparent,
-    ),
-    inputDecorationTheme: base.inputDecorationTheme.copyWith(
-      filled: true, fillColor: const Color(0xFF2B2038),
-    ),
-  );
-}
+
 
 /// Lightweight persisted selector; policy values remain the source of truth,
 /// while this notifier applies a selection immediately to every Material route.
