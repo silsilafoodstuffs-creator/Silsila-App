@@ -8,6 +8,7 @@ class AuthService {
   AuthService({SupabaseClient? client}) : _client = client ?? _defaultClient;
 
   final SupabaseClient? _client;
+  static final PasswordSecurityService _passwordSecurity = PasswordSecurityService();
 
   static SupabaseClient? get _defaultClient {
     try {
@@ -41,7 +42,7 @@ class AuthService {
     if (!_isValidEmail(normalizedEmail)) {
       throw ArgumentError('يرجى إدخال بريد إلكتروني صحيح.');
     }
-    await PasswordSecurityService().ensureNotBreached(password);
+    await _passwordSecurity.ensureNotBreached(password);
 
     return _requireClient.auth.signUp(
       email: normalizedEmail,
