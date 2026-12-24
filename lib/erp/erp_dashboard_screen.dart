@@ -1856,7 +1856,7 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
 
   Widget _sidebar() => Container(
     decoration: const BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF26004F), Color(0xFF3E007D), Color(0xFF5A1594), Color(0xFF26004F)], stops: [0, .38, .72, 1]),
+      gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3E007D), Color(0xFF54208A), Color(0xFF6A32A2), Color(0xFF3E007D)], stops: [0, .38, .72, 1]),
       boxShadow: [BoxShadow(color: Color(0x443E007D), blurRadius: 20, offset: Offset(4, 0))],
     ),
     child: SafeArea(
@@ -2900,8 +2900,8 @@ class _ErpDashboardScreenState extends State<ErpDashboardScreen> {
             padding: const EdgeInsetsDirectional.fromSTEB(5, 2, 11, 2),
             decoration: BoxDecoration(
               gradient: selected
-                  ? const LinearGradient(colors: [Color(0xFF6A32A2), Color(0xFF3E176B)])
-                  : const LinearGradient(colors: [Color(0x332A173C), Color(0x22150B22)]),
+                  ? const LinearGradient(colors: [Color(0xFF6A32A2), Color(0xFF3E007D)])
+                  : const LinearGradient(colors: [Color(0x22FFFFFF), Color(0x11FFFFFF)]),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: selected ? accent.withValues(alpha: .85) : Colors.white.withValues(alpha: .16)),
               boxShadow: selected ? [BoxShadow(color: accent.withValues(alpha: .20), blurRadius: 13, spreadRadius: 1)] : const [],
