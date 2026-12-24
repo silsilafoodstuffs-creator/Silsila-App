@@ -617,10 +617,10 @@ class SilsilaThemeController {
 
   static Future<void> selectPreset(String value) async {
     // Do not allow an old or newly selected dark preset to dim the ERP again.
-    preset.value = value == 'classic' ? 'classic' : 'glossy';
+    preset.value = 'glossy';
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('silsila_theme_preset', preset.value);
+      await prefs.setString('silsila_theme_preset', 'glossy');
       await prefs.setBool('silsila_dark_mode', false);
     } catch (_) {}
   }
