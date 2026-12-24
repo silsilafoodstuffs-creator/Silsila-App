@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final migration = File(
-    'supabase/migrations/20261224030000_directory_views_security_invoker.sql',
+    'supabase/migrations/20261224024941_directory_views_security_invoker.sql',
   ).readAsStringSync();
 
   test('all four directory views execute with caller privileges', () {
