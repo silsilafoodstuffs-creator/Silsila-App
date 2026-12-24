@@ -24,6 +24,7 @@ class ErpLoginGate extends StatefulWidget {
 }
 
 class _ErpLoginGateState extends State<ErpLoginGate> {
+  static final PasswordSecurityService _passwordSecurity = PasswordSecurityService();
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
@@ -449,7 +450,7 @@ class _ErpLoginGateState extends State<ErpLoginGate> {
                     refresh(() { busy = true; error = ''; });
                     try {
                       final client = Supabase.instance.client;
-                      await PasswordSecurityService().ensureNotBreached(password.text);
+                      await _passwordSecurity.ensureNotBreached(password.text);
                       final response = await client.auth.signUp(
                         email: email.text.trim().toLowerCase(),
                         password: password.text,
