@@ -687,8 +687,9 @@ class SilsilaApp extends StatelessWidget {
           ),
         ),
       )),
-      darkTheme: SilsilaThemePresets.dark(ThemeData(useMaterial3: true, fontFamily: 'Tajawal')),
-      themeMode: SilsilaThemeController.mode.value,
+      // The Silsila ERP and customer app retain the original bright brand palette.
+      // Do not install a darkTheme or follow the device/system dark-mode setting.
+      themeMode: ThemeMode.light,
       // Android and Web must both wait for Supabase initialization before
       // any screen starts loading categories, products, user types or ads.
       home: FutureBuilder<void>(
