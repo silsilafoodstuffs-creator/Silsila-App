@@ -606,27 +606,39 @@ class SilsilaThemeController {
   static Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      preset.value = prefs.getString('silsila_theme_preset') ?? 'glossy';
-      mode.value = prefs.getBool('silsila_dark_mode') == true
-          ? ThemeMode.dark : ThemeMode.light;
+      // Silsila ERP uses the original bright identity as its fixed default.
+      // Normalize any previously saved dark preset so existing installations recover too.
+      preset.value = 'glossy';
+      mode.value = ThemeMode.light;
+      await prefs.setString('silsila_theme_preset', 'glossy');
+      await prefs.setBool('silsila_dark_mode', false);
     } catch (_) {}
   }
 
   static Future<void> selectPreset(String value) async {
-    preset.value = value;
-    try { final prefs = await SharedPreferences.getInstance(); await prefs.setString('silsila_theme_preset', value); } catch (_) {}
+    // Do not allow an old or newly selected dark preset to dim the ERP again.
+    preset.value = value == 'classic' ? 'classic' : 'glossy';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('silsila_theme_preset', preset.value);
+      await prefs.setBool('silsila_dark_mode', false);
+    } catch (_) {}
   }
 
   static Future<void> selectDark(bool enabled) async {
-    mode.value = enabled ? ThemeMode.dark : ThemeMode.light;
-    try { final prefs = await SharedPreferences.getInstance(); await prefs.setBool('silsila_dark_mode', enabled); } catch (_) {}
+    // Keep every installation on the original clear Silsila appearance.
+    mode.value = ThemeMode.light;
+    preset.value = 'glossy';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('silsila_dark_mode', false);
+      await prefs.setString('silsila_theme_preset', 'glossy');
+    } catch (_) {}
   }
 
   static ThemeData resolve(ThemeData classic) {
-    switch (preset.value) {
-      case 'classic': return classic;
-      case 'dark': return SilsilaThemePresets.dark(classic);
-      default: return SilsilaThemePresets.glossy(classic);
-    }
+    return preset.value == 'classic'
+        ? classic
+        : SilsilaThemePresets.glossy(classic);
   }
 }
