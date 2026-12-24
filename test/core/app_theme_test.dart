@@ -30,4 +30,16 @@ void main() {
       Brightness.light,
     );
   });
+
+  test('stale classic preset values cannot restore the old appearance', () {
+    SilsilaThemeController.preset.value = 'classic';
+
+    final theme = SilsilaThemeController.resolve(
+      ThemeData(useMaterial3: true),
+    );
+
+    expect(theme.brightness, Brightness.light);
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFF5EFFB));
+    expect(theme.colorScheme.primary, const Color(0xFF3E007D));
+  });
 }
