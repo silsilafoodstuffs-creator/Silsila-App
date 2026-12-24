@@ -327,8 +327,16 @@ class _ErpProgramPoliciesScreenState extends State<ErpProgramPoliciesScreen> {
         }
       }
       final programSettings = await db.from('erp_program_settings').select().eq('company_id', company).maybeSingle();
-      await SilsilaThemeController.selectPreset((values['appearance.theme_preset']?['value'] ?? 'glossy').toString());
-      await SilsilaThemeController.selectDark((values['appearance.dark_mode']?['value'] ?? 'false').toString() == 'true');
+      // Ignore legacy dark appearance policies: Silsila ERP's approved identity
+      // is the clear glossy palette with a light canvas and white work surfaces.
+      if (values.containsKey('appearance.theme_preset')) {
+        values['appearance.theme_preset']!['value'] = 'glossy';
+      }
+      if (values.containsKey('appearance.dark_mode')) {
+        values['appearance.dark_mode']!['value'] = 'false';
+      }
+      await SilsilaThemeController.selectPreset('glossy');
+      await SilsilaThemeController.selectDark(false);
       _programNameController.text = (programSettings?['program_name'] ?? 'سلسلة').toString();
       _programLogoBase64 = programSettings?['logo_base64']?.toString();
       _programLogoMime = programSettings?['logo_mime_type']?.toString();
