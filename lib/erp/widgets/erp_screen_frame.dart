@@ -112,9 +112,9 @@ class ErpScreenFrame extends StatelessWidget {
         final buttonForeground = buttonStyle == 'glass' || buttonStyle == 'outline' ? primary : Colors.white;
         final headerGradient = switch (headerStyle) {
           'glass' => const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFF2E9FC), Color(0xFFFFF5FA)]),
-          'neon' => const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF16002D), Color(0xFF3E007D), Color(0xFF8B1CB8)]),
+          'neon' => const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3E007D), Color(0xFF6A32A2), Color(0xFF8B1CB8)]),
           'minimal' => const LinearGradient(colors: [Colors.white, Colors.white]),
-          _ => const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF26004F), Color(0xFF3E007D), Color(0xFF6120A0)]),
+          _ => const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3E007D), Color(0xFF54208A), Color(0xFF6A32A2)]),
         };
         final headerForeground = darkHeader ? Colors.white : primary;
         final baseTheme = Theme.of(context);
