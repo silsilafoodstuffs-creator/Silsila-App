@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// Free breached-password check using HIBP's k-anonymity range API.
 ///
 /// Only the first five hexadecimal characters of the SHA-1 digest leave the
-/// device. The password and complete digest are never transmitted.
+/// device. The password and complete digest are never transmitted.\n/// This check is defense-in-depth; Supabase remains responsible for server auth.
 class PasswordSecurityService {
   PasswordSecurityService({http.Client? client})
       : _client = client ?? http.Client();
