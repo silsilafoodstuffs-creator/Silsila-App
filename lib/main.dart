@@ -3932,7 +3932,12 @@ class _MainShellState extends State<MainShell> {
           if (expanded)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
-              child: Column(children: [_catalogSupplierOffersCard(product)]),
+              child: offers.isEmpty
+                  ? const Align(alignment: Alignment.centerRight,
+                      child: Padding(padding: EdgeInsets.symmetric(vertical: 7),
+                        child: Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
+                          style: TextStyle(fontSize: 10, color: Colors.black54))))
+                  : Column(children: offers.map(_catalogSupplierOfferLine).toList(growable: false)),
             ),
         ]),
       );
