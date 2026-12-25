@@ -3492,17 +3492,24 @@ class _MainShellState extends State<MainShell> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            '${productsInCategory.length} صنف',
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.black54,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          // Keep the count inline immediately to the right of
+                          // the category image in RTL layouts.
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${productsInCategory.length} صنف',
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black54,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          _categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46),
                           const SizedBox(width: 5),
                           Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
                         ],
@@ -14543,16 +14550,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                   ),
                   const SizedBox(width: 7),
-                  _catalogBrandArtwork(brand),
-                  const SizedBox(width: 9),
-                  Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Expanded(
+                    child: Text(brand, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(width: 8),
+                  // Match category rows: count stays on the same line,
+                  // immediately to the right of the logo in RTL.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(brand, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                      Text('${products.length} صنف', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                      Text('${products.length} صنف',
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                      const SizedBox(width: 8),
+                      _catalogBrandArtwork(brand),
                     ],
-                  )),
+                  ),
                   Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
                 ]),
               ),
