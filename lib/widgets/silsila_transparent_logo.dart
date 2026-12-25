@@ -124,11 +124,11 @@ class SilsilaTransparentLogo extends StatelessWidget {
       // The source artwork is a square canvas with the actual logo occupying
       // only its center. Crop transparent margins so it appears large and
       // legible in the intro instead of becoming a tiny mark.
-      final padding = math.max(8, (math.min(width, height) * 0.018).round());
-      final left = math.max(0, minX - padding);
-      final top = math.max(0, minY - padding);
-      final right = math.min(width - 1, maxX + padding);
-      final bottom = math.min(height - 1, maxY + padding);
+      final padding = math.max(8, (math.min(width, height) * 0.018).round()).toInt();
+      final left = math.max(0, minX - padding).toInt();
+      final top = math.max(0, minY - padding).toInt();
+      final right = math.min(width - 1, maxX + padding).toInt();
+      final bottom = math.min(height - 1, maxY + padding).toInt();
       final croppedWidth = right - left + 1;
       final croppedHeight = bottom - top + 1;
       final cropped = Uint8List(croppedWidth * croppedHeight * 4);
