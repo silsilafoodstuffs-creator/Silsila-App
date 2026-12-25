@@ -711,53 +711,6 @@ class SilsilaApp extends StatelessWidget {
   }
 }
 
-class _SilsilaBrandMotionPainter extends CustomPainter {
-  const _SilsilaBrandMotionPainter({this.progress = 1});
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.shortestSide * .34;
-    final bounds = Rect.fromCircle(center: center, radius: radius);
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..color = orange.withValues(alpha: .34 * progress);
-    final pinkGlow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round
-      ..color = pink.withValues(alpha: .30 * progress);
-
-    canvas.drawArc(bounds, -.95, 1.45 * progress, false, glow);
-    canvas.drawArc(bounds.deflate(13), 2.05, 1.25 * progress, false, pinkGlow);
-
-    final nodes = <Offset>[
-      Offset(center.dx - radius * .82, center.dy - radius * .45),
-      Offset(center.dx + radius * .78, center.dy - radius * .58),
-      Offset(center.dx + radius * .86, center.dy + radius * .38),
-      Offset(center.dx - radius * .72, center.dy + radius * .62),
-    ];
-    final line = Paint()
-      ..color = Colors.white.withValues(alpha: .15 * progress)
-      ..strokeWidth = 1;
-    for (var i = 0; i < nodes.length; i++) {
-      canvas.drawLine(center, nodes[i], line);
-      canvas.drawCircle(
-        nodes[i],
-        2.8,
-        Paint()..color = (i.isEven ? orange : pink).withValues(alpha: .9 * progress),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SilsilaBrandMotionPainter oldDelegate) =>
-      oldDelegate.progress != progress;
-}
-
 class _StartupLoadingScreen extends StatefulWidget {
   const _StartupLoadingScreen();
 
@@ -775,9 +728,9 @@ class _StartupLoadingScreenState extends State<_StartupLoadingScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1450),
+      duration: const Duration(milliseconds: 900),
     )..forward();
-    _reveal = CurvedAnimation(parent: _controller, curve: Curves.easeOutBack);
+    _reveal = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
   }
 
   @override
@@ -795,18 +748,11 @@ class _StartupLoadingScreenState extends State<_StartupLoadingScreen>
         children: [
           const DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -.12),
-                radius: 1.05,
-                colors: [Color(0xFF6424A2), Color(0xFF3E007D), Color(0xFF30045F)],
-                stops: [0, .62, 1],
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF4B0B88), Color(0xFF3E007D), Color(0xFF31005F)],
               ),
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _reveal,
-            builder: (context, _) => CustomPaint(
-              painter: _SilsilaBrandMotionPainter(progress: _reveal.value.clamp(0, 1)),
             ),
           ),
           SafeArea(
@@ -814,38 +760,32 @@ class _StartupLoadingScreenState extends State<_StartupLoadingScreen>
               child: AnimatedBuilder(
                 animation: _reveal,
                 builder: (context, _) => Opacity(
-                  opacity: _reveal.value.clamp(0, 1).toDouble(),
+                  opacity: _reveal.value,
                   child: Transform.scale(
-                    scale: .72 + (.28 * _reveal.value),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SilsilaTransparentLogo(
-                          width: 280,
-                          height: 190,
-                          fit: BoxFit.contain,
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          silsilaText('بنربط السوق ببعضه'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: .2,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: orange.withValues(alpha: .9),
-                          ),
-                        ),
-                      ],
+                    scale: .96 + (.04 * _reveal.value),
+                    child: const SilsilaTransparentLogo(
+                      width: 340,
+                      height: 190,
+                      fit: BoxFit.contain,
                     ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 28,
+            child: Center(
+              child: SizedBox(
+                width: 76,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: const LinearProgressIndicator(
+                    minHeight: 3,
+                    backgroundColor: Color(0x55FFFFFF),
+                    valueColor: AlwaysStoppedAnimation<Color>(orange),
                   ),
                 ),
               ),
@@ -869,45 +809,76 @@ class WelcomeScreen extends StatelessWidget {
         children: [
           const DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -.28),
-                radius: 1.18,
-                colors: [Color(0xFF61219D), Color(0xFF3E007D), Color(0xFF2F075B)],
-                stops: [0, .66, 1],
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF4B0B88), Color(0xFF3E007D), Color(0xFF31005F)],
               ),
             ),
           ),
-          const CustomPaint(painter: _SilsilaBrandMotionPainter()),
+          Positioned(
+            top: -90,
+            right: -85,
+            child: IgnorePointer(
+              child: Container(
+                width: 230,
+                height: 230,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: pink.withValues(alpha: .07),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -110,
+            left: -95,
+            child: IgnorePointer(
+              child: Container(
+                width: 260,
+                height: 260,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: orange.withValues(alpha: .08),
+                ),
+              ),
+            ),
+          ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxHeight < 680;
                 return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24, compact ? 14 : 28, 24, 24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 20,
+                  ),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - (compact ? 38 : 52),
+                      minHeight: constraints.maxHeight - 40,
                     ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
+                    child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 520),
+                        constraints: const BoxConstraints(maxWidth: 440),
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             TweenAnimationBuilder<double>(
-                              tween: Tween(begin: .88, end: 1),
-                              duration: const Duration(milliseconds: 850),
-                              curve: Curves.easeOutBack,
-                              builder: (context, scale, child) =>
-                                  Transform.scale(scale: scale, child: child),
+                              tween: Tween(begin: .94, end: 1),
+                              duration: const Duration(milliseconds: 650),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, scale, child) => Transform.scale(
+                                scale: scale,
+                                child: child,
+                              ),
                               child: SilsilaTransparentLogo(
-                                width: compact ? 250 : 310,
-                                height: compact ? 175 : 215,
+                                width: compact ? 310 : 350,
+                                height: compact ? 175 : 195,
                                 fit: BoxFit.contain,
                               ),
                             ),
-                            SizedBox(height: compact ? 12 : 24),
+                            SizedBox(height: compact ? 24 : 34),
                             Text(
                               silsilaText('تجارتك اليومية تبدأ من هنا'),
                               textAlign: TextAlign.center,
@@ -916,9 +887,6 @@ class WelcomeScreen extends StatelessWidget {
                                 fontSize: compact ? 25 : 29,
                                 fontWeight: FontWeight.w900,
                                 height: 1.35,
-                                shadows: const [
-                                  Shadow(color: Color(0x665A20A0), blurRadius: 18),
-                                ],
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -928,87 +896,44 @@ class WelcomeScreen extends StatelessWidget {
                               style: const TextStyle(
                                 color: Color(0xFFE9DDF8),
                                 fontSize: 16,
-                                height: 1.7,
+                                height: 1.6,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            SizedBox(height: compact ? 28 : 42),
+                            SizedBox(height: compact ? 34 : 46),
                             SizedBox(
                               width: double.infinity,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Color(0xFFFFD27A),
-                                      Color(0xFFFFA015),
-                                      Color(0xFFFF8428),
-                                    ],
+                              height: 60,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: orange,
+                                  foregroundColor: purple,
+                                  elevation: 8,
+                                  shadowColor: orange.withValues(alpha: .30),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
                                   ),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: .78),
-                                    width: 1.2,
+                                ),
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginScreen(),
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: orange.withValues(alpha: .38),
-                                      blurRadius: 25,
-                                      spreadRadius: 1,
-                                      offset: const Offset(0, 8),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      silsilaText('ابدأ'),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w900,
+                                      ),
                                     ),
-                                    BoxShadow(
-                                      color: pink.withValues(alpha: .18),
-                                      blurRadius: 28,
-                                      offset: const Offset(0, 10),
-                                    ),
+                                    const SizedBox(width: 12),
+                                    const Icon(Icons.arrow_back_rounded, size: 24),
                                   ],
                                 ),
-                                child: FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: Colors.transparent,
-                                    foregroundColor: purple,
-                                    shadowColor: Colors.transparent,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                      vertical: 18,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                  ),
-                                  onPressed: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const LoginScreen(),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        silsilaText('ابدأ'),
-                                        style: const TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      const Icon(Icons.arrow_back_rounded, size: 25),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              silsilaText('سلسلة .. بنربط السوق ببعضه'),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Color(0xFFD8C1F0),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
