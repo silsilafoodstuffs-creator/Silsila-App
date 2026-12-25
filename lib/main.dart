@@ -2336,19 +2336,23 @@ class _MainShellState extends State<MainShell> {
     final governorate = (customer['governorate'] ?? '').toString().trim();
     final district = (customer['district'] ?? '').toString().trim();
     final credit = customer['customer_credit_preference'] == 'simple_credit'
-        ? 'يرغب في الآجل البسيط'
+        ? 'آجل بسيط'
         : customer['customer_credit_preference'] == 'cash_only'
-            ? 'يسدد نقدًا بلا آجل'
-            : 'نظام السداد غير محدد';
+            ? 'نقدي'
+            : 'غير محدد';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         _directoryRating(ratingId),
       ]),
-      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(customer['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(customer['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(customer['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(customer['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
-      Text(credit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+      _directoryInfoRow(Icons.location_on_outlined, 'الموقع',
+        '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+      _directoryInfoRow(Icons.payments_outlined, 'قيمة الفاتورة',
+        '${_directoryDisplayValue(customer['minimum_invoice'])} – ${_directoryDisplayValue(customer['maximum_invoice'])} ج.م'),
+      _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين',
+        '${_directoryDisplayValue(customer['minimum_cartons'])} – ${_directoryDisplayValue(customer['maximum_cartons'])}'),
+      _directoryInfoRow(Icons.account_balance_wallet_outlined, 'السداد', credit),
     ]);
   }
 
@@ -2361,17 +2365,21 @@ class _MainShellState extends State<MainShell> {
       'by_value' => 'حسب القيمة',
       'by_cartons' => 'حسب الكراتين',
       'fixed_area' => 'قيمة ثابتة للمنطقة',
-      _ => 'طريقة احتساب الشحن غير محددة',
+      _ => 'غير محددة',
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         _directoryRating(profileId),
       ]),
-      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(company['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(company['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(company['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(company['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
-      Text(pricing, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+      _directoryInfoRow(Icons.location_on_outlined, 'الموقع',
+        '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+      _directoryInfoRow(Icons.payments_outlined, 'احتساب الشحن', pricing),
+      _directoryInfoRow(Icons.receipt_long_outlined, 'قيمة الفاتورة',
+        '${_directoryDisplayValue(company['minimum_invoice'])} – ${_directoryDisplayValue(company['maximum_invoice'])} ج.م'),
+      _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين',
+        '${_directoryDisplayValue(company['minimum_cartons'])} – ${_directoryDisplayValue(company['maximum_cartons'])}'),
     ]);
   }
 
@@ -3703,7 +3711,10 @@ class _MainShellState extends State<MainShell> {
                       ],
                     ),
                     subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
-                    trailing: Builder(builder: (_) {
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      _directoryLeading(Icons.person_outline),
+                      const SizedBox(width: 4),
+                      Builder(builder: (_) {
                       final customerId = (customer['id'] ?? '').toString();
                       final key = 'customer:$customerId';
                       final saved = favorites.contains(key);
@@ -3715,6 +3726,7 @@ class _MainShellState extends State<MainShell> {
                           color: saved ? Colors.red : purple),
                       );
                     }),
+                    ]),
                   ),
                 );
               },
@@ -3735,13 +3747,17 @@ class _MainShellState extends State<MainShell> {
                     final key = 'shipping:$id';
                     final saved = favorites.contains(key);
                     return Card(color: Colors.white, child: ListTile(
-                      leading: _directoryLeading(Icons.local_shipping_outlined),
+                      
                       title: Text(name),
-                      subtitle: _shippingDirectoryDetails(company),
-                      trailing: IconButton(
+                      subtitle: _directoryDetailsToggle('shipping-record:$id', _shippingDirectoryDetails(company)),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        _directoryLeading(Icons.local_shipping_outlined),
+                        const SizedBox(width: 4),
+                        IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty ? null : () => toggleShippingFavorite(id),
                         icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
+                      ]),
                       onTap: () => openPage(name, SimpleListPage(title: name,
                         details: (company['phone'] ?? '').toString().trim().isEmpty
                             ? 'لا توجد بيانات إضافية.'
@@ -3763,15 +3779,19 @@ class _MainShellState extends State<MainShell> {
                 return Card(
                   color: Colors.white,
                   child: ListTile(
-                    leading: _directoryLeading(Icons.local_shipping_outlined),
+                    
                     title: Text(companyName),
-                    subtitle: _shippingDirectoryDetails(company),
-                    trailing: IconButton(
+                    subtitle: _directoryDetailsToggle('shipping-record:$companyId', _shippingDirectoryDetails(company)),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      _directoryLeading(Icons.local_shipping_outlined),
+                      const SizedBox(width: 4),
+                      IconButton(
                       tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                       onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
                       icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border,
                         color: isFavorite ? Colors.red : purple),
                     ),
+                    ]),
                     onTap: () => openPage(companyName, SimpleListPage(
                       title: companyName,
                       details: (company['phone'] ?? '').toString().trim().isEmpty
@@ -5288,6 +5308,16 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
+
+  Widget _directoryInfoRow(IconData icon, String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, size: 15, color: purple),
+      const SizedBox(width: 6),
+      Text('$label: ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+      Expanded(child: Text(value, style: const TextStyle(fontSize: 11))),
+    ]),
+  );
 
   Widget _directoryDetailsToggle(String key, Widget details) {
     final expanded = expandedDirectoryRecords.contains(key);
