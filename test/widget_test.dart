@@ -21,17 +21,17 @@ void main() {
         matching: find.byType(Scaffold),
       ).first,
     );
-    final welcomeContainer = tester.widget<Container>(
+    expect(welcomeScaffold.backgroundColor, const Color(0xFF3E007D));
+    final welcomeBackground = tester.widget<DecoratedBox>(
       find.descendant(
         of: find.byWidget(welcomeScaffold),
-        matching: find.byType(Container),
+        matching: find.byType(DecoratedBox),
       ).first,
     );
-    final welcomeDecoration = welcomeContainer.decoration! as BoxDecoration;
-    expect(welcomeDecoration.color, isNull);
-    expect(welcomeDecoration.gradient, isA<LinearGradient>());
+    final welcomeDecoration = welcomeBackground.decoration as BoxDecoration;
+    expect(welcomeDecoration.gradient, isA<RadialGradient>());
     expect(
-      (welcomeDecoration.gradient! as LinearGradient).colors,
+      (welcomeDecoration.gradient! as RadialGradient).colors,
       contains(const Color(0xFF3E007D)),
     );
   });
