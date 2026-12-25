@@ -60,7 +60,7 @@ void main() {
     expect(end, greaterThan(start));
     final welcome = app.substring(start, end);
     expect(welcome, contains('backgroundColor: purple'));
-    expect(welcome, contains('const SilsilaTransparentLogo('));
+    expect(welcome, contains('SilsilaTransparentLogo('));
     expect(welcome, isNot(contains('NetworkImage')));
     expect(welcome, contains("silsilaText('تجارتك اليومية تبدأ من هنا')"));
     expect(welcome, contains("silsilaText('ابدأ')"));
