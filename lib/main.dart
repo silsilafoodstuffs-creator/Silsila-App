@@ -2590,7 +2590,8 @@ class _MainShellState extends State<MainShell> {
         if (bCode.isEmpty) return -1;
         return aCode.compareTo(bCode);
       });
-      // Brand metadata loads independently during startup.      Map<String, double> activeOfferPrices = <String, double>{};
+      // Brand metadata loads independently during startup.
+      Map<String, double> activeOfferPrices = <String, double>{};
       try {
         activeOfferPrices = await OfferService().getActiveProductOfferPrices();
       } catch (_) {
