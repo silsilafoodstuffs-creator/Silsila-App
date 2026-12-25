@@ -91,6 +91,12 @@ void main() {
     expect(app, contains("a.value['display_order']"));
     expect(app, contains("a.value['brand_code']"));
     expect(app, contains('لا توجد أصناف منشورة'));
+    expect(app, contains("logo_data,logo_mime_type"));
+    expect(app, contains('Uint8List? _catalogBrandLogoBytes(String brand)'));
+    expect(app, contains('Widget _catalogBrandArtwork(String brand)'));
+    expect(app, contains('expandedCatalogBrands.add(brandKey)'));
+    expect(app, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
+    expect(app, contains('final size = enlargeCategoryImages ? 66.0 : 38.0;'));
   });
 
   test('all-items supplier mode preselects every item and validates before disabling old links', () {
