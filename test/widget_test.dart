@@ -12,7 +12,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('تجارتك اليومية تبدأ من هنا'), findsOneWidget);
-    expect(find.text('سلسلة .. بنربط السوق ببعضه'), findsOneWidget);
+    // The slogan is embedded in the transparent logo artwork, not repeated as a second text line.
+    expect(find.text('سلسلة .. بنربط السوق ببعضه'), findsNothing);
     expect(find.text('ابدأ'), findsOneWidget);
     expect(find.byType(SilsilaTransparentLogo), findsOneWidget);
     final welcomeScaffold = tester.widget<Scaffold>(
