@@ -5,9 +5,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Displays the original Silsila logo with its purple source canvas removed.
-/// The processed pixels are re-encoded as PNG before being passed to
-/// Image.memory (which requires an encoded image, not raw RGBA pixel bytes).
+/// Displays the original Silsila artwork without its square purple source
+/// canvas. The visible logo is cropped, then encoded as PNG before Image.memory
+/// receives it (Image.memory cannot decode raw RGBA pixel buffers).
 class SilsilaTransparentLogo extends StatelessWidget {
   const SilsilaTransparentLogo({
     super.key,
@@ -57,6 +57,8 @@ class SilsilaTransparentLogo extends StatelessWidget {
     try {
       codec = await ui.instantiateImageCodec(original);
       sourceImage = (await codec.getNextFrame()).image;
+      final width = sourceImage.width;
+      final height = sourceImage.height;
       final data = await sourceImage.toByteData(
         format: ui.ImageByteFormat.rawRgba,
       );
@@ -73,42 +75,80 @@ class SilsilaTransparentLogo extends StatelessWidget {
       const maxR = 193.0;
       const maxG = 255.0;
       const maxB = 130.0;
+      var minX = width;
+      var minY = height;
+      var maxX = -1;
+      var maxY = -1;
 
-      for (var i = 0; i + 3 < pixels.length; i += 4) {
-        final r = pixels[i].toDouble();
-        final g = pixels[i + 1].toDouble();
-        final b = pixels[i + 2].toDouble();
-        final coverage = math.max(
-          (r - bgR).abs() / maxR,
-          math.max(g / maxG, (b - bgB).abs() / maxB),
-        ).clamp(0.0, 1.0);
+      for (var y = 0; y < height; y++) {
+        for (var x = 0; x < width; x++) {
+          final i = (y * width + x) * 4;
+          final r = pixels[i].toDouble();
+          final g = pixels[i + 1].toDouble();
+          final b = pixels[i + 2].toDouble();
+          final coverage = math.max(
+            (r - bgR).abs() / maxR,
+            math.max(g / maxG, (b - bgB).abs() / maxB),
+          ).clamp(0.0, 1.0);
 
-        if (coverage < 0.035) {
-          pixels[i + 3] = 0;
-          continue;
+          if (coverage < 0.035) {
+            pixels[i + 3] = 0;
+            continue;
+          }
+
+          pixels[i] = ((r - bgR * (1 - coverage)) / coverage)
+              .round()
+              .clamp(0, 255)
+              .toInt();
+          pixels[i + 1] = (g / coverage).round().clamp(0, 255).toInt();
+          pixels[i + 2] = ((b - bgB * (1 - coverage)) / coverage)
+              .round()
+              .clamp(0, 255)
+              .toInt();
+          pixels[i + 3] = (pixels[i + 3] * coverage)
+              .round()
+              .clamp(0, 255)
+              .toInt();
+
+          if (pixels[i + 3] > 12) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
         }
-
-        pixels[i] = ((r - bgR * (1 - coverage)) / coverage)
-            .round()
-            .clamp(0, 255)
-            .toInt();
-        pixels[i + 1] = (g / coverage).round().clamp(0, 255).toInt();
-        pixels[i + 2] = ((b - bgB * (1 - coverage)) / coverage)
-            .round()
-            .clamp(0, 255)
-            .toInt();
-        pixels[i + 3] = (pixels[i + 3] * coverage)
-            .round()
-            .clamp(0, 255)
-            .toInt();
       }
 
-      // Image.memory cannot decode raw RGBA bytes. Convert them back into a
-      // valid PNG so the logo reliably renders on Android and Flutter Web.
+      if (maxX < minX || maxY < minY) return original;
+
+      // The source artwork is a square canvas with the actual logo occupying
+      // only its center. Crop transparent margins so it appears large and
+      // legible in the intro instead of becoming a tiny mark.
+      final padding = math.max(8, (math.min(width, height) * 0.018).round());
+      final left = math.max(0, minX - padding);
+      final top = math.max(0, minY - padding);
+      final right = math.min(width - 1, maxX + padding);
+      final bottom = math.min(height - 1, maxY + padding);
+      final croppedWidth = right - left + 1;
+      final croppedHeight = bottom - top + 1;
+      final cropped = Uint8List(croppedWidth * croppedHeight * 4);
+
+      for (var y = 0; y < croppedHeight; y++) {
+        final sourceStart = ((top + y) * width + left) * 4;
+        final targetStart = y * croppedWidth * 4;
+        cropped.setRange(
+          targetStart,
+          targetStart + croppedWidth * 4,
+          pixels,
+          sourceStart,
+        );
+      }
+
+      // Re-encode to PNG: raw RGBA is not a valid Image.memory payload.
       transparentImage = await _decodeRgba(
-        pixels,
-        sourceImage.width,
-        sourceImage.height,
+        cropped,
+        croppedWidth,
+        croppedHeight,
       );
       final png = await transparentImage.toByteData(
         format: ui.ImageByteFormat.png,
@@ -118,8 +158,6 @@ class SilsilaTransparentLogo extends StatelessWidget {
         png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
       );
     } catch (_) {
-      // Keep the original valid PNG as a safe fallback if pixel conversion
-      // is unavailable on a particular platform.
       return original;
     } finally {
       transparentImage?.dispose();
