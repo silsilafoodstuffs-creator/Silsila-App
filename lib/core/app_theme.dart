@@ -38,8 +38,9 @@ class SilsilaTheme {
           if (states.contains(WidgetState.disabled)) return const Color(0xFFE8E1EF);
           return Colors.white;
         }),
-        splashRadius: 20,
-        visualDensity: VisualDensity.standard,
+        splashRadius: 12,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
       ),
       visualDensity: VisualDensity.standard,
       splashFactory: InkRipple.splashFactory,
@@ -82,7 +83,7 @@ class SilsilaTheme {
           size: 24,
         ),
         titleTextStyle: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: Colors.white,
@@ -92,40 +93,40 @@ class SilsilaTheme {
       // Typography
       textTheme: const TextTheme(
         displayLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 32,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         displayMedium: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 28,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         displaySmall: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 24,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineMedium: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineSmall: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         titleLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
@@ -366,7 +367,7 @@ class SilsilaTheme {
           borderRadius: BorderRadius.circular(22),
         ),
         titleTextStyle: const TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 19,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
@@ -532,6 +533,19 @@ class SilsilaTheme {
 /// Theme presets shared by the customer app and ERP.
 class SilsilaThemePresets {
   static ThemeData glossy(ThemeData base) => base.copyWith(
+    checkboxTheme: CheckboxThemeData(
+      shape: const CircleBorder(),
+      side: const BorderSide(color: purple, width: 1.4),
+      checkColor: const WidgetStatePropertyAll(Colors.white),
+      fillColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.selected)) return purple;
+        if (states.contains(WidgetState.disabled)) return const Color(0xFFE8E1EF);
+        return Colors.white;
+      }),
+      splashRadius: 12,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+    ),
     colorScheme: base.colorScheme.copyWith(
       primary: purple, secondary: orange, tertiary: pink,
       surface: Colors.white, surfaceTint: Colors.transparent,
