@@ -442,7 +442,7 @@ class SilsilaApp extends StatelessWidget {
             side: const BorderSide(color: Color(0xFFEADCF5), width: 0.8),
           ),
           titleTextStyle: const TextStyle(
-            fontFamily: 'Kufam',
+            fontFamily: 'Tajawal',
             color: Color(0xFF241735),
             fontSize: 17,
             fontWeight: FontWeight.w800,
@@ -2892,7 +2892,7 @@ class _MainShellState extends State<MainShell> {
           leadingWidth: 116,
           title: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 156),
+              constraints: const BoxConstraints(maxWidth: 194),
               child: isAdmin
                   ? DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -2911,7 +2911,7 @@ class _MainShellState extends State<MainShell> {
                         items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
                           value: type,
                           child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
+                            textAlign: TextAlign.right,
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                         )).toList(growable: false),
                         onChanged: (next) {
@@ -2923,7 +2923,7 @@ class _MainShellState extends State<MainShell> {
                       activity.isEmpty ? 'نوع النشاط' : activity,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
+                      textAlign: TextAlign.right,
                       style: const TextStyle(
                         color: Colors.white,
                         fontFamily: 'Tajawal',
@@ -4235,6 +4235,7 @@ class _MainShellState extends State<MainShell> {
     final itemQuantity = cart[itemKey] ?? 0;
     final itemFavoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final itemFavorite = favorites.contains(itemFavoriteKey);
+    final supplierCount = offers.map((offer) => (offer.supplierId ?? '').trim()).where((id) => id.isNotEmpty).toSet().length;
     final majorUnit = product.unit.trim().isEmpty ? 'وحدة كبرى' : product.unit.trim();
     final minorUnit = (product.smallUnit ?? '').trim().isEmpty ? 'وحدة صغرى' : product.smallUnit!.trim();
     final innerQuantity = product.packageCount > 0 ? product.packageCount : 1;
@@ -4256,12 +4257,17 @@ class _MainShellState extends State<MainShell> {
                 textDirection: Directionality.of(context),
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Checkbox(
-                    value: itemQuantity > 0,
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    activeColor: purple,
-                    onChanged: offers.isEmpty ? null : (selected) {
+                  SizedBox(
+                    width: 27,
+                    height: 25,
+                    child: Transform.scale(
+                      scale: .72,
+                      child: Checkbox(
+                        value: itemQuantity > 0,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        activeColor: purple,
+                        onChanged: offers.isEmpty ? null : (selected) {
                       if (selected == true && itemQuantity == 0) {
                         addToCart(itemSelectionProduct);
                       } else if (selected != true && itemQuantity > 0) {
@@ -4269,6 +4275,8 @@ class _MainShellState extends State<MainShell> {
                         _catalogQuantityControllers[itemKey]?.text = '0';
                       }
                     },
+                      ),
+                    ),
                   ),
                   Expanded(
                     child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -4299,6 +4307,20 @@ class _MainShellState extends State<MainShell> {
                       child: Text('$majorUnit = $innerQuantity $minorUnit',
                         maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [purple.withValues(alpha: .10), pink.withValues(alpha: .08)]),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: purple.withValues(alpha: .18)),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.storefront_rounded, size: 12, color: purple),
+                        const SizedBox(width: 4),
+                        Text('$supplierCount مورد', style: const TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w900)),
+                      ]),
                     ),
                   ],
                 ),
