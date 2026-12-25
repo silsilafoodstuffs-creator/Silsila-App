@@ -65,8 +65,11 @@ void main() {
     expect(welcome, contains("silsilaText('تجارتك اليومية تبدأ من هنا')"));
     expect(welcome, contains("silsilaText('ابدأ')"));
     expect(welcome.indexOf('SilsilaTransparentLogo'), lessThan(welcome.indexOf("silsilaText('ابدأ')")));
-    expect(welcome, contains('alignment: Alignment.topCenter'));
-    expect(welcome, contains('mainAxisAlignment: MainAxisAlignment.start'));
+    expect(welcome, contains('minHeight: constraints.maxHeight - 40'));
+    expect(welcome, contains('mainAxisAlignment: MainAxisAlignment.center'));
+    expect(welcome, contains('height: compact ? 175 : 195'));
+    expect(welcome, contains('height: 60'));
+    expect(welcome, contains("backgroundColor: orange"));
   });
 
   test('login translations use the Remember me wording and plain sign-in title', () {
