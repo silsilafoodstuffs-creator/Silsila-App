@@ -100,10 +100,10 @@ void main() {
   });
 
   test('category checkbox row keeps item count inline immediately before its image', () {
-    expect(app, contains("'${productsInCategory.length} صنف'"));
+    expect(app, contains(r"'${productsInCategory.length} صنف'"));
     expect(app, contains("fontWeight: FontWeight.w600,"));
     expect(app, contains("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)"));
-    final categoryRow = app.indexOf("'${productsInCategory.length} صنف'");
+    final categoryRow = app.indexOf(r"'${productsInCategory.length} صنف'");
     final categoryImage = app.indexOf("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)", categoryRow);
     expect(categoryRow, greaterThan(0));
     expect(categoryImage, greaterThan(categoryRow));
