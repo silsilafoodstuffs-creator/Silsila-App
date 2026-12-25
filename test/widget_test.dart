@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silsila_app/main.dart';
 import 'package:silsila_app/services/app_language.dart';
+import 'package:silsila_app/widgets/silsila_transparent_logo.dart';
 import 'package:silsila_app/widgets/silsila_white_logo.dart';
 
 void main() {
@@ -10,27 +11,27 @@ void main() {
     await tester.pumpWidget(SilsilaApp(startupFuture: Future<void>.value()));
     await tester.pump();
 
-    expect(find.text('سلسلة Silsila'), findsOneWidget);
-    expect(find.text('بنربط السوق ببعضه'), findsOneWidget);
+    expect(find.text('تجارتك اليومية تبدأ من هنا'), findsOneWidget);
+    expect(find.text('سلسلة .. بنربط السوق ببعضه'), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
-    expect(find.byType(SilsilaWhiteLogo), findsOneWidget);
+    expect(find.byType(SilsilaTransparentLogo), findsOneWidget);
     final welcomeScaffold = tester.widget<Scaffold>(
       find.ancestor(
         of: find.text('ابدأ'),
         matching: find.byType(Scaffold),
       ).first,
     );
-    final welcomeContainer = tester.widget<Container>(
+    expect(welcomeScaffold.backgroundColor, const Color(0xFF3E007D));
+    final welcomeBackground = tester.widget<DecoratedBox>(
       find.descendant(
         of: find.byWidget(welcomeScaffold),
-        matching: find.byType(Container),
+        matching: find.byType(DecoratedBox),
       ).first,
     );
-    final welcomeDecoration = welcomeContainer.decoration! as BoxDecoration;
-    expect(welcomeDecoration.color, isNull);
-    expect(welcomeDecoration.gradient, isA<LinearGradient>());
+    final welcomeDecoration = welcomeBackground.decoration as BoxDecoration;
+    expect(welcomeDecoration.gradient, isA<RadialGradient>());
     expect(
-      (welcomeDecoration.gradient! as LinearGradient).colors,
+      (welcomeDecoration.gradient! as RadialGradient).colors,
       contains(const Color(0xFF3E007D)),
     );
   });

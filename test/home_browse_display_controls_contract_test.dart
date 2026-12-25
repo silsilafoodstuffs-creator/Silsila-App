@@ -44,8 +44,8 @@ void main() {
   });
 
   test('welcome screen uses the white brand mark on the purple gradient', () {
-    expect(source, contains('const SilsilaWhiteLogo('));
-    expect(source, contains('images.unsplash.com/photo-1754398006469-d0c3ee80749a'));
+    expect(source, contains('const SilsilaTransparentLogo('));
+    expect(source, contains("silsilaText('تجارتك اليومية تبدأ من هنا')"));
     expect(source, isNot(contains('Icons.warehouse_rounded')));
   });
 
