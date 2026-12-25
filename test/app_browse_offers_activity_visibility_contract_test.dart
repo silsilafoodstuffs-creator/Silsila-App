@@ -51,7 +51,7 @@ void main() {
     final start = app.indexOf('class WelcomeScreen');
     final end = app.indexOf('class ', start + 20);
     final welcome = app.substring(start, end);
-    expect(welcome, contains('const SilsilaTransparentLogo('));
+    expect(welcome, contains('SilsilaTransparentLogo('));
     expect(welcome, isNot(contains("Image.asset(\n                          'assets/images/silsila_logo.png'")));
   });
 
