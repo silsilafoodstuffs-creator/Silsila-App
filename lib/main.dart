@@ -1603,6 +1603,7 @@ class _MainShellState extends State<MainShell> {
   final Map<String, String> selectedCatalogSubcategories = <String, String>{};
   final Map<String, String> selectedCatalogBrands = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
+  final Set<String> expandedDirectoryRecords = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -3632,7 +3633,7 @@ class _MainShellState extends State<MainShell> {
                     final key = 'customer:$id';
                     final saved = favorites.contains(key);
                     return Card(color: Colors.white, child: ListTile(
-                      leading: _directoryLeading(Icons.person_outline),
+                      
                       title: Wrap(
                         spacing: 6,
                         runSpacing: 2,
@@ -3653,11 +3654,15 @@ class _MainShellState extends State<MainShell> {
                             ),
                         ],
                       ),
-                      subtitle: _customerDirectoryDetails(customer),
-                      trailing: IconButton(
+                      subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        _directoryLeading(Icons.person_outline),
+                        const SizedBox(width: 4),
+                        IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
                         icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
+                      ]),
                     ));
                   }).toList())
                 : _directoryClassificationGroups(
@@ -3676,7 +3681,7 @@ class _MainShellState extends State<MainShell> {
                 return Card(
                   color: Colors.white,
                   child: ListTile(
-                    leading: _directoryLeading(Icons.person_outline),
+                    
                     title: Wrap(
                       spacing: 6,
                       runSpacing: 2,
@@ -3697,7 +3702,7 @@ class _MainShellState extends State<MainShell> {
                           ),
                       ],
                     ),
-                    subtitle: _customerDirectoryDetails(customer),
+                    subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
                     trailing: Builder(builder: (_) {
                       final customerId = (customer['id'] ?? '').toString();
                       final key = 'customer:$customerId';
@@ -5284,6 +5289,42 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _directoryDetailsToggle(String key, Widget details) {
+    final expanded = expandedDirectoryRecords.contains(key);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: purple,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => setState(() {
+              if (expanded) {
+                expandedDirectoryRecords.remove(key);
+              } else {
+                expandedDirectoryRecords.add(key);
+              }
+            }),
+            icon: Icon(expanded ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 16),
+            label: Text(expanded ? 'إخفاء البيانات' : 'عرض البيانات',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ),
+        if (expanded)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, end: 8, bottom: 8),
+            child: details,
+          ),
+      ],
+    );
+  }
+
   Widget _directoryLeading(IconData icon) {
     if (hideCategoryImages) return const SizedBox.shrink();
     return CircleAvatar(
@@ -5317,31 +5358,21 @@ class _MainShellState extends State<MainShell> {
       color: Colors.white,
       child: ListTile(
         title: Text(name),
-        subtitle: Column(
+        subtitle: _directoryDetailsToggle('supplier-record:$id', Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                _directoryRating(ratingProfileId),
-              ],
-            ),
-            Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate}  •  منطقة: ${district.isEmpty ? 'غير محدد' : district}',
-                style: const TextStyle(fontSize: 11)),
-            Text('حد أدنى للفاتورة قيمة: ${displayValue(supplier['minimum_invoice'])} ج.م  •  حد أقصى للفاتورة قيمة: ${displayValue(supplier['maximum_invoice'])} ج.م',
-                style: const TextStyle(fontSize: 11)),
-            Text('حد أدنى للفاتورة كراتين: ${displayValue(supplier['minimum_cartons'])}  •  حد أقصى للفاتورة كراتين: ${displayValue(supplier['maximum_cartons'])}',
-                style: const TextStyle(fontSize: 11)),
-            Text(allowsNegotiation ? 'يسمح بالتفاوض في الأسعار' : 'أسعار نهائية بلا تفاوض',
-                style: TextStyle(fontSize: 11, color: allowsNegotiation ? purple : Colors.black54,
-                    fontWeight: FontWeight.w700)),
+            Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+              _directoryRating(ratingProfileId),
+            ]),
+            _directoryInfoRow(Icons.location_on_outlined, 'الموقع', '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+            _directoryInfoRow(Icons.payments_outlined, 'قيمة الفاتورة', '${displayValue(supplier['minimum_invoice'])} – ${displayValue(supplier['maximum_invoice'])} ج.م'),
+            _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين', '${displayValue(supplier['minimum_cartons'])} – ${displayValue(supplier['maximum_cartons'])}'),
+            _directoryInfoRow(Icons.price_change_outlined, 'سياسة السعر', allowsNegotiation ? 'قابل للتفاوض' : 'سعر نهائي'),
           ],
-        ),
+        )),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
