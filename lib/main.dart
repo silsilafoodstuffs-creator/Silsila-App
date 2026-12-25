@@ -3484,6 +3484,24 @@ class _MainShellState extends State<MainShell> {
                       padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 7),
                       child: Row(
                         children: [
+                          SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: Checkbox(
+                              value: expanded,
+                              activeColor: purple,
+                              visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              onChanged: (checked) => setState(() {
+                                if (checked == true) {
+                                  expandedCatalogCategories.add(category);
+                                } else {
+                                  expandedCatalogCategories.remove(category);
+                                }
+                              }),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
                           Expanded(
                             child: Text(
                               category,
@@ -16059,7 +16077,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Card(
       color: Colors.white,
       child: ListTile(
-        leading: _directoryLeading(Icons.store),
         title: Text(name),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -16086,10 +16103,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     fontWeight: FontWeight.w700)),
           ],
         ),
-        trailing: IconButton(
-          icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-            color: favorite ? pink : purple),
-          onPressed: () => toggleSupplierFavorite(id),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _directoryLeading(Icons.store),
+            const SizedBox(width: 5),
+            IconButton(
+              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                color: favorite ? pink : purple),
+              onPressed: () => toggleSupplierFavorite(id),
+            ),
+          ],
         ),
         onTap: () => openPage(
           name,
