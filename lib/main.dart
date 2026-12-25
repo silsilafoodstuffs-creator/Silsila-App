@@ -5513,12 +5513,13 @@ class _MainShellState extends State<MainShell> {
                 // In RTL, trailing is physically on the left: keep the
                 // classification artwork there, matching the catalogue rows.
                 trailing: Row(
+                  textDirection: TextDirection.ltr,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    _directoryLeading(icon),
+                    const SizedBox(width: 7),
                     Text('${members.length} $countLabel',
                       style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.w700)),
-                    const SizedBox(width: 7),
-                    _directoryLeading(icon),
                     const SizedBox(width: 5),
                     Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
                   ],
