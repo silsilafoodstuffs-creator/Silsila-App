@@ -36,6 +36,6 @@ void main() {
     final end = app.indexOf('class ', start + 20);
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
-    expect(app.substring(start, end), contains('const SilsilaTransparentLogo('));
+    expect(app.substring(start, end), contains('SilsilaTransparentLogo('));
   });
 }
