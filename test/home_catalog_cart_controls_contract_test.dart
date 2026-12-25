@@ -31,6 +31,10 @@ void main() {
     expect(source, contains('value: itemQuantity > 0'));
     expect(source, contains('activeColor: purple'));
     expect(source, contains('onChanged: offers.isEmpty ? null : (selected)'));
+    expect(catalog, contains('final supplierCount = offers.map((offer)'));
+    expect(catalog, contains("Text('\$supplierCount مورد'"));
+    expect(catalog, contains('width: 27,\n                    height: 25'));
+    expect(catalog, contains('borderRadius: BorderRadius.circular(14)'));
 
   });
 
