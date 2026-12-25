@@ -1408,16 +1408,20 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
     final client = database;
     if (client == null) return;
     try {
-      final enabled = await client.rpc('get_silsila_public_ticker_enabled');
+      final results = await Future.wait<dynamic>([
+        client.rpc('get_silsila_public_ticker_enabled'),
+        client.rpc('get_silsila_public_ticker_ads', params: {
+          'p_activity_code': activityCode,
+        }),
+      ]);
       if (!mounted || requestVersion != _requestVersion) return;
+      final enabled = results[0];
       if (enabled == false) {
         setState(() { _tickerEnabled = false; _ads = const []; });
         return;
       }
       setState(() => _tickerEnabled = true);
-      final rows = await client.rpc('get_silsila_public_ticker_ads', params: {
-        'p_activity_code': widget.activityCode,
-      });
+      final rows = results[1];
       final loaded = (rows as List)
           .whereType<Map<String, dynamic>>()
           .where((row) => row['brand_id'] != null)
@@ -1684,6 +1688,7 @@ class _MainShellState extends State<MainShell> {
     // Activity visibility is resolved after the account role and per-user scope load.
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
+    _loadBrandCatalogMeta();
     loadCurrentRole();
     loadFavoriteKeys();
     loadUnreadNotifications();
@@ -2512,6 +2517,49 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  Future<void> _loadBrandCatalogMeta() async {
+    final client = database;
+    if (client == null) return;
+    try {
+      final results = await Future.wait<dynamic>([
+        client.from('erp_brands')
+            .select('brand_name,brand_code,display_order,activity_code,logo_data,logo_mime_type')
+            .eq('company_id', '47278c99-7743-4dd4-9ce6-d11f28e02504')
+            .eq('is_active', true).eq('show_in_app', true).limit(3000),
+        client.from('activity_types')
+            .select('code,name,sort_order').eq('is_active', true).eq('show_in_app', true)
+            .order('sort_order').limit(500),
+      ]);
+      final brandMeta = <String, Map<String, dynamic>>{};
+      final activityOrder = <String, int>{};
+      final activityNames = <String, String>{};
+      for (final raw in (results[0] as List)) {
+        if (raw is! Map) continue;
+        final meta = Map<String, dynamic>.from(raw);
+        final name = (meta['brand_name'] ?? '').toString().trim();
+        if (name.isNotEmpty) brandMeta[name] = meta;
+      }
+      for (final raw in (results[1] as List)) {
+        if (raw is! Map) continue;
+        final code = (raw['code'] ?? '').toString().trim();
+        final order = raw['sort_order'];
+        final name = (raw['name'] ?? '').toString().trim();
+        if (code.isNotEmpty) {
+          activityOrder[code] = order is num ? order.toInt() : 999999;
+          if (name.isNotEmpty) activityNames[code] = name;
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _brandCatalogMeta..clear()..addAll(brandMeta);
+        _activityDisplayOrder..clear()..addAll(activityOrder);
+        _activityDisplayNames..clear()..addAll(activityNames);
+      });
+    } catch (_) {
+      // Brand metadata is supplementary; don't block the product catalogue.
+    }
+  }
+
   Future<void> loadLiveProducts() async {
     if (database == null) return;
     if (mounted) setState(() {
@@ -2533,39 +2581,7 @@ class _MainShellState extends State<MainShell> {
         if (bCode.isEmpty) return -1;
         return aCode.compareTo(bCode);
       });
-      final brandMeta = <String, Map<String, dynamic>>{};
-      final activityOrder = <String, int>{};
-      final activityNames = <String, String>{};
-      try {
-        final results = await Future.wait<dynamic>([
-          database!.from('erp_brands')
-              .select('brand_name,brand_code,display_order,activity_code,logo_data,logo_mime_type')
-              .eq('company_id', '47278c99-7743-4dd4-9ce6-d11f28e02504')
-              .eq('is_active', true).eq('show_in_app', true).limit(3000),
-          database!.from('activity_types')
-              .select('code,name,sort_order').eq('is_active', true).eq('show_in_app', true)
-              .order('sort_order').limit(500),
-        ]);
-        for (final raw in (results[0] as List)) {
-          if (raw is! Map) continue;
-          final meta = Map<String, dynamic>.from(raw);
-          final name = (meta['brand_name'] ?? '').toString().trim();
-          if (name.isNotEmpty) brandMeta[name] = meta;
-        }
-        for (final raw in (results[1] as List)) {
-          if (raw is! Map) continue;
-          final code = (raw['code'] ?? '').toString().trim();
-          final order = raw['sort_order'];
-          final name = (raw['name'] ?? '').toString().trim();
-          if (code.isNotEmpty) {
-            activityOrder[code] = order is num ? order.toInt() : 999999;
-            if (name.isNotEmpty) activityNames[code] = name;
-          }
-        }
-      } catch (_) {
-        // Keep the catalogue usable when optional brand-order metadata is unavailable.
-      }
-      Map<String, double> activeOfferPrices = <String, double>{};
+      // Brand metadata loads independently during startup.      Map<String, double> activeOfferPrices = <String, double>{};
       try {
         activeOfferPrices = await OfferService().getActiveProductOfferPrices();
       } catch (_) {
@@ -2674,9 +2690,6 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       setState(() {
         _productsLoaded = true;
-        _brandCatalogMeta..clear()..addAll(brandMeta);
-        _activityDisplayOrder..clear()..addAll(activityOrder);
-        _activityDisplayNames..clear()..addAll(activityNames);
         liveProducts = mapped;
         loadingLiveProducts = false;
         productLoadMessage = mapped.isEmpty
