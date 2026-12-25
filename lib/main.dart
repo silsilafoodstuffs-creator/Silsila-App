@@ -5285,7 +5285,6 @@ class _MainShellState extends State<MainShell> {
     return Card(
       color: Colors.white,
       child: ListTile(
-        leading: _directoryLeading(Icons.store),
         title: Text(name),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -5312,10 +5311,17 @@ class _MainShellState extends State<MainShell> {
                     fontWeight: FontWeight.w700)),
           ],
         ),
-        trailing: IconButton(
-          icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-            color: favorite ? pink : purple),
-          onPressed: () => toggleSupplierFavorite(id),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _directoryLeading(Icons.store),
+            const SizedBox(width: 5),
+            IconButton(
+              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                color: favorite ? pink : purple),
+              onPressed: () => toggleSupplierFavorite(id),
+            ),
+          ],
         ),
         onTap: () => openPage(
           name,
@@ -5401,12 +5407,14 @@ class _MainShellState extends State<MainShell> {
                   }),
                 ),
                 title: Text(groupName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                subtitle: Text('${members.length} $countLabel', style: const TextStyle(fontSize: 10, color: Colors.black54)),
                 // In RTL, trailing is physically on the left: keep the
                 // classification artwork there, matching the catalogue rows.
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Text('${members.length} $countLabel',
+                      style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.w700)),
+                    const SizedBox(width: 7),
                     _directoryLeading(icon),
                     const SizedBox(width: 5),
                     Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
