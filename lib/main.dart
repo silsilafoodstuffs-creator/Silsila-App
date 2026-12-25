@@ -2890,9 +2890,10 @@ class _MainShellState extends State<MainShell> {
           ),
           titleSpacing: 1,
           leadingWidth: 116,
-          title: Center(
+          title: Align(
+            alignment: AlignmentDirectional.centerEnd,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 156),
+              constraints: const BoxConstraints(maxWidth: 196),
               child: isAdmin
                   ? DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -2910,7 +2911,7 @@ class _MainShellState extends State<MainShell> {
                         hint: const Text('نوع النشاط', style: TextStyle(color: Colors.white, fontSize: 12)),
                         items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
                           value: type,
-                          child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          child: Text(type, maxLines: 2, softWrap: true,
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                         )).toList(growable: false),
@@ -2921,8 +2922,9 @@ class _MainShellState extends State<MainShell> {
                     )
                   : Text(
                       activity.isEmpty ? 'نوع النشاط' : activity,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
