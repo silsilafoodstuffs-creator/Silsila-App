@@ -41,7 +41,7 @@ void main() {
   });
 
   test('classification counters appear before the corresponding category artwork', () {
-    final counter = app.indexOf("Text('${members.length} $countLabel'");
+    final counter = app.indexOf(r"Text('${members.length} $countLabel'");
     final artwork = app.indexOf("_directoryLeading(icon)", counter);
     expect(counter, greaterThan(0));
     expect(artwork, greaterThan(counter));
