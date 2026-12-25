@@ -3663,7 +3663,7 @@ class _MainShellState extends State<MainShell> {
                         ],
                       ),
                       subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
                         _directoryLeading(Icons.person_outline),
                         const SizedBox(width: 4),
                         IconButton(
@@ -3711,7 +3711,7 @@ class _MainShellState extends State<MainShell> {
                       ],
                     ),
                     subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
                       _directoryLeading(Icons.person_outline),
                       const SizedBox(width: 4),
                       Builder(builder: (_) {
@@ -3750,7 +3750,7 @@ class _MainShellState extends State<MainShell> {
                       
                       title: Text(name),
                       subtitle: _directoryDetailsToggle('shipping-record:$id', _shippingDirectoryDetails(company)),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
                         _directoryLeading(Icons.local_shipping_outlined),
                         const SizedBox(width: 4),
                         IconButton(
@@ -3782,7 +3782,7 @@ class _MainShellState extends State<MainShell> {
                     
                     title: Text(companyName),
                     subtitle: _directoryDetailsToggle('shipping-record:$companyId', _shippingDirectoryDetails(company)),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
                       _directoryLeading(Icons.local_shipping_outlined),
                       const SizedBox(width: 4),
                       IconButton(
@@ -5403,7 +5403,7 @@ class _MainShellState extends State<MainShell> {
             _directoryInfoRow(Icons.price_change_outlined, 'سياسة السعر', allowsNegotiation ? 'قابل للتفاوض' : 'سعر نهائي'),
           ],
         )),
-        trailing: Row(
+        trailing: Row(textDirection: TextDirection.ltr,
           mainAxisSize: MainAxisSize.min,
           children: [
             _directoryLeading(Icons.store),
@@ -16177,7 +16177,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     fontWeight: FontWeight.w700)),
           ],
         ),
-        trailing: Row(
+        trailing: Row(textDirection: TextDirection.ltr,
           mainAxisSize: MainAxisSize.min,
           children: [
             _directoryLeading(Icons.store),
