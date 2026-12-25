@@ -814,7 +814,7 @@ class _StartupLoadingScreenState extends State<_StartupLoadingScreen>
               child: AnimatedBuilder(
                 animation: _reveal,
                 builder: (context, _) => Opacity(
-                  opacity: _reveal.value.clamp(0, 1),
+                  opacity: _reveal.value.clamp(0, 1).toDouble(),
                   child: Transform.scale(
                     scale: .72 + (.28 * _reveal.value),
                     child: Column(
