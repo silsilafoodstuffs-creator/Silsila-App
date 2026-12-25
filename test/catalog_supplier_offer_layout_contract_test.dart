@@ -99,6 +99,17 @@ void main() {
     expect(app, contains('final size = enlargeCategoryImages ? 66.0 : 38.0;'));
   });
 
+  test('category checkbox row keeps item count inline immediately before its image', () {
+    expect(app, contains("'${productsInCategory.length} صنف'"));
+    expect(app, contains("fontWeight: FontWeight.w600,"));
+    expect(app, contains("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)"));
+    final categoryRow = app.indexOf("'${productsInCategory.length} صنف'");
+    final categoryImage = app.indexOf("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)", categoryRow);
+    expect(categoryRow, greaterThan(0));
+    expect(categoryImage, greaterThan(categoryRow));
+    expect(app.substring(categoryRow, categoryImage), isNot(contains("SizedBox(height: 3)")));
+  });
+
   test('all-items supplier mode preselects every item and validates before disabling old links', () {
     expect(supplierItemDialog, contains("if (mode == 'all')"));
     expect(supplierItemDialog, contains("selectedItems.addAll(items.map((item) => s(item['id']))"));
