@@ -82,7 +82,7 @@ class SilsilaTheme {
           size: 24,
         ),
         titleTextStyle: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: Colors.white,
@@ -92,40 +92,40 @@ class SilsilaTheme {
       // Typography
       textTheme: const TextTheme(
         displayLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 32,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         displayMedium: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 28,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         displaySmall: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 24,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineMedium: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineSmall: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         titleLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
@@ -366,7 +366,7 @@ class SilsilaTheme {
           borderRadius: BorderRadius.circular(22),
         ),
         titleTextStyle: const TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 19,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
