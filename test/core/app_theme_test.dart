@@ -12,6 +12,8 @@ void main() {
     expect(theme.scaffoldBackgroundColor, const Color(0xFFF5EFFB));
     expect(theme.colorScheme.primary, const Color(0xFF3E007D));
     expect(theme.cardTheme.color, Colors.white);
+    expect(theme.textTheme.displayLarge?.fontFamily, 'Tajawal');
+    expect(theme.appBarTheme.titleTextStyle?.fontFamily, 'Tajawal');
   });
 
   test('dark-mode requests cannot switch the Silsila theme to dark', () async {
