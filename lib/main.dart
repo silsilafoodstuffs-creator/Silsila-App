@@ -1595,6 +1595,7 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
+  final Set<String> expandedCatalogItems = <String>{};
   final Map<String, String> selectedCatalogSubcategories = <String, String>{};
   final Map<String, String> selectedCatalogBrands = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
@@ -3456,7 +3457,7 @@ class _MainShellState extends State<MainShell> {
           if (search.trim().isEmpty && browseCategoriesByBrand)
             ..._catalogBrandBrowseGroups(_catalogUniqueProducts(visible))
           else if (search.trim().isEmpty && browseCategoriesByItem)
-            ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
+            ..._catalogItemBrowseGroups(_catalogUniqueProducts(visible))
           else ...[
           if (categoryBrowseNames.isEmpty && search.trim().isEmpty)
             Padding(
@@ -3834,6 +3835,109 @@ class _MainShellState extends State<MainShell> {
     final prefix = raw.startsWith(r'\\x') ? 3 : raw.startsWith(r'\x') ? 2 : 0;
     final hex = prefix == 0 ? raw : raw.substring(prefix);
     if (hex.isEmpty || hex.length.isOdd || !RegExp(r'^[0-9a-fA-F]+
+
+  List<Widget> _catalogItemBrowseGroups(List<Product> source) {
+    final unique = <String, Product>{};
+    for (final product in source) {
+      unique.putIfAbsent(_catalogProductGroupKey(product), () => product);
+    }
+    final items = unique.entries.toList()
+      ..sort((a, b) => a.value.name.trim().toLowerCase().compareTo(b.value.name.trim().toLowerCase()));
+
+    return items.map((entry) {
+      final product = entry.value;
+      final itemKey = entry.key;
+      final expanded = expandedCatalogItems.contains(itemKey);
+      final offers = allProducts.where((candidate) =>
+        candidate.supplierId != null &&
+        candidate.supplierId!.trim().isNotEmpty &&
+        _catalogProductGroupKey(candidate) == itemKey).toList();
+      final supplierCount = offers.map((offer) => offer.supplierId!.trim()).toSet().length;
+      final imageSize = enlargeCategoryImages ? 72.0 : 42.0;
+      Widget artwork() {
+        if (hideCategoryImages) return const SizedBox.shrink();
+        final fallback = Container(
+          width: imageSize, height: imageSize,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3ECFA),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: purple.withValues(alpha: .16)),
+          ),
+          child: Icon(product.icon, color: purple, size: enlargeCategoryImages ? 30 : 20),
+        );
+        if (product.imageBytes != null) {
+          return ClipRRect(borderRadius: BorderRadius.circular(10),
+            child: Image.memory(product.imageBytes!, width: imageSize, height: imageSize,
+              fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback));
+        }
+        final url = (product.imageUrl ?? '').trim();
+        if (url.isNotEmpty) {
+          return ClipRRect(borderRadius: BorderRadius.circular(10),
+            child: Image.network(url, width: imageSize, height: imageSize,
+              fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback));
+        }
+        return fallback;
+      }
+
+      return Card(
+        margin: const EdgeInsets.only(bottom: 7),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(color: purple.withValues(alpha: .18), width: .9),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(13),
+            onTap: () => setState(() {
+              if (expanded) { expandedCatalogItems.remove(itemKey); }
+              else { expandedCatalogItems.add(itemKey); }
+            }),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
+              child: Row(children: [
+                SizedBox(width: 28, height: 28,
+                  child: Checkbox(
+                    value: expanded,
+                    activeColor: purple,
+                    visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: (value) => setState(() {
+                      if (value == true) { expandedCatalogItems.add(itemKey); }
+                      else { expandedCatalogItems.remove(itemKey); }
+                    }),
+                  )),
+                const SizedBox(width: 7),
+                Expanded(child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3ECFA),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: purple.withValues(alpha: .16)),
+                  ),
+                  child: Text('$supplierCount مورد',
+                    style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 8),
+                artwork(),
+                const SizedBox(width: 5),
+                Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+              ]),
+            ),
+          ),
+          if (expanded)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
+              child: Column(children: [_catalogSupplierOffersCard(product)]),
+            ),
+        ]),
+      );
+    }).toList(growable: false);
+  }
 
   Widget _catalogFilterButton({
     required String label,
