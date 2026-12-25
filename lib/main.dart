@@ -6089,7 +6089,6 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
-}
 
   Widget _catalogBrandArtwork(String brand) {
     if (hideCategoryImages) return const SizedBox.shrink();
