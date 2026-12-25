@@ -3663,7 +3663,9 @@ class _MainShellState extends State<MainShell> {
                 : _directoryClassificationGroups(
               entityKey: 'customers',
               records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
-              classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
+              classificationOf: (customer) => liveCustomers.length == 1
+                  ? 'ماركت'
+                  : (customer['customer_type'] ?? '').toString(),
               icon: Icons.person_outline,
               countLabel: 'عميل',
               itemBuilder: (customer) {
