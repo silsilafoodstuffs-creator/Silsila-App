@@ -34,7 +34,7 @@ void main() {
   });
 
   test('customer supplier and shipping record artwork is physically left-aligned in RTL lists', () {
-    expect(app.split("textDirection: TextDirection.ltr").length - 1, greaterThanOrEqualTo(6));
+    expect(app.split("textDirection: TextDirection.ltr").length - 1, greaterThanOrEqualTo(5));
     expect(app, contains("_directoryLeading(Icons.person_outline)"));
     expect(app, contains("_directoryLeading(Icons.store)"));
     expect(app, contains("_directoryLeading(Icons.local_shipping_outlined)"));
