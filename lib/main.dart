@@ -5385,14 +5385,33 @@ class _MainShellState extends State<MainShell> {
             children: [
               ListTile(
                 dense: true,
-                minLeadingWidth: 40,
-                leading: CircleAvatar(
-                  backgroundColor: const Color(0xFFEFE6F8),
-                  child: Icon(icon, color: purple, size: 20),
+                minLeadingWidth: 0,
+                contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 10),
+                leading: Checkbox(
+                  value: expanded,
+                  activeColor: purple,
+                  visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: (checked) => setState(() {
+                    if (checked == true) {
+                      expandedBrowseClassifications.add(key);
+                    } else {
+                      expandedBrowseClassifications.remove(key);
+                    }
+                  }),
                 ),
                 title: Text(groupName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 subtitle: Text('${members.length} $countLabel', style: const TextStyle(fontSize: 10, color: Colors.black54)),
-                trailing: Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                // In RTL, trailing is physically on the left: keep the
+                // classification artwork there, matching the catalogue rows.
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _directoryLeading(icon),
+                    const SizedBox(width: 5),
+                    Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                  ],
+                ),
                 onTap: () => setState(() {
                   if (expanded) {
                     expandedBrowseClassifications.remove(key);
