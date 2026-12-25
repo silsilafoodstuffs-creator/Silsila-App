@@ -2907,7 +2907,7 @@ class _MainShellState extends State<MainShell> {
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
-                        hint: const Text('نوع النشاط', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        hint: const Text('نوع النشاط', textAlign: TextAlign.right, style: TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'Tajawal')),
                         items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
                           value: type,
                           child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -4246,12 +4246,14 @@ class _MainShellState extends State<MainShell> {
         Card(
           margin: const EdgeInsets.only(bottom: 2),
           clipBehavior: Clip.antiAlias,
+          elevation: 4,
+          shadowColor: pink.withValues(alpha: .18),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(9),
-            side: const BorderSide(color: purple, width: 1.15),
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: purple.withValues(alpha: .22), width: .9),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(
                 textDirection: Directionality.of(context),
