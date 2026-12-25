@@ -53,18 +53,20 @@ void main() {
     expect(app, contains('includeHidden: isAdmin'));
   });
 
-  test('second welcome screen places the Silsila logo at the top above Start', () {
+  test('second welcome screen uses the transparent Silsila logo on full purple with Start', () {
     final start = app.indexOf('class WelcomeScreen extends StatelessWidget');
-    final end = app.indexOf('\nclass ', start + 20);
+    final end = app.indexOf('\nFuture<List<Map<String, dynamic>>> _loadLoginUserTypes', start + 20);
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final welcome = app.substring(start, end);
-    expect(welcome, contains('mainAxisAlignment: MainAxisAlignment.start'));
+    expect(welcome, contains('backgroundColor: purple'));
+    expect(welcome, contains('const SilsilaTransparentLogo('));
+    expect(welcome, isNot(contains('NetworkImage')));
+    expect(welcome, contains("silsilaText('تجارتك اليومية تبدأ من هنا')"));
+    expect(welcome, contains("silsilaText('ابدأ')"));
+    expect(welcome.indexOf('SilsilaTransparentLogo'), lessThan(welcome.indexOf("silsilaText('ابدأ')")));
     expect(welcome, contains('alignment: Alignment.topCenter'));
-    expect(welcome, contains('const SilsilaWhiteLogo('));
-    expect(welcome.indexOf('SilsilaWhiteLogo'), lessThan(welcome.indexOf("silsilaText('ابدأ')")));
-    expect(welcome, contains('width: 160,'));
-    expect(welcome, contains('height: 160,'));
+    expect(welcome, contains('mainAxisAlignment: MainAxisAlignment.start'));
   });
 
   test('login translations use the Remember me wording and plain sign-in title', () {
