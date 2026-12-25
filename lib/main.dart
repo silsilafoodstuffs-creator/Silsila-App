@@ -3465,8 +3465,6 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
-          if (search.trim().isEmpty && activity == 'الكل' && _brandCatalogMeta.isNotEmpty && !browseCategoriesByBrand)
-            _catalogAllActivitiesBrandIndex(),
           if (search.trim().isEmpty && browseCategoriesByBrand)
             ..._catalogBrandBrowseGroups(_catalogUniqueProducts(visible))
           else if (search.trim().isEmpty && browseCategoriesByItem)
