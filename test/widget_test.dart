@@ -30,9 +30,9 @@ void main() {
       ).first,
     );
     final welcomeDecoration = welcomeBackground.decoration as BoxDecoration;
-    expect(welcomeDecoration.gradient, isA<RadialGradient>());
+    expect(welcomeDecoration.gradient, isA<LinearGradient>());
     expect(
-      (welcomeDecoration.gradient! as RadialGradient).colors,
+      (welcomeDecoration.gradient! as LinearGradient).colors,
       contains(const Color(0xFF3E007D)),
     );
   });
