@@ -442,7 +442,7 @@ class SilsilaApp extends StatelessWidget {
             side: const BorderSide(color: Color(0xFFEADCF5), width: 0.8),
           ),
           titleTextStyle: const TextStyle(
-            fontFamily: 'Kufam',
+            fontFamily: 'Tajawal',
             color: Color(0xFF241735),
             fontSize: 17,
             fontWeight: FontWeight.w800,
@@ -711,53 +711,6 @@ class SilsilaApp extends StatelessWidget {
   }
 }
 
-class _SilsilaBrandMotionPainter extends CustomPainter {
-  const _SilsilaBrandMotionPainter({this.progress = 1});
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.shortestSide * .34;
-    final bounds = Rect.fromCircle(center: center, radius: radius);
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..color = orange.withValues(alpha: .34 * progress);
-    final pinkGlow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round
-      ..color = pink.withValues(alpha: .30 * progress);
-
-    canvas.drawArc(bounds, -.95, 1.45 * progress, false, glow);
-    canvas.drawArc(bounds.deflate(13), 2.05, 1.25 * progress, false, pinkGlow);
-
-    final nodes = <Offset>[
-      Offset(center.dx - radius * .82, center.dy - radius * .45),
-      Offset(center.dx + radius * .78, center.dy - radius * .58),
-      Offset(center.dx + radius * .86, center.dy + radius * .38),
-      Offset(center.dx - radius * .72, center.dy + radius * .62),
-    ];
-    final line = Paint()
-      ..color = Colors.white.withValues(alpha: .15 * progress)
-      ..strokeWidth = 1;
-    for (var i = 0; i < nodes.length; i++) {
-      canvas.drawLine(center, nodes[i], line);
-      canvas.drawCircle(
-        nodes[i],
-        2.8,
-        Paint()..color = (i.isEven ? orange : pink).withValues(alpha: .9 * progress),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SilsilaBrandMotionPainter oldDelegate) =>
-      oldDelegate.progress != progress;
-}
-
 class _StartupLoadingScreen extends StatefulWidget {
   const _StartupLoadingScreen();
 
@@ -775,9 +728,9 @@ class _StartupLoadingScreenState extends State<_StartupLoadingScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1450),
+      duration: const Duration(milliseconds: 900),
     )..forward();
-    _reveal = CurvedAnimation(parent: _controller, curve: Curves.easeOutBack);
+    _reveal = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
   }
 
   @override
@@ -795,18 +748,11 @@ class _StartupLoadingScreenState extends State<_StartupLoadingScreen>
         children: [
           const DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -.12),
-                radius: 1.05,
-                colors: [Color(0xFF6424A2), Color(0xFF3E007D), Color(0xFF30045F)],
-                stops: [0, .62, 1],
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF4B0B88), Color(0xFF3E007D), Color(0xFF31005F)],
               ),
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _reveal,
-            builder: (context, _) => CustomPaint(
-              painter: _SilsilaBrandMotionPainter(progress: _reveal.value.clamp(0, 1)),
             ),
           ),
           SafeArea(
@@ -814,38 +760,32 @@ class _StartupLoadingScreenState extends State<_StartupLoadingScreen>
               child: AnimatedBuilder(
                 animation: _reveal,
                 builder: (context, _) => Opacity(
-                  opacity: _reveal.value.clamp(0, 1).toDouble(),
+                  opacity: _reveal.value,
                   child: Transform.scale(
-                    scale: .72 + (.28 * _reveal.value),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SilsilaTransparentLogo(
-                          width: 280,
-                          height: 190,
-                          fit: BoxFit.contain,
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          silsilaText('بنربط السوق ببعضه'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: .2,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: orange.withValues(alpha: .9),
-                          ),
-                        ),
-                      ],
+                    scale: .96 + (.04 * _reveal.value),
+                    child: const SilsilaTransparentLogo(
+                      width: 340,
+                      height: 190,
+                      fit: BoxFit.contain,
                     ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 28,
+            child: Center(
+              child: SizedBox(
+                width: 76,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: const LinearProgressIndicator(
+                    minHeight: 3,
+                    backgroundColor: Color(0x55FFFFFF),
+                    valueColor: AlwaysStoppedAnimation<Color>(orange),
                   ),
                 ),
               ),
@@ -869,45 +809,76 @@ class WelcomeScreen extends StatelessWidget {
         children: [
           const DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -.28),
-                radius: 1.18,
-                colors: [Color(0xFF61219D), Color(0xFF3E007D), Color(0xFF2F075B)],
-                stops: [0, .66, 1],
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF4B0B88), Color(0xFF3E007D), Color(0xFF31005F)],
               ),
             ),
           ),
-          const CustomPaint(painter: _SilsilaBrandMotionPainter()),
+          Positioned(
+            top: -90,
+            right: -85,
+            child: IgnorePointer(
+              child: Container(
+                width: 230,
+                height: 230,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: pink.withValues(alpha: .07),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -110,
+            left: -95,
+            child: IgnorePointer(
+              child: Container(
+                width: 260,
+                height: 260,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: orange.withValues(alpha: .08),
+                ),
+              ),
+            ),
+          ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxHeight < 680;
                 return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24, compact ? 14 : 28, 24, 24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 20,
+                  ),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - (compact ? 38 : 52),
+                      minHeight: constraints.maxHeight - 40,
                     ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
+                    child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 520),
+                        constraints: const BoxConstraints(maxWidth: 440),
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             TweenAnimationBuilder<double>(
-                              tween: Tween(begin: .88, end: 1),
-                              duration: const Duration(milliseconds: 850),
-                              curve: Curves.easeOutBack,
-                              builder: (context, scale, child) =>
-                                  Transform.scale(scale: scale, child: child),
+                              tween: Tween(begin: .94, end: 1),
+                              duration: const Duration(milliseconds: 650),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, scale, child) => Transform.scale(
+                                scale: scale,
+                                child: child,
+                              ),
                               child: SilsilaTransparentLogo(
-                                width: compact ? 250 : 310,
-                                height: compact ? 175 : 215,
+                                width: compact ? 310 : 350,
+                                height: compact ? 175 : 195,
                                 fit: BoxFit.contain,
                               ),
                             ),
-                            SizedBox(height: compact ? 12 : 24),
+                            SizedBox(height: compact ? 24 : 34),
                             Text(
                               silsilaText('تجارتك اليومية تبدأ من هنا'),
                               textAlign: TextAlign.center,
@@ -916,9 +887,6 @@ class WelcomeScreen extends StatelessWidget {
                                 fontSize: compact ? 25 : 29,
                                 fontWeight: FontWeight.w900,
                                 height: 1.35,
-                                shadows: const [
-                                  Shadow(color: Color(0x665A20A0), blurRadius: 18),
-                                ],
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -928,87 +896,44 @@ class WelcomeScreen extends StatelessWidget {
                               style: const TextStyle(
                                 color: Color(0xFFE9DDF8),
                                 fontSize: 16,
-                                height: 1.7,
+                                height: 1.6,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            SizedBox(height: compact ? 28 : 42),
+                            SizedBox(height: compact ? 34 : 46),
                             SizedBox(
                               width: double.infinity,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Color(0xFFFFD27A),
-                                      Color(0xFFFFA015),
-                                      Color(0xFFFF8428),
-                                    ],
+                              height: 60,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: orange,
+                                  foregroundColor: purple,
+                                  elevation: 8,
+                                  shadowColor: orange.withValues(alpha: .30),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
                                   ),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: .78),
-                                    width: 1.2,
+                                ),
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginScreen(),
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: orange.withValues(alpha: .38),
-                                      blurRadius: 25,
-                                      spreadRadius: 1,
-                                      offset: const Offset(0, 8),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      silsilaText('ابدأ'),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w900,
+                                      ),
                                     ),
-                                    BoxShadow(
-                                      color: pink.withValues(alpha: .18),
-                                      blurRadius: 28,
-                                      offset: const Offset(0, 10),
-                                    ),
+                                    const SizedBox(width: 12),
+                                    const Icon(Icons.arrow_back_rounded, size: 24),
                                   ],
                                 ),
-                                child: FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: Colors.transparent,
-                                    foregroundColor: purple,
-                                    shadowColor: Colors.transparent,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                      vertical: 18,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                  ),
-                                  onPressed: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const LoginScreen(),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        silsilaText('ابدأ'),
-                                        style: const TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      const Icon(Icons.arrow_back_rounded, size: 25),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              silsilaText('سلسلة .. بنربط السوق ببعضه'),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Color(0xFFD8C1F0),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -1483,16 +1408,20 @@ class _HomeTickerAdsStripState extends State<_HomeTickerAdsStrip> {
     final client = database;
     if (client == null) return;
     try {
-      final enabled = await client.rpc('get_silsila_public_ticker_enabled');
+      final results = await Future.wait<dynamic>([
+        client.rpc('get_silsila_public_ticker_enabled'),
+        client.rpc('get_silsila_public_ticker_ads', params: {
+          'p_activity_code': activityCode,
+        }),
+      ]);
       if (!mounted || requestVersion != _requestVersion) return;
+      final enabled = results[0];
       if (enabled == false) {
         setState(() { _tickerEnabled = false; _ads = const []; });
         return;
       }
       setState(() => _tickerEnabled = true);
-      final rows = await client.rpc('get_silsila_public_ticker_ads', params: {
-        'p_activity_code': widget.activityCode,
-      });
+      final rows = results[1];
       final loaded = (rows as List)
           .whereType<Map<String, dynamic>>()
           .where((row) => row['brand_id'] != null)
@@ -1670,9 +1599,11 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedCatalogCategories = <String>{};
   final Set<String> expandedCatalogSubcategories = <String>{};
   final Set<String> expandedCatalogBrands = <String>{};
+  final Set<String> expandedCatalogItems = <String>{};
   final Map<String, String> selectedCatalogSubcategories = <String, String>{};
   final Map<String, String> selectedCatalogBrands = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
+  final Set<String> expandedDirectoryRecords = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -1758,6 +1689,7 @@ class _MainShellState extends State<MainShell> {
     // Activity visibility is resolved after the account role and per-user scope load.
     // The home view opens on categories. Load only the catalog needed for
     // that view; supplier/customer/shipping directories are fetched on demand.
+    _loadBrandCatalogMeta();
     loadCurrentRole();
     loadFavoriteKeys();
     loadUnreadNotifications();
@@ -2406,17 +2338,21 @@ class _MainShellState extends State<MainShell> {
     final credit = customer['customer_credit_preference'] == 'simple_credit'
         ? 'يرغب في الآجل البسيط'
         : customer['customer_credit_preference'] == 'cash_only'
-            ? 'يسدد نقدًا بلا آجل'
-            : 'نظام السداد غير محدد';
+            ? 'نقدي'
+            : 'غير محدد';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         _directoryRating(ratingId),
       ]),
-      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(customer['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(customer['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(customer['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(customer['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
-      Text(credit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+      _directoryInfoRow(Icons.location_on_outlined, 'الموقع',
+        '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+      _directoryInfoRow(Icons.payments_outlined, 'قيمة الفاتورة',
+        '${_directoryDisplayValue(customer['minimum_invoice'])} – ${_directoryDisplayValue(customer['maximum_invoice'])} ج.م'),
+      _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين',
+        '${_directoryDisplayValue(customer['minimum_cartons'])} – ${_directoryDisplayValue(customer['maximum_cartons'])}'),
+      _directoryInfoRow(Icons.account_balance_wallet_outlined, 'السداد', credit),
     ]);
   }
 
@@ -2429,17 +2365,21 @@ class _MainShellState extends State<MainShell> {
       'by_value' => 'حسب القيمة',
       'by_cartons' => 'حسب الكراتين',
       'fixed_area' => 'قيمة ثابتة للمنطقة',
-      _ => 'طريقة احتساب الشحن غير محددة',
+      _ => 'غير محددة',
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         _directoryRating(profileId),
       ]),
-      Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate} • منطقة: ${district.isEmpty ? 'غير محدد' : district}', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة قيمة: ${_directoryDisplayValue(company['minimum_invoice'])} ج.م • حد أقصى للفاتورة قيمة: ${_directoryDisplayValue(company['maximum_invoice'])} ج.م', style: const TextStyle(fontSize: 11)),
-      Text('حد أدنى للفاتورة كراتين: ${_directoryDisplayValue(company['minimum_cartons'])} • حد أقصى للفاتورة كراتين: ${_directoryDisplayValue(company['maximum_cartons'])}', style: const TextStyle(fontSize: 11)),
-      Text(pricing, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: purple)),
+      _directoryInfoRow(Icons.location_on_outlined, 'الموقع',
+        '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+      _directoryInfoRow(Icons.payments_outlined, 'احتساب الشحن', pricing),
+      _directoryInfoRow(Icons.receipt_long_outlined, 'قيمة الفاتورة',
+        '${_directoryDisplayValue(company['minimum_invoice'])} – ${_directoryDisplayValue(company['maximum_invoice'])} ج.م'),
+      _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين',
+        '${_directoryDisplayValue(company['minimum_cartons'])} – ${_directoryDisplayValue(company['maximum_cartons'])}'),
     ]);
   }
 
@@ -2586,6 +2526,49 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  Future<void> _loadBrandCatalogMeta() async {
+    final client = database;
+    if (client == null) return;
+    try {
+      final results = await Future.wait<dynamic>([
+        client.from('erp_brands')
+            .select('brand_name,brand_code,display_order,activity_code,logo_data,logo_mime_type')
+            .eq('company_id', '47278c99-7743-4dd4-9ce6-d11f28e02504')
+            .eq('is_active', true).eq('show_in_app', true).limit(3000),
+        client.from('activity_types')
+            .select('code,name,sort_order').eq('is_active', true).eq('show_in_app', true)
+            .order('sort_order').limit(500),
+      ]);
+      final brandMeta = <String, Map<String, dynamic>>{};
+      final activityOrder = <String, int>{};
+      final activityNames = <String, String>{};
+      for (final raw in (results[0] as List)) {
+        if (raw is! Map) continue;
+        final meta = Map<String, dynamic>.from(raw);
+        final name = (meta['brand_name'] ?? '').toString().trim();
+        if (name.isNotEmpty) brandMeta[name] = meta;
+      }
+      for (final raw in (results[1] as List)) {
+        if (raw is! Map) continue;
+        final code = (raw['code'] ?? '').toString().trim();
+        final order = raw['sort_order'];
+        final name = (raw['name'] ?? '').toString().trim();
+        if (code.isNotEmpty) {
+          activityOrder[code] = order is num ? order.toInt() : 999999;
+          if (name.isNotEmpty) activityNames[code] = name;
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _brandCatalogMeta..clear()..addAll(brandMeta);
+        _activityDisplayOrder..clear()..addAll(activityOrder);
+        _activityDisplayNames..clear()..addAll(activityNames);
+      });
+    } catch (_) {
+      // Brand metadata is supplementary; don't block the product catalogue.
+    }
+  }
+
   Future<void> loadLiveProducts() async {
     if (database == null) return;
     if (mounted) setState(() {
@@ -2607,38 +2590,7 @@ class _MainShellState extends State<MainShell> {
         if (bCode.isEmpty) return -1;
         return aCode.compareTo(bCode);
       });
-      final brandMeta = <String, Map<String, dynamic>>{};
-      final activityOrder = <String, int>{};
-      final activityNames = <String, String>{};
-      try {
-        final results = await Future.wait<dynamic>([
-          database!.from('erp_brands')
-              .select('brand_name,brand_code,display_order,activity_code')
-              .eq('company_id', '47278c99-7743-4dd4-9ce6-d11f28e02504')
-              .eq('is_active', true).eq('show_in_app', true).limit(3000),
-          database!.from('activity_types')
-              .select('code,name,sort_order').eq('is_active', true).eq('show_in_app', true)
-              .order('sort_order').limit(500),
-        ]);
-        for (final raw in (results[0] as List)) {
-          if (raw is! Map) continue;
-          final meta = Map<String, dynamic>.from(raw);
-          final name = (meta['brand_name'] ?? '').toString().trim();
-          if (name.isNotEmpty) brandMeta[name] = meta;
-        }
-        for (final raw in (results[1] as List)) {
-          if (raw is! Map) continue;
-          final code = (raw['code'] ?? '').toString().trim();
-          final order = raw['sort_order'];
-          final name = (raw['name'] ?? '').toString().trim();
-          if (code.isNotEmpty) {
-            activityOrder[code] = order is num ? order.toInt() : 999999;
-            if (name.isNotEmpty) activityNames[code] = name;
-          }
-        }
-      } catch (_) {
-        // Keep the catalogue usable when optional brand-order metadata is unavailable.
-      }
+      // Brand metadata loads independently during startup.
       Map<String, double> activeOfferPrices = <String, double>{};
       try {
         activeOfferPrices = await OfferService().getActiveProductOfferPrices();
@@ -2748,9 +2700,6 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       setState(() {
         _productsLoaded = true;
-        _brandCatalogMeta..clear()..addAll(brandMeta);
-        _activityDisplayOrder..clear()..addAll(activityOrder);
-        _activityDisplayNames..clear()..addAll(activityNames);
         liveProducts = mapped;
         loadingLiveProducts = false;
         productLoadMessage = mapped.isEmpty
@@ -2967,7 +2916,7 @@ class _MainShellState extends State<MainShell> {
           leadingWidth: 116,
           title: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 156),
+              constraints: const BoxConstraints(maxWidth: 194),
               child: isAdmin
                   ? DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -2982,11 +2931,11 @@ class _MainShellState extends State<MainShell> {
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
-                        hint: const Text('نوع النشاط', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        hint: const Text('نوع النشاط', textAlign: TextAlign.right, style: TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'Tajawal')),
                         items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
                           value: type,
                           child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
+                            textAlign: TextAlign.right,
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                         )).toList(growable: false),
                         onChanged: (next) {
@@ -2998,7 +2947,7 @@ class _MainShellState extends State<MainShell> {
                       activity.isEmpty ? 'نوع النشاط' : activity,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
+                      textAlign: TextAlign.right,
                       style: const TextStyle(
                         color: Colors.white,
                         fontFamily: 'Tajawal',
@@ -3526,12 +3475,10 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 13),
         if (selectedEntity == 'فئات') ...[
           const SizedBox(height: 4),
-          if (search.trim().isEmpty && activity == 'الكل' && _brandCatalogMeta.isNotEmpty && !browseCategoriesByBrand)
-            _catalogAllActivitiesBrandIndex(),
           if (search.trim().isEmpty && browseCategoriesByBrand)
             ..._catalogBrandBrowseGroups(_catalogUniqueProducts(visible))
           else if (search.trim().isEmpty && browseCategoriesByItem)
-            ..._catalogUniqueProducts(visible).map(_catalogSupplierOffersCard)
+            ..._catalogItemBrowseGroups(_catalogUniqueProducts(visible))
           else ...[
           if (categoryBrowseNames.isEmpty && search.trim().isEmpty)
             Padding(
@@ -3558,21 +3505,51 @@ class _MainShellState extends State<MainShell> {
                       padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 7),
                       child: Row(
                         children: [
+                          SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: Checkbox(
+                              value: expanded,
+                              activeColor: purple,
+                              visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              onChanged: (checked) => setState(() {
+                                if (checked == true) {
+                                  expandedCatalogCategories.add(category);
+                                } else {
+                                  expandedCatalogCategories.remove(category);
+                                }
+                              }),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 3),
-                                Text('${productsInCategory.length} صنف',
-                                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                              ],
+                            child: Text(
+                              category,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          _categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46),
+                          // Keep the count inline immediately to the right of
+                          // the category image in RTL layouts.
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${productsInCategory.length} صنف',
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black54,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46),
+                            ],
+                          ),
                           const SizedBox(width: 5),
                           Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
                         ],
@@ -3665,7 +3642,7 @@ class _MainShellState extends State<MainShell> {
                     final key = 'customer:$id';
                     final saved = favorites.contains(key);
                     return Card(color: Colors.white, child: ListTile(
-                      leading: _directoryLeading(Icons.person_outline),
+                      
                       title: Wrap(
                         spacing: 6,
                         runSpacing: 2,
@@ -3686,17 +3663,23 @@ class _MainShellState extends State<MainShell> {
                             ),
                         ],
                       ),
-                      subtitle: _customerDirectoryDetails(customer),
-                      trailing: IconButton(
+                      subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
+                      trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
+                        _directoryLeading(Icons.person_outline),
+                        const SizedBox(width: 4),
+                        IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
                         icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
+                      ]),
                     ));
                   }).toList())
                 : _directoryClassificationGroups(
               entityKey: 'customers',
               records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
-              classificationOf: (customer) => (customer['customer_type'] ?? '').toString(),
+              classificationOf: (customer) => liveCustomers.length == 1
+                  ? 'ماركت'
+                  : (customer['customer_type'] ?? '').toString(),
               icon: Icons.person_outline,
               countLabel: 'عميل',
               itemBuilder: (customer) {
@@ -3707,7 +3690,7 @@ class _MainShellState extends State<MainShell> {
                 return Card(
                   color: Colors.white,
                   child: ListTile(
-                    leading: _directoryLeading(Icons.person_outline),
+                    
                     title: Wrap(
                       spacing: 6,
                       runSpacing: 2,
@@ -3728,8 +3711,11 @@ class _MainShellState extends State<MainShell> {
                           ),
                       ],
                     ),
-                    subtitle: _customerDirectoryDetails(customer),
-                    trailing: Builder(builder: (_) {
+                    subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
+                    trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
+                      _directoryLeading(Icons.person_outline),
+                      const SizedBox(width: 4),
+                      Builder(builder: (_) {
                       final customerId = (customer['id'] ?? '').toString();
                       final key = 'customer:$customerId';
                       final saved = favorites.contains(key);
@@ -3741,6 +3727,7 @@ class _MainShellState extends State<MainShell> {
                           color: saved ? Colors.red : purple),
                       );
                     }),
+                    ]),
                   ),
                 );
               },
@@ -3761,13 +3748,17 @@ class _MainShellState extends State<MainShell> {
                     final key = 'shipping:$id';
                     final saved = favorites.contains(key);
                     return Card(color: Colors.white, child: ListTile(
-                      leading: _directoryLeading(Icons.local_shipping_outlined),
+                      
                       title: Text(name),
-                      subtitle: _shippingDirectoryDetails(company),
-                      trailing: IconButton(
+                      subtitle: _directoryDetailsToggle('shipping-record:$id', _shippingDirectoryDetails(company)),
+                      trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
+                        _directoryLeading(Icons.local_shipping_outlined),
+                        const SizedBox(width: 4),
+                        IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                         onPressed: id.isEmpty ? null : () => toggleShippingFavorite(id),
                         icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
+                      ]),
                       onTap: () => openPage(name, SimpleListPage(title: name,
                         details: (company['phone'] ?? '').toString().trim().isEmpty
                             ? 'لا توجد بيانات إضافية.'
@@ -3789,15 +3780,19 @@ class _MainShellState extends State<MainShell> {
                 return Card(
                   color: Colors.white,
                   child: ListTile(
-                    leading: _directoryLeading(Icons.local_shipping_outlined),
+                    
                     title: Text(companyName),
-                    subtitle: _shippingDirectoryDetails(company),
-                    trailing: IconButton(
+                    subtitle: _directoryDetailsToggle('shipping-record:$companyId', _shippingDirectoryDetails(company)),
+                    trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
+                      _directoryLeading(Icons.local_shipping_outlined),
+                      const SizedBox(width: 4),
+                      IconButton(
                       tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                       onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
                       icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border,
                         color: isFavorite ? Colors.red : purple),
                     ),
+                    ]),
                     onTap: () => openPage(companyName, SimpleListPage(
                       title: companyName,
                       details: (company['phone'] ?? '').toString().trim().isEmpty
@@ -3891,24 +3886,127 @@ class _MainShellState extends State<MainShell> {
       ..sort((a, b) => ((a['sort_order'] ?? a['app_display_order'] ?? 0) as num).compareTo((b['sort_order'] ?? b['app_display_order'] ?? 0) as num));
   }
 
-  List<Widget> _catalogBrandBrowseGroups(List<Product> source) {
-    final grouped = <String, List<Product>>{};
-    for (final product in source) {
-      final brand = (product.brand ?? '').trim().isEmpty ? 'بدون ماركة' : product.brand!.trim();
-      grouped.putIfAbsent(brand, () => <Product>[]).add(product);
+  Uint8List? _catalogBrandLogoBytes(String brand) {
+    final raw = (_brandCatalogMeta[brand]?['logo_data'] ?? '').toString().trim();
+    if (raw.isEmpty) return null;
+    final prefix = raw.startsWith(r'\\x') ? 3 : raw.startsWith(r'\x') ? 2 : 0;
+    final hex = prefix == 0 ? raw : raw.substring(prefix);
+    if (hex.isEmpty || hex.length.isOdd || !RegExp(r'^[0-9a-fA-F]+$').hasMatch(hex)) return null;
+    try {
+      return Uint8List.fromList(List<int>.generate(
+        hex.length ~/ 2,
+        (index) => int.parse(hex.substring(index * 2, index * 2 + 2), radix: 16),
+      ));
+    } catch (_) {
+      return null;
     }
-    final brands = grouped.keys.toList()..sort((a, b) => a.compareTo(b));
-    return brands.map((brand) {
-      final products = grouped[brand]!..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+
+  List<Widget> _catalogItemBrowseGroups(List<Product> source) {
+    final unique = <String, Product>{};
+    for (final product in source) {
+      unique.putIfAbsent(_catalogProductGroupKey(product), () => product);
+    }
+    final items = unique.entries.toList()
+      ..sort((a, b) => a.value.name.trim().toLowerCase().compareTo(b.value.name.trim().toLowerCase()));
+
+    return items.map((entry) {
+      final product = entry.value;
+      final itemKey = entry.key;
+      final expanded = expandedCatalogItems.contains(itemKey);
+      final offers = allProducts.where((candidate) =>
+        candidate.supplierId != null &&
+        candidate.supplierId!.trim().isNotEmpty &&
+        _catalogProductGroupKey(candidate) == itemKey).toList();
+      final supplierCount = offers.map((offer) => offer.supplierId!.trim()).toSet().length;
+      final imageSize = enlargeCategoryImages ? 72.0 : 42.0;
+      Widget artwork() {
+        if (hideCategoryImages) return const SizedBox.shrink();
+        final fallback = Container(
+          width: imageSize, height: imageSize,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3ECFA),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: purple.withValues(alpha: .16)),
+          ),
+          child: Icon(product.icon, color: purple, size: enlargeCategoryImages ? 30 : 20),
+        );
+        if (product.imageBytes != null) {
+          return ClipRRect(borderRadius: BorderRadius.circular(10),
+            child: Image.memory(product.imageBytes!, width: imageSize, height: imageSize,
+              fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback));
+        }
+        final url = (product.imageUrl ?? '').trim();
+        if (url.isNotEmpty) {
+          return ClipRRect(borderRadius: BorderRadius.circular(10),
+            child: Image.network(url, width: imageSize, height: imageSize,
+              fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback));
+        }
+        return fallback;
+      }
+
       return Card(
         margin: const EdgeInsets.only(bottom: 7),
-        child: ExpansionTile(
-          leading: const Icon(Icons.sell_outlined, color: purple),
-          title: Text(brand, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-          subtitle: Text('${products.length} صنف', style: const TextStyle(fontSize: 10)),
-          children: products.map(_catalogSupplierOffersCard).toList(growable: false),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(color: purple.withValues(alpha: .18), width: .9),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(13),
+            onTap: () => setState(() {
+              if (expanded) { expandedCatalogItems.remove(itemKey); }
+              else { expandedCatalogItems.add(itemKey); }
+            }),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
+              child: Row(children: [
+                SizedBox(width: 28, height: 28,
+                  child: Checkbox(
+                    value: expanded,
+                    activeColor: purple,
+                    visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: (value) => setState(() {
+                      if (value == true) { expandedCatalogItems.add(itemKey); }
+                      else { expandedCatalogItems.remove(itemKey); }
+                    }),
+                  )),
+                const SizedBox(width: 7),
+                Expanded(child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3ECFA),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: purple.withValues(alpha: .16)),
+                  ),
+                  child: Text('$supplierCount مورد',
+                    style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 8),
+                artwork(),
+                const SizedBox(width: 5),
+                Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+              ]),
+            ),
+          ),
+          if (expanded)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
+              child: offers.isEmpty
+                  ? const Align(alignment: Alignment.centerRight,
+                      child: Padding(padding: EdgeInsets.symmetric(vertical: 7),
+                        child: Text('لا توجد عروض موردين متاحة لهذا الصنف حاليًا.',
+                          style: TextStyle(fontSize: 10, color: Colors.black54))))
+                  : Column(children: offers.map(_catalogSupplierOfferLine).toList(growable: false)),
+            ),
+        ]),
       );
     }).toList(growable: false);
   }
@@ -4310,6 +4408,7 @@ class _MainShellState extends State<MainShell> {
     final itemQuantity = cart[itemKey] ?? 0;
     final itemFavoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final itemFavorite = favorites.contains(itemFavoriteKey);
+    final supplierCount = offers.map((offer) => (offer.supplierId ?? '').trim()).where((id) => id.isNotEmpty).toSet().length;
     final majorUnit = product.unit.trim().isEmpty ? 'وحدة كبرى' : product.unit.trim();
     final minorUnit = (product.smallUnit ?? '').trim().isEmpty ? 'وحدة صغرى' : product.smallUnit!.trim();
     final innerQuantity = product.packageCount > 0 ? product.packageCount : 1;
@@ -4320,23 +4419,30 @@ class _MainShellState extends State<MainShell> {
         Card(
           margin: const EdgeInsets.only(bottom: 2),
           clipBehavior: Clip.antiAlias,
+          elevation: 4,
+          shadowColor: pink.withValues(alpha: .18),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(9),
-            side: const BorderSide(color: purple, width: 1.15),
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: purple.withValues(alpha: .22), width: .9),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(
                 textDirection: Directionality.of(context),
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Checkbox(
-                    value: itemQuantity > 0,
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    activeColor: purple,
-                    onChanged: offers.isEmpty ? null : (selected) {
+                  SizedBox(
+                    width: 27,
+                    height: 25,
+                    child: Transform.scale(
+                      scale: .72,
+                      child: Checkbox(
+                        value: itemQuantity > 0,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        activeColor: purple,
+                        onChanged: offers.isEmpty ? null : (selected) {
                       if (selected == true && itemQuantity == 0) {
                         addToCart(itemSelectionProduct);
                       } else if (selected != true && itemQuantity > 0) {
@@ -4344,6 +4450,8 @@ class _MainShellState extends State<MainShell> {
                         _catalogQuantityControllers[itemKey]?.text = '0';
                       }
                     },
+                      ),
+                    ),
                   ),
                   Expanded(
                     child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -4374,6 +4482,20 @@ class _MainShellState extends State<MainShell> {
                       child: Text('$majorUnit = $innerQuantity $minorUnit',
                         maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [purple.withValues(alpha: .10), pink.withValues(alpha: .08)]),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: purple.withValues(alpha: .18)),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.storefront_rounded, size: 12, color: purple),
+                        const SizedBox(width: 4),
+                        Text('$supplierCount مورد', style: const TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w900)),
+                      ]),
                     ),
                   ],
                 ),
@@ -5198,6 +5320,52 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Widget _directoryInfoRow(IconData icon, String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, size: 15, color: purple),
+      const SizedBox(width: 6),
+      Text('$label: ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+      Expanded(child: Text(value, style: const TextStyle(fontSize: 11))),
+    ]),
+  );
+
+  Widget _directoryDetailsToggle(String key, Widget details) {
+    final expanded = expandedDirectoryRecords.contains(key);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: purple,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => setState(() {
+              if (expanded) {
+                expandedDirectoryRecords.remove(key);
+              } else {
+                expandedDirectoryRecords.add(key);
+              }
+            }),
+            icon: Icon(expanded ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 16),
+            label: Text(expanded ? 'إخفاء البيانات' : 'عرض البيانات',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ),
+        if (expanded)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, end: 8, bottom: 8),
+            child: details,
+          ),
+      ],
+    );
+  }
+
   Widget _directoryLeading(IconData icon) {
     if (hideCategoryImages) return const SizedBox.shrink();
     return CircleAvatar(
@@ -5230,37 +5398,33 @@ class _MainShellState extends State<MainShell> {
     return Card(
       color: Colors.white,
       child: ListTile(
-        leading: _directoryLeading(Icons.store),
         title: Text(name),
-        subtitle: Column(
+        subtitle: _directoryDetailsToggle('supplier-record:$id', Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                _directoryRating(ratingProfileId),
-              ],
-            ),
-            Text('محافظة: ${governorate.isEmpty ? 'غير محدد' : governorate}  •  منطقة: ${district.isEmpty ? 'غير محدد' : district}',
-                style: const TextStyle(fontSize: 11)),
-            Text('حد أدنى للفاتورة قيمة: ${displayValue(supplier['minimum_invoice'])} ج.م  •  حد أقصى للفاتورة قيمة: ${displayValue(supplier['maximum_invoice'])} ج.م',
-                style: const TextStyle(fontSize: 11)),
-            Text('حد أدنى للفاتورة كراتين: ${displayValue(supplier['minimum_cartons'])}  •  حد أقصى للفاتورة كراتين: ${displayValue(supplier['maximum_cartons'])}',
-                style: const TextStyle(fontSize: 11)),
-            Text(allowsNegotiation ? 'يسمح بالتفاوض في الأسعار' : 'أسعار نهائية بلا تفاوض',
-                style: TextStyle(fontSize: 11, color: allowsNegotiation ? purple : Colors.black54,
-                    fontWeight: FontWeight.w700)),
+            Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+              _directoryRating(ratingProfileId),
+            ]),
+            _directoryInfoRow(Icons.location_on_outlined, 'الموقع', '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+            _directoryInfoRow(Icons.payments_outlined, 'قيمة الفاتورة', '${displayValue(supplier['minimum_invoice'])} – ${displayValue(supplier['maximum_invoice'])} ج.م'),
+            _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين', '${displayValue(supplier['minimum_cartons'])} – ${displayValue(supplier['maximum_cartons'])}'),
+            _directoryInfoRow(Icons.price_change_outlined, 'سياسة السعر', allowsNegotiation ? 'قابل للتفاوض' : 'سعر نهائي'),
           ],
-        ),
-        trailing: IconButton(
-          icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-            color: favorite ? pink : purple),
-          onPressed: () => toggleSupplierFavorite(id),
+        )),
+        trailing: Row(textDirection: TextDirection.ltr,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _directoryLeading(Icons.store),
+            const SizedBox(width: 5),
+            IconButton(
+              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
+                color: favorite ? pink : purple),
+              onPressed: () => toggleSupplierFavorite(id),
+            ),
+          ],
         ),
         onTap: () => openPage(
           name,
@@ -5330,14 +5494,36 @@ class _MainShellState extends State<MainShell> {
             children: [
               ListTile(
                 dense: true,
-                minLeadingWidth: 40,
-                leading: CircleAvatar(
-                  backgroundColor: const Color(0xFFEFE6F8),
-                  child: Icon(icon, color: purple, size: 20),
+                minLeadingWidth: 0,
+                contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 10),
+                leading: Checkbox(
+                  value: expanded,
+                  activeColor: purple,
+                  visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: (checked) => setState(() {
+                    if (checked == true) {
+                      expandedBrowseClassifications.add(key);
+                    } else {
+                      expandedBrowseClassifications.remove(key);
+                    }
+                  }),
                 ),
                 title: Text(groupName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                subtitle: Text('${members.length} $countLabel', style: const TextStyle(fontSize: 10, color: Colors.black54)),
-                trailing: Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                // In RTL, trailing is physically on the left: keep the
+                // classification artwork there, matching the catalogue rows.
+                trailing: Row(
+                  textDirection: TextDirection.ltr,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _directoryLeading(icon),
+                    const SizedBox(width: 7),
+                    Text('${members.length} $countLabel',
+                      style: const TextStyle(fontSize: 10, color: Colors.black54, fontWeight: FontWeight.w700)),
+                    const SizedBox(width: 5),
+                    Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                  ],
+                ),
                 onTap: () => setState(() {
                   if (expanded) {
                     expandedBrowseClassifications.remove(key);
@@ -5905,6 +6091,100 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
+
+  Widget _catalogBrandArtwork(String brand) {
+    if (hideCategoryImages) return const SizedBox.shrink();
+    final bytes = _catalogBrandLogoBytes(brand);
+    final size = enlargeCategoryImages ? 66.0 : 38.0;
+    final fallback = Container(
+      width: size, height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3ECFA),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: purple.withValues(alpha: .16)),
+      ),
+      child: Icon(Icons.sell_outlined, color: purple, size: enlargeCategoryImages ? 28 : 19),
+    );
+    if (bytes == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.memory(bytes, width: size, height: size, fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => fallback),
+    );
+  }
+
+  List<Widget> _catalogBrandBrowseGroups(List<Product> source) {
+    final grouped = <String, List<Product>>{};
+    for (final product in source) {
+      final brand = (product.brand ?? '').trim().isEmpty ? 'بدون ماركة' : product.brand!.trim();
+      grouped.putIfAbsent(brand, () => <Product>[]).add(product);
+    }
+    final brands = grouped.keys.toList()..sort((a, b) => a.compareTo(b));
+    return brands.map((brand) {
+      final products = grouped[brand]!..sort((a, b) => a.name.compareTo(b.name));
+      final brandKey = 'catalog-brand::$brand';
+      final expanded = expandedCatalogBrands.contains(brandKey);
+      return Card(
+        margin: const EdgeInsets.only(bottom: 7),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        child: Column(
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(13),
+              onTap: () => setState(() {
+                if (expanded) { expandedCatalogBrands.remove(brandKey); }
+                else { expandedCatalogBrands.add(brandKey); }
+              }),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
+                child: Row(children: [
+                  SizedBox(
+                    width: 28, height: 28,
+                    child: Checkbox(
+                      value: expanded,
+                      activeColor: purple,
+                      visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onChanged: (value) => setState(() {
+                        if (value == true) { expandedCatalogBrands.add(brandKey); }
+                        else { expandedCatalogBrands.remove(brandKey); }
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(brand, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(width: 8),
+                  // Match category rows: count stays on the same line,
+                  // immediately to the right of the logo in RTL.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${products.length} صنف',
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                      const SizedBox(width: 8),
+                      _catalogBrandArtwork(brand),
+                    ],
+                  ),
+                  Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
+                ]),
+              ),
+            ),
+            if (expanded)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
+                child: Column(children: products.map(_catalogSupplierOffersCard).toList(growable: false)),
+              ),
+          ],
+        ),
+      );
+    }).toList(growable: false);
+  }
+
 }
 
 class SupplierDetailScreen extends StatefulWidget {

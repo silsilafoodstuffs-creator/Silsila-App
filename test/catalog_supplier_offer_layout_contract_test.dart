@@ -83,14 +83,32 @@ void main() {
 
   test('all registered brands remain visible by activity even without published products', () {
     expect(app, contains('Widget _catalogAllActivitiesBrandIndex()'));
-    expect(app, contains("activity == 'الكل' && _brandCatalogMeta.isNotEmpty"));
-    expect(app, contains("database!.from('erp_brands')"));
+    // The grouped all-activities brand panel was intentionally removed from the visible catalog.
+    expect(app, isNot(contains('_catalogAllActivitiesBrandIndex(),')));
+    expect(app, contains("client.from('erp_brands')"));
     expect(app, contains(".eq('company_id', '47278c99-7743-4dd4-9ce6-d11f28e02504')"));
     expect(app, contains(".eq('is_active', true).eq('show_in_app', true).limit(3000)"));
     expect(app, contains("_activityDisplayNames[code]"));
     expect(app, contains("a.value['display_order']"));
     expect(app, contains("a.value['brand_code']"));
     expect(app, contains('لا توجد أصناف منشورة'));
+    expect(app, contains("logo_data,logo_mime_type"));
+    expect(app, contains('Uint8List? _catalogBrandLogoBytes(String brand)'));
+    expect(app, contains('Widget _catalogBrandArtwork(String brand)'));
+    expect(app, contains('expandedCatalogBrands.add(brandKey)'));
+    expect(app, contains('if (hideCategoryImages) return const SizedBox.shrink();'));
+    expect(app, contains('final size = enlargeCategoryImages ? 66.0 : 38.0;'));
+  });
+
+  test('category checkbox row keeps item count inline immediately before its image', () {
+    expect(app, contains(r"'${productsInCategory.length} صنف'"));
+    expect(app, contains("fontWeight: FontWeight.w600,"));
+    expect(app, contains("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)"));
+    final categoryRow = app.indexOf(r"'${productsInCategory.length} صنف'");
+    final categoryImage = app.indexOf("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)", categoryRow);
+    expect(categoryRow, greaterThan(0));
+    expect(categoryImage, greaterThan(categoryRow));
+    expect(app.substring(categoryRow, categoryImage), isNot(contains("SizedBox(height: 3)")));
   });
 
   test('all-items supplier mode preselects every item and validates before disabling old links', () {

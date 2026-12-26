@@ -82,7 +82,7 @@ class SilsilaTheme {
           size: 24,
         ),
         titleTextStyle: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: Colors.white,
@@ -92,40 +92,40 @@ class SilsilaTheme {
       // Typography
       textTheme: const TextTheme(
         displayLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 32,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         displayMedium: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 28,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         displaySmall: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 24,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineMedium: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         headlineSmall: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontWeight: FontWeight.bold,
           color: silsilaInk,
         ),
         titleLarge: TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
@@ -366,7 +366,7 @@ class SilsilaTheme {
           borderRadius: BorderRadius.circular(22),
         ),
         titleTextStyle: const TextStyle(
-          fontFamily: 'Kufam',
+          fontFamily: 'Tajawal',
           fontSize: 19,
           fontWeight: FontWeight.bold,
           color: silsilaInk,
@@ -532,12 +532,14 @@ class SilsilaTheme {
 /// Theme presets shared by the customer app and ERP.
 class SilsilaThemePresets {
   static ThemeData glossy(ThemeData base) => base.copyWith(
+    textTheme: base.textTheme.apply(fontFamily: 'Tajawal'),
     colorScheme: base.colorScheme.copyWith(
       primary: purple, secondary: orange, tertiary: pink,
       surface: Colors.white, surfaceTint: Colors.transparent,
     ),
     scaffoldBackgroundColor: const Color(0xFFF5EFFB),
     appBarTheme: base.appBarTheme.copyWith(
+      titleTextStyle: (base.appBarTheme.titleTextStyle ?? const TextStyle()).copyWith(fontFamily: 'Tajawal'),
       backgroundColor: purple, foregroundColor: Colors.white,
       elevation: 7, shadowColor: pink.withValues(alpha: .55),
       surfaceTintColor: Colors.transparent,
