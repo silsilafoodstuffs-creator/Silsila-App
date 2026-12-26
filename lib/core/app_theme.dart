@@ -532,13 +532,14 @@ class SilsilaTheme {
 /// Theme presets shared by the customer app and ERP.
 class SilsilaThemePresets {
   static ThemeData glossy(ThemeData base) => base.copyWith(
-    fontFamily: 'Tajawal',
+    textTheme: base.textTheme.apply(fontFamily: 'Tajawal'),
     colorScheme: base.colorScheme.copyWith(
       primary: purple, secondary: orange, tertiary: pink,
       surface: Colors.white, surfaceTint: Colors.transparent,
     ),
     scaffoldBackgroundColor: const Color(0xFFF5EFFB),
     appBarTheme: base.appBarTheme.copyWith(
+      titleTextStyle: (base.appBarTheme.titleTextStyle ?? const TextStyle()).copyWith(fontFamily: 'Tajawal'),
       backgroundColor: purple, foregroundColor: Colors.white,
       elevation: 7, shadowColor: pink.withValues(alpha: .55),
       surfaceTintColor: Colors.transparent,
