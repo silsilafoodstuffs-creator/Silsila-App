@@ -97,7 +97,8 @@ void main() {
     expect(ticker, contains('if (!_tickerEnabled) return const SizedBox.shrink()'));
     expect(ticker, contains('List<Map<String, dynamic>>.generate(6'));
     expect(ticker, contains("isPlaceholder ? 'براند' : brandName"));
-    expect(ticker, contains("'p_activity_code': widget.activityCode"));
+    expect(ticker, contains("'p_activity_code': activityCode"));
+    expect(ticker, contains('final activityCode = widget.activityCode?.trim();'));
     expect(ticker, contains('scrollDirection: Axis.horizontal'));
     expect(ticker, contains('shape: BoxShape.circle'));
     expect(ticker, contains('Image.memory'));
