@@ -2336,7 +2336,7 @@ class _MainShellState extends State<MainShell> {
     final governorate = (customer['governorate'] ?? '').toString().trim();
     final district = (customer['district'] ?? '').toString().trim();
     final credit = customer['customer_credit_preference'] == 'simple_credit'
-        ? 'آجل بسيط'
+        ? 'يرغب في الآجل البسيط'
         : customer['customer_credit_preference'] == 'cash_only'
             ? 'نقدي'
             : 'غير محدد';
