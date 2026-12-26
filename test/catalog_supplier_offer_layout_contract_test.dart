@@ -83,7 +83,8 @@ void main() {
 
   test('all registered brands remain visible by activity even without published products', () {
     expect(app, contains('Widget _catalogAllActivitiesBrandIndex()'));
-    expect(app, contains("activity == 'الكل' && _brandCatalogMeta.isNotEmpty"));
+    // The grouped all-activities brand panel was intentionally removed from the visible catalog.
+    expect(app, isNot(contains('_catalogAllActivitiesBrandIndex(),')));
     expect(app, contains("database!.from('erp_brands')"));
     expect(app, contains(".eq('company_id', '47278c99-7743-4dd4-9ce6-d11f28e02504')"));
     expect(app, contains(".eq('is_active', true).eq('show_in_app', true).limit(3000)"));
