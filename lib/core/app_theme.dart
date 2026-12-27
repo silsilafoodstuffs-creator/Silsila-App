@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const purple = Color(0xFF3E007D);
-const orange = Color(0xFFFFA015);
-const pink = Color(0xFFFF27C3);
+const purple = Color(0xFF4B078B);
+const orange = Color(0xFFFF9F0A);
+const pink = Color(0xFFFF2BCB);
 
-const silsilaCanvas = Color(0xFFF5EFFB);
+const silsilaCanvas = Color(0xFFFCF7FF);
 const silsilaInk = Color(0xFF282333);
 const silsilaMuted = Color(0xFF777180);
-const silsilaBorder = Color(0xFFE8E1EF);
+const silsilaBorder = Color(0xFFEDE3F4);
 
 class SilsilaTheme {
   static ThemeData get light {
@@ -35,7 +35,7 @@ class SilsilaTheme {
         checkColor: WidgetStateProperty.all(Colors.white),
         fillColor: WidgetStateProperty.resolveWith<Color?>((states) {
           if (states.contains(WidgetState.selected)) return purple;
-          if (states.contains(WidgetState.disabled)) return const Color(0xFFE8E1EF);
+          if (states.contains(WidgetState.disabled)) return const Color(0xFFEDE3F4);
           return Colors.white;
         }),
         splashRadius: 20,
@@ -191,7 +191,7 @@ class SilsilaTheme {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFDCD2E7)),
+          border: Border.all(color: const Color(0xFFE4D6EF)),
         ),
       ),
 
@@ -262,7 +262,7 @@ class SilsilaTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: const BorderSide(
-            color: Color(0xFFF0EBF4),
+            color: Color(0xFFF4EAF8),
           ),
         ),
       ),
@@ -537,7 +537,7 @@ class SilsilaThemePresets {
       primary: purple, secondary: orange, tertiary: pink,
       surface: Colors.white, surfaceTint: Colors.transparent,
     ),
-    scaffoldBackgroundColor: const Color(0xFFF5EFFB),
+    scaffoldBackgroundColor: const Color(0xFFFCF7FF),
     appBarTheme: base.appBarTheme.copyWith(
       titleTextStyle: (base.appBarTheme.titleTextStyle ?? const TextStyle()).copyWith(fontFamily: 'Tajawal'),
       backgroundColor: purple, foregroundColor: Colors.white,
@@ -581,8 +581,8 @@ class SilsilaThemeController {
       // Normalize any previously saved dark preset so existing installations recover too.
       preset.value = 'glossy';
       mode.value = ThemeMode.light;
-      await prefs.setString('silsila_theme_preset', 'glossy');
-      await prefs.setBool('silsila_dark_mode', false);
+      await prefs.setString('khalf_theme_preset', 'glossy');
+      await prefs.setBool('khalf_dark_mode', false);
     } catch (_) {}
   }
 
@@ -591,8 +591,8 @@ class SilsilaThemeController {
     preset.value = 'glossy';
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('silsila_theme_preset', 'glossy');
-      await prefs.setBool('silsila_dark_mode', false);
+      await prefs.setString('khalf_theme_preset', 'glossy');
+      await prefs.setBool('khalf_dark_mode', false);
     } catch (_) {}
   }
 
@@ -602,8 +602,8 @@ class SilsilaThemeController {
     preset.value = 'glossy';
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('silsila_dark_mode', false);
-      await prefs.setString('silsila_theme_preset', 'glossy');
+      await prefs.setBool('khalf_dark_mode', false);
+      await prefs.setString('khalf_theme_preset', 'glossy');
     } catch (_) {}
   }
 
