@@ -1,5 +1,5 @@
 name: silsila_app
-description: Silsila wholesale food trading application.
+description: Khalf wholesale food trading application using the shared Silsila Supabase database.
 publish_to: 'none'
 version: 1.0.0+5
 
