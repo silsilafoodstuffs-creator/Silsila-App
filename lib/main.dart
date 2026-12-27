@@ -40,10 +40,10 @@ import 'widgets/silsila_white_logo.dart';
 import 'widgets/silsila_transparent_logo.dart';
 import 'core/app_theme.dart' show SilsilaThemePresets, SilsilaThemeController;
 
-const purple = Color(0xFF3E007D);
-const orange = Color(0xFFFFA015);
-const pink = Color(0xFFFF27C3);
-const canvas = Color(0xFFF5EFFB);
+const purple = Color(0xFF4B078B);
+const orange = Color(0xFFFF9F0A);
+const pink = Color(0xFFFF2BCB);
+const canvas = Color(0xFFFCF7FF);
 
 const supabaseUrl = 'https://teitsopmhruczplwlwgn.supabase.co';
 const supabaseKey =
@@ -372,7 +372,7 @@ class SilsilaApp extends StatelessWidget {
           ],
         ),
       ),
-      title: 'سلسلة Silsila',
+      title: 'خلف',
       debugShowCheckedModeBanner: false,
       theme: SilsilaThemeController.resolve(ThemeData(
         useMaterial3: true,
