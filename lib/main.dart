@@ -1590,7 +1590,7 @@ class _MainShellState extends State<MainShell> {
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
   bool hideCategoryImages = false;
-  bool browseCategoriesByItem = false;
+  bool browseCategoriesByItem = true;
   bool browseCategoriesByBrand = false;
   bool browseSuppliersByName = false;
   bool browseCustomersByName = false;
@@ -2916,7 +2916,7 @@ class _MainShellState extends State<MainShell> {
           leadingWidth: 116,
           title: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 194),
+              constraints: const BoxConstraints(maxWidth: 230),
               child: isAdmin
                   ? DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -2934,7 +2934,7 @@ class _MainShellState extends State<MainShell> {
                         hint: const Text('نوع النشاط', textAlign: TextAlign.right, style: TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'Tajawal')),
                         items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
                           value: type,
-                          child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          child: Text(type, maxLines: 1, softWrap: false,
                             textAlign: TextAlign.right,
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                         )).toList(growable: false),
@@ -3665,7 +3665,7 @@ class _MainShellState extends State<MainShell> {
                       ),
                       subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
                       trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                        _directoryLeading(Icons.person_outline),
+                        _directoryLeading(Icons.person_outline, label: (customer['full_name'] ?? 'عميل').toString()),
                         const SizedBox(width: 4),
                         IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
@@ -3752,7 +3752,7 @@ class _MainShellState extends State<MainShell> {
                       title: Text(name),
                       subtitle: _directoryDetailsToggle('shipping-record:$id', _shippingDirectoryDetails(company)),
                       trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                        _directoryLeading(Icons.local_shipping_outlined),
+                        _directoryLeading(Icons.local_shipping_outlined, label: (company['name'] ?? 'شحن').toString()),
                         const SizedBox(width: 4),
                         IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
@@ -3931,7 +3931,14 @@ class _MainShellState extends State<MainShell> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: purple.withValues(alpha: .16)),
           ),
-          child: Icon(product.icon, color: purple, size: enlargeCategoryImages ? 30 : 20),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+            Icon(product.icon, color: purple, size: enlargeCategoryImages ? 24 : 16),
+            const SizedBox(height: 1),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Text(product.name.trim().characters.take(5).toString(), maxLines: 1,
+                overflow: TextOverflow.clip, style: const TextStyle(fontFamily: 'Tajawal',
+                  color: purple, fontSize: 8, fontWeight: FontWeight.w900, height: 1))),
+          ]),
         );
         if (product.imageBytes != null) {
           return ClipRRect(borderRadius: BorderRadius.circular(10),
@@ -5366,12 +5373,22 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _directoryLeading(IconData icon) {
+  Widget _directoryLeading(IconData icon, {String? label}) {
     if (hideCategoryImages) return const SizedBox.shrink();
+    final shortName = (label ?? '').trim();
+    final initials = shortName.isEmpty ? '' : (shortName.length <= 5 ? shortName : shortName.substring(0, 4));
     return CircleAvatar(
       radius: enlargeCategoryImages ? 29 : 20,
       backgroundColor: const Color(0xFFEFE6F8),
-      child: Icon(icon, color: purple, size: enlargeCategoryImages ? 28 : 20),
+      child: initials.isEmpty
+          ? Icon(icon, color: purple, size: enlargeCategoryImages ? 28 : 20)
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: FittedBox(fit: BoxFit.scaleDown,
+                child: Text(initials, maxLines: 1, textAlign: TextAlign.center,
+                  style: const TextStyle(fontFamily: 'Tajawal', color: purple,
+                    fontSize: 12, fontWeight: FontWeight.w900, height: 1.0))),
+            ),
     );
   }
 
@@ -5417,7 +5434,7 @@ class _MainShellState extends State<MainShell> {
         trailing: Row(textDirection: TextDirection.ltr,
           mainAxisSize: MainAxisSize.min,
           children: [
-            _directoryLeading(Icons.store),
+            _directoryLeading(Icons.store, label: name),
             const SizedBox(width: 5),
             IconButton(
               icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
