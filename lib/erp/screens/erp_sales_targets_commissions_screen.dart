@@ -112,28 +112,55 @@ class _ErpSalesTargetsCommissionsScreenState extends State<ErpSalesTargetsCommis
       .toList();
   double _actualSalesForRep(String id) => _docsForRep(id)
       .fold<double>(0,(sum,d)=>sum+_netDocumentValue(d));
-  double _commissionEstimate(Map<String,dynamic> rep) {
-    final method=rep['commission_plan']?.toString() ?? 'percentage';
+  String _commissionMethodForRep(Map<String,dynamic> rep) {
+    final value=(rep['commission_type'] ?? rep['commission_plan'] ?? 'percentage').toString();
+    return const ['percentage','fixed_per_invoice','tiered'].contains(value) ? value : 'unsupported';
+  }
+
+  Map<String,dynamic>? _commissionPlanForRep(Map<String,dynamic> rep) {
+    final method=_commissionMethodForRep(rep);
+    if(method=='unsupported') return null;
+    final today=DateTime.now().toIso8601String().substring(0,10);
+    final matches=_plans.where((plan) {
+      final from=plan['effective_from']?.toString();
+      final to=plan['effective_to']?.toString();
+      return plan['commission_method']==method &&
+        plan['calculation_basis']=='sales_value' &&
+        plan['is_active']==true &&
+        (from==null || from.isEmpty || from.substring(0,10)<=today) &&
+        (to==null || to.isEmpty || to.substring(0,10)>=today);
+    }).toList();
+    // Never silently attach the first plan: without an explicit plan assignment,
+    // only a single unambiguous active plan can be used safely.
+    return matches.length==1 ? matches.single : null;
+  }
+
+  double _commissionEstimate(Map<String,dynamic> rep,{Map<String,dynamic>? plan}) {
+    final selectedPlan=plan ?? _commissionPlanForRep(rep);
+    if(selectedPlan==null) return 0;
+    final method=selectedPlan['commission_method']?.toString();
     final sales=_actualSalesForRep(rep['id']?.toString() ?? '');
-    final docs=_docsForRep(rep['id']?.toString() ?? '');
-    final rate=_num(rep['default_commission_rate']);
+    if(sales<=0) return 0;
+    double total=0;
     if(method=='fixed_per_invoice') {
-      return docs.where((d)=>d['document_type']?.toString()!='return').length*rate;
+      final count=_docsForRep(rep['id']?.toString() ?? '')
+        .where((doc)=>doc['document_type']?.toString()!='return').length;
+      total=count*_num(selectedPlan['fixed_amount']);
+    } else if(method=='percentage') {
+      total=sales*_num(selectedPlan['flat_rate'])/100;
+    } else if(method=='tiered') {
+      final planId=selectedPlan['id']?.toString();
+      final tiers=_tiers.where((tier)=>tier['plan_id']?.toString()==planId).toList()
+        ..sort((a,b)=>_num(a['min_value']).compareTo(_num(b['min_value'])));
+      for(final tier in tiers) {
+        final lower=_num(tier['min_value']);
+        final upper=tier['max_value']==null ? sales : _num(tier['max_value']);
+        final slab=(sales<upper?sales:upper)-lower;
+        if(slab>0) total+=slab*_num(tier['rate'])/100;
+      }
     }
-    if(method=='percentage') return sales>0 ? sales*rate/100 : 0;
-    final tierPlan=_plans.where((p)=>p['commission_method']=='tiered').toList();
-    if(tierPlan.isEmpty || sales<=0) return 0;
-    final planId=tierPlan.first['id']?.toString();
-    final tiers=_tiers.where((t)=>t['plan_id']?.toString()==planId).toList()
-      ..sort((a,b)=>_num(a['min_value']).compareTo(_num(b['min_value'])));
-    var total=0.0;
-    for(final tier in tiers) {
-      final lower=_num(tier['min_value']);
-      final rawUpper=tier['max_value'];
-      final upper=rawUpper==null ? sales : _num(rawUpper)+0.01;
-      final slab=(sales<upper?sales:upper)-lower;
-      if(slab>0) total+=slab*_num(tier['rate'])/100;
-    }
+    final cap=selectedPlan['max_commission'];
+    if(cap!=null && total>_num(cap)) total=_num(cap);
     return total;
   }
   String get _monthKey => _month.toIso8601String().substring(0,7);
@@ -208,28 +235,21 @@ class _ErpSalesTargetsCommissionsScreenState extends State<ErpSalesTargetsCommis
       _toast('لا توجد فواتير مبيعات مرحلة وفعلية لهذا المندوب خلال الشهر الحالي.');
       return;
     }
-    final commissionType=rep['commission_type']?.toString() ?? 'percentage';
-    if(commissionType=='points_per_unit') {
-      _toast('نوع العمولة «نقاط لكل وحدة» محفوظ، لكن لا يمكن إصدار مسودة مالية قبل تحديد قيمة النقطة والوحدات المؤهلة في إعدادات خطة العمولة.');
+    final commissionType=_commissionMethodForRep(rep);
+    if(commissionType=='unsupported') {
+      _toast('نوع العمولة غير مدعوم حاليًا. عمولة النقاط تحتاج إلى قواعد تقييم مستقلة قبل إصدار مستحق مالي.');
       return;
     }
-    final method=commissionType=='tiered' ? 'tiered' : 'percentage';
-    final basis='sales_value';
-    Map<String,dynamic>? plan;
-    for(final candidate in _plans) {
-      if(candidate['commission_method']==method && candidate['calculation_basis']==basis) {
-        plan=candidate; break;
-      }
-    }
+    final plan=_commissionPlanForRep(rep);
     if(plan==null) {
-      _toast('لا توجد خطة عمولة فعالة مطابقة للطريقة المحددة لهذا المندوب.');
+      _toast('يلزم وجود خطة عمولة نشطة واحدة فقط مطابقة لطريقة المندوب وأساس المبيعات، وسارية خلال الفترة. لن يتم اختيار خطة عشوائية.');
       return;
     }
     final selectedPlanId=plan['id'];
     final sales=_actualSalesForRep(repId);
     final collections=docs.fold<double>(0,(sum,d)=>sum+(d['document_type']?.toString()=='return'?-_num(d['paid_total']):_num(d['paid_total'])));
     final count=docs.where((d)=>d['document_type']?.toString()!='return').length;
-    final estimate=_commissionEstimate(rep);
+    final estimate=_commissionEstimate(rep,plan:plan);
     final from=_month.toIso8601String().substring(0,10);
     final to=_nextMonth.subtract(const Duration(days:1)).toIso8601String().substring(0,10);
     final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>Directionality(
