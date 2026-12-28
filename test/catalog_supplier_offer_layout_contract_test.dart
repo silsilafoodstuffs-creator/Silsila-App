@@ -28,6 +28,20 @@ void main() {
     expect(app, contains('_loadSupplierPublicDetails(mapped);'));
   });
 
+  test('catalog opens with collapsed item rows and expands each item to its suppliers', () {
+    expect(app, contains('bool browseCategoriesByItem = true;'));
+    expect(app, contains('final expanded = expandedCatalogItems.contains(itemKey);'));
+    expect(app, contains('offers.map(_catalogSupplierOfferLine)'));
+    expect(app, contains('Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down'));
+    expect(app, contains('final shortLabel = shortName.length > 4 ? shortName.substring(0, 4) : shortName;'));
+  });
+
+  test('activity selector supports wrapped full activity names', () {
+    expect(app, contains('BoxConstraints(maxWidth: 270)'));
+    expect(app, contains('child: Text(type, maxLines: 2, softWrap: true'));
+    expect(app, contains('maxLines: 2,\n                      softWrap: true,'));
+  });
+
   test('catalog pins Silsila first, then sorts by effective smallest-unit price', () {
     expect(app, contains('_isSilsilaSupplier(Product product)'));
     expect(app, contains('if (aSilsila != bSilsila) return aSilsila ? -1 : 1;'));
@@ -39,7 +53,9 @@ void main() {
 
   test('product and supplier rows place selection, favorite, image, and name together', () {
     expect(app, contains('itemFavorite ? Icons.favorite : Icons.favorite_border'));
-    expect(app, contains('supplierName.substring(0, 1)'));
+    expect(app, contains('Text(supplierName, maxLines: 2'));
+    expect(app, contains("fontFamily: 'Tajawal'"));
+    expect(app, contains('Image.network(logoUrl, width: 44, height: 44, fit: BoxFit.cover'));
     expect(app, contains("child: Text('عرض'"));
     expect(app, contains('سعر الصنف:'));
     expect(app, contains('سعر العرض:'));
