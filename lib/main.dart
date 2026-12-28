@@ -2400,6 +2400,37 @@ class _MainShellState extends State<MainShell> {
     return (rows as List).map((row) => (row['id'] ?? '').toString()).toSet();
   }
 
+  Future<List<Map<String, dynamic>>> _withVisibleProfileAvatars(
+    List<Map<String, dynamic>> records,
+  ) async {
+    final client = database;
+    if (client == null || records.isEmpty) return records;
+    final ids = records.map((row) => (row['id'] ?? '').toString().trim())
+        .where((id) => id.isNotEmpty).toSet().toList(growable: false);
+    if (ids.isEmpty) return records;
+    try {
+      // Fetch only avatar URLs for already-visible directory rows; database RLS
+      // remains responsible for deciding which profile images this viewer may read.
+      final rows = await client.from('profiles').select('id,avatar_url').inFilter('id', ids);
+      final avatars = <String, String>{};
+      for (final raw in rows as List) {
+        final row = Map<String, dynamic>.from(raw);
+        final id = (row['id'] ?? '').toString();
+        final url = (row['avatar_url'] ?? '').toString().trim();
+        if (id.isNotEmpty && url.isNotEmpty) avatars[id] = url;
+      }
+      return records.map((record) {
+        final enriched = Map<String, dynamic>.from(record);
+        final url = avatars[(record['id'] ?? '').toString()];
+        if (url != null && url.isNotEmpty) enriched['avatar_url'] = url;
+        return enriched;
+      }).toList(growable: false);
+    } catch (_) {
+      // A missing permission or unavailable avatar must never hide directory rows.
+      return records;
+    }
+  }
+
   Future<void> loadLiveSuppliers() async {
     if (database == null) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
@@ -2435,10 +2466,11 @@ class _MainShellState extends State<MainShell> {
         if (rows.length < pageSize) break;
       }
 
+      final rowsWithAvatars = await _withVisibleProfileAvatars(visibleRows);
       if (!mounted) return;
       setState(() {
         _suppliersLoaded = true;
-        liveSuppliers = visibleRows.take(pageSize).toList();
+        liveSuppliers = rowsWithAvatars.take(pageSize).toList();
       });
       _refreshDirectoryRatings();
     } catch (_) {
@@ -2493,6 +2525,7 @@ class _MainShellState extends State<MainShell> {
         final visibleIds = await _visibleAppProfileIds(loadedRows.map((row) => row['id']));
         loadedRows = loadedRows.where((row) => visibleIds.contains((row['id'] ?? '').toString())).toList();
       }
+      loadedRows = await _withVisibleProfileAvatars(loadedRows);
       if (!mounted) return;
       setState(() {
         _customersLoaded = true;
@@ -5462,7 +5495,7 @@ class _MainShellState extends State<MainShell> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _directoryLeading(Icons.store, label: name,
-              imageUrl: (supplier['avatar_url'] ?? supplier['logo_url'] ?? '').toString()),
+              imageUrl: (supplier['avatar_url'] ?? supplierPublicDetails[id]?['logo_url'] ?? supplier['logo_url'] ?? '').toString()),
             const SizedBox(width: 5),
             IconButton(
               icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
