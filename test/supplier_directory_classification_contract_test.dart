@@ -14,14 +14,19 @@ void main() {
   test('administrators and guests can browse all activities together', () {
     expect(app, contains("canBrowseAllActivities ? <String>['الكل', ...allowedNames] : allowedNames"));
     expect(app, contains("activityType: activity == 'الكل' ? null : activity"));
-    expect(app, contains("if (activity != 'الكل') query = query.eq('activity_type', activity)"));
+    expect(app, isNot(contains("if (activity != 'الكل') query = query.eq('activity_type', activity)")));
+    final supplierLoaderStart = app.indexOf('Future<void> loadLiveSuppliers()');
+    final supplierLoaderEnd = app.indexOf('Future<void> loadLiveCustomers()', supplierLoaderStart);
+    final supplierLoader = app.substring(supplierLoaderStart, supplierLoaderEnd);
+    expect(supplierLoader, contains('displayedSupplierIds.contains(supplierId)'));
+    expect(supplierLoader, isNot(contains('activityType: activity')));
   });
 
   test('category browse has independent default-All subcategory and brand filters', () {
     expect(app, contains("selectedCatalogSubcategories[category] ?? 'الكل'"));
     expect(app, contains("selectedCatalogBrands[category] ?? 'الكل'"));
     expect(app, contains("_catalogFilterButton("));
-    expect(app, contains("_catalogUniqueProducts(filteredProducts)"));
+    expect(app, contains("_catalogUniqueProducts(visible)"));
   });
 
   test('ERP supplier classification reads and writes business_classification', () {
