@@ -21,10 +21,13 @@ void main() {
     supplierItemDialog = File('lib/erp/screens/erp_supplier_item_catalog_dialog.dart').readAsStringSync();
   });
 
-  test('catalog removes supplier mode buttons and always expands supplier offers', () {
+  test('catalog removes supplier mode buttons and keeps supplier offers inside collapsed item rows', () {
     expect(app, isNot(contains("label: 'مورد سلسلة'")));
     expect(app, isNot(contains("label: 'كل الموردين'")));
     expect(app, contains('_catalogListProduct(Product product) =>\n      _catalogSupplierOffersCard(product);'));
+    expect(app, contains('..._catalogItemBrowseGroups(filteredProducts)'));
+    expect(app, contains('..._catalogItemBrowseGroups(brandEntry.value)'));
+    expect(app, contains('..._catalogItemBrowseGroups(products)'));
     expect(app, contains('_loadSupplierPublicDetails(mapped);'));
   });
 
@@ -34,12 +37,17 @@ void main() {
     expect(app, contains('offers.map(_catalogSupplierOfferLine)'));
     expect(app, contains('Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down'));
     expect(app, contains('final shortLabel = shortName.length > 4 ? shortName.substring(0, 4) : shortName;'));
+    expect(app, contains("Text('$supplierCount مورد'"));
+    expect(app, contains('textDirection: TextDirection.ltr,\n                  mainAxisSize: MainAxisSize.min,'));
+    expect(app, isNot(contains('Container(\n                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)')));
   });
 
-  test('activity selector supports wrapped full activity names', () {
-    expect(app, contains('BoxConstraints(maxWidth: 270)'));
-    expect(app, contains('child: Text(type, maxLines: 2, softWrap: true'));
-    expect(app, contains('maxLines: 2,\n                      softWrap: true,'));
+  test('activity selector sits beside the small Silsila logo on one line', () {
+    expect(app, contains('leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0)'));
+    expect(app, contains('SilsilaWhiteLogo(width: 38, height: 28)'));
+    expect(app, contains('child: isAdmin'));
+    expect(app, contains('child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis'));
+    expect(app, contains('maxLines: 1,\n                          overflow: TextOverflow.ellipsis,'));
   });
 
   test('catalog pins Silsila first, then sorts by effective smallest-unit price', () {
@@ -116,10 +124,12 @@ void main() {
     expect(app, contains('final size = enlargeCategoryImages ? 66.0 : 38.0;'));
   });
 
-  test('category checkbox row keeps item count inline immediately before its image', () {
+  test('category and brand checkbox rows use matching plain item counts before images', () {
     expect(app, contains(r"'${productsInCategory.length} صنف'"));
-    expect(app, contains("fontWeight: FontWeight.w600,"));
+    expect(app, contains("fontFamily: 'Tajawal',\n                                  fontSize: 11,"));
     expect(app, contains("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)"));
+    expect(app, contains("fontFamily: 'Tajawal', fontSize: 11,\n                          color: Colors.black54, fontWeight: FontWeight.w600)),"));
+    expect(app, contains("Text('${products.length} صنف'"));
     final categoryRow = app.indexOf(r"'${productsInCategory.length} صنف'");
     final categoryImage = app.indexOf("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)", categoryRow);
     expect(categoryRow, greaterThan(0));
@@ -156,4 +166,10 @@ void main() {
     expect(supplierProductService, contains("'max_quantity': maxQuantity"));
     expect(productService, contains('minimum_quantity, max_quantity'));
   });
+  test('supplier order terms and pricing policy use larger Tajawal text', () {
+    expect(app, contains("fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25"));
+    expect(app, contains("fontWeight: FontWeight.w600)),"));
+    expect(app, contains("negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'"));
+  });
+
 }
