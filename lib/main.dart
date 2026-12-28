@@ -3684,105 +3684,18 @@ class _MainShellState extends State<MainShell> {
           const SizedBox(height: 6),
           if (liveCustomers.isNotEmpty)
             browseCustomersByName
-                ? Column(children: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name').map((customer) {
-                    final id = (customer['id'] ?? '').toString();
-                    final location = [customer['governorate'], customer['district']]
-                        .where((v) => v != null && v.toString().trim().isNotEmpty).join(' • ');
-                    final key = 'customer:$id';
-                    final saved = favorites.contains(key);
-                    return Card(color: Colors.white, child: ListTile(
-                      
-                      title: Wrap(
-                        spacing: 6,
-                        runSpacing: 2,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text((customer['full_name'] ?? 'عميل سلسلة').toString(),
-                            style: const TextStyle(fontWeight: FontWeight.w800)),
-                          if ((customer['visibility_label'] ?? '').toString().trim().isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: customer['is_general_customer'] == true
-                                    ? const Color(0xFFFFF1D9) : const Color(0xFFF1E8FA),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(customer['visibility_label'].toString(),
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: purple)),
-                            ),
-                        ],
-                      ),
-                      subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
-                      trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                        _directoryLeading(Icons.person_outline,
-                          label: (customer['full_name'] ?? 'عميل سلسلة').toString(),
-                          imageUrl: (customer['avatar_url'] ?? '').toString()),
-                        const SizedBox(width: 4),
-                        IconButton(
-                        tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
-                        onPressed: id.isEmpty || _favoriteUpdatingKeys.contains(key) ? null : () => toggleCustomerFavorite(id),
-                        icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
-                      ]),
-                    ));
-                  }).toList())
+                ? Column(children: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name')
+                    .map(customerDirectoryTile).toList())
                 : _directoryClassificationGroups(
-              entityKey: 'customers',
-              records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
-              classificationOf: (customer) => liveCustomers.length == 1
-                  ? 'ماركت'
-                  : (customer['customer_type'] ?? '').toString(),
-              icon: Icons.person_outline,
-              countLabel: 'عميل',
-              itemBuilder: (customer) {
-                final location = [customer['governorate'], customer['district']]
-                    .where((value) => value != null && value.toString().trim().isNotEmpty)
-                    .join(' • ');
-                final customerId = (customer['id'] ?? '').toString();
-                return Card(
-                  color: Colors.white,
-                  child: ListTile(
-                    
-                    title: Wrap(
-                      spacing: 6,
-                      runSpacing: 2,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text((customer['full_name'] ?? 'عميل سلسلة').toString(),
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                        if ((customer['visibility_label'] ?? '').toString().trim().isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: customer['is_general_customer'] == true
-                                  ? const Color(0xFFFFF1D9) : const Color(0xFFF1E8FA),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(customer['visibility_label'].toString(),
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: purple)),
-                          ),
-                      ],
-                    ),
-                    subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
-                    trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                      _directoryLeading(Icons.person_outline),
-                      const SizedBox(width: 4),
-                      Builder(builder: (_) {
-                      final customerId = (customer['id'] ?? '').toString();
-                      final key = 'customer:$customerId';
-                      final saved = favorites.contains(key);
-                      return IconButton(
-                        tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
-                        onPressed: customerId.isEmpty || _favoriteUpdatingKeys.contains(key)
-                            ? null : () => toggleCustomerFavorite(customerId),
-                        icon: Icon(saved ? Icons.favorite : Icons.favorite_border,
-                          color: saved ? Colors.red : purple),
-                      );
-                    }),
-                    ]),
-                  ),
-                );
-              },
-            )
+                    entityKey: 'customers',
+                    records: _matchingDirectoryRecords(liveCustomers, nameField: 'full_name'),
+                    classificationOf: (customer) => liveCustomers.length == 1
+                        ? 'ماركت'
+                        : (customer['customer_type'] ?? '').toString(),
+                    icon: Icons.person_outline,
+                    countLabel: 'عميل',
+                    itemBuilder: customerDirectoryTile,
+                  )
           else if (!loadingLiveCustomers)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -3793,70 +3706,16 @@ class _MainShellState extends State<MainShell> {
           const SizedBox(height: 6),
           if (liveShippingCompanies.isNotEmpty)
             browseShippingByName
-                ? Column(children: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name').map((company) {
-                    final id = (company['id'] ?? '').toString();
-                    final name = (company['name'] ?? 'شركة شحن').toString();
-                    final key = 'shipping:$id';
-                    final saved = favorites.contains(key);
-                    return Card(color: Colors.white, child: ListTile(
-                      
-                      title: Text(name),
-                      subtitle: _directoryDetailsToggle('shipping-record:$id', _shippingDirectoryDetails(company)),
-                      trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                        _directoryLeading(Icons.local_shipping_outlined,
-                          label: (company['name'] ?? 'شركة شحن').toString(),
-                          imageUrl: (company['logo_url'] ?? company['avatar_url'] ?? '').toString()),
-                        const SizedBox(width: 4),
-                        IconButton(
-                        tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
-                        onPressed: id.isEmpty ? null : () => toggleShippingFavorite(id),
-                        icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: saved ? Colors.red : purple)),
-                      ]),
-                      onTap: () => openPage(name, SimpleListPage(title: name,
-                        details: (company['phone'] ?? '').toString().trim().isEmpty
-                            ? 'لا توجد بيانات إضافية.'
-                            : "الهاتف: ${company['phone']}",
-                        icon: Icons.local_shipping_outlined)),
-                    ));
-                  }).toList())
+                ? Column(children: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name')
+                    .map(shippingDirectoryTile).toList())
                 : _directoryClassificationGroups(
-              entityKey: 'shipping',
-              records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
-              classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
-              icon: Icons.local_shipping_outlined,
-              countLabel: 'شركة شحن',
-              itemBuilder: (company) {
-                final companyId = (company['id'] ?? '').toString();
-                final companyName = (company['name'] ?? 'شركة شحن').toString();
-                final companyKey = 'shipping:$companyId';
-                final isFavorite = favorites.contains(companyKey);
-                return Card(
-                  color: Colors.white,
-                  child: ListTile(
-                    
-                    title: Text(companyName),
-                    subtitle: _directoryDetailsToggle('shipping-record:$companyId', _shippingDirectoryDetails(company)),
-                    trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                      _directoryLeading(Icons.local_shipping_outlined),
-                      const SizedBox(width: 4),
-                      IconButton(
-                      tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
-                      onPressed: companyId.isEmpty ? null : () => toggleShippingFavorite(companyId),
-                      icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: isFavorite ? Colors.red : purple),
-                    ),
-                    ]),
-                    onTap: () => openPage(companyName, SimpleListPage(
-                      title: companyName,
-                      details: (company['phone'] ?? '').toString().trim().isEmpty
-                          ? 'بيانات شركة الشحن المسجلة على سلسلة.'
-                          : 'الهاتف: ${company['phone']}',
-                      icon: Icons.local_shipping_outlined,
-                    )),
-                  ),
-                );
-              },
-            )
+                    entityKey: 'shipping',
+                    records: _matchingDirectoryRecords(liveShippingCompanies, nameField: 'name'),
+                    classificationOf: (company) => (company['category'] ?? company['classification'] ?? '').toString(),
+                    icon: Icons.local_shipping_outlined,
+                    countLabel: 'شركة شحن',
+                    itemBuilder: shippingDirectoryTile,
+                  )
           else if (!loadingLiveShippingCompanies)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -5391,50 +5250,27 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _directoryInfoRow(IconData icon, String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, size: 15, color: purple),
-      const SizedBox(width: 6),
-      Text('$label: ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-      Expanded(child: Text(value, style: const TextStyle(fontSize: 11))),
-    ]),
-  );
-
-  Widget _directoryDetailsToggle(String key, Widget details) {
-    final expanded = expandedDirectoryRecords.contains(key);
-    return Column(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: purple,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              minimumSize: const Size(0, 30),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: () => setState(() {
-              if (expanded) {
-                expandedDirectoryRecords.remove(key);
-              } else {
-                expandedDirectoryRecords.add(key);
-              }
-            }),
-            icon: Icon(expanded ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 16),
-            label: Text(expanded ? 'إخفاء البيانات' : 'عرض البيانات',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-          ),
+        Icon(icon, size: 16, color: purple),
+        const SizedBox(width: 7),
+        SizedBox(
+          width: 104,
+          child: Text('$label:', maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11,
+              height: 1.25, color: purple, fontWeight: FontWeight.w800)),
         ),
-        if (expanded)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 8, end: 8, bottom: 8),
-            child: details,
-          ),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text(value, softWrap: true,
+            style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11,
+              height: 1.3, color: Color(0xFF51465D), fontWeight: FontWeight.w600)),
+        ),
       ],
-    );
-  }
+    ),
+  );
 
   Widget _directoryLeading(IconData icon, {String? label, String? imageUrl}) {
     if (hideCategoryImages) return const SizedBox.shrink();
@@ -5464,6 +5300,148 @@ class _MainShellState extends State<MainShell> {
           errorBuilder: (_, __, ___) => fallback())));
   }
 
+  Widget _directoryEntityTile({
+    required String key,
+    required String name,
+    required String countLabel,
+    required int count,
+    required IconData icon,
+    required String imageLabel,
+    String? imageUrl,
+    required bool favorite,
+    required VoidCallback onFavorite,
+    required VoidCallback onOpen,
+    required Widget details,
+    List<Product> relatedProducts = const <Product>[],
+    bool showProductsAction = false,
+  }) {
+    final expanded = expandedDirectoryRecords.contains(key);
+    final productGroups = relatedProducts.isEmpty
+        ? const <Widget>[]
+        : _catalogItemBrowseGroups(relatedProducts);
+    return Card(
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 7),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => setState(() {
+              if (expanded) { expandedDirectoryRecords.remove(key); }
+              else { expandedDirectoryRecords.add(key); }
+            }),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(7, 7, 9, 7),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 27,
+                    height: 28,
+                    child: Checkbox(
+                      value: expanded,
+                      activeColor: purple,
+                      visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onChanged: (value) => setState(() {
+                        if (value == true) { expandedDirectoryRecords.add(key); }
+                        else { expandedDirectoryRecords.remove(key); }
+                      }),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: favorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                    padding: EdgeInsets.zero,
+                    onPressed: onFavorite,
+                    icon: Icon(favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      size: 18, color: favorite ? pink : purple),
+                  ),
+                  const SizedBox(width: 3),
+                  Expanded(
+                    child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12,
+                        fontWeight: FontWeight.w800, color: Color(0xFF241735))),
+                  ),
+                  const SizedBox(width: 5),
+                  Row(
+                    textDirection: TextDirection.ltr,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$count $countLabel', maxLines: 1,
+                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11,
+                          color: Colors.black54, fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 7),
+                      _directoryLeading(icon, label: imageLabel, imageUrl: imageUrl),
+                      const SizedBox(width: 4),
+                      Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                        color: purple, size: 23),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (expanded)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 12, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Divider(height: 8),
+                  details,
+                  const SizedBox(height: 8),
+                  Wrap(
+                    alignment: WrapAlignment.start,
+                    spacing: 7,
+                    runSpacing: 6,
+                    children: [
+                      if (showProductsAction)
+                        OutlinedButton.icon(
+                          onPressed: () => setState(() {
+                            final productsKey = '$key:products';
+                            if (expandedDirectoryRecords.contains(productsKey)) {
+                              expandedDirectoryRecords.remove(productsKey);
+                            } else {
+                              expandedDirectoryRecords.add(productsKey);
+                            }
+                          }),
+                          icon: const Icon(Icons.inventory_2_outlined, size: 16),
+                          label: const Text('أصناف المورد'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: purple,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          ),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: onOpen,
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('اذهب لصفحته'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: purple,
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (showProductsAction && expandedDirectoryRecords.contains('$key:products')) ...[
+                    const SizedBox(height: 7),
+                    if (productGroups.isEmpty)
+                      const Text('لا توجد أصناف منشورة لهذا المورد حاليًا.',
+                        style: TextStyle(fontFamily: 'Tajawal', fontSize: 11, color: Colors.black54))
+                    else
+                      Column(children: productGroups),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
     final id = (supplier['id'] ?? '').toString();
     final ratingProfileId = (supplier['rating_profile_id'] ?? id).toString();
@@ -5482,49 +5460,85 @@ class _MainShellState extends State<MainShell> {
           ? parsed.toStringAsFixed(0)
           : parsed.toStringAsFixed(2);
     }
-    final favoriteKey = 'supplier:$id';
-    final favorite = favorites.contains(favoriteKey);
-    return Card(
-      color: Colors.white,
-      child: ListTile(
-        title: Text(name),
-        subtitle: _directoryDetailsToggle('supplier-record:$id', Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+    final supplierProducts = allProducts.where((product) => product.supplierId == id).toList();
+    final uniqueProductCount = supplierProducts.map(_catalogProductGroupKey).toSet().length;
+    return _directoryEntityTile(
+      key: 'supplier-record:$id',
+      name: name,
+      countLabel: 'صنف',
+      count: uniqueProductCount,
+      icon: Icons.store_outlined,
+      imageLabel: name,
+      imageUrl: (supplier['avatar_url'] ?? supplierPublicDetails[id]?['logo_url'] ?? supplier['logo_url'] ?? '').toString(),
+      favorite: favorites.contains('supplier:$id'),
+      onFavorite: () => toggleSupplierFavorite(id),
+      onOpen: () => openPage(name, SupplierDetailScreen(
+        supplierId: id, fallbackName: name, onAddToCart: addToCart)),
+      showProductsAction: true,
+      relatedProducts: supplierProducts,
+      details: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
               Text('التصنيف: ${classification.isEmpty ? 'غير محدد' : classification}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11, fontWeight: FontWeight.w800)),
               _directoryRating(ratingProfileId),
             ]),
-            _directoryInfoRow(Icons.location_on_outlined, 'الموقع', '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
-            _directoryInfoRow(Icons.payments_outlined, 'قيمة الفاتورة', '${displayValue(supplier['minimum_invoice'])} – ${displayValue(supplier['maximum_invoice'])} ج.م'),
-            _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين', '${displayValue(supplier['minimum_cartons'])} – ${displayValue(supplier['maximum_cartons'])}'),
-            _directoryInfoRow(Icons.price_change_outlined, 'سياسة السعر', allowsNegotiation ? 'قابل للتفاوض' : 'سعر نهائي'),
-          ],
-        )),
-        trailing: Row(textDirection: TextDirection.ltr,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _directoryLeading(Icons.store, label: name,
-              imageUrl: (supplier['avatar_url'] ?? supplierPublicDetails[id]?['logo_url'] ?? supplier['logo_url'] ?? '').toString()),
-            const SizedBox(width: 5),
-            IconButton(
-              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
-                color: favorite ? pink : purple),
-              onPressed: () => toggleSupplierFavorite(id),
-            ),
-          ],
-        ),
-        onTap: () => openPage(
-          name,
-          SupplierDetailScreen(
-            supplierId: id,
-            fallbackName: name,
-            onAddToCart: addToCart,
-          ),
-        ),
+          _directoryInfoRow(Icons.location_on_outlined, 'الموقع',
+            '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+          _directoryInfoRow(Icons.payments_outlined, 'قيمة الفاتورة',
+            '${displayValue(supplier['minimum_invoice'])} – ${displayValue(supplier['maximum_invoice'])} ج.م'),
+          _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين',
+            '${displayValue(supplier['minimum_cartons'])} – ${displayValue(supplier['maximum_cartons'])}'),
+          _directoryInfoRow(Icons.price_change_outlined, 'سياسة السعر',
+            allowsNegotiation ? 'قابل للتفاوض' : 'سعر نهائي'),
+        ],
       ),
+    );
+  }
+
+  Widget customerDirectoryTile(Map<String, dynamic> customer) {
+    final id = (customer['id'] ?? '').toString();
+    final name = (customer['full_name'] ?? 'عميل سلسلة').toString();
+    final details = _customerDirectoryDetails(customer);
+    return _directoryEntityTile(
+      key: 'customer-record:$id',
+      name: name,
+      countLabel: 'ملف',
+      count: 1,
+      icon: Icons.person_outline,
+      imageLabel: name,
+      imageUrl: (customer['avatar_url'] ?? '').toString(),
+      favorite: favorites.contains('customer:$id'),
+      onFavorite: () => toggleCustomerFavorite(id),
+      onOpen: () => openPage(name, SimpleListPage(
+        title: name, details: details, icon: Icons.person_outline)),
+      details: details,
+    );
+  }
+
+  Widget shippingDirectoryTile(Map<String, dynamic> company) {
+    final id = (company['id'] ?? '').toString();
+    final name = (company['name'] ?? 'شركة شحن').toString();
+    final details = _shippingDirectoryDetails(company);
+    return _directoryEntityTile(
+      key: 'shipping-record:$id',
+      name: name,
+      countLabel: 'ملف',
+      count: 1,
+      icon: Icons.local_shipping_outlined,
+      imageLabel: name,
+      imageUrl: (company['logo_url'] ?? company['avatar_url'] ?? '').toString(),
+      favorite: favorites.contains('shipping:$id'),
+      onFavorite: () => toggleShippingFavorite(id),
+      onOpen: () => openPage(name, SimpleListPage(
+        title: name,
+        details: (company['phone'] ?? '').toString().trim().isEmpty
+            ? 'بيانات شركة الشحن المسجلة على سلسلة.'
+            : 'الهاتف: ${company['phone']}',
+        icon: Icons.local_shipping_outlined)),
+      details: details,
     );
   }
 
