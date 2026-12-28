@@ -27,7 +27,7 @@ void main() {
     expect(app, contains('_catalogListProduct(Product product) =>\n      _catalogSupplierOffersCard(product);'));
     expect(app, contains('..._catalogItemBrowseGroups(filteredProducts)'));
     expect(app, contains('..._catalogItemBrowseGroups(brandEntry.value)'));
-    expect(app, contains('..._catalogItemBrowseGroups(products)'));
+    expect(app, contains('Column(children: _catalogItemBrowseGroups(products))'));
     expect(app, contains('_loadSupplierPublicDetails(mapped);'));
   });
 
