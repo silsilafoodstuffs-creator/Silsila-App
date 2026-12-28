@@ -2957,54 +2957,12 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
           ),
-          titleSpacing: 1,
-          leadingWidth: 116,
-          title: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 270),
-              child: isAdmin
-                  ? DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: visibleActivityTypes.contains(activity) ? activity : null,
-                        isExpanded: true,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 21),
-                        dropdownColor: const Color(0xFF4B0788),
-                        borderRadius: BorderRadius.circular(13),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontFamily: 'Tajawal',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        hint: const Text('نوع النشاط', textAlign: TextAlign.right, style: TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'Tajawal')),
-                        items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
-                          value: type,
-                          child: Text(type, maxLines: 2, softWrap: true, overflow: TextOverflow.visible,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white, fontFamily: 'Tajawal', fontSize: 11.5, fontWeight: FontWeight.w800)),
-                        )).toList(growable: false),
-                        onChanged: (next) {
-                          if (next != null) _changeActivity(next);
-                        },
-                      ),
-                    )
-                  : Text(
-                      activity.isEmpty ? 'نوع النشاط' : activity,
-                      maxLines: 2,
-                      softWrap: true,
-                      overflow: TextOverflow.visible,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'Tajawal',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-            ),
-          ),
+          titleSpacing: 0,
+          leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0),
+          title: const SizedBox.shrink(),
           leading: Builder(
             builder: (drawerContext) => Row(
+              mainAxisSize: MainAxisSize.max,
               children: [
                 IconButton(
                   tooltip: 'المزيد',
@@ -3013,8 +2971,50 @@ class _MainShellState extends State<MainShell> {
                   icon: const Icon(Icons.menu_rounded, size: 23),
                   onPressed: () => Scaffold.of(drawerContext).openDrawer(),
                 ),
-                const SizedBox(width: 7),
-                const SilsilaWhiteLogo(width: 64, height: 42),
+                const SizedBox(width: 3),
+                const SilsilaWhiteLogo(width: 38, height: 28),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: isAdmin
+                      ? DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: visibleActivityTypes.contains(activity) ? activity : null,
+                            isExpanded: true,
+                            isDense: true,
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 18),
+                            dropdownColor: const Color(0xFF4B0788),
+                            borderRadius: BorderRadius.circular(13),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'Tajawal',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            hint: const Text('نوع النشاط', maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Colors.white, fontSize: 11.5, fontFamily: 'Tajawal')),
+                            items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
+                              value: type,
+                              child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontFamily: 'Tajawal',
+                                  fontSize: 11.5, fontWeight: FontWeight.w800)),
+                            )).toList(growable: false),
+                            onChanged: (next) {
+                              if (next != null) _changeActivity(next);
+                            },
+                          ),
+                        )
+                      : Text(
+                          activity.isEmpty ? 'نوع النشاط' : activity,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'Tajawal',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                ),
               ],
             ),
           ),
@@ -3588,6 +3588,7 @@ class _MainShellState extends State<MainShell> {
                                 '${productsInCategory.length} صنف',
                                 maxLines: 1,
                                 style: const TextStyle(
+                                  fontFamily: 'Tajawal',
                                   fontSize: 11,
                                   color: Colors.black54,
                                   fontWeight: FontWeight.w600,
@@ -4036,18 +4037,18 @@ class _MainShellState extends State<MainShell> {
                 Expanded(child: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3ECFA),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: purple.withValues(alpha: .16)),
-                  ),
-                  child: Text('$supplierCount مورد',
-                    style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w800)),
+                Row(
+                  textDirection: TextDirection.ltr,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('$supplierCount مورد',
+                      maxLines: 1,
+                      style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11,
+                        color: Colors.black54, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 8),
+                    artwork(),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                artwork(),
                 const SizedBox(width: 5),
                 Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: purple),
               ]),
@@ -4184,7 +4185,7 @@ class _MainShellState extends State<MainShell> {
             child: Text('لا توجد أصناف مطابقة للاختيار الحالي.', style: TextStyle(color: Colors.black54, fontSize: 11)),
           )
         else
-          ..._catalogUniqueProducts(filteredProducts).map(_catalogListProduct),
+          ..._catalogItemBrowseGroups(filteredProducts),
       ],
     );
   }
@@ -4347,7 +4348,7 @@ class _MainShellState extends State<MainShell> {
                             },
                           ),
                           if (brandExpanded)
-                            ..._catalogUniqueProducts(brandEntry.value).map(_catalogListProduct),
+                            ..._catalogItemBrowseGroups(brandEntry.value),
                         ],
                       );
                     }).toList(),
@@ -4651,9 +4652,11 @@ class _MainShellState extends State<MainShell> {
         child: RichText(
           text: TextSpan(children: [
             TextSpan(text: '$label: ', style: const TextStyle(
-              fontSize: 9, color: purple, fontWeight: FontWeight.w900)),
+              fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
+              color: purple, fontWeight: FontWeight.w900)),
             TextSpan(text: rendered, style: const TextStyle(
-              fontSize: 9, color: Colors.black54, fontWeight: FontWeight.w500)),
+              fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
+              color: Colors.black54, fontWeight: FontWeight.w600)),
           ]),
         ),
       );
@@ -4774,10 +4777,12 @@ class _MainShellState extends State<MainShell> {
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: RichText(text: TextSpan(children: [
                 const TextSpan(text: 'سياسة الأسعار: ', style: TextStyle(
-                  fontSize: 9, color: purple, fontWeight: FontWeight.w900)),
+                  fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
+                  color: purple, fontWeight: FontWeight.w900)),
                 TextSpan(text: negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية',
-                  style: TextStyle(fontSize: 9, color: negotiationAllowed ? pink : Colors.black54,
-                    fontWeight: FontWeight.w500)),
+                  style: TextStyle(fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
+                    color: negotiationAllowed ? pink : Colors.black54,
+                    fontWeight: FontWeight.w600)),
               ])),
             ),
           ]),
@@ -6246,7 +6251,8 @@ class _MainShellState extends State<MainShell> {
                     children: [
                       Text('${products.length} صنف',
                         maxLines: 1,
-                        style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11,
+                          color: Colors.black54, fontWeight: FontWeight.w600)),
                       const SizedBox(width: 8),
                       _catalogBrandArtwork(brand),
                     ],
@@ -6258,7 +6264,7 @@ class _MainShellState extends State<MainShell> {
             if (expanded)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 10, end: 10, bottom: 8),
-                child: Column(children: products.map(_catalogSupplierOffersCard).toList(growable: false)),
+                child: Column(children: _catalogItemBrowseGroups(products)),
               ),
           ],
         ),
