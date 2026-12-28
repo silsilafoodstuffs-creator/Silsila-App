@@ -231,7 +231,7 @@ class _ErpPriceListsScreenState extends State<ErpPriceListsScreen> {
       title: Text('معاينة قوائم ${_kind == 'sale' ? 'البيع' : 'الشراء'}'),
       content: SizedBox(width: 760, child: _lists.isEmpty ? const Text('لا توجد قوائم محمّلة.')
         : SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: _lists.take(100).map((r) => ListTile(
-          dense: true, title: Text('${_s(r['list_code'])} — ${_s(r['list_name'])}'),
+          dense: true, title: Text('${_s(r['price_list_code'])} — ${_s(r['price_list_name'])}'),
           subtitle: Text('${r['is_default'] == true ? 'افتراضية' : 'عادية'} • ${_s(r['currency_code'])}'),
           onTap: () { Navigator.pop(ctx); setState(() => _selectedListId = _s(r['id'])); _loadLines(); },
         )).toList()))),
