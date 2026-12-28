@@ -5503,11 +5503,16 @@ class _MainShellState extends State<MainShell> {
     final id = (customer['id'] ?? '').toString();
     final name = (customer['full_name'] ?? 'عميل سلسلة').toString();
     final details = _customerDirectoryDetails(customer);
+    final detailCount = <dynamic>[
+      customer['customer_type'], customer['governorate'], customer['district'],
+      customer['phone'], customer['customer_credit_preference'],
+      customer['minimum_invoice'], customer['maximum_invoice'],
+    ].where((value) => value != null && value.toString().trim().isNotEmpty).length;
     return _directoryEntityTile(
       key: 'customer-record:$id',
       name: name,
-      countLabel: 'ملف',
-      count: 1,
+      countLabel: 'بيان',
+      count: detailCount,
       icon: Icons.person_outline,
       imageLabel: name,
       imageUrl: (customer['avatar_url'] ?? '').toString(),
@@ -5529,11 +5534,16 @@ class _MainShellState extends State<MainShell> {
     final id = (company['id'] ?? '').toString();
     final name = (company['name'] ?? 'شركة شحن').toString();
     final details = _shippingDirectoryDetails(company);
+    final detailCount = <dynamic>[
+      company['category'] ?? company['classification'], company['governorate'],
+      company['district'], company['phone'], company['pricing_method'],
+      company['base_delivery_fee'], company['price_per_carton'],
+    ].where((value) => value != null && value.toString().trim().isNotEmpty).length;
     return _directoryEntityTile(
       key: 'shipping-record:$id',
       name: name,
-      countLabel: 'ملف',
-      count: 1,
+      countLabel: 'بيان',
+      count: detailCount,
       icon: Icons.local_shipping_outlined,
       imageLabel: name,
       imageUrl: (company['logo_url'] ?? company['avatar_url'] ?? '').toString(),
