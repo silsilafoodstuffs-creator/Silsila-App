@@ -29,15 +29,22 @@ void main() {
   test('supplier and shipping cards show structured details and their own images', () {
     expect(app, contains("_directoryInfoRow(Icons.price_change_outlined, 'سياسة السعر'"));
     expect(app, contains("_directoryInfoRow(Icons.payments_outlined, 'احتساب الشحن'"));
-    expect(app, contains("_directoryLeading(Icons.store)"));
-    expect(app, contains("_directoryLeading(Icons.local_shipping_outlined)"));
+    expect(app, contains("_directoryLeading(Icons.store, label: name"));
+    expect(app, contains("_directoryLeading(Icons.local_shipping_outlined,"));
   });
 
   test('customer supplier and shipping record artwork is physically left-aligned in RTL lists', () {
     expect(app.split("textDirection: TextDirection.ltr").length - 1, greaterThanOrEqualTo(6));
-    expect(app, contains("_directoryLeading(Icons.person_outline)"));
-    expect(app, contains("_directoryLeading(Icons.store)"));
-    expect(app, contains("_directoryLeading(Icons.local_shipping_outlined)"));
+    expect(app, contains("_directoryLeading(Icons.person_outline,"));
+    expect(app, contains("_directoryLeading(Icons.store, label: name"));
+    expect(app, contains("_directoryLeading(Icons.local_shipping_outlined,"));
+  });
+
+  test('shipping directory shows contact and per-carton price', () {
+    expect(app, contains("_directoryInfoRow(Icons.phone_outlined, 'الهاتف'"));
+    expect(app, contains("company['price_per_carton']"));
+    expect(app, contains("'سعر الكرتونة'"));
+    expect(app, contains('return profileId.isEmpty || visibleIds.contains(profileId);'));
   });
 
   test('classification counters appear before the corresponding category artwork', () {
