@@ -24,6 +24,7 @@ void main() {
     expect(section, contains('while (visibleRows.length < pageSize && page < maxPages)'));
     expect(section, contains('offset: offset'));
     expect(section, contains('visibleRows.addAll('));
-    expect(section, contains('visibleRows.take(pageSize).toList()'));
+    expect(section, contains('_withVisibleProfileAvatars(visibleRows)'));
+    expect(section, contains('rowsWithAvatars.take(pageSize).toList()'));
   });
 }
