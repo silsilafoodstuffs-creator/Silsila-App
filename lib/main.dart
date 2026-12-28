@@ -1850,6 +1850,7 @@ class _MainShellState extends State<MainShell> {
     if (nextActivity == activity || !visibleActivityTypes.contains(nextActivity)) return;
     setState(() {
       activity = nextActivity;
+      expandedCatalogItems.clear();
       selectedCategory = 'الكل';
       browseSubcategory = 'الكل';
       liveProducts = [];
@@ -3370,6 +3371,7 @@ class _MainShellState extends State<MainShell> {
                               selectedEntity = entity;
                               selectedCategory = 'الكل';
                               browseSubcategory = 'الكل';
+                              if (entity == 'فئات') expandedCatalogItems.clear();
                             });
                             _ensureBrowseEntityLoaded(entity);
                           },
@@ -5627,10 +5629,7 @@ class _MainShellState extends State<MainShell> {
     return Card(
       color: Colors.white,
       child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFEFE6F8),
-          child: Icon(Icons.store, color: purple),
-        ),
+        leading: _directoryLeading(Icons.store, label: name),
         title: Text(name),
         subtitle: Text(silsilaText(silsilaText('مورد تجريبي • تاجر جملة جملة'))),
         trailing: IconButton(
