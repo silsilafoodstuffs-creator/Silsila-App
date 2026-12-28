@@ -3582,6 +3582,7 @@ class _MainShellState extends State<MainShell> {
                           // Keep the count inline immediately to the right of
                           // the category image in RTL layouts.
                           Row(
+                            textDirection: TextDirection.ltr,
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
@@ -6247,6 +6248,7 @@ class _MainShellState extends State<MainShell> {
                   // Match category rows: count stays on the same line,
                   // immediately to the right of the logo in RTL.
                   Row(
+                    textDirection: TextDirection.ltr,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${products.length} صنف',
