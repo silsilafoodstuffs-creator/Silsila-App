@@ -1834,7 +1834,14 @@ class _MainShellState extends State<MainShell> {
         if (!_productsLoaded && !loadingLiveProducts) loadLiveProducts();
         break;
       case 'موردين':
-        if (!_suppliersLoaded && !loadingLiveSuppliers) loadLiveSuppliers();
+        // Supplier visibility depends on having at least one currently displayed
+        // offer. Load the catalog first so this tab never mistakes an unloaded
+        // catalog for a supplier with no products.
+        if (!_productsLoaded && !loadingLiveProducts) {
+          loadLiveProducts();
+        } else if (!_suppliersLoaded && !loadingLiveSuppliers) {
+          loadLiveSuppliers();
+        }
         break;
       case 'عملاء':
         if (!_customersLoaded && !loadingLiveCustomers) loadLiveCustomers();
@@ -2436,9 +2443,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> loadLiveSuppliers() async {
-    if (database == null) return;
+    if (database == null || loadingLiveSuppliers) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
     try {
+      // Direct entry points may request suppliers before the catalog has loaded.
+      // The nested call from loadLiveProducts is harmless because the in-flight
+      // supplier guard above prevents re-entry.
+      if (!_productsLoaded && !loadingLiveProducts) await loadLiveProducts();
       // Filter account visibility before completing the displayed page. Fetching
       // only the first 100 directory rows and filtering afterward could leave
       // visible suppliers out whenever hidden/suspended accounts occupy that page.
@@ -2459,10 +2470,16 @@ class _MainShellState extends State<MainShell> {
         final visibleIds = await _visibleAppProfileIds(
           rows.map((row) => row['id'] ?? row['profile_id']),
         );
+        final displayedSupplierIds = allProducts
+            .map((product) => (product.supplierId ?? '').trim())
+            .where((id) => id.isNotEmpty)
+            .toSet();
         visibleRows.addAll(
-          rows.where((row) => visibleIds.contains(
-            (row['id'] ?? row['profile_id'] ?? '').toString(),
-          )),
+          rows.where((row) {
+            final supplierId = (row['id'] ?? row['profile_id'] ?? '').toString();
+            return visibleIds.contains(supplierId) &&
+                displayedSupplierIds.contains(supplierId);
+          }),
         );
 
         offset += rows.length;
@@ -2520,14 +2537,34 @@ class _MainShellState extends State<MainShell> {
         final visibleIds = await _visibleAppProfileIds(loadedRows.map((row) => row['id']));
         loadedRows = loadedRows.where((row) => visibleIds.contains((row['id'] ?? '').toString())).toList();
       } else {
-        var query = database!
-            .from('customer_directory')
-            .select('id,full_name,activity_type,customer_type,governorate,district,minimum_invoice,maximum_invoice,minimum_cartons,maximum_cartons,customer_credit_preference,rating_profile_id');
-        if (activity != 'الكل') query = query.eq('activity_type', activity);
-        final rows = await query.order('full_name', ascending: true).limit(100);
-        loadedRows = List<Map<String, dynamic>>.from(rows);
-        final visibleIds = await _visibleAppProfileIds(loadedRows.map((row) => row['id']));
-        loadedRows = loadedRows.where((row) => visibleIds.contains((row['id'] ?? '').toString())).toList();
+        // Customer accounts are not restricted to the selected supplier activity.
+        // Legacy profiles may store activity_type as ACT001 while the UI displays
+        // the Arabic activity name; filtering by the label hid otherwise active
+        // customers. Page before visibility filtering so older rows are not lost
+        // behind the first 100 directory records.
+        const pageSize = 100;
+        const maxPages = 5;
+        final customerRows = <Map<String, dynamic>>[];
+        var offset = 0;
+        var page = 0;
+        while (customerRows.length < pageSize * maxPages && page < maxPages) {
+          final rows = await database!
+              .from('customer_directory')
+              .select('id,full_name,activity_type,customer_type,governorate,district,minimum_invoice,maximum_invoice,minimum_cartons,maximum_cartons,customer_credit_preference,rating_profile_id')
+              .order('full_name', ascending: true)
+              .range(offset, offset + pageSize - 1);
+          final pageRows = List<Map<String, dynamic>>.from(rows);
+          if (pageRows.isEmpty) break;
+          customerRows.addAll(pageRows);
+          offset += pageRows.length;
+          page += 1;
+          if (pageRows.length < pageSize) break;
+        }
+        final visibleIds = await _visibleAppProfileIds(customerRows.map((row) => row['id']));
+        loadedRows = customerRows
+            .where((row) => visibleIds.contains((row['id'] ?? '').toString()))
+            .take(pageSize)
+            .toList();
       }
       loadedRows = await _withVisibleProfileAvatars(loadedRows);
       if (!mounted) return;
