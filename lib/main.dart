@@ -2402,11 +2402,12 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<List<Map<String, dynamic>>> _withVisibleProfileAvatars(
-    List<Map<String, dynamic>> records,
-  ) async {
+    List<Map<String, dynamic>> records, {
+    String profileIdField = 'id',
+  }) async {
     final client = database;
     if (client == null || records.isEmpty) return records;
-    final ids = records.map((row) => (row['id'] ?? '').toString().trim())
+    final ids = records.map((row) => (row[profileIdField] ?? row['id'] ?? '').toString().trim())
         .where((id) => id.isNotEmpty).toSet().toList(growable: false);
     if (ids.isEmpty) return records;
     try {
@@ -2422,7 +2423,8 @@ class _MainShellState extends State<MainShell> {
       }
       return records.map((record) {
         final enriched = Map<String, dynamic>.from(record);
-        final url = avatars[(record['id'] ?? '').toString()];
+        final profileId = (record[profileIdField] ?? record['id'] ?? '').toString();
+        final url = avatars[profileId];
         if (url != null && url.isNotEmpty) enriched['avatar_url'] = url;
         return enriched;
       }).toList(growable: false);
@@ -2554,10 +2556,12 @@ class _MainShellState extends State<MainShell> {
         // Public directory entries without a linked login profile remain visible.
         return profileId.isEmpty || visibleIds.contains(profileId);
       }).toList();
+      final rowsWithAvatars = await _withVisibleProfileAvatars(
+        visibleRows, profileIdField: 'profile_id');
       if (!mounted) return;
       setState(() {
         _shippingCompaniesLoaded = true;
-        liveShippingCompanies = visibleRows;
+        liveShippingCompanies = rowsWithAvatars;
       });
       _refreshDirectoryRatings();
     } catch (_) {
