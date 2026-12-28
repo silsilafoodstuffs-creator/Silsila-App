@@ -1604,6 +1604,7 @@ class _MainShellState extends State<MainShell> {
   final Map<String, String> selectedCatalogBrands = <String, String>{};
   final Set<String> expandedBrowseClassifications = <String>{};
   final Set<String> expandedDirectoryRecords = <String>{};
+  final Set<String> selectedDirectoryRecords = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -5338,13 +5339,13 @@ class _MainShellState extends State<MainShell> {
                     width: 27,
                     height: 28,
                     child: Checkbox(
-                      value: expanded,
+                      value: selectedDirectoryRecords.contains(key),
                       activeColor: purple,
                       visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       onChanged: (value) => setState(() {
-                        if (value == true) { expandedDirectoryRecords.add(key); }
-                        else { expandedDirectoryRecords.remove(key); }
+                        if (value == true) { selectedDirectoryRecords.add(key); }
+                        else { selectedDirectoryRecords.remove(key); }
                       }),
                     ),
                   ),
@@ -5513,7 +5514,13 @@ class _MainShellState extends State<MainShell> {
       favorite: favorites.contains('customer:$id'),
       onFavorite: () => toggleCustomerFavorite(id),
       onOpen: () => openPage(name, SimpleListPage(
-        title: name, details: details, icon: Icons.person_outline)),
+        title: name,
+        details: [
+          'التصنيف: ${(customer['customer_type'] ?? 'غير محدد').toString()}',
+          'الموقع: ${[customer['governorate'], customer['district']].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')}',
+          if ((customer['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: ${customer['phone']}',
+        ].join('\\n'),
+        icon: Icons.person_outline)),
       details: details,
     );
   }
