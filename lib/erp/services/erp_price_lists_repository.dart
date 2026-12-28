@@ -102,10 +102,42 @@ class ErpPriceListsRepository {
   Future<void> assignParty({
     required String companyId, required String partyId, required String listId,
   }) async {
+    final company = companyId.trim();
+    if (company.isEmpty || partyId.trim().isEmpty || listId.trim().isEmpty) {
+      throw ArgumentError('الشركة والطرف وقائمة الأسعار بيانات مطلوبة للربط.');
+    }
+
+    final list = await _db.from('erp_price_lists')
+      .select('price_kind,is_active')
+      .eq('company_id', company)
+      .eq('id', listId)
+      .maybeSingle();
+    if (list == null || list['is_active'] != true) {
+      throw StateError('قائمة الأسعار غير موجودة أو غير نشطة داخل الشركة.');
+    }
+
+    final party = await _db.from('erp_parties')
+      .select('is_active,can_be_customer,can_be_supplier')
+      .eq('company_id', company)
+      .eq('id', partyId)
+      .maybeSingle();
+    if (party == null || party['is_active'] != true) {
+      throw StateError('العميل أو المورد غير موجود أو غير نشط داخل الشركة.');
+    }
+    final compatible = list['price_kind'] == 'sale'
+      ? party['can_be_customer'] == true
+      : list['price_kind'] == 'purchase' && party['can_be_supplier'] == true;
+    if (!compatible) {
+      throw ArgumentError(list['price_kind'] == 'sale'
+        ? 'قائمة البيع لا يمكن ربطها إلا بعميل.'
+        : 'قائمة الشراء لا يمكن ربطها إلا بمورد.');
+    }
+
     await _db.from('erp_party_price_lists').upsert({
-      'company_id': companyId.trim(), 'party_id': partyId, 'price_list_id': listId,
+      'company_id': company, 'party_id': partyId, 'price_list_id': listId,
     }, onConflict: 'party_id,price_list_id');
   }
+
   Future<Map<String, dynamic>?> resolvePrice({
     required String companyId, required String itemId, required String kind,
     required double quantity, String? partyId, DateTime? priceDate, String? unitId,
