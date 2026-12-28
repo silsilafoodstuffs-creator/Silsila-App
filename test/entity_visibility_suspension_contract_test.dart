@@ -14,8 +14,17 @@ void main() {
     expect(app, contains(".eq('show_in_app', true)"));
     expect(app, contains("is_suspended.eq.false,suspension_ends_at.lte."));
     expect(app, contains('liveSuppliers = rowsWithAvatars.take(pageSize).toList()'));
+    expect(app, contains('final displayedSupplierIds = allProducts'));
+    expect(app, contains('displayedSupplierIds.contains(supplierId)'));
+    expect(app, contains("if (!_productsLoaded)"));
     expect(app, contains('_withVisibleProfileAvatars(visibleRows)'));
     expect(app, contains('liveCustomers = loadedRows'));
+    expect(app, contains('Legacy profiles may store activity_type as ACT001'));
+    expect(app, contains('.range(offset, offset + pageSize - 1)'));
+    final customerLoaderStart = app.indexOf('Future<void> loadLiveCustomers()');
+    final customerLoaderEnd = app.indexOf('Future<void> loadLiveShippingCompanies()', customerLoaderStart);
+    final customerLoader = app.substring(customerLoaderStart, customerLoaderEnd);
+    expect(customerLoader, isNot(contains(".eq('activity_type', activity)")));
   });
 
   test('shipping companies require active status, app visibility, and no active suspension', () {
