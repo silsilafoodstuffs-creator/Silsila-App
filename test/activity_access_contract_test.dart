@@ -13,11 +13,15 @@ void main() {
     final headerStart = home.indexOf('appBar: AppBar(', mainBuildStart);
     final headerEnd = home.indexOf('body: IndexedStack', headerStart);
     final header = home.substring(headerStart, headerEnd);
-    expect(header, contains('title: Center('));
+    expect(header, contains('title: const SizedBox.shrink()'));
+    expect(header, contains('leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0)'));
+    expect(header, contains('SilsilaWhiteLogo(width: 38, height: 28)'));
     expect(header, contains('child: isAdmin'));
     expect(header, contains('DropdownButton<String>('));
     expect(header, contains('onChanged: (next)'));
     expect(header, contains("activity.isEmpty ? 'نوع النشاط' : activity"));
+    expect(header, contains('maxLines: 1,'));
+    expect(header, isNot(contains('maxLines: 2,')));
     final homePageStart = home.indexOf('Widget homePage()');
     final homePageEnd = home.indexOf('Widget ', homePageStart + 20);
     final homePage = home.substring(homePageStart, homePageEnd < 0 ? home.length : homePageEnd);
