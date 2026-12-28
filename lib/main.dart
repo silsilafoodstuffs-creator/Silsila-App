@@ -1590,7 +1590,7 @@ class _MainShellState extends State<MainShell> {
   bool showProductImages = true;
   bool enlargeCategoryImages = false;
   bool hideCategoryImages = false;
-  bool browseCategoriesByItem = false;
+  bool browseCategoriesByItem = true;
   bool browseCategoriesByBrand = false;
   bool browseSuppliersByName = false;
   bool browseCustomersByName = false;
@@ -2375,7 +2375,10 @@ class _MainShellState extends State<MainShell> {
       ]),
       _directoryInfoRow(Icons.location_on_outlined, 'الموقع',
         '${governorate.isEmpty ? 'غير محدد' : governorate} • ${district.isEmpty ? 'غير محدد' : district}'),
+      _directoryInfoRow(Icons.phone_outlined, 'الهاتف', (company['phone'] ?? 'غير مسجل').toString()),
       _directoryInfoRow(Icons.payments_outlined, 'احتساب الشحن', pricing),
+      if (company['price_per_carton'] != null)
+        _directoryInfoRow(Icons.inventory_2_outlined, 'سعر الكرتونة', '${_directoryDisplayValue(company['price_per_carton'])} جنيه'),
       _directoryInfoRow(Icons.receipt_long_outlined, 'قيمة الفاتورة',
         '${_directoryDisplayValue(company['minimum_invoice'])} – ${_directoryDisplayValue(company['maximum_invoice'])} ج.م'),
       _directoryInfoRow(Icons.inventory_2_outlined, 'عدد الكراتين',
@@ -2512,7 +2515,11 @@ class _MainShellState extends State<MainShell> {
     try {
       final rows = await DeliveryService().getShippingCompanies(limit: 100);
       final visibleIds = await _visibleAppProfileIds(rows.map((row) => row['profile_id'] ?? row['id']));
-      final visibleRows = rows.where((row) => visibleIds.contains((row['profile_id'] ?? row['id'] ?? '').toString())).toList();
+      final visibleRows = rows.where((row) {
+        final profileId = (row['profile_id'] ?? '').toString().trim();
+        // Public directory entries without a linked login profile remain visible.
+        return profileId.isEmpty || visibleIds.contains(profileId);
+      }).toList();
       if (!mounted) return;
       setState(() {
         _shippingCompaniesLoaded = true;
@@ -2916,7 +2923,7 @@ class _MainShellState extends State<MainShell> {
           leadingWidth: 116,
           title: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 194),
+              constraints: const BoxConstraints(maxWidth: 270),
               child: isAdmin
                   ? DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -2934,9 +2941,9 @@ class _MainShellState extends State<MainShell> {
                         hint: const Text('نوع النشاط', textAlign: TextAlign.right, style: TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'Tajawal')),
                         items: visibleActivityTypes.map((type) => DropdownMenuItem<String>(
                           value: type,
-                          child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                          child: Text(type, maxLines: 2, softWrap: true, overflow: TextOverflow.visible,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontFamily: 'Tajawal', fontSize: 11.5, fontWeight: FontWeight.w800)),
                         )).toList(growable: false),
                         onChanged: (next) {
                           if (next != null) _changeActivity(next);
@@ -2945,8 +2952,9 @@ class _MainShellState extends State<MainShell> {
                     )
                   : Text(
                       activity.isEmpty ? 'نوع النشاط' : activity,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
                       textAlign: TextAlign.right,
                       style: const TextStyle(
                         color: Colors.white,
@@ -3665,7 +3673,9 @@ class _MainShellState extends State<MainShell> {
                       ),
                       subtitle: _directoryDetailsToggle('customer-record:${(customer['id'] ?? '').toString()}', _customerDirectoryDetails(customer)),
                       trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                        _directoryLeading(Icons.person_outline),
+                        _directoryLeading(Icons.person_outline,
+                          label: (customer['full_name'] ?? 'عميل سلسلة').toString(),
+                          imageUrl: (customer['avatar_url'] ?? '').toString()),
                         const SizedBox(width: 4),
                         IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
@@ -3752,7 +3762,9 @@ class _MainShellState extends State<MainShell> {
                       title: Text(name),
                       subtitle: _directoryDetailsToggle('shipping-record:$id', _shippingDirectoryDetails(company)),
                       trailing: Row(textDirection: TextDirection.ltr,mainAxisSize: MainAxisSize.min, children: [
-                        _directoryLeading(Icons.local_shipping_outlined),
+                        _directoryLeading(Icons.local_shipping_outlined,
+                          label: (company['name'] ?? 'شركة شحن').toString(),
+                          imageUrl: (company['logo_url'] ?? company['avatar_url'] ?? '').toString()),
                         const SizedBox(width: 4),
                         IconButton(
                         tooltip: saved ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
@@ -3923,15 +3935,21 @@ class _MainShellState extends State<MainShell> {
       final imageSize = enlargeCategoryImages ? 72.0 : 42.0;
       Widget artwork() {
         if (hideCategoryImages) return const SizedBox.shrink();
+        final shortName = product.name.trim();
+        final shortLabel = shortName.length > 4 ? shortName.substring(0, 4) : shortName;
         final fallback = Container(
-          width: imageSize, height: imageSize,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF3ECFA),
+          width: imageSize, height: imageSize, alignment: Alignment.center,
+          decoration: BoxDecoration(color: const Color(0xFFF3ECFA),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: purple.withValues(alpha: .16)),
-          ),
-          child: Icon(product.icon, color: purple, size: enlargeCategoryImages ? 30 : 20),
+            border: Border.all(color: purple.withValues(alpha: .16))),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(product.icon, color: purple, size: enlargeCategoryImages ? 26 : 18),
+              const SizedBox(height: 1),
+              Text(shortLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontFamily: 'Tajawal', color: purple,
+                  fontSize: 8, height: 1, fontWeight: FontWeight.w900)),
+            ]),
         );
         if (product.imageBytes != null) {
           return ClipRRect(borderRadius: BorderRadius.circular(10),
@@ -4545,7 +4563,7 @@ class _MainShellState extends State<MainShell> {
     }
     final supplierFavoriteKey = 'supplier:$supplierProfileId';
     final supplierFavorite = supplierProfileId.isNotEmpty && favorites.contains(supplierFavoriteKey);
-    final logoUrl = (offerProduct.supplierLogoUrl ?? details?['logo_url'] ?? '').toString().trim();
+    final logoUrl = (offerProduct.supplierLogoUrl ?? details?['logo_url'] ?? directory?['avatar_url'] ?? '').toString().trim();
     final hasOffer = offerProduct.offerPrice != null && offerProduct.offerPrice! < offerProduct.price;
     final packageCount = offerProduct.packageCount < 1 ? 1 : offerProduct.packageCount;
     final smallUnit = (offerProduct.smallUnit ?? 'وحدة').trim();
@@ -4640,19 +4658,26 @@ class _MainShellState extends State<MainShell> {
             ),
           ]),
           Column(mainAxisSize: MainAxisSize.min, children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: const Color(0xFFFFE4F4),
+            Container(
+              width: 44, height: 44, alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                gradient: const LinearGradient(colors: [Color(0xFFF7F0FF), Color(0xFFFFEAF6)]),
+                border: Border.all(color: purple.withValues(alpha: .18)),
+              ),
               child: logoUrl.isEmpty
-                  ? Text(supplierName.isEmpty ? 'م' : supplierName.substring(0, 1),
-                      style: const TextStyle(color: purple, fontWeight: FontWeight.bold))
-                  : ClipOval(
-                      child: Image.network(logoUrl, width: 40, height: 40, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Center(
-                          child: Text(supplierName.isEmpty ? 'م' : supplierName.substring(0, 1),
-                            style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
-                        )),
-                    ),
+                  ? Padding(padding: const EdgeInsets.all(3),
+                      child: Text(supplierName, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontFamily: 'Tajawal', color: purple,
+                          fontSize: 8, height: 1.0, fontWeight: FontWeight.w900)))
+                  : ClipRRect(borderRadius: BorderRadius.circular(10),
+                      child: Image.network(logoUrl, width: 44, height: 44, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Padding(padding: const EdgeInsets.all(3),
+                          child: Text(supplierName, maxLines: 2, overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontFamily: 'Tajawal', color: purple,
+                              fontSize: 8, height: 1.0, fontWeight: FontWeight.w900))))),
             ),
             if (hasOffer)
               const Padding(
@@ -5366,13 +5391,32 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _directoryLeading(IconData icon) {
+  Widget _directoryLeading(IconData icon, {String? label, String? imageUrl}) {
     if (hideCategoryImages) return const SizedBox.shrink();
-    return CircleAvatar(
-      radius: enlargeCategoryImages ? 29 : 20,
-      backgroundColor: const Color(0xFFEFE6F8),
-      child: Icon(icon, color: purple, size: enlargeCategoryImages ? 28 : 20),
+    final size = enlargeCategoryImages ? 58.0 : 44.0;
+    final cleanLabel = (label ?? '').trim();
+    final cleanImageUrl = (imageUrl ?? '').trim();
+    Widget fallback() => Container(
+      width: size, height: size, alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(11),
+        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+          colors: [Color(0xFFF7F0FF), Color(0xFFFFEAF6)]),
+        border: Border.all(color: purple.withValues(alpha: .18)),
+      ),
+      child: cleanLabel.isEmpty
+          ? Icon(icon, color: purple, size: enlargeCategoryImages ? 28 : 21)
+          : Padding(padding: const EdgeInsets.all(3),
+              child: Text(cleanLabel, maxLines: 2, overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontFamily: 'Tajawal', color: purple,
+                  fontSize: 9, height: 1.0, fontWeight: FontWeight.w900))),
     );
+    if (cleanImageUrl.isEmpty) return fallback();
+    return ClipRRect(borderRadius: BorderRadius.circular(11),
+      child: SizedBox(width: size, height: size,
+        child: Image.network(cleanImageUrl, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback())));
   }
 
   Widget supplierDirectoryTile(Map<String, dynamic> supplier) {
@@ -5417,7 +5461,8 @@ class _MainShellState extends State<MainShell> {
         trailing: Row(textDirection: TextDirection.ltr,
           mainAxisSize: MainAxisSize.min,
           children: [
-            _directoryLeading(Icons.store),
+            _directoryLeading(Icons.store, label: name,
+              imageUrl: (supplier['avatar_url'] ?? supplier['logo_url'] ?? '').toString()),
             const SizedBox(width: 5),
             IconButton(
               icon: Icon(favorite ? Icons.favorite : Icons.favorite_border,
