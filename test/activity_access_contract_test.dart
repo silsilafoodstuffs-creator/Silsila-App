@@ -14,7 +14,7 @@ void main() {
     final headerEnd = home.indexOf('body: IndexedStack', headerStart);
     final header = home.substring(headerStart, headerEnd);
     expect(header, contains('title: const SizedBox.shrink()'));
-    expect(header, contains('leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0)'));
+    expect(header, contains('leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0).toDouble()'));
     expect(header, contains('SilsilaWhiteLogo(width: 38, height: 28)'));
     expect(header, contains('child: isAdmin'));
     expect(header, contains('DropdownButton<String>('));
