@@ -2450,6 +2450,7 @@ class _MainShellState extends State<MainShell> {
       // The nested call from loadLiveProducts is harmless because the in-flight
       // supplier guard above prevents re-entry.
       if (!_productsLoaded && !loadingLiveProducts) await loadLiveProducts();
+      if (!_productsLoaded) return;
       // Filter account visibility before completing the displayed page. Fetching
       // only the first 100 directory rows and filtering afterward could leave
       // visible suppliers out whenever hidden/suspended accounts occupy that page.
@@ -2459,8 +2460,10 @@ class _MainShellState extends State<MainShell> {
       var offset = 0;
       var page = 0;
       while (visibleRows.length < pageSize && page < maxPages) {
+        // The displayed-product filter below is the source of truth for
+        // activity relevance; do not reject an active supplier because its
+        // profile stores a legacy activity label/code.
         final rows = await supplierService.getSuppliers(
-          activityType: activity == 'الكل' ? null : activity,
           limit: pageSize,
           offset: offset,
         );
