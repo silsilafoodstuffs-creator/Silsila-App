@@ -43,7 +43,7 @@ void main() {
   });
 
   test('activity selector sits beside the small Silsila logo on one line', () {
-    expect(app, contains('leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0)'));
+    expect(app, contains('leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0).toDouble()'));
     expect(app, contains('SilsilaWhiteLogo(width: 38, height: 28)'));
     expect(app, contains('child: isAdmin'));
     expect(app, contains('child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis'));
