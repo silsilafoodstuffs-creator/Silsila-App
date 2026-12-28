@@ -13,7 +13,8 @@ void main() {
     expect(app, contains(".inFilter('account_status'"));
     expect(app, contains(".eq('show_in_app', true)"));
     expect(app, contains("is_suspended.eq.false,suspension_ends_at.lte."));
-    expect(app, contains('liveSuppliers = visibleRows'));
+    expect(app, contains('liveSuppliers = rowsWithAvatars.take(pageSize).toList()'));
+    expect(app, contains('_withVisibleProfileAvatars(visibleRows)'));
     expect(app, contains('liveCustomers = loadedRows'));
   });
 
