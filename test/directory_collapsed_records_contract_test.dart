@@ -28,7 +28,7 @@ void main() {
     expect(tile.indexOf("Checkbox("), lessThan(tile.indexOf("IconButton(")));
     expect(tile, contains("selectedDirectoryRecords.add(key)"));
     expect(tile, contains("Icons.favorite_rounded"));
-    expect(tile, contains("Text('$count $countLabel'"));
+    expect(tile, contains(r"Text('$count $countLabel'"));
   });
 
   test('supplier rows show their products with the same collapsed item groups', () {
