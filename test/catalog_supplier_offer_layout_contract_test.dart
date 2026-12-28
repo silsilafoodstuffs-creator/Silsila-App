@@ -84,6 +84,19 @@ void main() {
     expect(app, contains('price: packagePrice * unitFactor'));
   });
 
+  test('Silsila virtual supplier uses only columns exposed by the public directory view', () {
+    final start = productService.indexOf("from('supplier_directory')");
+    final end = productService.indexOf("if (silsilaRows is List", start);
+    final lookup = productService.substring(start, end);
+    expect(lookup, contains(".select('id,full_name')"));
+    expect(lookup, contains(".eq('full_name', 'سلسلة')"));
+    expect(lookup, isNot(contains("'avatar_url'")));
+    expect(lookup, isNot(contains(".eq('role'")));
+    expect(lookup, isNot(contains(".eq('account_status'")));
+    expect(productService, contains("from('supplier_public_details')"));
+    expect(productService, contains("'supplier_logo_url': silsilaLogoUrl"));
+  });
+
   test('changing the selected unit converts cart quantity and supplier limits', () {
     expect(app, contains('double _catalogUnitFactor(Product product, String? unitName)'));
     expect(app, contains('int _catalogMinimumForSelectedUnit(Product product)'));
