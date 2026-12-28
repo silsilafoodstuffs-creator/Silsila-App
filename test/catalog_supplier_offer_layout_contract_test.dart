@@ -37,7 +37,7 @@ void main() {
     expect(app, contains('offers.map(_catalogSupplierOfferLine)'));
     expect(app, contains('Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down'));
     expect(app, contains('final shortLabel = shortName.length > 4 ? shortName.substring(0, 4) : shortName;'));
-    expect(app, contains("Text('$supplierCount مورد'"));
+    expect(app, contains(r"Text('$supplierCount مورد'"));
     expect(app, contains('textDirection: TextDirection.ltr,\n                  mainAxisSize: MainAxisSize.min,'));
     expect(app, isNot(contains('Container(\n                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)')));
   });
@@ -129,7 +129,7 @@ void main() {
     expect(app, contains("fontFamily: 'Tajawal',\n                                  fontSize: 11,"));
     expect(app, contains("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)"));
     expect(app, contains("fontFamily: 'Tajawal', fontSize: 11,\n                          color: Colors.black54, fontWeight: FontWeight.w600)),"));
-    expect(app, contains("Text('${products.length} صنف'"));
+    expect(app, contains(r"Text('${products.length} صنف'"));
     final categoryRow = app.indexOf(r"'${productsInCategory.length} صنف'");
     final categoryImage = app.indexOf("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)", categoryRow);
     expect(categoryRow, greaterThan(0));
