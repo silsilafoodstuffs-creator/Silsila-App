@@ -1835,10 +1835,9 @@ class _MainShellState extends State<MainShell> {
         break;
       case 'موردين':
         // Supplier visibility depends on having at least one currently displayed
-        // offer. Load the catalog first so this tab never mistakes an unloaded
-        // catalog for a supplier with no products.
-        if (!_productsLoaded && !loadingLiveProducts) {
-          loadLiveProducts();
+        // offer. loadLiveProducts triggers the supplier refresh after it completes.
+        if (!_productsLoaded) {
+          if (!loadingLiveProducts) loadLiveProducts();
         } else if (!_suppliersLoaded && !loadingLiveSuppliers) {
           loadLiveSuppliers();
         }
