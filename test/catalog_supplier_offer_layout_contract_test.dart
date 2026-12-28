@@ -127,7 +127,9 @@ void main() {
   test('category and brand checkbox rows use matching plain item counts before images', () {
     expect(app, contains(r"'${productsInCategory.length} صنف'"));
     expect(app, contains("fontFamily: 'Tajawal',\n                                  fontSize: 11,"));
+    expect(app, contains("textDirection: TextDirection.ltr,\n                            mainAxisSize: MainAxisSize.min,"));
     expect(app, contains("_categoryArtwork(category, size: enlargeCategoryImages ? 92 : 46)"));
+    expect(app, contains("textDirection: TextDirection.ltr,\n                    mainAxisSize: MainAxisSize.min,"));
     expect(app, contains("fontFamily: 'Tajawal', fontSize: 11,\n                          color: Colors.black54, fontWeight: FontWeight.w600)),"));
     expect(app, contains(r"Text('${products.length} صنف'"));
     final categoryRow = app.indexOf(r"'${productsInCategory.length} صنف'");
