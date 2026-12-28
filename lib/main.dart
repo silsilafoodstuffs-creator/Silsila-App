@@ -2958,7 +2958,7 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
           titleSpacing: 0,
-          leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0),
+          leadingWidth: (MediaQuery.sizeOf(context).width - 116).clamp(180.0, 300.0).toDouble(),
           title: const SizedBox.shrink(),
           leading: Builder(
             builder: (drawerContext) => Row(
