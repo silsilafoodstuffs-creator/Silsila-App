@@ -16,6 +16,10 @@ void main() {
     expect(app, contains('liveSuppliers = rowsWithAvatars.take(pageSize).toList()'));
     expect(app, contains('final displayedSupplierIds = allProducts'));
     expect(app, contains('displayedSupplierIds.contains(supplierId)'));
+    final supplierLoaderStart = app.indexOf('Future<void> loadLiveSuppliers()');
+    final supplierLoaderEnd = app.indexOf('Future<void> loadLiveCustomers()', supplierLoaderStart);
+    final supplierLoader = app.substring(supplierLoaderStart, supplierLoaderEnd);
+    expect(supplierLoader, isNot(contains('activityType: activity')));
     expect(app, contains("if (!_productsLoaded)"));
     expect(app, contains('_withVisibleProfileAvatars(visibleRows)'));
     expect(app, contains('liveCustomers = loadedRows'));
