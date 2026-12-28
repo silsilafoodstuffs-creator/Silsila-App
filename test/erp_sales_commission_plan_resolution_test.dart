@@ -26,8 +26,10 @@ void main() {
     expect(resolver, contains("plan['commission_method']==method"));
     expect(resolver, contains("plan['calculation_basis']=='sales_value'"));
     expect(resolver, contains("plan['is_active']==true"));
-    expect(resolver, contains("from.substring(0,10)<=today"));
-    expect(resolver, contains("to.substring(0,10)>=today"));
+    expect(resolver, contains('DateTime.tryParse(fromText)'));
+    expect(resolver, contains('DateTime.tryParse(toText)'));
+    expect(resolver, contains('!from.isAfter(today)'));
+    expect(resolver, contains('!to.isBefore(DateTime(today.year,today.month,today.day))'));
     expect(resolver, contains('return matches.length==1 ? matches.single : null;'));
     expect(resolver, isNot(contains('matches.first')));
   });
