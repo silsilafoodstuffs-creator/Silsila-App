@@ -82,8 +82,8 @@ void main() {
   });
 
   test('supplier, customer and shipping directory rows keep their image leading the text in RTL', () {
-    expect(app, contains('_directoryLeading(Icons.store)'));
-    expect(app, contains('_directoryLeading(Icons.person_outline)'));
-    expect(app, contains('_directoryLeading(Icons.local_shipping_outlined)'));
+    expect(app, contains('_directoryLeading(Icons.store, label: name'));
+    expect(app, contains('_directoryLeading(Icons.person_outline,'));
+    expect(app, contains('_directoryLeading(Icons.local_shipping_outlined,'));
   });
 }
