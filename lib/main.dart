@@ -2442,7 +2442,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> loadLiveSuppliers() async {
-    if (database == null || loadingLiveSuppliers) return;
+    if (database == null || loadingLiveSuppliers ||
+        (!_productsLoaded && loadingLiveProducts)) return;
     if (mounted) setState(() => loadingLiveSuppliers = true);
     try {
       // Direct entry points may request suppliers before the catalog has loaded.
