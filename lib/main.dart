@@ -5524,7 +5524,7 @@ class _MainShellState extends State<MainShell> {
           'التصنيف: ${(customer['customer_type'] ?? 'غير محدد').toString()}',
           'الموقع: ${[customer['governorate'], customer['district']].where((value) => value != null && value.toString().trim().isNotEmpty).join(' • ')}',
           if ((customer['phone'] ?? '').toString().trim().isNotEmpty) 'الهاتف: ${customer['phone']}',
-        ].join('\\n'),
+        ].join('\n'),
         icon: Icons.person_outline)),
       details: details,
     );
