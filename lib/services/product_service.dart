@@ -318,17 +318,31 @@ class ProductService {
       // party. Its catalog policy is intentionally "all master items".
       // Add its offer row per exact item without widening other suppliers' links.
       try {
+        // supplier_directory is a security-scoped view: it already returns
+        // approved supplier profiles, and intentionally does not expose profile
+        // columns such as role or avatar_url. Selecting/filtering those absent
+        // columns throws a PostgREST error; the old catch silently dropped every
+        // synthetic Silsila offer.
         final silsilaRows = await _requireClient
             .from('supplier_directory')
-            .select('id,full_name,avatar_url')
+            .select('id,full_name')
             .eq('full_name', 'سلسلة')
-            .eq('role', 'supplier')
-            .eq('account_status', 'approved')
             .limit(1);
         if (silsilaRows is List && silsilaRows.isNotEmpty) {
           final silsila = Map<String, dynamic>.from(silsilaRows.first as Map);
           final silsilaId = (silsila['id'] ?? '').toString().trim();
+          String? silsilaLogoUrl;
           if (silsilaId.isNotEmpty) {
+            try {
+              final details = await _requireClient
+                  .from('supplier_public_details')
+                  .select('logo_url')
+                  .eq('supplier_id', silsilaId)
+                  .maybeSingle();
+              silsilaLogoUrl = details?['logo_url']?.toString();
+            } catch (_) {
+              // The supplier remains visible with its generated fallback artwork.
+            }
             for (final master in masterRows) {
               final itemId = (master['_erp_master_item_id'] ?? master['id'] ?? '').toString();
               if (itemId.isEmpty) continue;
@@ -346,7 +360,7 @@ class ProductService {
                 'min_quantity': 1,
                 'minimum_quantity': 1,
                 'supplier_name': silsila['full_name'] ?? 'سلسلة',
-                'supplier_logo_url': silsila['avatar_url'],
+                'supplier_logo_url': silsilaLogoUrl,
                 '_erp_master_item_id': itemId,
               });
             }
