@@ -316,59 +316,175 @@ class _ErpSalesFulfillmentScreenState extends State<ErpSalesFulfillmentScreen> {
   }
 
   Future<void> _quickEdit() async {
-    if (_saved.isEmpty) { setState(() => _message = 'لا توجد أذون محفوظة للتعديل.'); return; }
-    String selected = _s(_saved.first['id']);
-    final number = TextEditingController(text: _s(_saved.first['manual_number']));
-    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
-      title: Text('تعديل $_title محفوظ'),
-      content: SizedBox(width: 500, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        DropdownButtonFormField<String>(itemHeight: 48, 
-          value: selected,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'الإذن'),
-          items: _saved.map((r) => DropdownMenuItem(value: _s(r['id']), child: Text('${_s(r['manual_number'])} • ${_s(r['customer_name'])}'))).toList(),
-          onChanged: (v) { if (v != null) { setDialog(() => selected = v); number.text = _s(_saved.firstWhere((r) => _s(r['id']) == v)['manual_number']); } },
+    final editable = _saved.where((r) => _s(r['status']) == 'draft').toList();
+    if (editable.isEmpty) {
+      setState(() => _message = 'لا توجد أذون مسودة قابلة للتعديل؛ الأذون المكتملة أو الملغاة محمية.');
+      return;
+    }
+
+    String selected = _s(editable.first['id']);
+    final weight = TextEditingController(text: _s(editable.first['weight_kg']));
+    final load = TextEditingController(text: _s(editable.first['load_kg']));
+    final notes = TextEditingController(text: _s(editable.first['notes']));
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialog) => AlertDialog(
+            title: Text('تعديل بيانات $_title'),
+            content: SizedBox(
+              width: 520,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    itemHeight: 48,
+                    value: selected,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'الإذن المسودة'),
+                    items: editable.map((r) => DropdownMenuItem(
+                      value: _s(r['id']),
+                      child: Text('${_s(r['manual_number'])} • ${_s(r['customer_name'])}'),
+                    )).toList(),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      final row = editable.firstWhere((r) => _s(r['id']) == v);
+                      setDialog(() {
+                        selected = v;
+                        weight.text = _s(row['weight_kg']);
+                        load.text = _s(row['load_kg']);
+                        notes.text = _s(row['notes']);
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: weight,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'الوزن (كجم)', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: load,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'الحمولة (كجم)', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: notes,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'ملاحظات', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 6),
+                  const Align(
+                    alignment: Alignment.centerRight,
+                    child: Text('رقم الإذن المركزي لا يمكن تغييره.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: _saving ? null : () async {
+                  final parsedWeight = double.tryParse(weight.text.trim());
+                  final parsedLoad = double.tryParse(load.text.trim());
+                  if (parsedWeight == null || parsedLoad == null ||
+                      !parsedWeight.isFinite || !parsedLoad.isFinite ||
+                      parsedWeight < 0 || parsedLoad < 0) {
+                    setState(() => _error = 'الوزن والحمولة يجب أن يكونا رقمين صالحين غير سالبين.');
+                    return;
+                  }
+                  setState(() { _saving = true; _error = null; _message = null; });
+                  try {
+                    final updated = await _db.from('erp_sales_fulfillment_documents')
+                      .update({
+                        'weight_kg': parsedWeight,
+                        'load_kg': parsedLoad,
+                        'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
+                      })
+                      .eq('id', selected)
+                      .eq('company_id', widget.companyId)
+                      .eq('status', 'draft')
+                      .select('id')
+                      .maybeSingle();
+                    if (updated == null) {
+                      throw StateError('الإذن لم يعد مسودة قابلة للتعديل؛ حدّث القائمة وحاول مجددًا.');
+                    }
+                    if (!mounted) return;
+                    setState(() { _saving = false; _message = 'تم تحديث بيانات الإذن المسودة.'; });
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    await _load();
+                  } catch (e) {
+                    if (mounted) setState(() { _saving = false; _error = 'تعذر تعديل الإذن: $e'; });
+                  }
+                },
+                child: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ التعديل'),
+              ),
+            ],
+          ),
         ),
-        TextField(
-      textAlignVertical: TextAlignVertical.center,controller: number, readOnly: true, decoration: const InputDecoration(labelText: 'رقم الإذن (تلقائي)', helperText: 'لا يمكن تعديل رقم الإذن بعد إنشائه')),
-      ])),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-        FilledButton(onPressed: () async {
-          try {
-            await _db.from('erp_sales_fulfillment_documents').update({'manual_number': number.text.trim()})
-              .eq('id', selected).eq('company_id', widget.companyId);
-            if (mounted) setState(() => _message = 'تم تعديل الإذن.');
-            if (ctx.mounted) Navigator.pop(ctx);
-            await _load();
-          } catch (e) { if (mounted) setState(() => _error = 'تعذر تعديل الإذن: $e'); }
-        }, child: const Text('حفظ التعديل')),
-      ],
-    )));
-    number.dispose();
+      );
+    } finally {
+      weight.dispose();
+      load.dispose();
+      notes.dispose();
+    }
   }
 
   Future<void> _quickDelete() async {
-    if (_saved.isEmpty) { setState(() => _message = 'لا توجد أذون محفوظة للحذف.'); return; }
-    String selected = _s(_saved.first['id']);
-    final confirmed = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
-      title: Text('حذف $_title'),
-      content: SizedBox(width: 500, child: DropdownButtonFormField<String>(itemHeight: 48, 
-        value: selected, isExpanded: true, decoration: const InputDecoration(labelText: 'اختر الإذن'),
-        items: _saved.map((r) => DropdownMenuItem(value: _s(r['id']), child: Text('${_s(r['manual_number'])} • ${_s(r['customer_name'])}'))).toList(),
-        onChanged: (v) { if (v != null) setDialog(() => selected = v); },
-      )),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No / لا')),
-        FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes / نعم، احذف')),
-      ],
-    )));
+    final deletable = _saved.where((r) => _s(r['status']) == 'draft').toList();
+    if (deletable.isEmpty) {
+      setState(() => _message = 'لا توجد أذون مسودة قابلة للحذف؛ الأذون المكتملة أو الملغاة محمية.');
+      return;
+    }
+    String selected = _s(deletable.first['id']);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: Text('حذف مسودة $_title'),
+          content: SizedBox(
+            width: 500,
+            child: DropdownButtonFormField<String>(
+              itemHeight: 48,
+              value: selected,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'اختر الإذن المسودة'),
+              items: deletable.map((r) => DropdownMenuItem(
+                value: _s(r['id']),
+                child: Text('${_s(r['manual_number'])} • ${_s(r['customer_name'])}'),
+              )).toList(),
+              onChanged: (v) { if (v != null) setDialog(() => selected = v); },
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لا')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('نعم، احذف المسودة'),
+            ),
+          ],
+        ),
+      ),
+    );
     if (confirmed != true) return;
     try {
-      await _db.from('erp_sales_fulfillment_documents').delete().eq('id', selected).eq('company_id', widget.companyId);
-      if (mounted) setState(() => _message = 'تم حذف الإذن المحدد.');
+      final deleted = await _db.from('erp_sales_fulfillment_documents')
+        .delete()
+        .eq('id', selected)
+        .eq('company_id', widget.companyId)
+        .eq('status', 'draft')
+        .select('id');
+      if (deleted.isEmpty) {
+        throw StateError('الإذن لم يعد مسودة قابلة للحذف؛ لم يتم حذف أي إذن مكتمل.');
+      }
+      if (mounted) setState(() => _message = 'تم حذف المسودة المحددة فقط.');
       await _load();
-    } catch (e) { if (mounted) setState(() => _error = 'تعذر حذف الإذن: $e'); }
+    } catch (e) {
+      if (mounted) setState(() => _error = 'تعذر حذف المسودة: $e');
+    }
   }
 
   Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action) =>
