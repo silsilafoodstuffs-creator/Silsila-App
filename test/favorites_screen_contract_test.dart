@@ -36,7 +36,7 @@ void main() {
     expect(mainSource, contains('Widget _favoriteSupplierRow(Map<String, dynamic> supplier)'));
     expect(mainSource, contains('SupplierDetailScreen('));
     expect(mainSource, contains('Widget _favoriteShippingRow(Map<String, dynamic> company)'));
-    expect(mainSource, contains('toggleShippingFavorite(companyId)'));
+    expect(mainSource, contains('toggleShippingFavorite(id)'));
     expect(mainSource, contains('SimpleListPage('));
   });
 
