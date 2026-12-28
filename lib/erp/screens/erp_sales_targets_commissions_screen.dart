@@ -120,15 +120,17 @@ class _ErpSalesTargetsCommissionsScreenState extends State<ErpSalesTargetsCommis
   Map<String,dynamic>? _commissionPlanForRep(Map<String,dynamic> rep) {
     final method=_commissionMethodForRep(rep);
     if(method=='unsupported') return null;
-    final today=DateTime.now().toIso8601String().substring(0,10);
+    final today=DateTime.now();
     final matches=_plans.where((plan) {
-      final from=plan['effective_from']?.toString();
-      final to=plan['effective_to']?.toString();
+      final fromText=plan['effective_from']?.toString();
+      final toText=plan['effective_to']?.toString();
+      final from=fromText==null || fromText.isEmpty ? null : DateTime.tryParse(fromText);
+      final to=toText==null || toText.isEmpty ? null : DateTime.tryParse(toText);
       return plan['commission_method']==method &&
         plan['calculation_basis']=='sales_value' &&
         plan['is_active']==true &&
-        (from==null || from.isEmpty || from.substring(0,10)<=today) &&
-        (to==null || to.isEmpty || to.substring(0,10)>=today);
+        (from==null || !from.isAfter(today)) &&
+        (to==null || !to.isBefore(DateTime(today.year,today.month,today.day)));
     }).toList();
     // Never silently attach the first plan: without an explicit plan assignment,
     // only a single unambiguous active plan can be used safely.
