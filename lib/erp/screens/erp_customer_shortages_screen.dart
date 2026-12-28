@@ -237,19 +237,45 @@ class _ErpCustomerShortagesScreenState extends State<ErpCustomerShortagesScreen>
   }
 
   Future<void> _delete(Map<String, dynamic> row) async {
-    final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('تأكيد حذف النقص'),
-      content: const Text('هل تريد حذف سجل النقص المحدد نهائيًا؟'),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')), FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text('نعم، احذف'))],
-    ));
-    if (yes != true || _companyId == null) return;
-    setState(() { _saving = true; _error = null; });
+    final status = _s(row['status']);
+    if (_companyId == null || !['open', 'partial'].contains(status)) {
+      setState(() => _error = 'يمكن حذف النقص المفتوح أو المنفذ جزئيًا فقط؛ السجلات المغلقة والملغاة محفوظة.');
+      return;
+    }
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تأكيد حذف النقص'),
+        content: const Text('سيتم حذف سجل النقص المفتوح أو المنفذ جزئيًا فقط. السجلات المغلقة والملغاة لا يمكن حذفها من هذه الشاشة.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('نعم، احذف'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() { _saving = true; _error = null; _message = null; });
     try {
-      await _db!.from('erp_customer_shortages').delete().eq('company_id', _companyId!).eq('id', _s(row['id']));
+      final deleted = await _db!
+        .from('erp_customer_shortages')
+        .delete()
+        .eq('company_id', _companyId!)
+        .eq('id', _s(row['id']))
+        .inFilter('status', ['open', 'partial'])
+        .select('id');
+      if (deleted.isEmpty) {
+        throw StateError('السجل لم يعد مفتوحًا أو منفذًا جزئيًا؛ لم يتم حذف أي سجل مغلق.');
+      }
       if (!mounted) return;
-      setState(() { _saving = false; _message = 'تم حذف سجل النقص.'; });
+      setState(() { _saving = false; _message = 'تم حذف سجل النقص المفتوح المحدد.'; });
       await _load();
-    } catch (e) { if (mounted) setState(() { _saving = false; _error = 'تعذر حذف النقص: $e'; }); }
+    } catch (e) {
+      if (mounted) setState(() { _saving = false; _error = 'تعذر حذف النقص: $e'; });
+    }
   }
 
   Future<void> _exportCsv() async {
