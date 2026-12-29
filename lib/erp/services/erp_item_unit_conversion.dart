@@ -43,11 +43,8 @@ class ErpItemUnitConversion {
     } else {
       rows.add(_row(1, major, 1, true, null));
     }
-    for (final row in rows) {
-      if ((row['conversion_factor'] as num).toDouble() == 1 && row['is_base_unit'] != true) {
-        row['is_selectable'] = false;
-      }
-    }
+    // Distinctly named 1:1 packaging units remain selectable. The database
+    // selectability trigger hides only duplicate names and implicit placeholders.
     validateUnits(rows);
     return rows;
   }
@@ -95,12 +92,8 @@ class ErpItemUnitConversion {
       rows.add(_row(1, major, 1, true, null));
     }
 
-    for (final row in rows) {
-      if ((row['conversion_factor'] as num).toDouble() == 1 &&
-          row['is_base_unit'] != true) {
-        row['is_selectable'] = false;
-      }
-    }
+    // Keep distinctly named 1:1 packaging levels selectable, matching the
+    // database trigger; duplicate manual names are rejected above.
     validateLegacyUnits(rows);
     return rows;
   }
@@ -136,10 +129,6 @@ class ErpItemUnitConversion {
       } else {
         if (row['is_base_unit'] == true) {
           throw ArgumentError('لا يجوز تغيير الوحدة الأساسية التاريخية عند تعديل وحدات الصنف.');
-        }
-        if ((factor.toDouble() - 1).abs() <= 0.000001 &&
-            row['is_selectable'] == true) {
-          throw ArgumentError('الوحدة المكافئة 1:1 لا يجوز اختيارها كوحدة مستقلة.');
         }
       }
       if (index < sorted.length - 1) {
@@ -189,7 +178,6 @@ class ErpItemUnitConversion {
           throw ArgumentError('العدد الداخلي لكل وحدة غير أساسية يجب أن يكون رقمًا لا يقل عن 1.');
         }
         if (isImplicit && isSelectable) throw ArgumentError('الوحدة الضمنية يجب أن تكون مخفية وغير قابلة للاختيار.');
-        if ((factorValue.toDouble() - 1).abs() <= 0.000001 && isSelectable) throw ArgumentError('الوحدة غير الأساسية ذات معامل 1 لا يجوز اختيارها كوحدة بيع مستقلة.');
         final child = sorted[index + 1];
         final childFactor = (child['conversion_factor'] as num).toDouble();
         final inner = innerValue.toDouble();
