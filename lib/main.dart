@@ -4837,15 +4837,10 @@ class _MainShellState extends State<MainShell> {
         ? 0
         : units.indexWhere((row) => (int.tryParse((row['unit_level'] ?? '').toString()) ?? 99) == fromLevel);
     if (units.isEmpty || start < 0 || start >= units.length) return product.unit;
-    final parts = <String>[];
-    for (var i = start; i < units.length; i++) {
+    var label = (units[start]['unit_name'] ?? '').toString().trim();
+    if (label.isEmpty) return product.unit;
+    for (var i = start; i < units.length - 1; i++) {
       final current = units[i];
-      final name = (current['unit_name'] ?? '').toString().trim();
-      if (name.isEmpty) continue;
-      if (i == units.length - 1) {
-        parts.add(name);
-        break;
-      }
       final next = units[i + 1];
       final nextName = (next['unit_name'] ?? '').toString().trim();
       final currentInner = current['inner_quantity'];
@@ -4857,13 +4852,10 @@ class _MainShellState extends State<MainShell> {
               ? currentFactor.toDouble() / nextFactor.toDouble()
               : 0.0;
       final count = _catalogUnitNumber(ratio);
-      if (nextName.isEmpty || count.isEmpty) {
-        parts.add(name);
-      } else {
-        parts.add('$name=$count×$nextName');
-      }
+      if (nextName.isEmpty || count.isEmpty) break;
+      label += '=$count$nextName';
     }
-    return parts.join();
+    return label;
   }
 
   String _catalogUnitConversionLabel(Product product) {
