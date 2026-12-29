@@ -42,4 +42,31 @@ void main() {
     expect(main, contains('if (!brandExpanded)'));
     expect(main, contains('imageBytes: null'));
   });
+
+  test('catalog reads bounded pages and forwards offsets to both catalogs', () {
+    final source = File('lib/services/product_service.dart').readAsStringSync();
+
+    final getProductsStart = source.indexOf('Future<List<Map<String, dynamic>>> getProducts');
+    final erpStart = source.indexOf('Future<List<Map<String, dynamic>>> _getErpMasterProducts');
+    final supplierStart = source.indexOf('Future<List<Map<String, dynamic>>> getSupplierProducts');
+    expect(getProductsStart, greaterThanOrEqualTo(0));
+    expect(erpStart, greaterThan(getProductsStart));
+    expect(supplierStart, greaterThan(erpStart));
+
+    final catalog = source.substring(getProductsStart, erpStart);
+    expect(catalog, contains('int offset = 0'));
+    expect(catalog, contains('.range(offset, offset + limit - 1)'));
+    expect(catalog, contains('offset: offset'));
+
+    final erp = source.substring(erpStart, supplierStart);
+    expect(erp, contains('required int limit'));
+    expect(erp, contains('required int offset'));
+    expect(erp, contains('.range(offset, offset + limit - 1)'));
+    expect(erp, isNot(contains('for (var offset = 0;; offset += itemPageSize)')));
+
+    final supplier = source.substring(supplierStart);
+    expect(supplier, contains('int offset = 0'));
+    expect(supplier, contains('offset: offset'));
+  });
+
 }
