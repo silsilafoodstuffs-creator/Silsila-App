@@ -4728,7 +4728,7 @@ class _MainShellState extends State<MainShell> {
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: Row(children: [
-                const Text('الوحدات المسموح ببيعها: ', style: TextStyle(
+                const Text('أقل وحدة بيع مسموحة: ', style: TextStyle(
                   fontFamily: 'Tajawal', fontSize: 10.5, color: purple, fontWeight: FontWeight.w900)),
                 ..._catalogOrderedUnits(offerProduct).map((unit) {
                   final level = int.tryParse((unit['unit_level'] ?? '').toString()) ?? 0;
@@ -4894,11 +4894,11 @@ class _MainShellState extends State<MainShell> {
     if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
     options.sort((a, b) => _catalogUnitFactor(product, b).compareTo(_catalogUnitFactor(product, a)));
     final largestUnit = options.first;
-    final defaultUnit = global
-        ? _catalogGlobalUnits.putIfAbsent(groupKey, () => largestUnit)
-        : (_catalogGlobalUnits[groupKey] ?? largestUnit);
+    final preferredUnit = _catalogGlobalUnits[groupKey] ?? largestUnit;
+    final defaultUnit = options.contains(preferredUnit) ? preferredUnit : largestUnit;
     final selected = _catalogProductUnits.putIfAbsent(key, () => defaultUnit);
-    final valid = options.contains(selected) ? selected : defaultUnit;
+    final valid = options.contains(selected) ? selected : largestUnit;
+    if (valid != selected) _catalogProductUnits[key] = valid;
     return SizedBox(width: 124, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
       value: valid, isExpanded: true, isDense: true,
       items: options.map((unit) => DropdownMenuItem<String>(value: unit,
