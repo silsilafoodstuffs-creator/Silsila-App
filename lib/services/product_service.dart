@@ -156,10 +156,18 @@ class ProductService {
     if (activityCode != null && activityCode.isNotEmpty) {
       categoryQuery = categoryQuery.eq('activity_code', activityCode);
     }
-    final categoryRows = await categoryQuery.order('category_name').limit(3000);
-    final categories = (categoryRows as List)
-        .map((raw) => Map<String, dynamic>.from(raw as Map))
-        .toList(growable: false);
+    // Category metadata is helpful for grouping, but it must never be a
+    // prerequisite for displaying the shared item master. PostgREST category
+    // reads can time out independently while erp_items remains readable.
+    var categories = <Map<String, dynamic>>[];
+    try {
+      final categoryRows = await categoryQuery.order('category_name').limit(3000);
+      categories = (categoryRows as List)
+          .map((raw) => Map<String, dynamic>.from(raw as Map))
+          .toList(growable: false);
+    } catch (_) {
+      // Continue with the item master and display rows as "غير مصنف".
+    }
     if (categories.isEmpty) return const <Map<String, dynamic>>[];
     final categoriesById = <String, Map<String, dynamic>>{
       for (final category in categories) (category['id'] ?? '').toString(): category,
@@ -205,9 +213,15 @@ class ProductService {
       rawItems.addAll(page);
       if (page.length < itemPageSize) break;
     }
-    final visibleCategoryIds = categoriesById.keys.toSet();
-    rawItems.removeWhere((item) =>
-        !visibleCategoryIds.contains((item['category_id'] ?? '').toString()));
+    // Apply activity scoping only when category metadata was actually
+    // retrieved. If it timed out, keep valid active/app-visible items instead
+    // of turning a metadata outage into an empty catalog. Missing category
+    // names are handled below as "غير مصنف".
+    if (categoriesById.isNotEmpty) {
+      final visibleCategoryIds = categoriesById.keys.toSet();
+      rawItems.removeWhere((item) =>
+          !visibleCategoryIds.contains((item['category_id'] ?? '').toString()));
+    }
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
     // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
