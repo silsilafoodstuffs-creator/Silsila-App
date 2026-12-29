@@ -1,4 +1,7 @@
 class ErpItemUnitConversion {
+  static const double _factorMax = 99999999.999999;
+  static const double _factorMin = 0.000001;
+
   static List<Map<String, dynamic>> buildUnits({
     required String majorName,
     String? middleName,
@@ -9,79 +12,106 @@ class ErpItemUnitConversion {
     final major = majorName.trim();
     final middle = middleName?.trim() ?? '';
     final minor = minorName?.trim() ?? '';
-    if (major.isEmpty) throw ArgumentError('الوحدة الكبرى مطلوبة.');
-    if (majorInnerQuantity <= 0 || middleInnerQuantity <= 0) {
-      throw ArgumentError('الأعداد الداخلية يجب أن تكون أكبر من صفر.');
-    }
     final hasMiddle = middle.isNotEmpty;
     final hasMinor = minor.isNotEmpty;
+    if (major.isEmpty) throw ArgumentError('الوحدة الكبرى مطلوبة.');
+    if ((hasMiddle || hasMinor) && (!majorInnerQuantity.isFinite || majorInnerQuantity < 1)) {
+      throw ArgumentError('عدد الوحدات داخل الوحدة الكبرى يجب أن يكون رقمًا موجبًا لا يقل عن 1.');
+    }
+    if (hasMiddle && hasMinor && (!middleInnerQuantity.isFinite || middleInnerQuantity < 1)) {
+      throw ArgumentError('عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون رقمًا موجبًا لا يقل عن 1.');
+    }
+    final names = <String>[major, if (hasMiddle) middle, if (hasMinor) minor];
+    final normalizedNames = names.map(_key).toList(growable: false);
+    if (normalizedNames.toSet().length != normalizedNames.length) {
+      throw ArgumentError('أسماء الوحدات الكبرى والوسطى والصغرى يجب أن تكون مختلفة. إذا كانت العبوة مستوى واحدًا، أدخل وحدة واحدة فقط.');
+    }
     final rows = <Map<String, dynamic>>[];
     if (hasMiddle && hasMinor) {
-      rows.add(_row(1, major, majorInnerQuantity * middleInnerQuantity, false, majorInnerQuantity));
-      rows.add(_row(2, middle, middleInnerQuantity, false, middleInnerQuantity));
+      final middleFactor = _factor(middleInnerQuantity);
+      final majorFactor = _factor(majorInnerQuantity * middleInnerQuantity);
+      rows.add(_row(1, major, majorFactor, false, majorInnerQuantity));
+      rows.add(_row(2, middle, middleFactor, false, middleInnerQuantity));
       rows.add(_row(3, minor, 1, true, null));
     } else if (hasMiddle) {
-      rows.add(_row(1, major, majorInnerQuantity, false, majorInnerQuantity));
+      rows.add(_row(1, major, _factor(majorInnerQuantity), false, majorInnerQuantity));
       rows.add(_row(2, middle, 1, true, null));
     } else if (hasMinor) {
-      rows.add(_row(1, major, majorInnerQuantity, false, majorInnerQuantity));
-      rows.add({
-        ..._row(2, major, 1, false, 1),
-        'is_implicit': true,
-        'is_selectable': false,
-      });
+      rows.add(_row(1, major, _factor(majorInnerQuantity), false, majorInnerQuantity));
+      rows.add({..._row(2, major, 1, false, 1), 'is_implicit': true, 'is_selectable': false});
       rows.add(_row(3, minor, 1, true, null));
     } else {
       rows.add(_row(1, major, 1, true, null));
     }
-
-    // Units whose factor is 1 but which are not the canonical base unit are aliases, not distinct stock units.
-    // Keep their records for history, but never expose them as selectable purchase/sale/transfer units.
     for (final row in rows) {
       if ((row['conversion_factor'] as num).toDouble() == 1 && row['is_base_unit'] != true) {
         row['is_selectable'] = false;
       }
     }
-
-    final manual = rows.where((r) => r['is_implicit'] != true).toList();
-    final counts = <String, int>{};
-    for (final row in manual) {
-      final key = _key(row['unit_name']);
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-    for (final row in manual) {
-      if ((counts[_key(row['unit_name'])] ?? 0) > 1) {
-        if ((row['conversion_factor'] as num).toDouble() != 1) {
-          throw ArgumentError('تكرار اسم الوحدة مسموح فقط عندما يكون معامل كل الوحدات المتكررة 1.');
-        }
-        row['is_selectable'] = false;
-      }
-    }
+    validateUnits(rows);
     return rows;
   }
 
-  static Map<String, dynamic> _row(
-    int level, String name, double factor, bool base, double? inner,
-  ) => {
-    'unit_code': 'LEVEL_$level',
-    'unit_name': name,
-    'conversion_factor': factor,
-    'is_base_unit': base,
-    'unit_level': level,
-    'inner_quantity': inner,
-    'is_implicit': false,
-    'is_selectable': true,
-  };
+  static void validateUnits(List<Map<String, dynamic>> rows) {
+    if (rows.isEmpty || rows.length > 3) throw ArgumentError('يجب تعريف مستوى واحد إلى ثلاثة مستويات للوحدة.');
+    final sorted = [...rows]..sort((a, b) => (a['unit_level'] as num).compareTo(b['unit_level'] as num));
+    final names = <String>{};
+    var baseCount = 0;
+    for (var index = 0; index < sorted.length; index++) {
+      final row = sorted[index];
+      final level = row['unit_level'];
+      if (level is! num || level.toInt() != index + 1) throw ArgumentError('مستويات الوحدات يجب أن تكون متتابعة من الكبرى إلى الصغرى دون فجوات.');
+      final name = (row['unit_name'] ?? '').toString().trim();
+      if (name.isEmpty || !names.add(_key(name))) throw ArgumentError('اسم كل مستوى وحدة مطلوب ويجب ألا يتكرر داخل الصنف.');
+      final factorValue = row['conversion_factor'];
+      if (factorValue is! num || !factorValue.toDouble().isFinite || factorValue <= 0 || factorValue > _factorMax || factorValue < _factorMin) {
+        throw ArgumentError('معامل التحويل يجب أن يكون موجبًا وقابلًا للتخزين بدقة 6 منازل عشرية.');
+      }
+      final isBase = row['is_base_unit'] == true;
+      final isImplicit = row['is_implicit'] == true;
+      final isSelectable = row['is_selectable'] == true;
+      if (isBase) {
+        baseCount++;
+        if (index != sorted.length - 1 || (factorValue.toDouble() - 1).abs() > 0.000001 || row['inner_quantity'] != null || !isSelectable || isImplicit) {
+          throw ArgumentError('الوحدة الصغرى وحدها يجب أن تكون وحدة الأساس بمعامل 1 وقابلة للاختيار.');
+        }
+      } else {
+        final innerValue = row['inner_quantity'];
+        if (innerValue is! num || !innerValue.toDouble().isFinite || innerValue < 1) {
+          throw ArgumentError('العدد الداخلي لكل وحدة غير أساسية يجب أن يكون رقمًا لا يقل عن 1.');
+        }
+        if (isImplicit && isSelectable) throw ArgumentError('الوحدة الضمنية يجب أن تكون مخفية وغير قابلة للاختيار.');
+        if ((factorValue.toDouble() - 1).abs() <= 0.000001 && isSelectable) throw ArgumentError('الوحدة غير الأساسية ذات معامل 1 لا يجوز اختيارها كوحدة بيع مستقلة.');
+        final child = sorted[index + 1];
+        final childFactor = (child['conversion_factor'] as num).toDouble();
+        final inner = innerValue.toDouble();
+        final expectedParentFactor = childFactor * inner;
+        final precisionTolerance = 0.000001 * (inner + 1) + 0.000000001;
+        if ((factorValue.toDouble() - expectedParentFactor).abs() > precisionTolerance) {
+          throw ArgumentError('معامل التحويل لا يطابق العدد الداخلي بين ' + name + ' والوحدة الأصغر التالية.');
+        }
+      }
+    }
+    if (baseCount != 1) throw ArgumentError('يجب تحديد وحدة أساس واحدة فقط لكل صنف.');
+  }
 
+  static double _factor(double value) {
+    if (!value.isFinite || value <= 0) throw ArgumentError('معامل التحويل يجب أن يكون رقمًا موجبًا صالحًا.');
+    final rounded = double.parse(value.toStringAsFixed(6));
+    if (rounded < _factorMin || rounded > _factorMax) throw ArgumentError('معامل التحويل خارج النطاق المسموح به في قاعدة البيانات.');
+    return rounded;
+  }
+
+  static Map<String, dynamic> _row(int level, String name, double factor, bool base, double? inner) => {
+    'unit_code': 'LEVEL_$level', 'unit_name': name, 'conversion_factor': factor,
+    'is_base_unit': base, 'unit_level': level, 'inner_quantity': inner,
+    'is_implicit': false, 'is_selectable': true,
+  };
   static String _key(dynamic value) => value.toString().trim().toLowerCase();
 
-  static double priceForUnit({
-    required double majorUnitPrice,
-    required double selectedConversionFactor,
-    required double largestConversionFactor,
-  }) {
-    if (selectedConversionFactor <= 0 || largestConversionFactor <= 0) {
-      throw ArgumentError('معامل التحويل يجب أن يكون أكبر من صفر.');
+  static double priceForUnit({required double majorUnitPrice, required double selectedConversionFactor, required double largestConversionFactor}) {
+    if (!majorUnitPrice.isFinite || !selectedConversionFactor.isFinite || !largestConversionFactor.isFinite || majorUnitPrice < 0 || selectedConversionFactor <= 0 || largestConversionFactor <= 0) {
+      throw ArgumentError('السعر ومعاملات التحويل يجب أن تكون أرقامًا صالحة.');
     }
     return majorUnitPrice * selectedConversionFactor / largestConversionFactor;
   }
