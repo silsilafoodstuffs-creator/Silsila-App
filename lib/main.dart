@@ -4584,8 +4584,8 @@ class _MainShellState extends State<MainShell> {
               : value.toString();
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: 9, bottom: 3),
-        child: RichText(
-          text: TextSpan(children: [
+        child: Text.rich(
+          TextSpan(children: [
             TextSpan(text: '$label: ', style: const TextStyle(
               fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
               color: purple, fontWeight: FontWeight.w900)),
@@ -4593,6 +4593,9 @@ class _MainShellState extends State<MainShell> {
               fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
               color: Colors.black54, fontWeight: FontWeight.w600)),
           ]),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
         ),
       );
     }
