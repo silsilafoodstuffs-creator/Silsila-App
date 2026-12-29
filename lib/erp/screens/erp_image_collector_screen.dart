@@ -1192,6 +1192,13 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                 .any((field) => hiddenIds.contains((setting[field] ?? '').toString()));
           });
           if (assigned) throw StateError('لا يمكن إخفاء أو حذف وحدة مستخدمة في إعدادات أحد المخازن؛ غيّر الوحدة الافتراضية للمخزن أولًا.');
+          final priceLinesRaw = await db.from('erp_price_list_lines')
+              .select('id')
+              .eq('company_id',company).eq('item_id',id)
+              .inFilter('item_unit_id',hiddenIds.toList()).limit(1);
+          if ((priceLinesRaw as List).isNotEmpty) {
+            throw StateError('لا يمكن إخفاء أو حذف وحدة مرتبطة بسطر في قائمة أسعار؛ حدّث قائمة الأسعار أولًا.');
+          }
         }
         if (baseLevel == 1 && currentMaxLevel == unitRows.length) {
           final terminalRow = unitRows.last;
