@@ -882,7 +882,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         _rowController(item,'sale_price').text=(raw['sale_price']??0).toString();
         _rowController(item,'tax_rate').text=(raw['tax_rate']??0).toString();_rowController(item,'pricing_area').text=(raw['pricing_area']??1).toString();_rowController(item,'weight_kg').text=(raw['weight_kg']??0).toString();_rowController(item,'length_cm').text=(raw['length_cm']??0).toString();_rowController(item,'width_cm').text=(raw['width_cm']??0).toString();_rowController(item,'height_cm').text=(raw['height_cm']??0).toString();
         final desc=(raw['package_description']??'').toString().split('=');
-        if(desc.length>1){_rowController(item,'major_unit').text=desc.first.trim();final p=desc[1].trim().split(RegExp(r'\\s+'));if(p.isNotEmpty)_rowController(item,'internal_count').text=p.first;}
+        if(desc.length>1){_rowController(item,'major_unit').text=desc.first.trim();final p=desc[1].trim().split(RegExp(r'\s+'));if(p.isNotEmpty)_rowController(item,'internal_count').text=p.first;}
         final units=await db.from('erp_item_units').select('unit_name,conversion_factor,unit_level,inner_quantity,is_implicit').eq('company_id',company).eq('item_id',raw['id'].toString()).eq('is_active',true).order('unit_level');
         final unitRows=(units as List).map((e)=>Map<String,dynamic>.from(e)).toList();
         final hasLevel3=unitRows.any((u)=>int.tryParse((u['unit_level']??'').toString())==3&&u['is_implicit']!=true);
