@@ -253,7 +253,7 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
           }
         }
       }
-      final details = errorDetails.isEmpty ? '' : '\\nأول الأخطاء:\\n${errorDetails.join('\\n')}';
+      final details = errorDetails.isEmpty ? '' : '\nأول الأخطاء:\n${errorDetails.join('\n')}';
       if (mounted) setState(() => _status = 'انتهى الاستيراد: تم حفظ $_successCount صف، وتعذر حفظ $_errorCount صف. لم تُحذف أو تُعدّل سجلات سابقة.' + details);
     } catch (e) {
       if (mounted) setState(() => _status = 'توقف الاستيراد بسبب خطأ: $e');
