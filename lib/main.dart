@@ -4713,18 +4713,8 @@ class _MainShellState extends State<MainShell> {
                   ? 'غير محدد'
                   : '${_catalogMaximumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}')),
             ]),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
-              child: RichText(text: TextSpan(children: [
-                const TextSpan(text: 'التفاوض: ', style: TextStyle(
-                  fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
-                  color: purple, fontWeight: FontWeight.w900)),
-                TextSpan(text: negotiationAllowed ? 'مسموح' : 'الأسعار نهائية',
-                  style: TextStyle(fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
-                    color: negotiationAllowed ? Colors.green : Colors.black54,
-                    fontWeight: FontWeight.w700)),
-              ])),
-            ),
+
+
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: Row(children: [
@@ -4746,6 +4736,18 @@ class _MainShellState extends State<MainShell> {
                   );
                 }),
               ]),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
+              child: RichText(text: TextSpan(children: [
+                const TextSpan(text: 'التفاوض: ', style: TextStyle(
+                  fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
+                  color: purple, fontWeight: FontWeight.w900)),
+                TextSpan(text: negotiationAllowed ? 'مسموح' : 'الأسعار نهائية',
+                  style: TextStyle(fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
+                    color: negotiationAllowed ? Colors.green : Colors.black54,
+                    fontWeight: FontWeight.w700)),
+              ])),
             ),
           ]),
         ),
