@@ -238,8 +238,9 @@ class ProductService {
       if (allowedCategoryIds.isEmpty) return const <Map<String, dynamic>>[];
       itemQuery = itemQuery.inFilter('category_id', allowedCategoryIds.toList(growable: false));
     }
-    // Fetch exactly one bounded page. Unit metadata, images and supplier offers
-    // are deliberately not prerequisites for reading this item page.
+    // Fetch the requested prefix in bounded chunks. This avoids PostgREST row
+    // caps silently truncating the 1,500+ item master catalog. Unit metadata,
+    // images and supplier offers are not prerequisites for reading item rows.
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
     final rawItems = <Map<String, dynamic>>[];
     for (var pageOffset = 0; pageOffset < targetCount; pageOffset += itemPageSize) {
@@ -250,8 +251,8 @@ class ProductService {
           .order('item_name')
           .order('brand_name')
           .order('base_unit')
-          .order('item_code')
           .order('id')
+          .order('item_code')
           .range(pageOffset, pageEnd);
       final page = (itemRows as List)
           .map((raw) => Map<String, dynamic>.from(raw as Map))
@@ -518,14 +519,20 @@ class ProductService {
       // visible name, brand and unit happen to be identical.
       merged.add(Map<String, dynamic>.from(master));
     }
+    int compareField(dynamic left, dynamic right) {
+      if (left == null && right == null) return 0;
+      if (left == null) return 1;
+      if (right == null) return -1;
+      return left.toString().compareTo(right.toString());
+    }
     merged.sort((a, b) {
-      final byName = (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString());
+      final byName = compareField(a['name'], b['name']);
       if (byName != 0) return byName;
-      final byBrand = (a['brand'] ?? '').toString().compareTo((b['brand'] ?? '').toString());
+      final byBrand = compareField(a['brand'], b['brand']);
       if (byBrand != 0) return byBrand;
-      final byUnit = (a['unit'] ?? '').toString().compareTo((b['unit'] ?? '').toString());
+      final byUnit = compareField(a['unit'], b['unit']);
       if (byUnit != 0) return byUnit;
-      return (a['id'] ?? '').toString().compareTo((b['id'] ?? '').toString());
+      return compareField(a['id'], b['id']);
     });
     return merged;
   }
