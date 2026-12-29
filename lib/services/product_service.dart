@@ -190,6 +190,21 @@ class ProductService {
       }
       return path;
     }
+    Set<String>? allowedCategoryIds;
+    if (categoriesById.isNotEmpty) {
+      allowedCategoryIds = categoriesById.keys.toSet();
+      if (category != null) {
+        allowedCategoryIds = categories.where((node) {
+          final path = categoryPath(node);
+          final leafName = (node['category_name'] ?? '').toString();
+          final rootName = path.isEmpty
+              ? leafName
+              : (path.first['category_name'] ?? leafName).toString();
+          return category == rootName ||
+              path.any((part) => (part['category_name'] ?? '').toString() == category);
+        }).map((node) => (node['id'] ?? '').toString()).where((id) => id.isNotEmpty).toSet();
+      }
+    }
 
     // The database's public-catalog RLS policy already restricts rows to active,
     // app-visible items in active, app-visible categories. Do not add a client-side
@@ -199,6 +214,10 @@ class ProductService {
         .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
         .eq('is_active', true)
         .eq('show_in_app', true);
+    if (allowedCategoryIds != null) {
+      if (allowedCategoryIds.isEmpty) return const <Map<String, dynamic>>[];
+      itemQuery = itemQuery.inFilter('category_id', allowedCategoryIds.toList(growable: false));
+    }
     // Fetch exactly one bounded page. Unit metadata, images and supplier offers
     // are deliberately not prerequisites for reading this item page.
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
@@ -210,15 +229,8 @@ class ProductService {
     final rawItems = (itemRows as List)
         .map((raw) => Map<String, dynamic>.from(raw as Map))
         .toList(growable: true);
-    // Apply activity scoping only when category metadata was actually
-    // retrieved. If it timed out, keep valid active/app-visible items instead
-    // of turning a metadata outage into an empty catalog. Missing category
-    // names are handled below as "غير مصنف".
-    if (categoriesById.isNotEmpty) {
-      final visibleCategoryIds = categoriesById.keys.toSet();
-      rawItems.removeWhere((item) =>
-          !visibleCategoryIds.contains((item['category_id'] ?? '').toString()));
-    }
+    // Activity and category visibility filters were applied before the page range.
+    // If category metadata was unavailable, the master catalog remains readable.
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
     // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
