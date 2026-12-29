@@ -1047,21 +1047,6 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       }
       String id;
       if (mode == 'new') {
-        final inserted = await db.from('erp_items').insert({
-          ...values,
-          'company_id': company,
-          'item_code': '',
-          'purchase_price': 0,
-          'category_id': selectedCategoryId,
-        }).select('id,item_code').single();
-        id = inserted['id'].toString();
-        code = (inserted['item_code'] ?? '').toString();
-        if (code.isEmpty) throw StateError('لم تُنشئ قاعدة البيانات كود الصنف تلقائيًا.');
-      } else {
-        id = item['database_item_id'].toString();
-        await db.from('erp_items').update(values).eq('id', id).eq('company_id', company);
-      }
-      if(mode=='new'){
         final unitRows = ErpItemUnitConversion.buildUnits(
           majorName: major,
           middleName: middle.isEmpty ? null : middle,
@@ -1069,16 +1054,52 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
           majorInnerQuantity: majorCount,
           middleInnerQuantity: middle.isEmpty ? 1 : middleCount!,
         );
-        await db.from('erp_item_units').insert(
-          unitRows.map((row) => <String,dynamic>{
-            ...row, 'company_id':company, 'item_id':id, 'is_active':true,
-          }).toList(),
-        );
+        final created = await db.rpc('erp_create_item_with_units', params: {
+          'p_item': {
+            'company_id': company,
+            'item_name': ar,
+            'item_name_en': en,
+            'category_id': selectedCategoryId,
+            'brand_id': null,
+            'barcode': null,
+            'base_unit': baseUnit,
+            'purchase_price': 0,
+            'sale_price': price,
+            'tax_rate': tax,
+            'reorder_level': 0,
+            'expiry_tracking': false,
+            'image_data': values['image_data'],
+            'image_mime_type': 'image/png',
+          },
+          'p_units': unitRows,
+        });
+        if (created is! List || created.isEmpty || created.first is! Map) {
+          throw StateError('لم تُرجع قاعدة البيانات نتيجة إنشاء الصنف ووحداته.');
+        }
+        final createdRow = Map<String, dynamic>.from(created.first as Map);
+        id = (createdRow['id'] ?? '').toString();
+        code = (createdRow['item_code'] ?? '').toString();
+        if (id.isEmpty || code.isEmpty) {
+          throw StateError('لم تُرجع قاعدة البيانات معرّف الصنف وكوده بعد الحفظ الذري.');
+        }
+        await db.from('erp_items').update({
+          'package_description': packageDescription,
+          'pricing_area': area,
+          'weight_kg': double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,
+          'length_cm': double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,
+          'width_cm': double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,
+          'height_cm': double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,
+          'source_name': 'جامع صور سلسلة',
+          'source_url': item['url'].toString(),
+        }).eq('id', id).eq('company_id', company);
+      } else {
+        id = item['database_item_id'].toString();
+        await db.from('erp_items').update(values).eq('id', id).eq('company_id', company);
       }
       await _finishSavedRow(
         item,
         mode=='new'
-          ? 'تم إنشاء الصنف '+code+' وحفظ الصورة والبيانات والوحدات الجديدة.'
+          ? 'تم إنشاء الصنف '+code+' وحفظ الصورة والبيانات والوحدات ذريًا.'
           : 'تم تحديث الصورة والبيانات الأساسية للصنف '+code+' مع الحفاظ على وحداته وإعدادات المخازن الحالية دون تغيير.',
       );
     }catch(e){if(mounted)setState(()=>_error='تعذر حفظ الصنف: '+e.toString().replaceFirst('Exception: ',''));}
