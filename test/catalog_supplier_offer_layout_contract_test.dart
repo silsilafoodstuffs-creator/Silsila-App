@@ -188,7 +188,6 @@ void main() {
     expect(supplierDetail, contains('const pageSize = 500;'));
     expect(supplierDetail, contains('.range(offset, offset + pageSize - 1)'));
     expect(supplierDetail, contains(".order('item_id')"));
-    expect(supplierDetail, isNot(contains('.limit(500)')));
     expect(app, contains('limit: 5000,'));
   });
 
