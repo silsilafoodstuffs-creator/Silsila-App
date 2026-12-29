@@ -142,8 +142,15 @@ class ErpItemUnitConversion {
         if ((factor.toDouble() - expectedParent).abs() > tolerance) {
           throw ArgumentError('معامل التحويل لا يطابق العدد الداخلي بين مستويات الوحدة التاريخية.');
         }
-      } else if (row['inner_quantity'] != null) {
-        throw ArgumentError('الوحدة الصغرى لا تحتوي على عدد داخلي لوحدة أصغر.');
+      } else {
+        final terminalValue = row['inner_quantity'];
+        if (terminalValue != null &&
+            (terminalValue is! num ||
+                !terminalValue.toDouble().isFinite ||
+                terminalValue < 1 ||
+                terminalValue.toDouble() != terminalValue.toDouble().roundToDouble())) {
+          throw ArgumentError('قيمة الوحدة النهائية يجب أن تكون فارغة أو عددًا صحيحًا موجبًا.');
+        }
       }
     }
   }
