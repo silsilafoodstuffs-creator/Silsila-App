@@ -1121,7 +1121,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       } else {
         id = item['database_item_id'].toString();
         final existingRaw = await db.from('erp_item_units')
-            .select('id,unit_code,unit_level,is_base_unit,is_active')
+            .select('id,unit_code,unit_level,is_base_unit,is_active,conversion_factor')
             .eq('company_id',company).eq('item_id',id);
         final allExistingUnits = (existingRaw as List).map((row) => Map<String,dynamic>.from(row)).toList();
         final existingUnits = allExistingUnits.where((row) => row['is_active'] == true).toList();
@@ -1130,7 +1130,17 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         final baseLevel = int.tryParse((baseRows.single['unit_level'] ?? '').toString());
         final levels = existingUnits.map((row) => int.tryParse((row['unit_level'] ?? '').toString())).whereType<int>().toList();
         if (baseLevel == null || levels.isEmpty) throw StateError('تعذر تحديد نظام وحدة المخزون الحالي للصنف القديم.');
-        final currentMaxLevel = levels.reduce((a,b) => a > b ? a : b);
+        final sortedLevels = levels.toSet().toList()..sort();
+        final currentMaxLevel = sortedLevels.isEmpty ? 0 : sortedLevels.last;
+        if (sortedLevels.length != levels.length || sortedLevels.first != 1 ||
+            sortedLevels.asMap().entries.any((entry) => entry.value != entry.key + 1) ||
+            currentMaxLevel > 3) {
+          throw StateError('مستويات الوحدات الحالية غير متتابعة؛ أوقفنا التعديل لحماية المخزون.');
+        }
+        final baseFactor = (baseRows.single['conversion_factor'] as num?)?.toDouble();
+        if (baseFactor == null || !baseFactor.isFinite || (baseFactor - 1).abs() > 0.000001) {
+          throw StateError('معامل وحدة الأساس الحالية غير قياسي؛ يلزم تدقيق يدوي قبل التعديل.');
+        }
         final List<Map<String,dynamic>> unitRows;
         if (baseLevel == 1) {
           // Historical rows store stock in the major unit (factor 1). Keep that basis;
