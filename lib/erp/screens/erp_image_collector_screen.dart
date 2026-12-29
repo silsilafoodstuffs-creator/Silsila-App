@@ -956,14 +956,25 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
   }
 
   Future<void> _finishSavedRow(Map<String,dynamic> item,String message) async{
-    final url=item['url']?.toString()??'';if(url.isNotEmpty)await _markImported({_imageKey(url)});if(!mounted)return;
+    final url=item['url']?.toString()??'';
+    var importedRegistryUpdated = true;
+    if(url.isNotEmpty){
+      try {
+        await _markImported({_imageKey(url)});
+      } catch (_) {
+        importedRegistryUpdated = false;
+      }
+    }
+    if(!mounted)return;
     setState(() {
       _url.clear();
       _images=_images.where((x)=>x['url']?.toString()!=url&&_selected.contains(x['url']?.toString()??'')).toList();
       _selected..clear()..addAll(_images.map((x)=>x['url'].toString()));
       if(_images.isEmpty)_pageUrl=null;
       _error=null;
-      _status=message+' تم مسح الرابط والصورة المحفوظة وغير المحددة، مع إبقاء الصور المحددة غير المحفوظة.';
+      _status=message+(importedRegistryUpdated
+        ? ' تم مسح الرابط والصورة المحفوظة وغير المحددة، مع إبقاء الصور المحددة غير المحفوظة.'
+        : ' تم حفظ الصنف بالفعل، لكن تعذر تحديث سجل الصور المستوردة؛ لا تعاود إنشاء الصنف، ويمكن مراجعة سجل الصور لاحقًا.');
     });
   }
 
@@ -1039,6 +1050,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         : minor.isNotEmpty ? major+' = '+majorCount.toStringAsFixed(3)+' '+minor : major;
       final imageData = _byteaHex(png);
       String id;
+      var extraMetadataSaved = true;
       if (mode == 'new') {
         final unitRows = ErpItemUnitConversion.buildUnits(
           majorName: major,
@@ -1075,16 +1087,22 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         if (id.isEmpty || code.isEmpty) {
           throw StateError('لم تُرجع قاعدة البيانات معرّف الصنف وكوده بعد الحفظ الذري.');
         }
-        await db.from('erp_items').update({
-          'package_description': packageDescription,
-          'pricing_area': area,
-          'weight_kg': double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,
-          'length_cm': double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,
-          'width_cm': double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,
-          'height_cm': double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,
-          'source_name': 'جامع صور سلسلة',
-          'source_url': item['url'].toString(),
-        }).eq('id', id).eq('company_id', company);
+        try {
+          await db.from('erp_items').update({
+            'package_description': packageDescription,
+            'pricing_area': area,
+            'weight_kg': double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,
+            'length_cm': double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,
+            'width_cm': double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,
+            'height_cm': double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,
+            'source_name': 'جامع صور سلسلة',
+            'source_url': item['url'].toString(),
+          }).eq('id', id).eq('company_id', company);
+        } catch (_) {
+          // The atomic item+units transaction already succeeded. Do not report
+          // the item as unsaved or invite a duplicate retry for optional metadata.
+          extraMetadataSaved = false;
+        }
       } else {
         id = item['database_item_id'].toString();
         await db.from('erp_items').update({
@@ -1099,8 +1117,11 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       await _finishSavedRow(
         item,
         mode=='new'
-          ? 'تم إنشاء الصنف '+code+' وحفظ الصورة والبيانات والوحدات ذريًا.'
-          : 'تم تحديث الصورة والبيانات الأساسية للصنف '+code+' مع الحفاظ على وحداته وإعدادات المخازن الحالية دون تغيير.',
+          ? 'تم إنشاء الصنف '+code+' وحفظ الصورة والوحدات ذريًا.'+
+              (extraMetadataSaved
+                ? ' وحُفظ وصف العبوة والأبعاد.'
+                : ' لكن تعذر حفظ وصف العبوة والأبعاد الإضافية؛ الصنف ووحداته محفوظة بالفعل، فلا تعاود إنشاءه.')
+          : 'تم تحديث صورة الصنف '+code+' مع الحفاظ على سعره وضريبته ووحداته وإعدادات المخازن وحالة نشاطه دون تغيير.',
       );
     }catch(e){if(mounted)setState(()=>_error='تعذر حفظ الصنف: '+e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>_loading=false);}
