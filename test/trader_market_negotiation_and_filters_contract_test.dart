@@ -30,7 +30,7 @@ void main() {
   test('Market request description and simple negotiation status are shown below the header', () {
     expect(mainSource, contains("description: details"));
     expect(mainSource, contains("Text(widget.description.trim().isEmpty ? widget.title : widget.description.trim()"));
-    expect(mainSource, contains("'التفاوض البسيط مسموح'"));
+    expect(mainSource, contains("'التفاوض: مسموح'"));
     expect(mainSource, contains("'التفاوض البسيط غير مسموح'"));
     expect(mainSource, contains("description: detailsController.text.trim()"));
   });
