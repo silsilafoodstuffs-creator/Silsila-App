@@ -197,7 +197,10 @@ void main() {
     expect(productService, contains('.range(offset, offset + itemPageSize - 1)'));
     expect(productService, contains('limit > 5000'));
     expect(productService, contains('const supplierPageSize = 500;'));
+    expect(productService, contains('const supplierItemBatchSize = 100;'));
+    expect(productService, contains('.inFilter(\'item_id\', itemIdBatch)'));
     expect(productService, contains('.range(offset, offset + supplierPageSize - 1)'));
+    expect(productService, contains('rawItems.removeWhere'));
     expect(productService, isNot(contains('.limit(2000)')));
   });
 
