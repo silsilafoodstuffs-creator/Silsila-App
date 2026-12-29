@@ -189,7 +189,9 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
     if (confirm != true) return;
     setState(() { _busy = true; _successCount = 0; _errorCount = 0; });
     try {
-      for (final row in _rows) {
+      final errorDetails = <String>[];
+      for (var rowIndex = 0; rowIndex < _rows.length; rowIndex++) {
+        final row = _rows[rowIndex];
         try {
           if (screen == 'بيانات الموردين' || screen == 'بيانات العملاء') {
             final name = _cell(row, 0);
@@ -244,11 +246,15 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
             );
           }
           _successCount++;
-        } catch (_) {
+        } catch (error) {
           _errorCount++;
+          if (errorDetails.length < 8) {
+            errorDetails.add('صف ${rowIndex + 2}: ${error.toString().replaceFirst('Exception: ', '')}');
+          }
         }
       }
-      if (mounted) setState(() => _status = 'انتهى الاستيراد: تم حفظ $_successCount صف، وتعذر حفظ $_errorCount صف. لم تُحذف أو تُعدّل سجلات سابقة.');
+      final details = errorDetails.isEmpty ? '' : '\\nأول الأخطاء:\\n${errorDetails.join('\\n')}';
+      if (mounted) setState(() => _status = 'انتهى الاستيراد: تم حفظ $_successCount صف، وتعذر حفظ $_errorCount صف. لم تُحذف أو تُعدّل سجلات سابقة.' + details);
     } catch (e) {
       if (mounted) setState(() => _status = 'توقف الاستيراد بسبب خطأ: $e');
     } finally {
