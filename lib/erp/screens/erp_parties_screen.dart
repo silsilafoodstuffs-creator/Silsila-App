@@ -1037,7 +1037,13 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
               child: Wrap(spacing: 10, runSpacing: 4, children: [
                 Text('أقل فاتورة: ${s(row['minimum_invoice']).isEmpty ? 'غير محدد' : s(row['minimum_invoice']) + ' ج.م'}'),
                 Text('أقصى فاتورة: ${s(row['maximum_invoice']).isEmpty ? 'غير محدد' : s(row['maximum_invoice']) + ' ج.م'}'),
-                Text(s(row['price_policy']) == 'negotiable' ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'),
+                Text(
+                  s(row['price_policy']) == 'negotiable' ? 'التفاوض: مسموح' : 'التفاوض: الأسعار نهائية',
+                  style: TextStyle(
+                    color: s(row['price_policy']) == 'negotiable' ? Colors.green : Colors.black54,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ]),
             ),
             if (kind == 'supplier') Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, runSpacing: 6, children: [
@@ -1170,11 +1176,11 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
             Expanded(child: _text('maximum_invoice', 'أقصى قيمة فاتورة (ج.م)')),
             const SizedBox(width: 8),
             Expanded(child: _drop(
-              label: 'سياسة السعر',
+              label: 'التفاوض',
               value: selectedPricePolicy,
               items: const [
                 DropdownMenuItem(value: 'fixed', child: Text('أسعار نهائية')),
-                DropdownMenuItem(value: 'negotiable', child: Text('التفاوض البسيط مسموح')),
+                DropdownMenuItem(value: 'negotiable', child: Text('مسموح')),
               ],
               onChanged: (value) => setState(() => selectedPricePolicy = value ?? 'fixed'),
             )),

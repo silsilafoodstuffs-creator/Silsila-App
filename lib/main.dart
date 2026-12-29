@@ -236,6 +236,9 @@ class Product {
     this.offerPrice,
     this.masterItemId,
     this.unitOptions = const <Map<String, dynamic>>[],
+    this.saleUnitLevel1Allowed = true,
+    this.saleUnitLevel2Allowed = false,
+    this.saleUnitLevel3Allowed = false,
   });
 
   final String name;
@@ -261,6 +264,9 @@ class Product {
   final double? offerPrice;
   final String? masterItemId;
   final List<Map<String, dynamic>> unitOptions;
+  final bool saleUnitLevel1Allowed;
+  final bool saleUnitLevel2Allowed;
+  final bool saleUnitLevel3Allowed;
 
   String get cartKey => id == null
       ? 'demo:$name'
@@ -292,6 +298,9 @@ class Product {
     offerPrice: offerPrice,
     masterItemId: masterItemId,
     unitOptions: unitOptions ?? this.unitOptions,
+    saleUnitLevel1Allowed: saleUnitLevel1Allowed,
+    saleUnitLevel2Allowed: saleUnitLevel2Allowed,
+    saleUnitLevel3Allowed: saleUnitLevel3Allowed,
   );
 }
 
@@ -2715,9 +2724,8 @@ class _MainShellState extends State<MainShell> {
         try {
           final unitRows = await database!
               .from('erp_item_units')
-              .select('item_id,unit_name,conversion_factor,inner_quantity,is_base_unit,is_selectable')
+              .select('item_id,unit_level,unit_name,conversion_factor,inner_quantity,is_base_unit,is_selectable,is_implicit')
               .eq('is_active', true)
-              .eq('is_selectable', true)
               .inFilter('item_id', masterItemIds.sublist(start, end));
           for (final rawUnit in unitRows.whereType<Map>()) {
             final unit = Map<String, dynamic>.from(rawUnit);
@@ -2778,7 +2786,7 @@ class _MainShellState extends State<MainShell> {
           (row['name'] ?? '').toString(),
           category,
           price,
-          (row['unit'] ?? 'كبري').toString(),
+          (row['unit'] ?? '').toString(),
           _iconForCategory(category),
           id: (id == null || id.isEmpty) ? null : id,
           supplierId: row['supplier_id']?.toString(),
@@ -2804,6 +2812,9 @@ class _MainShellState extends State<MainShell> {
                   : double.tryParse((row['offer_price'] ?? '').toString())),
           masterItemId: row['_erp_master_item_id']?.toString(),
           unitOptions: itemUnits,
+          saleUnitLevel1Allowed: row['sale_unit_level_1_allowed'] != false,
+          saleUnitLevel2Allowed: row['sale_unit_level_2_allowed'] == true,
+          saleUnitLevel3Allowed: row['sale_unit_level_3_allowed'] == true,
         );
       }).where((p) => p.id != null && p.name.trim().isNotEmpty).toList();
       if (!mounted) return;
@@ -4391,9 +4402,7 @@ class _MainShellState extends State<MainShell> {
     final itemFavoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final itemFavorite = favorites.contains(itemFavoriteKey);
     final supplierCount = offers.map((offer) => (offer.supplierId ?? '').trim()).where((id) => id.isNotEmpty).toSet().length;
-    final majorUnit = product.unit.trim().isEmpty ? 'وحدة كبرى' : product.unit.trim();
-    final minorUnit = (product.smallUnit ?? '').trim().isEmpty ? 'وحدة صغرى' : product.smallUnit!.trim();
-    final innerQuantity = product.packageCount > 0 ? product.packageCount : 1;
+    final majorUnit = product.unit.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4461,7 +4470,9 @@ class _MainShellState extends State<MainShell> {
                     ),
                     const SizedBox(width: 5),
                     Expanded(
-                      child: Text('$majorUnit = $innerQuantity $minorUnit',
+                      child: Text(_catalogUnitChain(product).isEmpty
+                          ? '$majorUnit'
+                          : _catalogUnitChain(product),
                         maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 10, color: purple, fontWeight: FontWeight.w700)),
                     ),
@@ -4573,8 +4584,8 @@ class _MainShellState extends State<MainShell> {
               : value.toString();
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: 9, bottom: 3),
-        child: RichText(
-          text: TextSpan(children: [
+        child: Text.rich(
+          TextSpan(children: [
             TextSpan(text: '$label: ', style: const TextStyle(
               fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
               color: purple, fontWeight: FontWeight.w900)),
@@ -4582,6 +4593,9 @@ class _MainShellState extends State<MainShell> {
               fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
               color: Colors.black54, fontWeight: FontWeight.w600)),
           ]),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
         ),
       );
     }
@@ -4690,27 +4704,54 @@ class _MainShellState extends State<MainShell> {
         ),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 38, top: 1),
-          child: Wrap(children: [
-            term('أقل قيمة فاتورة', minimumInvoice, money: true),
-            term('أقصى قيمة فاتورة', maximumInvoice, money: true),
-            term('أقل كمية للصنف', '${_catalogMinimumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}'),
-            term('أقصى كمية للصنف', _catalogMaximumForSelectedUnit(offerProduct) == null
-                ? 'غير محدد'
-                : '${_catalogMaximumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: term('أقل قيمة فاتورة', minimumInvoice, money: true)),
+              Expanded(child: term('أقصى قيمة فاتورة', maximumInvoice, money: true)),
+            ]),
+            Row(children: [
+              Expanded(child: term('أقل كمية للصنف', '${_catalogMinimumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}')),
+              Expanded(child: term('أقصى كمية للصنف', _catalogMaximumForSelectedUnit(offerProduct) == null
+                  ? 'غير محدد'
+                  : '${_catalogMaximumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}')),
+            ]),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Text('أقل وحدة بيع مسموحة: ', style: TextStyle(
+                  fontFamily: 'Tajawal', fontSize: 10.5, color: purple, fontWeight: FontWeight.w900)),
+                ..._catalogOrderedUnits(offerProduct).map((unit) {
+                  final level = int.tryParse((unit['unit_level'] ?? '').toString()) ?? 0;
+                  final allowed = _catalogSaleUnitAllowed(offerProduct, level);
+                  final name = (unit['unit_name'] ?? '').toString().trim();
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 7),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(allowed ? Icons.check_circle : Icons.cancel,
+                        size: 13, color: allowed ? Colors.green : Colors.redAccent),
+                      const SizedBox(width: 2),
+                      Text(name, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 10.5,
+                        color: Colors.black87, fontWeight: FontWeight.w600)),
+                    ]),
+                  );
+                }),
+              ]),
+            ),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: RichText(text: TextSpan(children: [
-                const TextSpan(text: 'سياسة الأسعار: ', style: TextStyle(
+                const TextSpan(text: 'التفاوض: ', style: TextStyle(
                   fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
                   color: purple, fontWeight: FontWeight.w900)),
-                TextSpan(text: negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية',
+                TextSpan(text: negotiationAllowed ? 'مسموح' : 'الأسعار نهائية',
                   style: TextStyle(fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25,
-                    color: negotiationAllowed ? pink : Colors.black54,
-                    fontWeight: FontWeight.w600)),
+                    color: negotiationAllowed ? Colors.green : Colors.black54,
+                    fontWeight: FontWeight.w700)),
               ])),
             ),
           ]),
         ),
+
       ]),
     );
   }
@@ -4769,43 +4810,105 @@ class _MainShellState extends State<MainShell> {
     ));
   }
 
+  bool _catalogSaleUnitAllowed(Product product, int level) => switch (level) {
+    1 => product.saleUnitLevel1Allowed,
+    2 => product.saleUnitLevel2Allowed,
+    3 => product.saleUnitLevel3Allowed,
+    _ => false,
+  };
+
+  String _catalogUnitNumber(dynamic value) {
+    final number = value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '');
+    if (number == null || !number.isFinite || number <= 0) return '';
+    return number == number.roundToDouble() ? number.toStringAsFixed(0) : number.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  }
+
+  List<Map<String, dynamic>> _catalogOrderedUnits(Product product) {
+    final units = product.unitOptions
+        .where((row) => row['is_implicit'] != true)
+        .toList(growable: true);
+    units.sort((a, b) => (int.tryParse((a['unit_level'] ?? '').toString()) ?? 99)
+        .compareTo(int.tryParse((b['unit_level'] ?? '').toString()) ?? 99));
+    return units;
+  }
+
+  String _catalogUnitChain(Product product, {int? fromLevel}) {
+    final units = _catalogOrderedUnits(product);
+    final start = fromLevel == null
+        ? 0
+        : units.indexWhere((row) => (int.tryParse((row['unit_level'] ?? '').toString()) ?? 99) == fromLevel);
+    if (units.isEmpty || start < 0 || start >= units.length) return product.unit;
+    var label = (units[start]['unit_name'] ?? '').toString().trim();
+    if (label.isEmpty) return product.unit;
+    for (var i = start; i < units.length - 1; i++) {
+      final current = units[i];
+      final next = units[i + 1];
+      final nextName = (next['unit_name'] ?? '').toString().trim();
+      final currentInner = current['inner_quantity'];
+      final currentFactor = current['conversion_factor'];
+      final nextFactor = next['conversion_factor'];
+      final ratio = currentInner is num && currentInner > 0
+          ? currentInner.toDouble()
+          : currentFactor is num && nextFactor is num && nextFactor > 0
+              ? currentFactor.toDouble() / nextFactor.toDouble()
+              : 0.0;
+      final count = _catalogUnitNumber(ratio);
+      if (nextName.isEmpty || count.isEmpty) break;
+      label += '=$count$nextName';
+    }
+    return label;
+  }
+
   String _catalogUnitConversionLabel(Product product) {
     final selectedName = _catalogProductUnits[product.cartKey] ?? product.unit;
-    Map<String, dynamic>? selected;
-    Map<String, dynamic>? base;
-    for (final option in product.unitOptions) {
-      if ((option['unit_name'] ?? '').toString().trim() == selectedName) selected = option;
-      if (option['is_base_unit'] == true) base = option;
-    }
-    if (selected == null || base == null) return '';
-    final baseName = (base['unit_name'] ?? '').toString().trim();
-    final factorValue = selected['conversion_factor'];
-    final innerValue = selected['inner_quantity'];
-    final factor = factorValue is num ? factorValue.toDouble()
-        : innerValue is num ? innerValue.toDouble() : 1.0;
-    if (baseName.isEmpty || factor <= 1 || selectedName == baseName) return '';
-    final count = factor == factor.roundToDouble()
-        ? factor.toStringAsFixed(0) : factor.toStringAsFixed(2);
-    return '$selectedName = $count $baseName';
+    final selected = product.unitOptions.where((row) =>
+        (row['unit_name'] ?? '').toString().trim() == selectedName).toList();
+    if (selected.isEmpty) return '';
+    final level = int.tryParse((selected.first['unit_level'] ?? '').toString());
+    return _catalogUnitChain(product, fromLevel: level);
+  }
+
+  String _catalogUnitOptionLabel(Product product, String unitName) {
+    final units = _catalogOrderedUnits(product);
+    final index = units.indexWhere((row) =>
+        (row['unit_name'] ?? '').toString().trim() == unitName);
+    if (index < 0 || index >= units.length - 1) return unitName;
+    final current = units[index];
+    final next = units[index + 1];
+    final nextName = (next['unit_name'] ?? '').toString().trim();
+    final currentInner = current['inner_quantity'];
+    final currentFactor = current['conversion_factor'];
+    final nextFactor = next['conversion_factor'];
+    final ratio = currentInner is num && currentInner > 0
+        ? currentInner.toDouble()
+        : currentFactor is num && nextFactor is num && nextFactor > 0
+            ? currentFactor.toDouble() / nextFactor.toDouble()
+            : 0.0;
+    final count = _catalogUnitNumber(ratio);
+    return nextName.isEmpty || count.isEmpty ? unitName : '$unitName=$count×$nextName';
   }
 
   Widget _catalogUnitSelector(Product product, {bool global = false}) {
     final key = product.cartKey;
     final groupKey = _catalogProductGroupKey(product);
-    final options = product.unitOptions.map((row) => (row['unit_name'] ?? '').toString().trim())
+    final options = _catalogOrderedUnits(product).where((row) {
+      final level = int.tryParse((row['unit_level'] ?? '').toString()) ?? 0;
+      return _catalogSaleUnitAllowed(product, level);
+    }).map((row) => (row['unit_name'] ?? '').toString().trim())
         .where((name) => name.isNotEmpty).toSet().toList(growable: true);
-    if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
-    options.sort((a, b) => _catalogUnitFactor(product, b).compareTo(_catalogUnitFactor(product, a)));
+    if (options.isEmpty && product.unit.trim().isNotEmpty && product.unit.trim() != 'وحدة' && product.unit.trim() != 'كبري') options.add(product.unit.trim());
+    if (options.isEmpty) return const SizedBox.shrink();
     final largestUnit = options.first;
-    final defaultUnit = global
-        ? _catalogGlobalUnits.putIfAbsent(groupKey, () => largestUnit)
-        : (_catalogGlobalUnits[groupKey] ?? largestUnit);
+    final preferredUnit = _catalogGlobalUnits[groupKey] ?? largestUnit;
+    final defaultUnit = options.contains(preferredUnit) ? preferredUnit : largestUnit;
     final selected = _catalogProductUnits.putIfAbsent(key, () => defaultUnit);
-    final valid = options.contains(selected) ? selected : defaultUnit;
-    return SizedBox(width: 62, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
+    final valid = options.contains(selected) ? selected : largestUnit;
+    if (valid != selected) _catalogProductUnits[key] = valid;
+    return SizedBox(width: 124, child: DropdownButtonHideUnderline(child: DropdownButton<String>(
       value: valid, isExpanded: true, isDense: true,
       items: options.map((unit) => DropdownMenuItem<String>(value: unit,
-        child: Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)))).toList(growable: false),
+        child: Text(_catalogUnitOptionLabel(product, unit), maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600)))).toList(growable: false),
       onChanged: (value) {
         if (value == null) return;
         final targets = global

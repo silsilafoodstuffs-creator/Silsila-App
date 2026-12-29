@@ -345,7 +345,7 @@ class ProductService {
         'category_id': null,
         'description': item['package_description'],
         'price': item['sale_price'],
-        'unit': item['base_unit'] ?? 'وحدة',
+        'unit': item['base_unit'] ?? '',
         'min_quantity': 1,
         'minimum_quantity': 1,
         'activity_type': activityType,
@@ -391,7 +391,7 @@ class ProductService {
         for (var offset = 0;; offset += supplierPageSize) {
           final response = await _requireClient
               .from('erp_supplier_marketplace_offers')
-              .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active')
+              .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active,sale_unit_level_1_allowed,sale_unit_level_2_allowed,sale_unit_level_3_allowed')
               .inFilter('item_id', itemIdBatch)
               .eq('item_is_active', true)
               .order('item_name')
@@ -422,6 +422,9 @@ class ProductService {
               'minimum_invoice': row['minimum_invoice'],
               'maximum_invoice': row['maximum_invoice'],
               'price_policy': row['price_policy'],
+              'sale_unit_level_1_allowed': row['sale_unit_level_1_allowed'] ?? true,
+              'sale_unit_level_2_allowed': row['sale_unit_level_2_allowed'] ?? false,
+              'sale_unit_level_3_allowed': row['sale_unit_level_3_allowed'] ?? false,
               'supplier_logo_url': row['supplier_logo_url'],
               '_erp_master_item_id': itemId,
             });
