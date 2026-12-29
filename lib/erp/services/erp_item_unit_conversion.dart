@@ -62,7 +62,7 @@ class ErpItemUnitConversion {
       final level = row['unit_level'];
       if (level is! num || level.toInt() != index + 1) throw ArgumentError('مستويات الوحدات يجب أن تكون متتابعة من الكبرى إلى الصغرى دون فجوات.');
       final name = (row['unit_name'] ?? '').toString().trim();
-      if (name.isEmpty || !names.add(_key(name))) throw ArgumentError('اسم كل مستوى وحدة مطلوب ويجب ألا يتكرر داخل الصنف.');
+      if (name.isEmpty || (!isImplicit && !names.add(_key(name)))) throw ArgumentError('اسم كل مستوى وحدة مطلوب ويجب ألا يتكرر داخل الصنف.');
       final factorValue = row['conversion_factor'];
       if (factorValue is! num || !factorValue.toDouble().isFinite || factorValue <= 0 || factorValue > _factorMax || factorValue < _factorMin) {
         throw ArgumentError('معامل التحويل يجب أن يكون موجبًا وقابلًا للتخزين بدقة 6 منازل عشرية.');
