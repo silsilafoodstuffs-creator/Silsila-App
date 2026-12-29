@@ -1140,7 +1140,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         final itemValues = <String,dynamic>{
           'item_name':ar, 'item_name_en':en, 'sale_price':price, 'tax_rate':tax,
           ...extraValues, 'image_data':imageHex, 'image_mime_type':'image/png',
-          'image_url':null, 'is_active':true,
+          'image_url':null,
         };
         if (selectedCategoryId != null && selectedCategoryId.isNotEmpty) itemValues['category_id'] = selectedCategoryId;
         await db.from('erp_items').update(itemValues).eq('id',id).eq('company_id',company);
