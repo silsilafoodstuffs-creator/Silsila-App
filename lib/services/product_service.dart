@@ -100,6 +100,7 @@ class ProductService {
           : limit - 1;
       final response = await query
           .order('name', ascending: true)
+          .order('id')
           .range(offset, pageEnd);
       final page = _mapRows(response);
       marketplaceRows.addAll(page);
@@ -197,6 +198,8 @@ class ProductService {
     for (var offset = 0;; offset += itemPageSize) {
       final itemRows = await itemQuery
           .order('item_name')
+          .order('item_code')
+          .order('id')
           .range(offset, offset + itemPageSize - 1);
       final page = (itemRows as List)
           .map((raw) => Map<String, dynamic>.from(raw as Map))
