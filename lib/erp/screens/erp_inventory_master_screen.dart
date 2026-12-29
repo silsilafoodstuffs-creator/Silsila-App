@@ -42,8 +42,8 @@ class _ErpInventoryMasterScreenState extends State<ErpInventoryMasterScreen> {
   final _unit = TextEditingController(text: 'وحدة');
   final _middleUnit = TextEditingController();
   final _minorUnit = TextEditingController();
-  final _majorInner = TextEditingController(text: '1');
-  final _middleInner = TextEditingController(text: '1');
+  final _majorInner = TextEditingController();
+  final _middleInner = TextEditingController();
   final _purchasePrice = TextEditingController(text: '0');
   final _salePrice = TextEditingController(text: '0');
   final _taxRate = TextEditingController(text: '0');
@@ -398,7 +398,7 @@ class _ErpInventoryMasterScreenState extends State<ErpInventoryMasterScreen> {
         salePrice: sale, taxRate: taxRate, reorderLevel: reorder, expiryTracking: _expiry,
         imageBytes: imageBytes, imageMimeType: imageBytes == null ? null : contentType);
       if (!mounted) return;
-      _itemCode.clear(); _itemName.clear(); _barcode.clear(); _itemBrandId = null; _middleUnit.clear(); _minorUnit.clear(); _majorInner.text = '1'; _middleInner.text = '1'; _pickedItemImage = null; _pickedItemImageBytes = null; _purchasePrice.text = '0'; _salePrice.text = '0'; _taxRate.text = '0'; _reorder.text = '0';
+      _itemCode.clear(); _itemName.clear(); _barcode.clear(); _itemBrandId = null; _middleUnit.clear(); _minorUnit.clear(); _majorInner.clear(); _middleInner.clear(); _pickedItemImage = null; _pickedItemImageBytes = null; _purchasePrice.text = '0'; _salePrice.text = '0'; _taxRate.text = '0'; _reorder.text = '0';
       setState(() { _saving = false; _message = 'تمت إضافة الصنف بالكود التلقائي: $generatedItemCode'; });
       await _load(clearMessage: false);
     } catch (e) {
@@ -1110,11 +1110,11 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
                     SizedBox(width: width, child: TextField(
       textAlignVertical: TextAlignVertical.center,controller: _unit, decoration: const InputDecoration(labelText: 'الوحدة الكبرى', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _majorInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'وحدة وسطى/صغرى', border: OutlineInputBorder(), isDense: true))),
+      textAlignVertical: TextAlignVertical.center,controller: _majorInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'عدد الوحدات الأصغر داخلها', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
       textAlignVertical: TextAlignVertical.center,controller: _middleUnit, decoration: const InputDecoration(labelText: 'الوحدة الوسطى', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _middleInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'وحدة صغرى', border: OutlineInputBorder(), isDense: true))),
+      textAlignVertical: TextAlignVertical.center,controller: _middleInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'عدد الوحدات الصغرى داخلها', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
       textAlignVertical: TextAlignVertical.center,controller: _minorUnit, decoration: const InputDecoration(labelText: 'الوحدة الصغرى', border: OutlineInputBorder(), isDense: true))),
                   ]);
