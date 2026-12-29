@@ -462,7 +462,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
       _error = null; _message = 'نموذج إضافة جديد جاهز.';
       if (_view == 'warehouses') { _warehouseCode.clear(); _warehouseName.clear(); _warehouseNameEn.clear(); _warehouseLocation.clear(); _warehousePhone.clear(); _warehouseLandline.clear(); _address.clear(); _branchId = null; _parentWarehouseId = null; _governorateId = null; _districtId = null; _areaId = null; }
       else {
-        _itemCode.clear(); _itemName.clear(); _barcode.clear(); _unit.text = 'وحدة'; _middleUnit.clear(); _minorUnit.clear(); _majorInner.text = '1'; _middleInner.text = '1';
+        _itemCode.clear(); _itemName.clear(); _barcode.clear(); _unit.text = 'وحدة'; _middleUnit.clear(); _minorUnit.clear(); _majorInner.clear(); _middleInner.clear();
         _purchasePrice.text = '0'; _salePrice.text = '0'; _taxRate.text = '0'; _reorder.text = '0';
         _itemCategoryId = null; _expiry = false; _pickedItemImage = null; _pickedItemImageBytes = null;
       }
