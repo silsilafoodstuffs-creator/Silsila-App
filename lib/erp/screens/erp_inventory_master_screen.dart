@@ -1112,7 +1112,7 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
                   final width = (constraints.maxWidth - 32) / 5;
                   return Wrap(spacing: 8, runSpacing: 8, children: [
                     SizedBox(width: width, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _unit, decoration: const InputDecoration(labelText: 'الوحدة الكبرى (إجباري)', border: OutlineInputBorder(), isDense: true))),
+      textAlignVertical: TextAlignVertical.center,controller: _unit, decoration: const InputDecoration(labelText: 'الوحدة الكبرى', helperText: 'إجباري', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
       textAlignVertical: TextAlignVertical.center,controller: _majorInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'عدد الوحدات داخل الوحدة الكبرى', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
