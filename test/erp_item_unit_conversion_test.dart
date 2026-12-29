@@ -41,7 +41,7 @@ void main() {
       expect(rows[0]['is_selectable'], isTrue);
     });
 
-    test('hides non-base aliases whose conversion factor is one', () {
+    test('keeps distinct 1:1 packaging names selectable', () {
       final rows = ErpItemUnitConversion.buildUnits(
         majorName: 'عبوة 1 كجم',
         minorName: 'كجم',
@@ -50,7 +50,7 @@ void main() {
       expect(rows.length, 3);
       expect(rows[0]['conversion_factor'], 1);
       expect(rows[0]['is_base_unit'], isFalse);
-      expect(rows[0]['is_selectable'], isFalse);
+      expect(rows[0]['is_selectable'], isTrue);
       expect(rows[2]['is_base_unit'], isTrue);
       expect(rows[2]['is_selectable'], isTrue);
     });
@@ -85,7 +85,7 @@ void main() {
         majorInnerQuantity: 1,
       );
       expect(rows[0]['conversion_factor'], 1);
-      expect(rows[0]['is_selectable'], isFalse);
+      expect(rows[0]['is_selectable'], isTrue);
       expect(rows[1]['is_base_unit'], isTrue);
       expect(rows[1]['is_selectable'], isTrue);
     });
