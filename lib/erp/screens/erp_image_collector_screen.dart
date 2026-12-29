@@ -1007,9 +1007,9 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
     final area = double.tryParse(_rowController(item, 'pricing_area', initial: _excelValue(item, ['pricing_area','price_area'])).text.trim());
     final tax = double.tryParse(_rowController(item, 'tax_rate', initial: _excelValue(item, ['tax_rate','tax_percent','vat'])).text.trim());
     if (ar.isEmpty) { setState(() => _error = 'اسم الصنف العربي مطلوب.'); return; }
-    if (major.isEmpty || minor.isEmpty) { setState(() => _error = 'اختر الوحدة الكبرى والصغرى.'); return; }
-    if (count == null || !count.isFinite || count < 1) { setState(() => _error = 'العدد الداخلي للوحدة الكبرى يجب أن يكون رقمًا صالحًا لا يقل عن 1.'); return; }
-    if (middle.isNotEmpty && (middleCount == null || !middleCount.isFinite || middleCount < 1)) { setState(() => _error = 'عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون رقمًا صالحًا لا يقل عن 1.'); return; }
+    if (major.isEmpty) { setState(() => _error = 'الوحدة الكبرى مطلوبة.'); return; }
+    if ((middle.isNotEmpty || minor.isNotEmpty) && (count == null || !count.isFinite || count < 1)) { setState(() => _error = 'أدخل العدد الداخلي الصحيح للوحدة الكبرى عند إضافة مستوى أصغر.'); return; }
+    if (middle.isNotEmpty && minor.isNotEmpty && (middleCount == null || !middleCount.isFinite || middleCount < 1)) { setState(() => _error = 'أدخل عدد الوحدات الصغرى داخل الوحدة الوسطى.'); return; }
     if (price == null || !price.isFinite || price < 0) { setState(() => _error = 'سعر الصنف غير صحيح.'); return; }
     if (area == null || !area.isFinite || area < 0) { setState(() => _error = 'مساحة التسعير غير صحيحة.'); return; }
     if (tax == null || !tax.isFinite || tax < 0 || tax > 100) { setState(() => _error = 'نسبة الضريبة يجب أن تكون بين 0 و100.'); return; }
@@ -1027,9 +1027,13 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       if (b64 == null || b64.isEmpty) throw Exception('لم تصل بيانات الصورة.');
       final sourceBytes = Uint8List.fromList(base64Decode(b64));
       final png = await compute(_processTransparentPngInBackground, {'bytes':sourceBytes,'minWidth':300,'minHeight':300});
-      final packageDescription = middle.isNotEmpty
-          ? major + ' = ' + count.toStringAsFixed(3) + ' ' + middle + ' = ' + middleCount!.toStringAsFixed(3) + ' ' + minor
-          : major + ' = ' + count.toStringAsFixed(3) + ' ' + minor;
+      final packageDescription = middle.isNotEmpty && minor.isNotEmpty
+          ? major + ' = ' + count!.toStringAsFixed(3) + ' ' + middle + ' = ' + middleCount!.toStringAsFixed(3) + ' ' + minor
+          : middle.isNotEmpty
+              ? major + ' = ' + count!.toStringAsFixed(3) + ' ' + middle
+              : minor.isNotEmpty
+                  ? major + ' = ' + count!.toStringAsFixed(3) + ' ' + minor
+                  : major;
       final extraValues = <String,dynamic>{
         'pricing_area':area, 'package_description':packageDescription,
         'weight_kg':double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,
@@ -1050,7 +1054,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         final created = await db.rpc('erp_create_item_with_units', params: {
           'p_item': {
             'company_id':company, 'item_name':ar, 'item_name_en':en,
-            'category_id':selectedCategoryId, 'base_unit':minor,
+            'category_id':selectedCategoryId, 'base_unit':minor.isNotEmpty ? minor : middle.isNotEmpty ? middle : major,
             'purchase_price':0, 'sale_price':price, 'tax_rate':tax,
             'reorder_level':0, 'expiry_tracking':false,
             'image_data':imageHex, 'image_mime_type':'image/png',
@@ -1088,15 +1092,15 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
           // Historical rows store stock in the major unit (factor 1). Keep that basis;
           // changing it would reinterpret existing balances and posted document quantities.
           unitRows = ErpItemUnitConversion.buildLegacyUnits(
-            majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor,
-            majorInnerQuantity:count, middleInnerQuantity:middle.isEmpty ? 1 : middleCount!,
+            majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor.isEmpty ? null : minor,
+            majorInnerQuantity:count ?? 1, middleInnerQuantity:middle.isNotEmpty && minor.isNotEmpty ? middleCount! : 1,
           );
         } else if (baseLevel == currentMaxLevel) {
           // New-format items use the smallest unit as stock base. Preserve the number of levels
           // so this edit cannot silently change the unit in which existing stock is held.
           final proposedRows = ErpItemUnitConversion.buildUnits(
-            majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor,
-            majorInnerQuantity:count, middleInnerQuantity:middle.isEmpty ? 1 : middleCount!,
+            majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor.isEmpty ? null : minor,
+            majorInnerQuantity:count ?? 1, middleInnerQuantity:middle.isNotEmpty && minor.isNotEmpty ? middleCount! : 1,
           );
           if (proposedRows.length != currentMaxLevel) throw StateError('تغيير عدد مستويات هذا الصنف سيغير وحدة الأساس للمخزون؛ يلزم ترحيل مخزون معتمد قبل ذلك.');
           unitRows = proposedRows;
