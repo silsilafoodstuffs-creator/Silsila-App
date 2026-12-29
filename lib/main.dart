@@ -4713,8 +4713,6 @@ class _MainShellState extends State<MainShell> {
                   ? 'غير محدد'
                   : '${_catalogMaximumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}')),
             ]),
-
-
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: Row(children: [
@@ -4732,12 +4730,7 @@ class _MainShellState extends State<MainShell> {
                       const SizedBox(width: 2),
                       Text(name, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 10.5,
                         color: Colors.black87, fontWeight: FontWeight.w600)),
-                    ]),
-                  );
-                }),
-              ]),
-            ),
-            Padding(
+                      Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: RichText(text: TextSpan(children: [
                 const TextSpan(text: 'التفاوض: ', style: TextStyle(
@@ -4748,6 +4741,11 @@ class _MainShellState extends State<MainShell> {
                     color: negotiationAllowed ? Colors.green : Colors.black54,
                     fontWeight: FontWeight.w700)),
               ])),
+            ),
+          ]),
+                  );
+                }),
+              ]),
             ),
           ]),
         ),
