@@ -92,10 +92,20 @@ class ProductService {
       query = query.ilike('name', '%${_escapeLike(cleanSearch)}%');
     }
 
-    final response = await query
-        .order('name', ascending: true)
-        .limit(limit);
-    final marketplaceRows = _mapRows(response);
+    final marketplaceRows = <Map<String, dynamic>>[];
+    const marketplacePageSize = 500;
+    for (var offset = 0; offset < limit;) {
+      final pageEnd = offset + marketplacePageSize < limit
+          ? offset + marketplacePageSize - 1
+          : limit - 1;
+      final response = await query
+          .order('name', ascending: true)
+          .range(offset, pageEnd);
+      final page = _mapRows(response);
+      marketplaceRows.addAll(page);
+      if (page.length < pageEnd - offset + 1) break;
+      offset += marketplacePageSize;
+    }
     try {
       final masterRows = await _getErpMasterProducts(
         activityType: cleanActivityType,
@@ -177,9 +187,23 @@ class ProductService {
         .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
         .eq('is_active', true)
         .eq('show_in_app', true);
+    // The complete visible category set is already loaded above (the live tree
+    // is well below the 3,000-row safety bound). Restrict items to those category
+    // IDs so activity selection cannot leak products from another activity.
+    itemQuery = itemQuery.inFilter('category_id', categoriesById.keys.toList(growable: false));
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
-    final itemRows = await itemQuery.order('item_name').limit(500);
-    final rawItems = (itemRows as List).map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
+    final rawItems = <Map<String, dynamic>>[];
+    const itemPageSize = 500;
+    for (var offset = 0;; offset += itemPageSize) {
+      final itemRows = await itemQuery
+          .order('item_name')
+          .range(offset, offset + itemPageSize - 1);
+      final page = (itemRows as List)
+          .map((raw) => Map<String, dynamic>.from(raw as Map))
+          .toList(growable: false);
+      rawItems.addAll(page);
+      if (page.length < itemPageSize) break;
+    }
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
     // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
@@ -499,8 +523,8 @@ class ProductService {
   }
 
   void _validateLimit(int limit) {
-    if (limit < 1 || limit > 500) {
-      throw ArgumentError('يجب أن يكون الحد بين 1 و500.');
+    if (limit < 1 || limit > 5000) {
+      throw ArgumentError('يجب أن يكون الحد بين 1 و5000.');
     }
   }
 
