@@ -159,7 +159,7 @@ begin
     coalesce(nullif(p_item->>'reorder_level','')::numeric,0),
     coalesce((p_item->>'expiry_tracking')::boolean,false),
     case when v_image_hex is null then null
-         else decode(replace(v_image_hex, E'\\\\x',''),'hex') end,
+         else decode(replace(v_image_hex, E'\\x',''),'hex') end,
     nullif(p_item->>'image_mime_type',''), null, true
   )
   returning erp_items.id, erp_items.item_code into v_item_id, v_item_code;
