@@ -122,10 +122,10 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
     };
     final selected = allowedSaleLevels.putIfAbsent(itemId, () => <int>{1});
     return SizedBox(
-      width: 126,
+      width: 122,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('وحدات البيع', style: TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w800)),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
           for (final level in [1, 2, 3])
             SizedBox(
               width: 39,
@@ -158,6 +158,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                       ]),
                     ),
             ),
+            if (level < 3) const SizedBox(width: 2),
         ]),
       ]),
     );
@@ -272,7 +273,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
     final filtered = items.where((item) => (s(item['item_code']) + ' ' + s(item['item_name'])).toLowerCase().contains(search.text.toLowerCase())).toList();
     return Directionality(textDirection: TextDirection.rtl, child: AlertDialog(
       title: Text('أصناف المورد: ' + widget.supplierName, style: const TextStyle(color: purple, fontWeight: FontWeight.w900)),
-      content: SizedBox(width: 900, height: 680, child: loading ? const Center(child: CircularProgressIndicator()) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      content: SizedBox(width: 1120, height: 680, child: loading ? const Center(child: CircularProgressIndicator()) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (error.isNotEmpty) Text(error, style: const TextStyle(color: Colors.red)),
         if (message.isNotEmpty) Text(message, style: const TextStyle(color: Colors.green)),
         CheckboxListTile(value: mode == 'all', onChanged: saving ? null : (v) => setState(() { mode = v == true ? 'all' : 'selected'; if (mode == 'all') selectedItems.addAll(items.map((item) => s(item['id'])).where((id) => id.isNotEmpty)); }), title: const Text('عرض كل الأصناف'), subtitle: const Text('عند التفعيل تظهر الأصناف الحالية والجديدة للمورد.')),
@@ -303,7 +304,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                 return ListTile(dense: true, leading: Checkbox(value: checked, onChanged: mode == 'all' ? null : (v) => setState(() { if (v == true) selectedItems.add(id); else selectedItems.remove(id); })),
                   title: Text(s(item['item_name'])), subtitle: Text(s(item['item_code']) + ' • ' + s(item['category_id'])),
                   trailing: SizedBox(
-                    width: 540,
+                    width: 560,
                     child: Row(children: [
                       Expanded(child: TextField(
                         controller: supplierCodes.putIfAbsent(id, () => TextEditingController()),
