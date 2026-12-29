@@ -84,6 +84,29 @@ void main() {
     expect(app, contains('price: packagePrice * unitFactor'));
   });
 
+  test('ERP catalog survives legacy marketplace and category metadata failures', () {
+    expect(
+      productService,
+      contains("final marketplaceRows = <Map<String, dynamic>>[];\\n    try {\\n      var query = _requireClient"),
+    );
+    expect(
+      productService,
+      contains('marketplaceRows.clear();'),
+    );
+    expect(
+      productService,
+      isNot(contains('if (categories.isEmpty) return const <Map<String, dynamic>>[];')),
+    );
+    expect(
+      productService,
+      contains('if (categoriesById.isNotEmpty)'),
+    );
+    expect(
+      productService,
+      contains("final categoryName = (itemCategory?['category_name'] ?? 'غير مصنف').toString();"),
+    );
+  });
+
   test('Silsila virtual supplier does not duplicate its linked ERP party offer', () {
     expect(productService, contains("final silsilaName = (silsila['full_name'] ?? 'سلسلة')"));
     expect(productService, contains("offerSupplierName.contains(silsilaName)"));
