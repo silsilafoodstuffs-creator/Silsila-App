@@ -85,22 +85,23 @@ void main() {
   });
 
   test('ERP catalog survives legacy marketplace and category metadata failures', () {
-    expect(
-      productService,
-      contains("final marketplaceRows = <Map<String, dynamic>>[];\\n    try {\\n      var query = _requireClient"),
+    final marketplaceRows = productService.indexOf(
+      'final marketplaceRows = <Map<String, dynamic>>[];',
     );
-    expect(
-      productService,
-      contains('marketplaceRows.clear();'),
+    final marketplaceTry = productService.indexOf('try {', marketplaceRows);
+    final marketplaceQuery = productService.indexOf(
+      'var query = _requireClient',
+      marketplaceTry,
     );
+    expect(marketplaceRows, greaterThanOrEqualTo(0));
+    expect(marketplaceTry, greaterThan(marketplaceRows));
+    expect(marketplaceQuery, greaterThan(marketplaceTry));
+    expect(productService, contains('marketplaceRows.clear();'));
     expect(
       productService,
       isNot(contains('if (categories.isEmpty) return const <Map<String, dynamic>>[];')),
     );
-    expect(
-      productService,
-      contains('if (categoriesById.isNotEmpty)'),
-    );
+    expect(productService, contains('if (categoriesById.isNotEmpty)'));
     expect(
       productService,
       contains("final categoryName = (itemCategory?['category_name'] ?? 'غير مصنف').toString();"),
