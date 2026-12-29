@@ -6,11 +6,13 @@ void main() {
   late String conversion;
   late String inventoryRepository;
   late String imageCollector;
+  late String inventoryScreen;
 
   setUpAll(() {
     conversion = File('lib/erp/services/erp_item_unit_conversion.dart').readAsStringSync();
     inventoryRepository = File('lib/erp/services/erp_inventory_master_repository.dart').readAsStringSync();
     imageCollector = File('lib/erp/screens/erp_image_collector_screen.dart').readAsStringSync();
+    inventoryScreen = File('lib/erp/screens/erp_inventory_master_screen.dart').readAsStringSync();
   });
 
   test('new item creation validates the complete unit contract before atomic insert', () {
@@ -35,6 +37,24 @@ void main() {
     expect(imageCollector, contains('if (baseLevel == 1)'));
     expect(imageCollector, contains('changing it would reinterpret existing balances'));
     expect(imageCollector, contains('تغيير عدد مستويات هذا الصنف سيغير وحدة الأساس للمخزون'));
+  });
+
+  test('unit counts are never silently defaulted to one in either item entry path', () {
+    expect(inventoryScreen, contains('final _majorInner = TextEditingController();'));
+    expect(inventoryScreen, contains('final _middleInner = TextEditingController();'));
+    expect(inventoryScreen, isNot(contains("TextEditingController(text: '1')")));
+    expect(imageCollector, isNot(contains("quantity_per_unit']).isEmpty?'1'")));
+    expect(imageCollector, isNot(contains("units_per_middle']).isEmpty?'1'")));
+    expect(imageCollector, contains('middle.isNotEmpty || minor.isNotEmpty'));
+  });
+
+  test('legacy item hydration maps levels by unit_level and recognizes implicit rows', () {
+    expect(imageCollector, contains('is_base_unit,unit_level,inner_quantity,is_implicit'));
+    expect(imageCollector, contains('final baseLevel=int.tryParse'));
+    expect(imageCollector, contains('if(baseLevel==1)'));
+    expect(imageCollector, contains('if(baseLevel==2)'));
+    expect(imageCollector, contains('if(baseLevel==3)'));
+    expect(imageCollector, contains('middleRow[\'is_implicit\']!=true'));
   });
 
   test('image collector creates new items with units in one database transaction', () {
