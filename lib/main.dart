@@ -4891,14 +4891,13 @@ class _MainShellState extends State<MainShell> {
   Widget _catalogUnitSelector(Product product, {bool global = false}) {
     final key = product.cartKey;
     final groupKey = _catalogProductGroupKey(product);
-    final options = product.unitOptions.where((row) {
+    final options = _catalogOrderedUnits(product).where((row) {
       final level = int.tryParse((row['unit_level'] ?? '').toString()) ?? 0;
-      return row['is_implicit'] != true && _catalogSaleUnitAllowed(product, level);
+      return _catalogSaleUnitAllowed(product, level);
     }).map((row) => (row['unit_name'] ?? '').toString().trim())
         .where((name) => name.isNotEmpty).toSet().toList(growable: true);
     if (options.isEmpty && product.unit.trim().isNotEmpty && product.unit.trim() != 'وحدة' && product.unit.trim() != 'كبري') options.add(product.unit.trim());
     if (options.isEmpty) return const SizedBox.shrink();
-    options.sort((a, b) => _catalogUnitFactor(product, b).compareTo(_catalogUnitFactor(product, a)));
     final largestUnit = options.first;
     final preferredUnit = _catalogGlobalUnits[groupKey] ?? largestUnit;
     final defaultUnit = options.contains(preferredUnit) ? preferredUnit : largestUnit;
