@@ -63,7 +63,7 @@ void main() {
     expect(dataImportScreen, contains('العدد داخل الوحدة الوسطى'));
     expect(dataImportScreen, contains('الوحدة الصغرى'));
     expect(dataImportScreen, contains('screen == \'دليل الأصناف\' ? 9 : _columns.length'));
-    expect(dataImportScreen, contains('majorInnerQuantity: majorCountText.isEmpty ? null : num.tryParse(majorCountText)'));
+    expect(dataImportScreen, contains('majorInnerQuantity: majorCount'));
   });
 
   test('legacy item hydration maps levels by unit_level and recognizes implicit rows', () {
