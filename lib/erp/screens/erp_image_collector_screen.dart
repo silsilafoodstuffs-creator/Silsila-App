@@ -1074,8 +1074,9 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         id = item['database_item_id'].toString();
         final existingRaw = await db.from('erp_item_units')
             .select('id,unit_code,unit_level,is_base_unit,is_active')
-            .eq('company_id',company).eq('item_id',id).eq('is_active',true);
-        final existingUnits = (existingRaw as List).map((row) => Map<String,dynamic>.from(row)).toList();
+            .eq('company_id',company).eq('item_id',id);
+        final allExistingUnits = (existingRaw as List).map((row) => Map<String,dynamic>.from(row)).toList();
+        final existingUnits = allExistingUnits.where((row) => row['is_active'] == true).toList();
         final baseRows = existingUnits.where((row) => row['is_base_unit'] == true).toList();
         if (baseRows.length != 1) throw StateError('لا يمكن تعديل وحدات الصنف القديم بأمان: لم يتم العثور على وحدة أساس واحدة مؤكدة.');
         final baseLevel = int.tryParse((baseRows.single['unit_level'] ?? '').toString());
@@ -1105,7 +1106,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         // Reuse the existing unit codes by level; this avoids collisions with the historical
         // unique(item_id, unit_level) index and preserves identifiers referenced by documents.
         final codeByLevel = <int,String>{};
-        for (final row in existingUnits) {
+        for (final row in allExistingUnits) {
           final level = int.tryParse((row['unit_level'] ?? '').toString());
           final unitCode = (row['unit_code'] ?? '').toString();
           if (level != null && unitCode.isNotEmpty) codeByLevel[level] = unitCode;
