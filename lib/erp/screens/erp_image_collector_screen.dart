@@ -1111,16 +1111,28 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
           final unitCode = (row['unit_code'] ?? '').toString();
           if (level != null && unitCode.isNotEmpty) codeByLevel[level] = unitCode;
         }
-        final saveRows = unitRows.map((row) {
-          final level = (row['unit_level'] as num).toInt();
-          return <String,dynamic>{...row, 'unit_code':codeByLevel[level] ?? row['unit_code'], 'company_id':company, 'item_id':id, 'is_active':true};
-        }).toList();
-        await db.from('erp_item_units').upsert(saveRows, onConflict:'item_id,unit_code');
         final keepLevels = unitRows.map((row) => (row['unit_level'] as num).toInt()).toSet();
         final staleIds = existingUnits.where((row) {
           final level = int.tryParse((row['unit_level'] ?? '').toString());
           return level == null || !keepLevels.contains(level);
         }).map((row) => (row['id'] ?? '').toString()).where((value) => value.isNotEmpty).toList();
+        if (staleIds.isNotEmpty) {
+          final settingsRaw = await db.from('erp_item_warehouse_settings')
+              .select('purchase_unit_id,sale_unit_id,transfer_unit_id,stocktake_unit_id')
+              .eq('company_id',company).eq('item_id',id);
+          final staleSet = staleIds.toSet();
+          final assigned = (settingsRaw as List).any((row) {
+            final setting = Map<String,dynamic>.from(row);
+            return ['purchase_unit_id','sale_unit_id','transfer_unit_id','stocktake_unit_id']
+                .any((field) => staleSet.contains((setting[field] ?? '').toString()));
+          });
+          if (assigned) throw StateError('لا يمكن حذف مستوى وحدة مستخدم في إعدادات أحد المخازن؛ غيّر الوحدة الافتراضية للمخزن أولًا.');
+        }
+        final saveRows = unitRows.map((row) {
+          final level = (row['unit_level'] as num).toInt();
+          return <String,dynamic>{...row, 'unit_code':codeByLevel[level] ?? row['unit_code'], 'company_id':company, 'item_id':id, 'is_active':true};
+        }).toList();
+        await db.from('erp_item_units').upsert(saveRows, onConflict:'item_id,unit_code');
         if (staleIds.isNotEmpty) {
           await db.from('erp_item_units').update({'is_active':false,'is_selectable':false,'is_base_unit':false})
               .eq('company_id',company).eq('item_id',id).inFilter('id',staleIds);
