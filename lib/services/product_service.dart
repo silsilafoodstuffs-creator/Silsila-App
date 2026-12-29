@@ -168,7 +168,7 @@ class ProductService {
     } catch (_) {
       // Continue with the item master and display rows as "غير مصنف".
     }
-    if (categories.isEmpty) return const <Map<String, dynamic>>[];
+    // An empty category response is a metadata outage, not an empty catalog.
     final categoriesById = <String, Map<String, dynamic>>{
       for (final category in categories) (category['id'] ?? '').toString(): category,
     };
@@ -271,7 +271,7 @@ class ProductService {
       final path = itemCategory == null ? <Map<String, dynamic>>[] : categoryPath(itemCategory);
       final categoryName = (itemCategory?['category_name'] ?? 'غير مصنف').toString();
       final rootName = path.isEmpty ? categoryName : (path.first['category_name'] ?? categoryName).toString();
-      if (category != null &&
+      if (category != null && categoriesById.isNotEmpty &&
           (itemCategory == null || (category != rootName && category != categoryName &&
           !path.any((node) => (node['category_name'] ?? '').toString() == category)))) {
         continue;
