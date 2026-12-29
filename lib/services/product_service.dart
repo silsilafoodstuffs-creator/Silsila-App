@@ -541,6 +541,7 @@ class ProductService {
     String supplierId, {
     String? activityType,
     int limit = 100,
+    int offset = 0,
   }) async {
     final cleanSupplierId = _clean(supplierId);
 
