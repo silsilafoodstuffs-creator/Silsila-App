@@ -102,6 +102,64 @@ void main() {
       );
     });
 
+    test('rejects non-finite inner quantities and cumulative overflow', () {
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          minorName: 'قطعة',
+          majorInnerQuantity: double.infinity,
+          middleInnerQuantity: 2,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          minorName: 'قطعة',
+          majorInnerQuantity: double.maxFinite,
+          middleInnerQuantity: 2,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          majorInnerQuantity: double.nan,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects invalid prices and non-finite conversion factors', () {
+      expect(
+        () => ErpItemUnitConversion.priceForUnit(
+          majorUnitPrice: double.infinity,
+          selectedConversionFactor: 1,
+          largestConversionFactor: 12,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.priceForUnit(
+          majorUnitPrice: -1,
+          selectedConversionFactor: 1,
+          largestConversionFactor: 12,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.priceForUnit(
+          majorUnitPrice: 12,
+          selectedConversionFactor: double.infinity,
+          largestConversionFactor: 12,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('prices each level proportionally to its cumulative factor', () {
       expect(ErpItemUnitConversion.priceForUnit(
         majorUnitPrice: 288,
