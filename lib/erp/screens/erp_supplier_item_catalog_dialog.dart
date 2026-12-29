@@ -126,7 +126,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('وحدات البيع', style: TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w800)),
         Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final level in [1, 2, 3])
+          for (final level in [1, 2, 3]) ...[
             SizedBox(
               width: 39,
               child: byLevel[level] == null
@@ -159,6 +159,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                     ),
             ),
             if (level < 3) const SizedBox(width: 2),
+          ],
         ]),
       ]),
     );
