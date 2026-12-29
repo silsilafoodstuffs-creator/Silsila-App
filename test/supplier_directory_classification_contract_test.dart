@@ -18,7 +18,9 @@ void main() {
     final supplierLoaderStart = app.indexOf('Future<void> loadLiveSuppliers()');
     final supplierLoaderEnd = app.indexOf('Future<void> loadLiveCustomers()', supplierLoaderStart);
     final supplierLoader = app.substring(supplierLoaderStart, supplierLoaderEnd);
-    expect(supplierLoader, contains('displayedSupplierIds.contains(supplierId)'));
+    expect(supplierLoader, contains('supplier_directory is the authoritative public directory'));
+    expect(supplierLoader, isNot(contains('displayedSupplierIds.contains(supplierId)')));
+    expect(supplierLoader, contains("return (row['account_status'] ?? '').toString() == 'active';"));
     expect(supplierLoader, isNot(contains('activityType: activity')));
   });
 
