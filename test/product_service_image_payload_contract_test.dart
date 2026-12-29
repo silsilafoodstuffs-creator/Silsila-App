@@ -55,13 +55,13 @@ void main() {
 
     final catalog = source.substring(getProductsStart, erpStart);
     expect(catalog, contains('int offset = 0'));
-    expect(catalog, contains('.range(offset, offset + limit - 1)'));
+    expect(catalog, contains('.range(offset, pageEnd)'));
     expect(catalog, contains('offset: offset'));
 
     final erp = source.substring(erpStart, supplierStart);
     expect(erp, contains('required int limit'));
     expect(erp, contains('required int offset'));
-    expect(erp, contains('.range(offset, offset + limit - 1)'));
+    expect(erp, contains('.range(offset, offset + itemPageSize - 1)'));
     expect(erp, isNot(contains('for (var offset = 0;; offset += itemPageSize)')));
 
     final supplier = source.substring(supplierStart);
