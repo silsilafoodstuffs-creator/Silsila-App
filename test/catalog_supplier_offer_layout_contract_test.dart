@@ -197,6 +197,9 @@ void main() {
     expect(productService, contains('.range(offset, pageEnd)'));
     expect(productService, contains('.range(offset, offset + itemPageSize - 1)'));
     expect(productService, contains('limit > 5000'));
+    expect(productService, contains('const supplierPageSize = 500;'));
+    expect(productService, contains('.range(offset, offset + supplierPageSize - 1)'));
+    expect(productService, isNot(contains('.limit(2000)')));
   });
 
   test('supplier preview respects category rules, category visibility and stock-only mode', () {
