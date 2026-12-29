@@ -14,8 +14,10 @@ void main() {
     expect(app, contains(".eq('show_in_app', true)"));
     expect(app, contains("is_suspended.eq.false,suspension_ends_at.lte."));
     expect(app, contains('liveSuppliers = rowsWithAvatars.take(pageSize).toList()'));
-    expect(app, contains('final displayedSupplierIds = allProducts'));
-    expect(app, contains('displayedSupplierIds.contains(supplierId)'));
+    expect(app, contains('final visibleProfileIds = await _visibleAppProfileIds(profileIds)'));
+    expect(app, contains('if (profileIds.contains(supplierId))'));
+    expect(app, contains('if (database!.auth.currentUser == null)'));
+    expect(app, isNot(contains('displayedSupplierIds.contains(supplierId)')));
     final supplierLoaderStart = app.indexOf('Future<void> loadLiveSuppliers()');
     final supplierLoaderEnd = app.indexOf('Future<void> loadLiveCustomers()', supplierLoaderStart);
     final supplierLoader = app.substring(supplierLoaderStart, supplierLoaderEnd);
@@ -43,6 +45,7 @@ void main() {
     expect(products, contains('stoppedByItem[itemId]?.intersection(companyWarehouses)'));
     expect(products, contains('companyWarehouses.length'));
     expect(products, contains('rawItems.removeWhere'));
+    expect(products, contains('Warehouse visibility is supplementary metadata.'));
   });
 
   test('availability migration is additive and leaves RLS and Auth unchanged', () {
