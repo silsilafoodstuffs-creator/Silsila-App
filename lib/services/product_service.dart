@@ -47,7 +47,11 @@ class ProductService {
     if (offset < 0 || offset > 1000000) {
       throw ArgumentError('موضع بداية الصفحة غير صالح.');
     }
-    final pageEnd = offset + limit - 1;
+    final targetCount = offset + limit;
+    if (targetCount > 10000) {
+      throw ArgumentError('نطاق صفحة الكتالوج أكبر من الحد الآمن (10000 سجل).');
+    }
+    const catalogFetchPageSize = 500;
 
     if (categoryId != null && categoryId <= 0) {
       throw ArgumentError('رقم القسم غير صالح.');
@@ -97,35 +101,48 @@ class ProductService {
       query = query.ilike('name', '%${_escapeLike(cleanSearch)}%');
     }
 
-    // Read only the requested marketplace page. The previous implementation
-    // treated limit as an offset ceiling and always started at row zero, so
-    // callers could not continue catalog browsing without re-reading page one.
-    final marketplaceResponse = await query
-        .order('name', ascending: true)
-        .order('id')
-        .range(offset, pageEnd);
-    final marketplaceRows = _mapRows(marketplaceResponse);
+    // PostgREST may cap each response below the requested UI limit. Read
+    // stable 500-row chunks from the beginning so the merged catalog can apply
+    // one global offset after both sources have been combined.
+    final marketplacePrefix = <Map<String, dynamic>>[];
+    for (var pageOffset = 0; pageOffset < targetCount; pageOffset += catalogFetchPageSize) {
+      final remaining = targetCount - pageOffset;
+      final pageLength = remaining < catalogFetchPageSize ? remaining : catalogFetchPageSize;
+      final pageEnd = pageOffset + pageLength - 1;
+      final response = await query
+          .order('name', ascending: true)
+          .order('brand')
+          .order('unit')
+          .order('id')
+          .range(pageOffset, pageEnd);
+      final page = _mapRows(response);
+      marketplacePrefix.addAll(page);
+      if (page.length < pageLength) break;
+    }
+    if (supplierId != null || categoryId != null) {
+      return marketplacePrefix.skip(offset).take(limit).toList(growable: true);
+    }
     try {
-      final masterRows = await _getErpMasterProducts(
+      final masterPrefix = await _getErpMasterProducts(
         activityType: cleanActivityType,
         category: cleanCategory,
         search: cleanSearch,
-        enabled: supplierId == null && categoryId == null,
-        limit: limit,
-        offset: offset,
+        enabled: true,
+        limit: targetCount,
+        offset: 0,
       );
-      // Supplier-visible ERP item links are separate offer rows. Keep the
-      // shared item master row as the product heading, then append one row per
-      // supplier so the app can render all supplier cards under one item.
-      final merged = _mergeMasterCatalog(marketplaceRows, masterRows, limit);
-      final supplierRows = supplierId == null && categoryId == null
-          ? await _getErpSupplierVisibleProducts(masterRows)
-          : const <Map<String, dynamic>>[];
-      return <Map<String, dynamic>>[...merged, ...supplierRows];
+      final mergedPrefix = _mergeMasterCatalog(marketplacePrefix, masterPrefix);
+      final visiblePage = mergedPrefix.skip(offset).take(limit).toList(growable: true);
+      final pageMasterIds = visiblePage
+          .map((row) => (row['_erp_master_item_id'] ?? '').toString())
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      final pageMasterRows = masterPrefix.where((row) =>
+          pageMasterIds.contains((row['_erp_master_item_id'] ?? '').toString())).toList();
+      final supplierRows = await _getErpSupplierVisibleProducts(pageMasterRows);
+      return <Map<String, dynamic>>[...visiblePage, ...supplierRows];
     } catch (_) {
-      // Existing supplier listings remain available if ERP catalog access is
-      // temporarily unavailable or the shared-catalog migration is pending.
-      return marketplaceRows;
+      return marketplacePrefix.skip(offset).take(limit).toList(growable: true);
     }
   }
 
@@ -138,7 +155,8 @@ class ProductService {
     required int offset,
   }) async {
     if (!enabled) return const <Map<String, dynamic>>[];
-    final itemPageSize = limit;
+    const itemPageSize = 500;
+    final targetCount = offset + limit;
     final db = _requireClient;
     String? activityCode;
     if (activityType != null) {
@@ -223,14 +241,24 @@ class ProductService {
     // Fetch exactly one bounded page. Unit metadata, images and supplier offers
     // are deliberately not prerequisites for reading this item page.
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
-    final itemRows = await itemQuery
-        .order('item_name')
-        .order('item_code')
-        .order('id')
-        .range(offset, offset + itemPageSize - 1);
-    final rawItems = (itemRows as List)
-        .map((raw) => Map<String, dynamic>.from(raw as Map))
-        .toList(growable: true);
+    final rawItems = <Map<String, dynamic>>[];
+    for (var pageOffset = 0; pageOffset < targetCount; pageOffset += itemPageSize) {
+      final remaining = targetCount - pageOffset;
+      final pageLength = remaining < itemPageSize ? remaining : itemPageSize;
+      final pageEnd = pageOffset + pageLength - 1;
+      final itemRows = await itemQuery
+          .order('item_name')
+          .order('brand_name')
+          .order('base_unit')
+          .order('item_code')
+          .order('id')
+          .range(pageOffset, pageEnd);
+      final page = (itemRows as List)
+          .map((raw) => Map<String, dynamic>.from(raw as Map))
+          .toList(growable: false);
+      rawItems.addAll(page);
+      if (page.length < pageLength) break;
+    }
     // Activity and category visibility filters were applied before the page range.
     // If category metadata was unavailable, the master catalog remains readable.
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
@@ -320,7 +348,7 @@ class ProductService {
         '_erp_master_item_id': item['id'],
       });
     }
-    return results;
+    return results.skip(offset).take(limit).toList(growable: true);
   }
 
   Future<List<Map<String, dynamic>>> _getErpSupplierVisibleProducts(
@@ -456,34 +484,45 @@ class ProductService {
   List<Map<String, dynamic>> _mergeMasterCatalog(
     List<Map<String, dynamic>> marketplaceRows,
     List<Map<String, dynamic>> masterRows,
-    int limit,
   ) {
     final merged = <Map<String, dynamic>>[];
-    final marketplaceByName = <String, int>{};
+    final marketplaceByIdentity = <String, int>{};
     String normalize(dynamic value) => (value ?? '').toString().trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    String identity(Map<String, dynamic> row) => [
+      normalize(row['name']),
+      normalize(row['brand']),
+      normalize(row['unit']),
+    ].join('|');
     for (final row in marketplaceRows) {
       final copy = Map<String, dynamic>.from(row);
-      final key = normalize(copy['name']);
-      if (key.isNotEmpty) marketplaceByName[key] = merged.length;
+      final key = identity(copy);
+      if (key != '||') marketplaceByIdentity[key] = merged.length;
       merged.add(copy);
     }
     for (final master in masterRows) {
-      final key = normalize(master['name']);
-      if (key.isEmpty) continue;
-      final existingIndex = marketplaceByName[key];
+      final key = identity(master);
+      if (key == '||') continue;
+      final existingIndex = marketplaceByIdentity[key];
       if (existingIndex != null) {
         final existing = merged[existingIndex];
         existing['_erp_master_item_id'] = master['_erp_master_item_id'];
         if ((master['category'] ?? '').toString().isNotEmpty) existing['category'] = master['category'];
-        if ((master['brand'] ?? '').toString().isNotEmpty) existing['brand'] = master['brand'];
         if ((master['subcategory'] ?? '').toString().isNotEmpty) existing['subcategory'] = master['subcategory'];
         continue;
       }
-      marketplaceByName[key] = merged.length;
+      marketplaceByIdentity[key] = merged.length;
       merged.add(Map<String, dynamic>.from(master));
     }
-    merged.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
-    return merged.take(limit).toList(growable: true);
+    merged.sort((a, b) {
+      final byName = (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString());
+      if (byName != 0) return byName;
+      final byBrand = (a['brand'] ?? '').toString().compareTo((b['brand'] ?? '').toString());
+      if (byBrand != 0) return byBrand;
+      final byUnit = (a['unit'] ?? '').toString().compareTo((b['unit'] ?? '').toString());
+      if (byUnit != 0) return byUnit;
+      return (a['id'] ?? '').toString().compareTo((b['id'] ?? '').toString());
+    });
+    return merged;
   }
 
   /// جلب صور المنتجات المطلوبة فقط، على دفعات صغيرة لتقليل نقل البيانات.
