@@ -213,6 +213,10 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
             if (name.isEmpty) throw Exception('اسم الصنف مطلوب');
             final majorCountText = _cell(row, 9);
             final middleCountText = _cell(row, 11);
+            final majorCount = majorCountText.isEmpty ? null : num.tryParse(majorCountText);
+            final middleCount = middleCountText.isEmpty ? null : num.tryParse(middleCountText);
+            if (majorCountText.isNotEmpty && majorCount == null) throw Exception('العدد داخل الوحدة الكبرى ليس رقمًا صالحًا.');
+            if (middleCountText.isNotEmpty && middleCount == null) throw Exception('العدد داخل الوحدة الوسطى ليس رقمًا صالحًا.');
             await _service.saveItem(
               companyId: company,
               name: name,
@@ -224,9 +228,9 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
               reorderLevel: num.tryParse(_cell(row, 6)) ?? 0,
               expiryTracking: _yes(_cell(row, 7), fallback: false),
               isActive: _yes(_cell(row, 8)),
-              majorInnerQuantity: majorCountText.isEmpty ? null : num.tryParse(majorCountText),
+              majorInnerQuantity: majorCount,
               middleUnit: _cell(row, 10),
-              middleInnerQuantity: middleCountText.isEmpty ? null : num.tryParse(middleCountText),
+              middleInnerQuantity: middleCount,
               minorUnit: _cell(row, 12),
             );
           } else if (screen == 'فئات الأصناف') {
