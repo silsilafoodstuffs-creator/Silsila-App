@@ -205,7 +205,7 @@ void main() {
 
   test('item unit labels use only saved unit levels and direct inner quantities', () {
     expect(app, contains('String _catalogUnitChain(Product product, {int? fromLevel})'));
-    expect(app, contains("'$name=$count×$nextName'"));
+    expect(app, contains(r"'$name=$count×$nextName'"));
     expect(app, contains('_catalogUnitChain(product)'));
     expect(app, contains('return SizedBox(width: 124'));
     expect(app, contains('_catalogUnitOptionLabel(product, unit)'));
