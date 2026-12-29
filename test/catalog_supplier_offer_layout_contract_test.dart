@@ -192,7 +192,7 @@ void main() {
     expect(supplierItemDialog, contains('sale_unit_level_2_allowed'));
     expect(supplierItemDialog, contains('sale_unit_level_3_allowed'));
     expect(supplierItemDialog, contains('_saleUnitControls(id)'));
-    expect(supplierItemDialog, contains('width: 126'));
+    expect(supplierItemDialog, contains('width: 122'));
     expect(supplierItemDialog, contains('const SizedBox(width: 2)'));
     expect(productService, contains("'sale_unit_level_1_allowed': row['sale_unit_level_1_allowed'] ?? true"));
     expect(app, contains('saleUnitLevel1Allowed'));
@@ -205,7 +205,7 @@ void main() {
 
   test('item unit labels use only saved unit levels and direct inner quantities', () {
     expect(app, contains('String _catalogUnitChain(Product product, {int? fromLevel})'));
-    expect(app, contains(r"'$name=$count×$nextName'"));
+    expect(app, contains(r"'$unitName=$count×$nextName'"));
     expect(app, contains('_catalogUnitChain(product)'));
     expect(app, contains('return SizedBox(width: 124'));
     expect(app, contains('_catalogUnitOptionLabel(product, unit)'));
