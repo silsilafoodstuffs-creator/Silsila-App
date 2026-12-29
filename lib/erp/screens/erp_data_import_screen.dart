@@ -34,7 +34,7 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
   static const Map<String, List<String>> _fields = {
     'بيانات الموردين': ['اسم المورد', 'رقم الهاتف', 'واتساب', 'البريد الإلكتروني', 'العنوان', 'المحافظة', 'المركز أو الحي', 'حد الائتمان', 'الرصيد الافتتاحي', 'نشط'],
     'بيانات العملاء': ['اسم العميل', 'رقم الهاتف', 'واتساب', 'البريد الإلكتروني', 'العنوان', 'المحافظة', 'المركز أو الحي', 'حد الائتمان', 'الرصيد الافتتاحي', 'نشط'],
-    'دليل الأصناف': ['اسم الصنف', 'كود الفئة', 'الباركود', 'الوحدة الأساسية', 'سعر الشراء', 'سعر البيع', 'حد إعادة الطلب', 'تتبع الصلاحية', 'نشط'],
+    'دليل الأصناف': ['اسم الصنف', 'كود الفئة', 'الباركود', 'الوحدة الكبرى', 'سعر الشراء', 'سعر البيع', 'حد إعادة الطلب', 'تتبع الصلاحية', 'نشط', 'العدد داخل الوحدة الكبرى', 'الوحدة الوسطى', 'العدد داخل الوحدة الوسطى', 'الوحدة الصغرى'],
     'فئات الأصناف': ['اسم الفئة', 'معرف الفئة الرئيسية', 'نشط'],
   };
 
@@ -136,7 +136,8 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
         parsed = sheet.rows.map((row) => row.map((cell) => cell?.value?.toString() ?? '').toList()).toList();
       }
       if (parsed.length < 2) throw Exception('يجب أن يحتوي الملف على صف عناوين وصف بيانات واحد على الأقل.');
-      if (parsed.first.length < _columns.length) throw Exception('عدد الأعمدة أقل من عدد أعمدة قالب هذه الشاشة.');
+      final minimumColumns = screen == 'دليل الأصناف' ? 9 : _columns.length;
+      if (parsed.first.length < minimumColumns) throw Exception('عدد الأعمدة أقل من عدد أعمدة قالب هذه الشاشة.');
       setState(() {
         _rows = parsed.skip(1).where((row) => row.any((v) => v.trim().isNotEmpty)).toList();
         _fileName = file.name;
@@ -188,7 +189,9 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
     if (confirm != true) return;
     setState(() { _busy = true; _successCount = 0; _errorCount = 0; });
     try {
-      for (final row in _rows) {
+      final errorDetails = <String>[];
+      for (var rowIndex = 0; rowIndex < _rows.length; rowIndex++) {
+        final row = _rows[rowIndex];
         try {
           if (screen == 'بيانات الموردين' || screen == 'بيانات العملاء') {
             final name = _cell(row, 0);
@@ -210,17 +213,27 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
           } else if (screen == 'دليل الأصناف') {
             final name = _cell(row, 0);
             if (name.isEmpty) throw Exception('اسم الصنف مطلوب');
+            final majorCountText = _cell(row, 9);
+            final middleCountText = _cell(row, 11);
+            final majorCount = majorCountText.isEmpty ? null : num.tryParse(majorCountText);
+            final middleCount = middleCountText.isEmpty ? null : num.tryParse(middleCountText);
+            if (majorCountText.isNotEmpty && majorCount == null) throw Exception('العدد داخل الوحدة الكبرى ليس رقمًا صالحًا.');
+            if (middleCountText.isNotEmpty && middleCount == null) throw Exception('العدد داخل الوحدة الوسطى ليس رقمًا صالحًا.');
             await _service.saveItem(
               companyId: company,
               name: name,
-              categoryId: _cell(row, 1).isEmpty ? null : _cell(row, 1),
+              categoryId: _cell(row, 1),
               barcode: _cell(row, 2),
-              baseUnit: _cell(row, 3).isEmpty ? 'وحدة' : _cell(row, 3),
+              baseUnit: _cell(row, 3),
               purchasePrice: num.tryParse(_cell(row, 4)) ?? 0,
               salePrice: num.tryParse(_cell(row, 5)) ?? 0,
               reorderLevel: num.tryParse(_cell(row, 6)) ?? 0,
               expiryTracking: _yes(_cell(row, 7), fallback: false),
               isActive: _yes(_cell(row, 8)),
+              majorInnerQuantity: majorCount,
+              middleUnit: _cell(row, 10),
+              middleInnerQuantity: middleCount,
+              minorUnit: _cell(row, 12),
             );
           } else if (screen == 'فئات الأصناف') {
             final name = _cell(row, 0);
@@ -233,11 +246,15 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
             );
           }
           _successCount++;
-        } catch (_) {
+        } catch (error) {
           _errorCount++;
+          if (errorDetails.length < 8) {
+            errorDetails.add('صف ${rowIndex + 2}: ${error.toString().replaceFirst('Exception: ', '')}');
+          }
         }
       }
-      if (mounted) setState(() => _status = 'انتهى الاستيراد: تم حفظ $_successCount صف، وتعذر حفظ $_errorCount صف. لم تُحذف أو تُعدّل سجلات سابقة.');
+      final details = errorDetails.isEmpty ? '' : '\nأول الأخطاء:\n${errorDetails.join('\n')}';
+      if (mounted) setState(() => _status = 'انتهى الاستيراد: تم حفظ $_successCount صف، وتعذر حفظ $_errorCount صف. لم تُحذف أو تُعدّل سجلات سابقة.' + details);
     } catch (e) {
       if (mounted) setState(() => _status = 'توقف الاستيراد بسبب خطأ: $e');
     } finally {

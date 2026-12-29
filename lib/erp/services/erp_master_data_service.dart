@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'erp_item_unit_conversion.dart';
+
 /// Data access for ERP master records. Every query is company-scoped in the
 /// client and must also be enforced by restrictive Supabase RLS policies.
 class ErpMasterDataService {
@@ -130,38 +132,113 @@ class ErpMasterDataService {
     String? barcode,
     required String name,
     String baseUnit = 'وحدة',
+    String? middleUnit,
+    String? minorUnit,
+    num? majorInnerQuantity,
+    num? middleInnerQuantity,
     num purchasePrice = 0,
     num salePrice = 0,
     num reorderLevel = 0,
+    num taxRate = 0,
     bool expiryTracking = false,
     bool isActive = true,
   }) async {
     _require(companyId, 'معرّف الشركة مطلوب.');
     _require(name, 'اسم الصنف مطلوب.');
-    if (purchasePrice < 0 || salePrice < 0 || reorderLevel < 0) {
-      throw ArgumentError('الأسعار وحد إعادة الطلب لا يمكن أن تكون سالبة.');
+    final major = baseUnit.trim();
+    if (major.isEmpty) throw ArgumentError('الوحدة الكبرى مطلوبة.');
+    if (!purchasePrice.toDouble().isFinite || !salePrice.toDouble().isFinite ||
+        !reorderLevel.toDouble().isFinite || !taxRate.toDouble().isFinite ||
+        purchasePrice < 0 || salePrice < 0 || reorderLevel < 0 || taxRate < 0 || taxRate > 100) {
+      throw ArgumentError('الأسعار وحد إعادة الطلب يجب أن تكون أرقامًا صالحة غير سالبة، والضريبة من 0 إلى 100.');
     }
-    final payload = <String, Object?>{
-      'company_id': companyId,
-      'category_id': _nullable(categoryId),
-      'barcode': _nullable(barcode),
-      'item_name': name.trim(),
-      'base_unit': baseUnit.trim().isEmpty ? 'وحدة' : baseUnit.trim(),
-      'purchase_price': purchasePrice,
-      'sale_price': salePrice,
-      'reorder_level': reorderLevel,
-      'expiry_tracking': expiryTracking,
-      'is_active': isActive,
-    };
-    if (id == null || id.trim().isEmpty) {
-      payload['item_code'] = '';
-      await _db.from('erp_items').insert(payload);
-    } else {
-      await _db.from('erp_items').update(payload)
-          .eq('id', id).eq('company_id', companyId);
+    final middle = _nullable(middleUnit) ?? '';
+    final minor = _nullable(minorUnit) ?? '';
+    final hasMiddle = middle.isNotEmpty;
+    final hasMinor = minor.isNotEmpty;
+    if ((hasMiddle || hasMinor) && majorInnerQuantity == null) {
+      throw ArgumentError('أدخل العدد الداخلي للوحدة الكبرى عند إضافة مستوى أصغر.');
+    }
+    if (!hasMiddle && !hasMinor && majorInnerQuantity != null) {
+      throw ArgumentError('لا تدخل عددًا داخليًا دون تعريف وحدة أصغر.');
+    }
+    if (hasMiddle && hasMinor && middleInnerQuantity == null) {
+      throw ArgumentError('أدخل العدد الداخلي للوحدة الوسطى قبل حفظ الصنف.');
+    }
+    if ((!hasMiddle && middleInnerQuantity != null) || (hasMiddle && !hasMinor && middleInnerQuantity != null)) {
+      throw ArgumentError('العدد الداخلي للوحدة الوسطى لا يُستخدم إلا عند وجود وحدة صغرى بعدها.');
+    }
+    if (id != null && id.trim().isNotEmpty) {
+      if (hasMiddle || hasMinor || majorInnerQuantity != null || middleInnerQuantity != null) {
+        throw ArgumentError('تعديل وحدات صنف موجود يحتاج مسار تعديل يحافظ على وحدة أساس المخزون؛ لم نغيّر وحداته من الاستيراد العام.');
+      }
+      final payload = <String, Object?>{
+        'company_id': companyId,
+        'barcode': _nullable(barcode),
+        'item_name': name.trim(),
+        'purchase_price': purchasePrice,
+        'sale_price': salePrice,
+        'tax_rate': taxRate,
+        'reorder_level': reorderLevel,
+        'expiry_tracking': expiryTracking,
+        'is_active': isActive,
+      };
+      final resolvedUpdateCategory = _nullable(categoryId) == null
+          ? null
+          : await _resolveCategoryId(companyId, categoryId);
+      if (resolvedUpdateCategory != null) payload['category_id'] = resolvedUpdateCategory;
+      await _db.from('erp_items').update(payload).eq('id', id).eq('company_id', companyId);
+      return;
+    }
+    final resolvedCategoryId = await _resolveCategoryId(companyId, categoryId);
+    final units = ErpItemUnitConversion.buildUnits(
+      majorName: major,
+      middleName: hasMiddle ? middle : null,
+      minorName: hasMinor ? minor : null,
+      majorInnerQuantity: (majorInnerQuantity ?? 1).toDouble(),
+      middleInnerQuantity: (middleInnerQuantity ?? 1).toDouble(),
+    );
+    ErpItemUnitConversion.validateUnits(units);
+    final resolvedBaseUnit = hasMinor ? minor : hasMiddle ? middle : major;
+    final created = await _db.rpc('erp_create_item_with_units', params: {
+      'p_item': {
+        'company_id': companyId.trim(),
+        'item_name': name.trim(),
+        'item_name_en': '',
+        'category_id': resolvedCategoryId,
+        'barcode': _nullable(barcode),
+        'base_unit': resolvedBaseUnit,
+        'purchase_price': purchasePrice,
+        'sale_price': salePrice,
+        'tax_rate': taxRate,
+        'reorder_level': reorderLevel,
+        'expiry_tracking': expiryTracking,
+      },
+      'p_units': units,
+    });
+    if (created is! List || created.isEmpty || created.first is! Map) {
+      throw StateError('لم يرجع الخادم بيانات الصنف بعد إنشاء الصنف ووحداته.');
+    }
+    final createdRow = Map<String, dynamic>.from(created.first as Map);
+    final createdId = (createdRow['id'] ?? '').toString();
+    if (createdId.isEmpty) throw StateError('تم إنشاء الصنف دون إرجاع معرّفه.');
+    if (!isActive) {
+      await _db.from('erp_items').update({'is_active': false})
+          .eq('id', createdId).eq('company_id', companyId);
     }
   }
 
+  Future<String> _resolveCategoryId(String companyId, String? categoryCodeOrId) async {
+    final value = _nullable(categoryCodeOrId);
+    if (value == null) throw ArgumentError('كود فئة الصنف مطلوب.');
+    final byId = await _db.from('erp_item_categories').select('id')
+        .eq('company_id', companyId).eq('id', value).eq('is_active', true).maybeSingle();
+    if (byId != null) return (byId['id'] ?? '').toString();
+    final byCode = await _db.from('erp_item_categories').select('id')
+        .eq('company_id', companyId).eq('category_code', value).eq('is_active', true).maybeSingle();
+    if (byCode == null) throw ArgumentError('كود الفئة غير موجود أو الفئة غير نشطة داخل الشركة الحالية.');
+    return (byCode['id'] ?? '').toString();
+  }
   Future<List<Map<String, dynamic>>> listParties({
     required String companyId,
     String? kind,
