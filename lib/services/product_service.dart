@@ -371,24 +371,7 @@ class ProductService {
         if (silsilaRows is List && silsilaRows.isNotEmpty) {
           final silsila = Map<String, dynamic>.from(silsilaRows.first as Map);
           final silsilaId = (silsila['id'] ?? '').toString().trim();
-          final silsilaPartyIds = <String>{};
-          final companyId = masterRows.isEmpty
-              ? ''
-              : (masterRows.first['company_id'] ?? '').toString();
-          if (companyId.isNotEmpty && silsilaId.isNotEmpty) {
-            final partyRows = await _requireClient
-                .from('erp_parties')
-                .select('id')
-                .eq('company_id', companyId)
-                .eq('linked_profile_id', silsilaId)
-                .eq('is_active', true)
-                .eq('show_in_app', true)
-                .inFilter('party_kind', const ['supplier', 'both']);
-            silsilaPartyIds.addAll((partyRows as List)
-                .map((row) => (row as Map)['id'].toString())
-                .where((id) => id.isNotEmpty));
-          }
-          final linkedSilsilaSupplierIds = <String>{silsilaId, ...silsilaPartyIds};
+          final silsilaName = (silsila['full_name'] ?? 'سلسلة').toString().trim();
           String? silsilaLogoUrl;
           if (silsilaId.isNotEmpty) {
             try {
@@ -404,9 +387,14 @@ class ProductService {
             for (final master in masterRows) {
               final itemId = (master['_erp_master_item_id'] ?? master['id'] ?? '').toString();
               if (itemId.isEmpty) continue;
-              final alreadyLinked = result.any((offer) =>
-                  (offer['item_id'] ?? offer['_erp_master_item_id'] ?? '').toString() == itemId &&
-                  linkedSilsilaSupplierIds.contains((offer['supplier_id'] ?? '').toString()));
+              final alreadyLinked = result.any((offer) {
+                final sameItem = (offer['item_id'] ?? offer['_erp_master_item_id'] ?? '').toString() == itemId;
+                final offerSupplierId = (offer['supplier_id'] ?? '').toString();
+                final offerSupplierName = (offer['supplier_name'] ?? '').toString().trim();
+                return sameItem &&
+                    (offerSupplierId == silsilaId ||
+                        (silsilaName.isNotEmpty && offerSupplierName.contains(silsilaName)));
+              });
               if (alreadyLinked) continue;
               result.add(<String, dynamic>{
                 ...master,
