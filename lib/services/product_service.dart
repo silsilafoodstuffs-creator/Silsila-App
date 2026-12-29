@@ -92,10 +92,21 @@ class ProductService {
       query = query.ilike('name', '%${_escapeLike(cleanSearch)}%');
     }
 
-    final response = await query
-        .order('name', ascending: true)
-        .limit(limit);
-    final marketplaceRows = _mapRows(response);
+    final marketplaceRows = <Map<String, dynamic>>[];
+    const marketplacePageSize = 500;
+    for (var offset = 0; offset < limit;) {
+      final pageEnd = offset + marketplacePageSize < limit
+          ? offset + marketplacePageSize - 1
+          : limit - 1;
+      final response = await query
+          .order('name', ascending: true)
+          .order('id')
+          .range(offset, pageEnd);
+      final page = _mapRows(response);
+      marketplaceRows.addAll(page);
+      if (page.length < pageEnd - offset + 1) break;
+      offset += marketplacePageSize;
+    }
     try {
       final masterRows = await _getErpMasterProducts(
         activityType: cleanActivityType,
@@ -177,9 +188,26 @@ class ProductService {
         .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
         .eq('is_active', true)
         .eq('show_in_app', true);
+    // Fetch in bounded pages, then apply the complete visible category set in memory.
+    // This avoids oversized PostgREST IN URLs and keeps activity filtering exact.
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
-    final itemRows = await itemQuery.order('item_name').limit(500);
-    final rawItems = (itemRows as List).map((raw) => Map<String, dynamic>.from(raw as Map)).toList();
+    final rawItems = <Map<String, dynamic>>[];
+    const itemPageSize = 500;
+    for (var offset = 0;; offset += itemPageSize) {
+      final itemRows = await itemQuery
+          .order('item_name')
+          .order('item_code')
+          .order('id')
+          .range(offset, offset + itemPageSize - 1);
+      final page = (itemRows as List)
+          .map((raw) => Map<String, dynamic>.from(raw as Map))
+          .toList(growable: false);
+      rawItems.addAll(page);
+      if (page.length < itemPageSize) break;
+    }
+    final visibleCategoryIds = categoriesById.keys.toSet();
+    rawItems.removeWhere((item) =>
+        !visibleCategoryIds.contains((item['category_id'] ?? '').toString()));
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
     // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
@@ -279,50 +307,62 @@ class ProductService {
         (row['_erp_master_item_id'] ?? row['id'] ?? '').toString(): row,
     };
     try {
-      final response = await _requireClient
-          .from('erp_supplier_marketplace_offers')
-          .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active')
-          .inFilter('item_id', itemIds)
-          .eq('item_is_active', true)
-          .order('item_name')
-          .limit(2000);
       final result = <Map<String, dynamic>>[];
-      for (final raw in (response as List)) {
-        if (raw is! Map) continue;
-        final row = Map<String, dynamic>.from(raw);
-        final itemId = (row['item_id'] ?? '').toString();
-        final master = masterById[itemId];
-        final supplierId = (row['supplier_id'] ?? '').toString();
-        if (master == null || itemId.isEmpty || supplierId.isEmpty) continue;
-        final priceValue = row['sale_price'] ?? master['price'];
-        result.add(<String, dynamic>{
-          ...master,
-          'id': itemId,
-          'supplier_id': supplierId,
-          'name': row['item_name'] ?? master['name'],
-          'price': priceValue,
-          'unit': row['base_unit'] ?? master['unit'],
-          'min_quantity': row['min_quantity'] ?? 1,
-          'minimum_quantity': row['min_quantity'] ?? 1,
-          'max_quantity': row['max_quantity'],
-          'offer_price': row['offer_price'],
-          'supplier_name': row['supplier_name'],
-          'minimum_invoice': row['minimum_invoice'],
-          'maximum_invoice': row['maximum_invoice'],
-          'price_policy': row['price_policy'],
-          'supplier_logo_url': row['supplier_logo_url'],
-          '_erp_master_item_id': itemId,
-        });
+      const supplierPageSize = 500;
+      const supplierItemBatchSize = 100;
+      for (var itemOffset = 0; itemOffset < itemIds.length; itemOffset += supplierItemBatchSize) {
+        final itemIdBatch = itemIds
+            .skip(itemOffset)
+            .take(supplierItemBatchSize)
+            .toList(growable: false);
+        for (var offset = 0;; offset += supplierPageSize) {
+          final response = await _requireClient
+              .from('erp_supplier_marketplace_offers')
+              .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active')
+              .inFilter('item_id', itemIdBatch)
+              .eq('item_is_active', true)
+              .order('item_name')
+              .order('item_id')
+              .order('supplier_id')
+              .range(offset, offset + supplierPageSize - 1);
+          final page = response as List;
+          for (final raw in page) {
+            if (raw is! Map) continue;
+            final row = Map<String, dynamic>.from(raw);
+            final itemId = (row['item_id'] ?? '').toString();
+            final master = masterById[itemId];
+            final supplierId = (row['supplier_id'] ?? '').toString();
+            if (master == null || itemId.isEmpty || supplierId.isEmpty) continue;
+            final priceValue = row['sale_price'] ?? master['price'];
+            result.add(<String, dynamic>{
+              ...master,
+              'id': itemId,
+              'supplier_id': supplierId,
+              'name': row['item_name'] ?? master['name'],
+              'price': priceValue,
+              'unit': row['base_unit'] ?? master['unit'],
+              'min_quantity': row['min_quantity'] ?? 1,
+              'minimum_quantity': row['min_quantity'] ?? 1,
+              'max_quantity': row['max_quantity'],
+              'offer_price': row['offer_price'],
+              'supplier_name': row['supplier_name'],
+              'minimum_invoice': row['minimum_invoice'],
+              'maximum_invoice': row['maximum_invoice'],
+              'price_policy': row['price_policy'],
+              'supplier_logo_url': row['supplier_logo_url'],
+              '_erp_master_item_id': itemId,
+            });
+          }
+          if (page.length < supplierPageSize) break;
+        }
       }
-      // Silsila is a real approved supplier profile, but it is not an ERP
-      // party. Its catalog policy is intentionally "all master items".
-      // Add its offer row per exact item without widening other suppliers' links.
+      // Silsila's public supplier profile is linked to an ERP supplier party.
+      // Keep the virtual all-master-items policy, but use the real ERP offer when
+      // that party already has an active link so the same supplier is not counted twice.
       try {
         // supplier_directory is a security-scoped view: it already returns
         // approved supplier profiles, and intentionally does not expose profile
-        // columns such as role or avatar_url. Selecting/filtering those absent
-        // columns throws a PostgREST error; the old catch silently dropped every
-        // synthetic Silsila offer.
+        // columns such as role or avatar_url.
         final silsilaRows = await _requireClient
             .from('supplier_directory')
             .select('id,full_name')
@@ -331,6 +371,7 @@ class ProductService {
         if (silsilaRows is List && silsilaRows.isNotEmpty) {
           final silsila = Map<String, dynamic>.from(silsilaRows.first as Map);
           final silsilaId = (silsila['id'] ?? '').toString().trim();
+          final silsilaName = (silsila['full_name'] ?? 'سلسلة').toString().trim();
           String? silsilaLogoUrl;
           if (silsilaId.isNotEmpty) {
             try {
@@ -346,9 +387,14 @@ class ProductService {
             for (final master in masterRows) {
               final itemId = (master['_erp_master_item_id'] ?? master['id'] ?? '').toString();
               if (itemId.isEmpty) continue;
-              final alreadyLinked = result.any((offer) =>
-                  (offer['item_id'] ?? offer['_erp_master_item_id'] ?? '').toString() == itemId &&
-                  (offer['supplier_id'] ?? '').toString() == silsilaId);
+              final alreadyLinked = result.any((offer) {
+                final sameItem = (offer['item_id'] ?? offer['_erp_master_item_id'] ?? '').toString() == itemId;
+                final offerSupplierId = (offer['supplier_id'] ?? '').toString();
+                final offerSupplierName = (offer['supplier_name'] ?? '').toString().trim();
+                return sameItem &&
+                    (offerSupplierId == silsilaId ||
+                        (silsilaName.isNotEmpty && offerSupplierName.contains(silsilaName)));
+              });
               if (alreadyLinked) continue;
               result.add(<String, dynamic>{
                 ...master,
@@ -499,8 +545,8 @@ class ProductService {
   }
 
   void _validateLimit(int limit) {
-    if (limit < 1 || limit > 500) {
-      throw ArgumentError('يجب أن يكون الحد بين 1 و500.');
+    if (limit < 1 || limit > 5000) {
+      throw ArgumentError('يجب أن يكون الحد بين 1 و5000.');
     }
   }
 
