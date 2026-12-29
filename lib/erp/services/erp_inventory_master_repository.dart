@@ -143,25 +143,29 @@ class ErpInventoryMasterRepository {
     final minorName = minorUnit?.trim() ?? '';
     final hasMiddle = middleName.isNotEmpty;
     final hasMinor = minorName.isNotEmpty;
-    final majorCount = majorInnerQuantity ?? 1;
-    final middleCount = middleInnerQuantity ?? 1;
     if (name.trim().isEmpty || majorName.isEmpty) {
       throw ArgumentError('اسم الصنف والوحدة الكبرى حقول مطلوبة.');
     }
-    if (hasMinor && !hasMiddle && majorCount <= 0) {
-      throw ArgumentError('عدد الوحدات الصغرى داخل الوحدة الكبرى يجب أن يكون أكبر من صفر.');
+    if ((hasMiddle || hasMinor) && majorInnerQuantity == null) {
+      throw ArgumentError('أدخل العدد الداخلي للوحدة الكبرى قبل حفظ الصنف.');
     }
-    if ((hasMiddle || hasMinor) && majorCount <= 0) {
-      throw ArgumentError('العدد الداخلي للوحدة الكبرى يجب أن يكون أكبر من صفر.');
+    if (hasMiddle && hasMinor && middleInnerQuantity == null) {
+      throw ArgumentError('أدخل العدد الداخلي للوحدة الوسطى قبل حفظ الصنف.');
     }
-    if (hasMiddle && middleCount <= 0) {
-      throw ArgumentError('العدد الداخلي للوحدة الوسطى يجب أن يكون أكبر من صفر.');
+    final majorCount = majorInnerQuantity ?? 1;
+    final middleCount = middleInnerQuantity ?? 1;
+    if ((hasMiddle || hasMinor) && (!majorCount.isFinite || majorCount < 1)) {
+      throw ArgumentError('العدد الداخلي للوحدة الكبرى يجب أن يكون رقمًا صالحًا لا يقل عن 1.');
+    }
+    if (hasMiddle && hasMinor && (!middleCount.isFinite || middleCount < 1)) {
+      throw ArgumentError('العدد الداخلي للوحدة الوسطى يجب أن يكون رقمًا صالحًا لا يقل عن 1.');
     }
     if (hasMinor && !hasMiddle && middleInnerQuantity != null) {
       throw ArgumentError('لا يمكن إدخال عدد داخلي لوحدة وسطى غير معرفة.');
     }
-    if (purchasePrice < 0 || salePrice < 0 || reorderLevel < 0 || taxRate < 0 || taxRate > 100) {
-      throw ArgumentError('الأسعار وحد إعادة الطلب لا تقبل القيم السالبة، ونسبة الضريبة من 0 إلى 100.');
+    if (!purchasePrice.isFinite || !salePrice.isFinite || !reorderLevel.isFinite || !taxRate.isFinite ||
+        purchasePrice < 0 || salePrice < 0 || reorderLevel < 0 || taxRate < 0 || taxRate > 100) {
+      throw ArgumentError('الأسعار وحد إعادة الطلب يجب أن تكون أرقامًا صالحة غير سالبة، ونسبة الضريبة من 0 إلى 100.');
     }
 
     final units = ErpItemUnitConversion.buildUnits(
@@ -171,6 +175,7 @@ class ErpInventoryMasterRepository {
       majorInnerQuantity: majorCount,
       middleInnerQuantity: middleCount,
     );
+    ErpItemUnitConversion.validateUnits(units);
 
     final result = await _db.rpc('erp_create_item_with_units', params: {
       'p_item': {
