@@ -191,7 +191,9 @@ class ProductService {
       return path;
     }
     Set<String>? allowedCategoryIds;
-    if (categoriesById.isNotEmpty) {
+    final needsCategoryScope =
+        (activityCode != null && activityCode.isNotEmpty) || category != null;
+    if (categoriesById.isNotEmpty && needsCategoryScope) {
       allowedCategoryIds = categoriesById.keys.toSet();
       if (category != null) {
         allowedCategoryIds = categories.where((node) {
