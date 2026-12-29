@@ -236,6 +236,9 @@ class Product {
     this.offerPrice,
     this.masterItemId,
     this.unitOptions = const <Map<String, dynamic>>[],
+    this.saleUnitLevel1Allowed = true,
+    this.saleUnitLevel2Allowed = false,
+    this.saleUnitLevel3Allowed = false,
   });
 
   final String name;
@@ -261,6 +264,9 @@ class Product {
   final double? offerPrice;
   final String? masterItemId;
   final List<Map<String, dynamic>> unitOptions;
+  final bool saleUnitLevel1Allowed;
+  final bool saleUnitLevel2Allowed;
+  final bool saleUnitLevel3Allowed;
 
   String get cartKey => id == null
       ? 'demo:$name'
@@ -292,6 +298,9 @@ class Product {
     offerPrice: offerPrice,
     masterItemId: masterItemId,
     unitOptions: unitOptions ?? this.unitOptions,
+    saleUnitLevel1Allowed: saleUnitLevel1Allowed,
+    saleUnitLevel2Allowed: saleUnitLevel2Allowed,
+    saleUnitLevel3Allowed: saleUnitLevel3Allowed,
   );
 }
 
@@ -2715,7 +2724,7 @@ class _MainShellState extends State<MainShell> {
         try {
           final unitRows = await database!
               .from('erp_item_units')
-              .select('item_id,unit_name,conversion_factor,inner_quantity,is_base_unit,is_selectable')
+              .select('item_id,unit_level,unit_name,conversion_factor,inner_quantity,is_base_unit,is_selectable,is_implicit')
               .eq('is_active', true)
               .eq('is_selectable', true)
               .inFilter('item_id', masterItemIds.sublist(start, end));
@@ -2804,6 +2813,9 @@ class _MainShellState extends State<MainShell> {
                   : double.tryParse((row['offer_price'] ?? '').toString())),
           masterItemId: row['_erp_master_item_id']?.toString(),
           unitOptions: itemUnits,
+          saleUnitLevel1Allowed: row['sale_unit_level_1_allowed'] != false,
+          saleUnitLevel2Allowed: row['sale_unit_level_2_allowed'] == true,
+          saleUnitLevel3Allowed: row['sale_unit_level_3_allowed'] == true,
         );
       }).where((p) => p.id != null && p.name.trim().isNotEmpty).toList();
       if (!mounted) return;
