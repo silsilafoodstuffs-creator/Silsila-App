@@ -2664,7 +2664,7 @@ class _MainShellState extends State<MainShell> {
     try {
       final rows = await productService.getProducts(
         activityType: activity == 'الكل' ? null : activity,
-        limit: 300,
+        limit: 5000,
       );
       rows.sort((a, b) {
         final aCode = (a['item_code'] ?? a['code'] ?? '').toString().trim();
@@ -6430,24 +6430,32 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       if (client != null) {
         for (final partyId in supplierPartyIds) {
           try {
-            final erpItems = await client
-                .from('erp_supplier_marketplace_offers')
-                .select('supplier_id,item_id,item_name,category_id,base_unit,sale_price,image_url,offer_price,min_quantity,max_quantity')
-                .eq('supplier_id', partyId)
-                .limit(500);
-            loadedProducts.addAll((erpItems as List).map((raw) {
-              final row = Map<String, dynamic>.from(raw);
-              return <String, dynamic>{
-                'id': row['item_id'],
-                'name': row['item_name'],
-                'category': row['category_id']?.toString() ?? 'أصناف المورد',
-                'price': row['offer_price'] ?? row['sale_price'] ?? 0,
-                'unit': row['base_unit'] ?? 'وحدة',
-                'min_quantity': row['min_quantity'] ?? 1,
-                'image_url': row['image_url'],
-                'supplier_id': row['supplier_id'],
-              };
-            }));
+            const pageSize = 500;
+            var offset = 0;
+            while (true) {
+              final erpItems = await client
+                  .from('erp_supplier_marketplace_offers')
+                  .select('supplier_id,item_id,item_name,category_id,base_unit,sale_price,image_url,offer_price,min_quantity,max_quantity')
+                  .eq('supplier_id', partyId)
+                  .order('item_name')
+                  .range(offset, offset + pageSize - 1);
+              final page = erpItems as List;
+              loadedProducts.addAll(page.map((raw) {
+                final row = Map<String, dynamic>.from(raw);
+                return <String, dynamic>{
+                  'id': row['item_id'],
+                  'name': row['item_name'],
+                  'category': row['category_id']?.toString() ?? 'أصناف المورد',
+                  'price': row['offer_price'] ?? row['sale_price'] ?? 0,
+                  'unit': row['base_unit'] ?? 'وحدة',
+                  'min_quantity': row['min_quantity'] ?? 1,
+                  'image_url': row['image_url'],
+                  'supplier_id': row['supplier_id'],
+                };
+              }));
+              if (page.length < pageSize) break;
+              offset += pageSize;
+            }
           } catch (_) {}
         }
       }
