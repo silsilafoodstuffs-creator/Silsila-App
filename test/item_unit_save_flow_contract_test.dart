@@ -89,6 +89,7 @@ void main() {
     expect(disable, greaterThan(upsert));
     expect(imageCollector, contains("select('id,unit_code,unit_level,is_base_unit,is_active,conversion_factor')"));
     expect(imageCollector, contains('erp_item_warehouse_settings'));
+    expect(imageCollector, contains('erp_price_list_lines'));
     expect(imageCollector, contains('purchase_unit_id,sale_unit_id,transfer_unit_id,stocktake_unit_id'));
     expect(imageCollector, isNot(contains("'image_url':null, 'is_active':true")));
   });
