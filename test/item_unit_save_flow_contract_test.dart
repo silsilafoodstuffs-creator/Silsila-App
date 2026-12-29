@@ -7,12 +7,16 @@ void main() {
   late String inventoryRepository;
   late String imageCollector;
   late String inventoryScreen;
+  late String masterDataService;
+  late String dataImportScreen;
 
   setUpAll(() {
     conversion = File('lib/erp/services/erp_item_unit_conversion.dart').readAsStringSync();
     inventoryRepository = File('lib/erp/services/erp_inventory_master_repository.dart').readAsStringSync();
     imageCollector = File('lib/erp/screens/erp_image_collector_screen.dart').readAsStringSync();
     inventoryScreen = File('lib/erp/screens/erp_inventory_master_screen.dart').readAsStringSync();
+    masterDataService = File('lib/erp/services/erp_master_data_service.dart').readAsStringSync();
+    dataImportScreen = File('lib/erp/screens/erp_data_import_screen.dart').readAsStringSync();
   });
 
   test('new item creation validates the complete unit contract before atomic insert', () {
@@ -46,6 +50,20 @@ void main() {
     expect(imageCollector, isNot(contains("quantity_per_unit']).isEmpty?'1'")));
     expect(imageCollector, isNot(contains("units_per_middle']).isEmpty?'1'")));
     expect(imageCollector, contains('middle.isNotEmpty || minor.isNotEmpty'));
+  });
+
+  test('Excel item import also creates a complete unit record atomically', () {
+    expect(masterDataService, contains("rpc('erp_create_item_with_units'"));
+    expect(masterDataService, contains('ErpItemUnitConversion.buildUnits('));
+    expect(masterDataService, contains('ErpItemUnitConversion.validateUnits(units);'));
+    expect(masterDataService, contains('_resolveCategoryId(companyId, categoryId)'));
+    expect(masterDataService, isNot(contains("from('erp_items').insert")));
+    expect(dataImportScreen, contains('العدد داخل الوحدة الكبرى'));
+    expect(dataImportScreen, contains('الوحدة الوسطى'));
+    expect(dataImportScreen, contains('العدد داخل الوحدة الوسطى'));
+    expect(dataImportScreen, contains('الوحدة الصغرى'));
+    expect(dataImportScreen, contains('screen == \'دليل الأصناف\' ? 9 : _columns.length'));
+    expect(dataImportScreen, contains('majorInnerQuantity: majorCountText.isEmpty ? null : num.tryParse(majorCountText)'));
   });
 
   test('legacy item hydration maps levels by unit_level and recognizes implicit rows', () {
