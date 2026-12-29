@@ -282,10 +282,23 @@ class ProductService {
         final allWarehouseIds = warehousesByCompany.values.expand((ids) => ids).toSet().toList(growable: false);
         if (allWarehouseIds.isNotEmpty) {
           // Keep an item visible when at least one active company warehouse still permits sale.
-          final stopRows = await db.from('erp_item_warehouse_settings')
-              .select('item_id,warehouse_id,stop_sale')
-              .inFilter('item_id', itemIds)
-              .inFilter('warehouse_id', allWarehouseIds);
+          final stopRows = <dynamic>[];
+          // Warehouse settings can exceed PostgREST's response row cap
+          // (1,500+ items × several warehouses). Fetch only stopped rows in
+          // small item batches and page each batch completely.
+          for (var itemOffset = 0; itemOffset < itemIds.length; itemOffset += 100) {
+            final itemBatch = itemIds.skip(itemOffset).take(100).toList(growable: false);
+            for (var stopOffset = 0;; stopOffset += 500) {
+              final stopPage = await db.from('erp_item_warehouse_settings')
+                  .select('item_id,warehouse_id,stop_sale')
+                  .inFilter('item_id', itemBatch)
+                  .inFilter('warehouse_id', allWarehouseIds)
+                  .eq('stop_sale', true)
+                  .range(stopOffset, stopOffset + 499);
+              stopRows.addAll(stopPage as List);
+              if ((stopPage as List).length < 500) break;
+            }
+          }
           final stoppedByItem = <String, Set<String>>{};
           for (final raw in (stopRows as List)) {
             final row = Map<String, dynamic>.from(raw as Map);
