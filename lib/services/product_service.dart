@@ -47,6 +47,7 @@ class ProductService {
     if (offset < 0 || offset > 1000000) {
       throw ArgumentError('موضع بداية الصفحة غير صالح.');
     }
+    final pageEnd = offset + limit - 1;
 
     if (categoryId != null && categoryId <= 0) {
       throw ArgumentError('رقم القسم غير صالح.');
@@ -102,7 +103,7 @@ class ProductService {
     final marketplaceResponse = await query
         .order('name', ascending: true)
         .order('id')
-        .range(offset, offset + limit - 1);
+        .range(offset, pageEnd);
     final marketplaceRows = _mapRows(marketplaceResponse);
     try {
       final masterRows = await _getErpMasterProducts(
@@ -137,6 +138,7 @@ class ProductService {
     required int offset,
   }) async {
     if (!enabled) return const <Map<String, dynamic>>[];
+    final itemPageSize = limit;
     final db = _requireClient;
     String? activityCode;
     if (activityType != null) {
@@ -204,7 +206,7 @@ class ProductService {
         .order('item_name')
         .order('item_code')
         .order('id')
-        .range(offset, offset + limit - 1);
+        .range(offset, offset + itemPageSize - 1);
     final rawItems = (itemRows as List)
         .map((raw) => Map<String, dynamic>.from(raw as Map))
         .toList(growable: true);
