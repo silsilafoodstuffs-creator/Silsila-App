@@ -209,6 +209,8 @@ void main() {
     expect(app, contains('_catalogUnitChain(product)'));
     expect(app, contains('return SizedBox(width: 124'));
     expect(app, contains('_catalogUnitOptionLabel(product, unit)'));
+    expect(app, contains('if (options.isEmpty) return const SizedBox.shrink()'));
+    expect(productService, contains("'unit': item['base_unit'] ?? ''"));
   });
 
   test('supplier detail loads every ERP supplier item beyond the first 500 rows', () {
