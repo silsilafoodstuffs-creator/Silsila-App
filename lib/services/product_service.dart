@@ -345,7 +345,7 @@ class ProductService {
         'category_id': null,
         'description': item['package_description'],
         'price': item['sale_price'],
-        'unit': item['base_unit'] ?? 'وحدة',
+        'unit': item['base_unit'] ?? '',
         'min_quantity': 1,
         'minimum_quantity': 1,
         'activity_type': activityType,
