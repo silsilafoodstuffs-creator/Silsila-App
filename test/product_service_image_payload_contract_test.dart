@@ -90,6 +90,9 @@ void main() {
       contains("itemQuery.inFilter('category_id'"),
     );
     expect(erp, contains('for (var pageOffset = 0; pageOffset < targetCount; pageOffset += itemPageSize)'));
+    expect(erp, contains('for (var itemOffset = 0; itemOffset < itemIds.length; itemOffset += 100)'));
+    expect(erp, contains("eq('stop_sale', true)"));
+    expect(erp, contains('.range(stopOffset, stopOffset + 499)'));
 
     final supplier = source.substring(supplierStart);
     expect(supplier, contains('int offset = 0'));
