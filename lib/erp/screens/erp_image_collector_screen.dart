@@ -1037,14 +1037,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       final packageDescription=middle.isNotEmpty
         ? major+' = '+majorCount.toStringAsFixed(3)+' '+middle+' = '+middleCount!.toStringAsFixed(3)+' '+minor
         : minor.isNotEmpty ? major+' = '+majorCount.toStringAsFixed(3)+' '+minor : major;
-      final values=<String,dynamic>{'item_name':ar,'item_name_en':en,'sale_price':price,'tax_rate':tax,'pricing_area':area,'weight_kg':double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,'length_cm':double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,'width_cm':double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,'height_cm':double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,'image_data':_byteaHex(png),'image_mime_type':'image/png','image_url':null,'source_name':'جامع صور سلسلة','source_url':item['url'].toString(),'is_active':true};
-      if(mode=='new'){
-        values['base_unit']=baseUnit;
-        values['package_description']=packageDescription;
-      }
-      if (selectedCategoryId != null && selectedCategoryId.isNotEmpty) {
-        values['category_id'] = selectedCategoryId;
-      }
+      final imageData = _byteaHex(png);
       String id;
       if (mode == 'new') {
         final unitRows = ErpItemUnitConversion.buildUnits(
@@ -1068,7 +1061,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
             'tax_rate': tax,
             'reorder_level': 0,
             'expiry_tracking': false,
-            'image_data': values['image_data'],
+            'image_data': imageData,
             'image_mime_type': 'image/png',
           },
           'p_units': unitRows,
@@ -1094,7 +1087,14 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         }).eq('id', id).eq('company_id', company);
       } else {
         id = item['database_item_id'].toString();
-        await db.from('erp_items').update(values).eq('id', id).eq('company_id', company);
+        await db.from('erp_items').update({
+          'image_data': imageData,
+          'image_mime_type': 'image/png',
+          'image_source_url': item['url'].toString(),
+          'image_attribution': 'جامع صور سلسلة',
+          'source_name': 'جامع صور سلسلة',
+          'source_url': item['url'].toString(),
+        }).eq('id', id).eq('company_id', company);
       }
       await _finishSavedRow(
         item,
