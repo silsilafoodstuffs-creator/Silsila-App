@@ -172,6 +172,18 @@ void main() {
       expect(() => ErpItemUnitConversion.validateLegacyUnits(rows), returnsNormally);
     });
 
+    test('allows existing terminal legacy metadata to be preserved without using it as a ratio', () {
+      final rows = ErpItemUnitConversion.buildLegacyUnits(
+        majorName: 'كرتونة',
+        middleName: 'شوال',
+        minorName: 'كيلوجرام',
+        majorInnerQuantity: 20,
+        middleInnerQuantity: 25,
+      );
+      rows.last['inner_quantity'] = 500;
+      expect(() => ErpItemUnitConversion.validateLegacyUnits(rows), returnsNormally);
+    });
+
     test('preserves a two-level legacy unit without inventing a middle level', () {
       final rows = ErpItemUnitConversion.buildLegacyUnits(
         majorName: 'باكو',
