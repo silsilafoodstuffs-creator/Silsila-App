@@ -65,18 +65,32 @@ void main() {
       expect(rows.single['is_base_unit'], isTrue);
     });
 
-    test('hides all manually repeated names only when every factor is one', () {
-      final rows = ErpItemUnitConversion.buildUnits(
-        majorName: 'وحدة',
-        middleName: 'وحدة',
-        minorName: 'وحدة',
-        majorInnerQuantity: 1,
-        middleInnerQuantity: 1,
+    test('rejects duplicate unit names instead of silently hiding every level', () {
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'وحدة',
+          middleName: 'وحدة',
+          minorName: 'وحدة',
+          majorInnerQuantity: 1,
+          middleInnerQuantity: 1,
+        ),
+        throwsArgumentError,
       );
-      expect(rows.every((r) => r['is_selectable'] == false), isTrue);
     });
 
-    test('rejects repeated names when any repeated factor exceeds one', () {
+    test('keeps the true base selectable when a larger level has factor one', () {
+      final rows = ErpItemUnitConversion.buildUnits(
+        majorName: 'عبوة',
+        middleName: 'قطعة',
+        majorInnerQuantity: 1,
+      );
+      expect(rows[0]['conversion_factor'], 1);
+      expect(rows[0]['is_selectable'], isFalse);
+      expect(rows[1]['is_base_unit'], isTrue);
+      expect(rows[1]['is_selectable'], isTrue);
+    });
+
+    test('rejects repeated names when a conversion would be ambiguous', () {
       expect(
         () => ErpItemUnitConversion.buildUnits(
           majorName: 'كرتونة',
@@ -84,6 +98,40 @@ void main() {
           minorName: 'ظرف',
           majorInnerQuantity: 24,
           middleInnerQuantity: 12,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('validates contiguous levels, one base, and inner-to-factor consistency', () {
+      final valid = ErpItemUnitConversion.buildUnits(
+        majorName: 'كرتونة',
+        middleName: 'علبة',
+        minorName: 'كيس',
+        majorInnerQuantity: 24,
+        middleInnerQuantity: 10,
+      );
+      expect(() => ErpItemUnitConversion.validateUnits(valid), returnsNormally);
+
+      final invalid = valid.map((row) => Map<String, dynamic>.from(row)).toList();
+      invalid[1]['inner_quantity'] = 12;
+      expect(() => ErpItemUnitConversion.validateUnits(invalid), throwsArgumentError);
+    });
+
+    test('rejects non-finite or unrepresentable conversion counts', () {
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          majorInnerQuantity: double.infinity,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          majorInnerQuantity: 0.0000001,
         ),
         throwsArgumentError,
       );
