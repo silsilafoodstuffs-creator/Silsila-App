@@ -159,6 +159,9 @@ class ErpMasterDataService {
     if ((hasMiddle || hasMinor) && majorInnerQuantity == null) {
       throw ArgumentError('أدخل العدد الداخلي للوحدة الكبرى عند إضافة مستوى أصغر.');
     }
+    if (!hasMiddle && !hasMinor && majorInnerQuantity != null) {
+      throw ArgumentError('لا تدخل عددًا داخليًا دون تعريف وحدة أصغر.');
+    }
     if (hasMiddle && hasMinor && middleInnerQuantity == null) {
       throw ArgumentError('أدخل العدد الداخلي للوحدة الوسطى قبل حفظ الصنف.');
     }
@@ -171,15 +174,19 @@ class ErpMasterDataService {
       }
       final payload = <String, Object?>{
         'company_id': companyId,
-        'category_id': _nullable(categoryId),
         'barcode': _nullable(barcode),
         'item_name': name.trim(),
         'purchase_price': purchasePrice,
         'sale_price': salePrice,
+        'tax_rate': taxRate,
         'reorder_level': reorderLevel,
         'expiry_tracking': expiryTracking,
         'is_active': isActive,
       };
+      final resolvedUpdateCategory = _nullable(categoryId) == null
+          ? null
+          : await _resolveCategoryId(companyId, categoryId);
+      if (resolvedUpdateCategory != null) payload['category_id'] = resolvedUpdateCategory;
       await _db.from('erp_items').update(payload).eq('id', id).eq('company_id', companyId);
       return;
     }
