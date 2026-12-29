@@ -1047,8 +1047,8 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       String code = oldCode;
       if (mode == 'new') {
         final unitRows = ErpItemUnitConversion.buildUnits(
-          majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor,
-          majorInnerQuantity:count, middleInnerQuantity:middle.isEmpty ? 1 : middleCount!,
+          majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor.isEmpty ? null : minor,
+          majorInnerQuantity:count ?? 1, middleInnerQuantity:middle.isNotEmpty && minor.isNotEmpty ? middleCount! : 1,
         );
         ErpItemUnitConversion.validateUnits(unitRows);
         final created = await db.rpc('erp_create_item_with_units', params: {
