@@ -188,10 +188,8 @@ class ProductService {
         .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
         .eq('is_active', true)
         .eq('show_in_app', true);
-    // The complete visible category set is already loaded above (the live tree
-    // is well below the 3,000-row safety bound). Restrict items to those category
-    // IDs so activity selection cannot leak products from another activity.
-    itemQuery = itemQuery.inFilter('category_id', categoriesById.keys.toList(growable: false));
+    // Fetch in bounded pages, then apply the complete visible category set in memory.
+    // This avoids oversized PostgREST IN URLs and keeps activity filtering exact.
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
     final rawItems = <Map<String, dynamic>>[];
     const itemPageSize = 500;
@@ -207,6 +205,9 @@ class ProductService {
       rawItems.addAll(page);
       if (page.length < itemPageSize) break;
     }
+    final visibleCategoryIds = categoriesById.keys.toSet();
+    rawItems.removeWhere((item) =>
+        !visibleCategoryIds.contains((item['category_id'] ?? '').toString()));
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
     // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
@@ -308,45 +309,52 @@ class ProductService {
     try {
       final result = <Map<String, dynamic>>[];
       const supplierPageSize = 500;
-      for (var offset = 0;; offset += supplierPageSize) {
-        final response = await _requireClient
-            .from('erp_supplier_marketplace_offers')
-            .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active')
-            .inFilter('item_id', itemIds)
-            .eq('item_is_active', true)
-            .order('item_name')
-            .order('item_id')
-            .order('supplier_id')
-            .range(offset, offset + supplierPageSize - 1);
-        final page = response as List;
-        for (final raw in page) {
-          if (raw is! Map) continue;
-          final row = Map<String, dynamic>.from(raw);
-          final itemId = (row['item_id'] ?? '').toString();
-          final master = masterById[itemId];
-          final supplierId = (row['supplier_id'] ?? '').toString();
-          if (master == null || itemId.isEmpty || supplierId.isEmpty) continue;
-          final priceValue = row['sale_price'] ?? master['price'];
-          result.add(<String, dynamic>{
-            ...master,
-            'id': itemId,
-            'supplier_id': supplierId,
-            'name': row['item_name'] ?? master['name'],
-            'price': priceValue,
-            'unit': row['base_unit'] ?? master['unit'],
-            'min_quantity': row['min_quantity'] ?? 1,
-            'minimum_quantity': row['min_quantity'] ?? 1,
-            'max_quantity': row['max_quantity'],
-            'offer_price': row['offer_price'],
-            'supplier_name': row['supplier_name'],
-            'minimum_invoice': row['minimum_invoice'],
-            'maximum_invoice': row['maximum_invoice'],
-            'price_policy': row['price_policy'],
-            'supplier_logo_url': row['supplier_logo_url'],
-            '_erp_master_item_id': itemId,
-          });
+      const supplierItemBatchSize = 100;
+      for (var itemOffset = 0; itemOffset < itemIds.length; itemOffset += supplierItemBatchSize) {
+        final itemIdBatch = itemIds
+            .skip(itemOffset)
+            .take(supplierItemBatchSize)
+            .toList(growable: false);
+        for (var offset = 0;; offset += supplierPageSize) {
+          final response = await _requireClient
+              .from('erp_supplier_marketplace_offers')
+              .select('supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active')
+              .inFilter('item_id', itemIdBatch)
+              .eq('item_is_active', true)
+              .order('item_name')
+              .order('item_id')
+              .order('supplier_id')
+              .range(offset, offset + supplierPageSize - 1);
+          final page = response as List;
+          for (final raw in page) {
+            if (raw is! Map) continue;
+            final row = Map<String, dynamic>.from(raw);
+            final itemId = (row['item_id'] ?? '').toString();
+            final master = masterById[itemId];
+            final supplierId = (row['supplier_id'] ?? '').toString();
+            if (master == null || itemId.isEmpty || supplierId.isEmpty) continue;
+            final priceValue = row['sale_price'] ?? master['price'];
+            result.add(<String, dynamic>{
+              ...master,
+              'id': itemId,
+              'supplier_id': supplierId,
+              'name': row['item_name'] ?? master['name'],
+              'price': priceValue,
+              'unit': row['base_unit'] ?? master['unit'],
+              'min_quantity': row['min_quantity'] ?? 1,
+              'minimum_quantity': row['min_quantity'] ?? 1,
+              'max_quantity': row['max_quantity'],
+              'offer_price': row['offer_price'],
+              'supplier_name': row['supplier_name'],
+              'minimum_invoice': row['minimum_invoice'],
+              'maximum_invoice': row['maximum_invoice'],
+              'price_policy': row['price_policy'],
+              'supplier_logo_url': row['supplier_logo_url'],
+              '_erp_master_item_id': itemId,
+            });
+          }
+          if (page.length < supplierPageSize) break;
         }
-        if (page.length < supplierPageSize) break;
       }
       // Silsila is a real approved supplier profile, but it is not an ERP
       // party. Its catalog policy is intentionally "all master items".
