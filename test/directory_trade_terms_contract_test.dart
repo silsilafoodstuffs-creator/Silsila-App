@@ -30,7 +30,7 @@ void main() {
   test('catalog shows only the saved major-to-minor unit chain beside the item', () {
     expect(app, contains('final majorUnit = product.unit.trim()'));
     expect(app, contains('_catalogUnitChain(product)'));
-    expect(app, contains("label += '=$count$nextName'"));
+    expect(app, contains(r"label += '=$count$nextName'"));
     expect(app, contains(r"'$unitName=$count×$nextName'"));
     expect(app, isNot(contains('وحدة صغرى')));
   });
