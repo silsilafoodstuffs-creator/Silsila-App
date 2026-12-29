@@ -13,6 +13,8 @@ void main() {
     expect(save, contains('ErpItemUnitConversion.buildUnits'));
     expect(save, contains("db.rpc('erp_create_item_with_units'"));
     expect(save, contains("'p_units': unitRows"));
+    expect(save, contains('extraMetadataSaved = false'));
+    expect(save, contains('فلا تعاود إنشاءه'));
     expect(save, isNot(contains("from('erp_item_units').update")));
     expect(save, isNot(contains("from('erp_item_units').insert")));
   });
@@ -43,5 +45,10 @@ void main() {
     expect(oldUpdate, contains("'image_mime_type': 'image/png'"));
     expect(oldUpdate, contains("'image_source_url'"));
     expect(oldUpdate, contains("'image_attribution'"));
+    final finishStart = source.indexOf('Future<void> _finishSavedRow');
+    final finishEnd = source.indexOf('Future<void> _saveRowCategory', finishStart);
+    final finish = source.substring(finishStart, finishEnd);
+    expect(finish, contains('importedRegistryUpdated'));
+    expect(finish, contains('لا تعاود إنشاء الصنف'));
   });
 }
