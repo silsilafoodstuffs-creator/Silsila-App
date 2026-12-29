@@ -62,6 +62,14 @@ void main() {
     expect(erp, contains('required int limit'));
     expect(erp, contains('required int offset'));
     expect(erp, contains('.range(offset, offset + itemPageSize - 1)'));
+    final itemQueryStart = source.indexOf('var itemQuery', erpStart);
+    final itemPageRange = source.indexOf('.range(offset, offset + itemPageSize - 1)', itemQueryStart);
+    expect(itemQueryStart, greaterThan(erpStart));
+    expect(itemPageRange, greaterThan(itemQueryStart));
+    expect(
+      source.substring(itemQueryStart, itemPageRange),
+      contains("itemQuery.inFilter('category_id'"),
+    );
     expect(erp, isNot(contains('for (var offset = 0;; offset += itemPageSize)')));
 
     final supplier = source.substring(supplierStart);
