@@ -991,76 +991,154 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
     finally{if(mounted)setState(()=>_loading=false);}
   }
 
-  Future<void> _saveRowProduct(Map<String,dynamic> item) async{
-    if(_loading)return;
-    final db=Supabase.instance.client;final company=await _activeCompanyId();final mode=(item['entity_mode']??'new').toString();
-    final ar=_rowController(item,'item_name_ar',initial:_suggestedImageName(item,_images.indexOf(item))).text.trim();
-    final en=_rowController(item,'item_name_en',initial:_excelValue(item,['product_name_en','english_name','name_en'])).text.trim();
-    final major=_rowController(item,'major_unit',initial:_excelValue(item,['major_unit','main_unit','unit'])).text.trim();
-    final middle=_rowController(item,'middle_unit',initial:_excelValue(item,['middle_unit','inner_unit'])).text.trim();
-    final minor=_rowController(item,'minor_unit',initial:_excelValue(item,['minor_unit','sub_unit','small_unit'])).text.trim();
-    final count=double.tryParse(_rowController(item,'internal_count',initial:_excelValue(item,['internal_count','units_per_pack','pack_size','quantity_per_unit'])).text.trim());
-    final middleCount=double.tryParse(_rowController(item,'middle_internal_count',initial:_excelValue(item,['middle_internal_count','units_per_middle'])).text.trim());
-    final price=double.tryParse(_rowController(item,'sale_price',initial:_excelValue(item,['sale_price','price','price_value'])).text.trim()),area=double.tryParse(_rowController(item,'pricing_area',initial:_excelValue(item,['pricing_area','price_area'])).text.trim()),tax=double.tryParse(_rowController(item,'tax_rate',initial:_excelValue(item,['tax_rate','tax_percent','vat'])).text.trim());
-    if(ar.isEmpty){setState(()=>_error='اسم الصنف العربي مطلوب.');return;}if(major.isEmpty||minor.isEmpty){setState(()=>_error='اختر الوحدة الكبرى والصغرى.');return;}
-    if(count==null||count<=0){setState(()=>_error='العدد الداخلي للوحدة الكبرى يجب أن يكون أكبر من صفر.');return;}
-    if(middle.isNotEmpty&&(middleCount==null||middleCount<=0)){setState(()=>_error='عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون أكبر من صفر.');return;}
-    if(price==null||price<0){setState(()=>_error='سعر الصنف غير صحيح.');return;}
-    if(area==null||area<0){setState(()=>_error='مساحة التسعير غير صحيحة.');return;}if(tax==null||tax<0||tax>100){setState(()=>_error='نسبة الضريبة يجب أن تكون بين 0 و100.');return;}
-    final oldCode=_rowController(item,'legacy_code').text.trim();if(mode=='old'&&(item['database_item_id']==null||oldCode.isEmpty)){setState(()=>_error='ابحث عن كود الصنف القديم أولًا.');return;}
-    setState(()=>_loading=true);
-    try{
-      var code = oldCode;
-      final selectedCategoryId = item['category_secondary_id']?.toString()
-          ?? item['category_sub_id']?.toString()
-          ?? item['category_root_id']?.toString();
+  Future<void> _saveRowProduct(Map<String,dynamic> item) async {
+    if (_loading) return;
+    final db = Supabase.instance.client;
+    final company = await _activeCompanyId();
+    final mode = (item['entity_mode'] ?? 'new').toString();
+    final ar = _rowController(item, 'item_name_ar', initial: _suggestedImageName(item, _images.indexOf(item))).text.trim();
+    final en = _rowController(item, 'item_name_en', initial: _excelValue(item, ['product_name_en','english_name','name_en'])).text.trim();
+    final major = _rowController(item, 'major_unit', initial: _excelValue(item, ['major_unit','main_unit','unit'])).text.trim();
+    final middle = _rowController(item, 'middle_unit', initial: _excelValue(item, ['middle_unit','inner_unit'])).text.trim();
+    final minor = _rowController(item, 'minor_unit', initial: _excelValue(item, ['minor_unit','sub_unit','small_unit'])).text.trim();
+    final count = double.tryParse(_rowController(item, 'internal_count', initial: _excelValue(item, ['internal_count','units_per_pack','pack_size','quantity_per_unit'])).text.trim());
+    final middleCount = double.tryParse(_rowController(item, 'middle_internal_count', initial: _excelValue(item, ['middle_internal_count','units_per_middle'])).text.trim());
+    final price = double.tryParse(_rowController(item, 'sale_price', initial: _excelValue(item, ['sale_price','price','price_value'])).text.trim());
+    final area = double.tryParse(_rowController(item, 'pricing_area', initial: _excelValue(item, ['pricing_area','price_area'])).text.trim());
+    final tax = double.tryParse(_rowController(item, 'tax_rate', initial: _excelValue(item, ['tax_rate','tax_percent','vat'])).text.trim());
+    if (ar.isEmpty) { setState(() => _error = 'اسم الصنف العربي مطلوب.'); return; }
+    if (major.isEmpty || minor.isEmpty) { setState(() => _error = 'اختر الوحدة الكبرى والصغرى.'); return; }
+    if (count == null || !count.isFinite || count < 1) { setState(() => _error = 'العدد الداخلي للوحدة الكبرى يجب أن يكون رقمًا صالحًا لا يقل عن 1.'); return; }
+    if (middle.isNotEmpty && (middleCount == null || !middleCount.isFinite || middleCount < 1)) { setState(() => _error = 'عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون رقمًا صالحًا لا يقل عن 1.'); return; }
+    if (price == null || !price.isFinite || price < 0) { setState(() => _error = 'سعر الصنف غير صحيح.'); return; }
+    if (area == null || !area.isFinite || area < 0) { setState(() => _error = 'مساحة التسعير غير صحيحة.'); return; }
+    if (tax == null || !tax.isFinite || tax < 0 || tax > 100) { setState(() => _error = 'نسبة الضريبة يجب أن تكون بين 0 و100.'); return; }
+    final oldCode = _rowController(item, 'legacy_code').text.trim();
+    if (mode == 'old' && (item['database_item_id'] == null || oldCode.isEmpty)) { setState(() => _error = 'ابحث عن كود الصنف القديم أولًا.'); return; }
+    setState(() => _loading = true);
+    try {
+      final selectedCategoryId = item['category_secondary_id']?.toString() ?? item['category_sub_id']?.toString() ?? item['category_root_id']?.toString();
       if (mode == 'new' && (selectedCategoryId == null || selectedCategoryId.isEmpty)) {
         setState(() => _error = 'اختر فئة الصنف قبل الحفظ حتى يُنشأ الكود الهرمي تلقائيًا.');
         return;
       }
-      final downloaded=await _invoke({'action':'download','url':item['url'].toString(),'referer':_pageUrl ?? _url.text.trim()});final b64=downloaded['base64']?.toString();if(b64==null||b64.isEmpty)throw Exception('لم تصل بيانات الصورة.');
-      final sourceBytes=Uint8List.fromList(base64Decode(b64));final png=await compute(_processTransparentPngInBackground,{'bytes':sourceBytes,'minWidth':300,'minHeight':300});
-      final values=<String,dynamic>{'item_name':ar,'item_name_en':en,'base_unit':minor,'sale_price':price,'tax_rate':tax,'pricing_area':area,'package_description':middle.isNotEmpty
-        ? major+' = '+count.toStringAsFixed(3)+' '+middle+' = '+middleCount!.toStringAsFixed(3)+' '+minor
-        : major+' = '+count.toStringAsFixed(3)+' '+minor,'weight_kg':double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,'length_cm':double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,'width_cm':double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,'height_cm':double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,'image_data':_byteaHex(png),'image_mime_type':'image/png','image_url':null,'source_name':'جامع صور سلسلة','source_url':item['url'].toString(),'is_active':true};
-      if (selectedCategoryId != null && selectedCategoryId.isNotEmpty) {
-        values['category_id'] = selectedCategoryId;
-      }
+      final downloaded = await _invoke({'action':'download','url':item['url'].toString(),'referer':_pageUrl ?? _url.text.trim()});
+      final b64 = downloaded['base64']?.toString();
+      if (b64 == null || b64.isEmpty) throw Exception('لم تصل بيانات الصورة.');
+      final sourceBytes = Uint8List.fromList(base64Decode(b64));
+      final png = await compute(_processTransparentPngInBackground, {'bytes':sourceBytes,'minWidth':300,'minHeight':300});
+      final packageDescription = middle.isNotEmpty
+          ? major + ' = ' + count.toStringAsFixed(3) + ' ' + middle + ' = ' + middleCount!.toStringAsFixed(3) + ' ' + minor
+          : major + ' = ' + count.toStringAsFixed(3) + ' ' + minor;
+      final extraValues = <String,dynamic>{
+        'pricing_area':area, 'package_description':packageDescription,
+        'weight_kg':double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,
+        'length_cm':double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,
+        'width_cm':double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,
+        'height_cm':double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,
+        'source_name':'جامع صور سلسلة', 'source_url':item['url'].toString(),
+      };
+      final imageHex = _byteaHex(png);
       String id;
+      String code = oldCode;
       if (mode == 'new') {
-        final inserted = await db.from('erp_items').insert({
-          ...values,
-          'company_id': company,
-          'item_code': '',
-          'purchase_price': 0,
-          'category_id': selectedCategoryId,
-        }).select('id,item_code').single();
-        id = inserted['id'].toString();
-        code = (inserted['item_code'] ?? '').toString();
-        if (code.isEmpty) throw StateError('لم تُنشئ قاعدة البيانات كود الصنف تلقائيًا.');
+        final unitRows = ErpItemUnitConversion.buildUnits(
+          majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor,
+          majorInnerQuantity:count, middleInnerQuantity:middle.isEmpty ? 1 : middleCount!,
+        );
+        ErpItemUnitConversion.validateUnits(unitRows);
+        final created = await db.rpc('erp_create_item_with_units', params: {
+          'p_item': {
+            'company_id':company, 'item_name':ar, 'item_name_en':en,
+            'category_id':selectedCategoryId, 'base_unit':minor,
+            'purchase_price':0, 'sale_price':price, 'tax_rate':tax,
+            'reorder_level':0, 'expiry_tracking':false,
+            'image_data':imageHex, 'image_mime_type':'image/png',
+          },
+          'p_units':unitRows,
+        });
+        if (created is! List || created.isEmpty || created.first is! Map) {
+          throw StateError('لم يرجع الخادم بيانات الصنف بعد الحفظ الذري.');
+        }
+        final createdRow = Map<String,dynamic>.from(created.first as Map);
+        id = (createdRow['id'] ?? '').toString();
+        code = (createdRow['item_code'] ?? '').toString();
+        if (id.isEmpty || code.isEmpty) throw StateError('تم إنشاء الصنف دون إرجاع المعرّف والكود.');
+        try {
+          await db.from('erp_items').update(extraValues).eq('id',id).eq('company_id',company);
+        } catch (metadataError) {
+          await _finishSavedRow(item, 'تم إنشاء الصنف ' + code + ' ووحداته ومعاملاته ذريًا، لكن تعذر حفظ بعض بياناته الإضافية: ' + metadataError.toString());
+          return;
+        }
       } else {
         id = item['database_item_id'].toString();
-        await db.from('erp_items').update(values).eq('id', id).eq('company_id', company);
+        final existingRaw = await db.from('erp_item_units')
+            .select('id,unit_code,unit_level,is_base_unit,is_active')
+            .eq('company_id',company).eq('item_id',id).eq('is_active',true);
+        final existingUnits = (existingRaw as List).map((row) => Map<String,dynamic>.from(row)).toList();
+        final baseRows = existingUnits.where((row) => row['is_base_unit'] == true).toList();
+        if (baseRows.length != 1) throw StateError('لا يمكن تعديل وحدات الصنف القديم بأمان: لم يتم العثور على وحدة أساس واحدة مؤكدة.');
+        final baseLevel = int.tryParse((baseRows.single['unit_level'] ?? '').toString());
+        final levels = existingUnits.map((row) => int.tryParse((row['unit_level'] ?? '').toString())).whereType<int>().toList();
+        if (baseLevel == null || levels.isEmpty) throw StateError('تعذر تحديد نظام وحدة المخزون الحالي للصنف القديم.');
+        final currentMaxLevel = levels.reduce((a,b) => a > b ? a : b);
+        final List<Map<String,dynamic>> unitRows;
+        if (baseLevel == 1) {
+          // Historical rows store stock in the major unit (factor 1). Keep that basis;
+          // changing it would reinterpret existing balances and posted document quantities.
+          unitRows = ErpItemUnitConversion.buildLegacyUnits(
+            majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor,
+            majorInnerQuantity:count, middleInnerQuantity:middle.isEmpty ? 1 : middleCount!,
+          );
+        } else if (baseLevel == currentMaxLevel) {
+          // New-format items use the smallest unit as stock base. Preserve the number of levels
+          // so this edit cannot silently change the unit in which existing stock is held.
+          final proposedCount = middle.isNotEmpty ? 3 : 3;
+          if (proposedCount != currentMaxLevel) throw StateError('تغيير عدد مستويات هذا الصنف سيغير وحدة الأساس للمخزون؛ يلزم ترحيل مخزون معتمد قبل ذلك.');
+          unitRows = ErpItemUnitConversion.buildUnits(
+            majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor,
+            majorInnerQuantity:count, middleInnerQuantity:middle.isEmpty ? 1 : middleCount!,
+          );
+        } else {
+          throw StateError('نظام وحدة الأساس لهذا الصنف غير قياسي؛ أوقفنا التعديل لحماية أرصدة المخزون.');
+        }
+        // Reuse the existing unit codes by level; this avoids collisions with the historical
+        // unique(item_id, unit_level) index and preserves identifiers referenced by documents.
+        final codeByLevel = <int,String>{};
+        for (final row in existingUnits) {
+          final level = int.tryParse((row['unit_level'] ?? '').toString());
+          final unitCode = (row['unit_code'] ?? '').toString();
+          if (level != null && unitCode.isNotEmpty) codeByLevel[level] = unitCode;
+        }
+        final saveRows = unitRows.map((row) {
+          final level = (row['unit_level'] as num).toInt();
+          return <String,dynamic>{...row, 'unit_code':codeByLevel[level] ?? row['unit_code'], 'company_id':company, 'item_id':id, 'is_active':true};
+        }).toList();
+        await db.from('erp_item_units').upsert(saveRows, onConflict:'item_id,unit_code');
+        final keepLevels = unitRows.map((row) => (row['unit_level'] as num).toInt()).toSet();
+        final staleIds = existingUnits.where((row) {
+          final level = int.tryParse((row['unit_level'] ?? '').toString());
+          return level == null || !keepLevels.contains(level);
+        }).map((row) => (row['id'] ?? '').toString()).where((value) => value.isNotEmpty).toList();
+        if (staleIds.isNotEmpty) {
+          await db.from('erp_item_units').update({'is_active':false,'is_selectable':false,'is_base_unit':false})
+              .eq('company_id',company).eq('item_id',id).inFilter('id',staleIds);
+        }
+        final itemValues = <String,dynamic>{
+          'item_name':ar, 'item_name_en':en, 'sale_price':price, 'tax_rate':tax,
+          ...extraValues, 'image_data':imageHex, 'image_mime_type':'image/png',
+          'image_url':null, 'is_active':true,
+        };
+        if (selectedCategoryId != null && selectedCategoryId.isNotEmpty) itemValues['category_id'] = selectedCategoryId;
+        await db.from('erp_items').update(itemValues).eq('id',id).eq('company_id',company);
       }
-      await db.from('erp_item_units').update({'is_active':false,'is_selectable':false,'is_base_unit':false}).eq('company_id',company).eq('item_id',id);
-      final unitRows = ErpItemUnitConversion.buildUnits(
-        majorName: major,
-        middleName: middle.isEmpty ? null : middle,
-        minorName: minor,
-        majorInnerQuantity: count,
-        middleInnerQuantity: middle.isEmpty ? 1 : middleCount!,
-      );
-      await db.from('erp_item_units').upsert(
-        unitRows.map((row) => <String,dynamic>{
-          ...row, 'company_id':company, 'item_id':id, 'is_active':true,
-        }).toList(),
-        onConflict:'item_id,unit_code',
-      );
-      await _finishSavedRow(item,(mode=='new'?'تم إنشاء الصنف ':'تم تحديث الصنف ')+code+' وحفظ الصورة والبيانات في قاعدة البيانات.');
-    }catch(e){if(mounted)setState(()=>_error='تعذر حفظ الصنف: '+e.toString().replaceFirst('Exception: ',''));}
-    finally{if(mounted)setState(()=>_loading=false);}
+      await _finishSavedRow(item, (mode == 'new' ? 'تم إنشاء الصنف ' : 'تم تحديث الصنف ') + code + ' وحفظ وحداته ومعاملاته.');
+    } catch (e) {
+      if (mounted) setState(() => _error = 'تعذر حفظ الصنف: ' + e.toString().replaceFirst('Exception: ',''));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
-
   Future<void> _saveZip() async {
     if (_selected.isEmpty) {
       setState(() => _error = 'حدد صورة واحدة على الأقل قبل التنزيل.');
