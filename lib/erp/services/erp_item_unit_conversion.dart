@@ -52,6 +52,113 @@ class ErpItemUnitConversion {
     return rows;
   }
 
+  /// Builds units for historical items whose stock base is the major unit.
+  /// This preserves existing base_quantity semantics while editing old records.
+  static List<Map<String, dynamic>> buildLegacyUnits({
+    required String majorName,
+    String? middleName,
+    String? minorName,
+    required double majorInnerQuantity,
+    double middleInnerQuantity = 1,
+  }) {
+    final major = majorName.trim();
+    final middle = middleName?.trim() ?? '';
+    final minor = minorName?.trim() ?? '';
+    final hasMiddle = middle.isNotEmpty;
+    final hasMinor = minor.isNotEmpty;
+    if (major.isEmpty) throw ArgumentError('الوحدة الكبرى مطلوبة.');
+    if ((hasMiddle || hasMinor) &&
+        (!majorInnerQuantity.isFinite || majorInnerQuantity < 1)) {
+      throw ArgumentError('عدد الوحدات داخل الوحدة الكبرى يجب أن يكون رقمًا صالحًا لا يقل عن 1.');
+    }
+    if (hasMiddle && hasMinor &&
+        (!middleInnerQuantity.isFinite || middleInnerQuantity < 1)) {
+      throw ArgumentError('عدد الوحدات داخل الوحدة الوسطى يجب أن يكون رقمًا صالحًا لا يقل عن 1.');
+    }
+    final names = <String>[major, if (hasMiddle) middle, if (hasMinor) minor];
+    if (names.map(_key).toSet().length != names.length) {
+      throw ArgumentError('أسماء مستويات الوحدة يجب أن تكون مختلفة.');
+    }
+
+    final rows = <Map<String, dynamic>>[];
+    if (hasMiddle && hasMinor) {
+      rows.add(_row(1, major, 1, true, majorInnerQuantity));
+      rows.add(_row(2, middle, _factor(1 / majorInnerQuantity), false, middleInnerQuantity));
+      rows.add(_row(3, minor, _factor(1 / (majorInnerQuantity * middleInnerQuantity)), false, null));
+    } else if (hasMiddle) {
+      rows.add(_row(1, major, 1, true, majorInnerQuantity));
+      rows.add(_row(2, middle, _factor(1 / majorInnerQuantity), false, null));
+    } else if (hasMinor) {
+      rows.add(_row(1, major, 1, true, majorInnerQuantity));
+      rows.add(_row(2, minor, _factor(1 / majorInnerQuantity), false, null));
+    } else {
+      rows.add(_row(1, major, 1, true, null));
+    }
+
+    for (final row in rows) {
+      if ((row['conversion_factor'] as num).toDouble() == 1 &&
+          row['is_base_unit'] != true) {
+        row['is_selectable'] = false;
+      }
+    }
+    validateLegacyUnits(rows);
+    return rows;
+  }
+
+  static void validateLegacyUnits(List<Map<String, dynamic>> rows) {
+    if (rows.isEmpty || rows.length > 3) {
+      throw ArgumentError('يجب تعريف مستوى واحد إلى ثلاثة مستويات للوحدة.');
+    }
+    final sorted = [...rows]
+      ..sort((a, b) => (a['unit_level'] as num).compareTo(b['unit_level'] as num));
+    final names = <String>{};
+    for (var index = 0; index < sorted.length; index++) {
+      final row = sorted[index];
+      final level = row['unit_level'];
+      if (level is! num || level.toInt() != index + 1) {
+        throw ArgumentError('مستويات الوحدات القديمة يجب أن تكون متتابعة من الكبرى إلى الصغرى.');
+      }
+      final name = (row['unit_name'] ?? '').toString().trim();
+      if (name.isEmpty || !names.add(_key(name))) {
+        throw ArgumentError('اسم كل وحدة مطلوب ويجب ألا يتكرر.');
+      }
+      final factor = row['conversion_factor'];
+      if (factor is! num || !factor.toDouble().isFinite ||
+          factor <= 0 || factor > 1 || factor < _factorMin) {
+        throw ArgumentError('معامل الوحدة التاريخية يجب أن يكون بين صفر و1.');
+      }
+      if (index == 0) {
+        if (row['is_base_unit'] != true ||
+            (factor.toDouble() - 1).abs() > 0.000001 ||
+            row['is_selectable'] != true) {
+          throw ArgumentError('يجب الحفاظ على الوحدة الكبرى التاريخية كوحدة أساس بمعامل 1.');
+        }
+      } else {
+        if (row['is_base_unit'] == true) {
+          throw ArgumentError('لا يجوز تغيير الوحدة الأساسية التاريخية عند تعديل وحدات الصنف.');
+        }
+        if ((factor.toDouble() - 1).abs() <= 0.000001 &&
+            row['is_selectable'] == true) {
+          throw ArgumentError('الوحدة المكافئة 1:1 لا يجوز اختيارها كوحدة مستقلة.');
+        }
+      }
+      if (index < sorted.length - 1) {
+        final innerValue = row['inner_quantity'];
+        if (innerValue is! num || !innerValue.toDouble().isFinite || innerValue < 1) {
+          throw ArgumentError('العدد الداخلي بين مستويات الوحدة مطلوب ولا يقل عن 1.');
+        }
+        final childFactor = (sorted[index + 1]['conversion_factor'] as num).toDouble();
+        final expectedParent = childFactor * innerValue.toDouble();
+        final tolerance = 0.000001 * (innerValue.toDouble() + 1) + 0.000000001;
+        if ((factor.toDouble() - expectedParent).abs() > tolerance) {
+          throw ArgumentError('معامل التحويل لا يطابق العدد الداخلي بين مستويات الوحدة التاريخية.');
+        }
+      } else if (row['inner_quantity'] != null) {
+        throw ArgumentError('الوحدة الصغرى لا تحتوي على عدد داخلي لوحدة أصغر.');
+      }
+    }
+  }
+
   static void validateUnits(List<Map<String, dynamic>> rows) {
     if (rows.isEmpty || rows.length > 3) throw ArgumentError('يجب تعريف مستوى واحد إلى ثلاثة مستويات للوحدة.');
     final sorted = [...rows]..sort((a, b) => (a['unit_level'] as num).compareTo(b['unit_level'] as num));
