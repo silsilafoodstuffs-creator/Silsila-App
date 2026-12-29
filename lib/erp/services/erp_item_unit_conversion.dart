@@ -16,10 +16,10 @@ class ErpItemUnitConversion {
     final hasMinor = minor.isNotEmpty;
     if (major.isEmpty) throw ArgumentError('الوحدة الكبرى مطلوبة.');
     if ((hasMiddle || hasMinor) && (!majorInnerQuantity.isFinite || majorInnerQuantity < 1 || majorInnerQuantity != majorInnerQuantity.roundToDouble())) {
-      throw ArgumentError('عدد الوحدات داخل الوحدة الكبرى يجب أن يكون رقمًا موجبًا لا يقل عن 1.');
+      throw ArgumentError('عدد الوحدات داخل الوحدة الكبرى يجب أن يكون عددًا صحيحًا موجبًا.');
     }
     if (hasMiddle && hasMinor && (!middleInnerQuantity.isFinite || middleInnerQuantity < 1 || middleInnerQuantity != middleInnerQuantity.roundToDouble())) {
-      throw ArgumentError('عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون رقمًا موجبًا لا يقل عن 1.');
+      throw ArgumentError('عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون عددًا صحيحًا موجبًا.');
     }
     final names = <String>[major, if (hasMiddle) middle, if (hasMinor) minor];
     final normalizedNames = names.map(_key).toList(growable: false);
@@ -134,7 +134,7 @@ class ErpItemUnitConversion {
       if (index < sorted.length - 1) {
         final innerValue = row['inner_quantity'];
         if (innerValue is! num || !innerValue.toDouble().isFinite || innerValue < 1 || innerValue.toDouble() != innerValue.toDouble().roundToDouble()) {
-          throw ArgumentError('العدد الداخلي بين مستويات الوحدة مطلوب ولا يقل عن 1.');
+          throw ArgumentError('العدد الداخلي بين مستويات الوحدة يجب أن يكون عددًا صحيحًا موجبًا.');
         }
         final childFactor = (sorted[index + 1]['conversion_factor'] as num).toDouble();
         final expectedParent = childFactor * innerValue.toDouble();
@@ -175,7 +175,7 @@ class ErpItemUnitConversion {
         if (index == sorted.length - 1) throw ArgumentError('آخر مستوى في التسلسل يجب أن يكون وحدة الأساس.');
         final innerValue = row['inner_quantity'];
         if (innerValue is! num || !innerValue.toDouble().isFinite || innerValue < 1 || innerValue.toDouble() != innerValue.toDouble().roundToDouble()) {
-          throw ArgumentError('العدد الداخلي لكل وحدة غير أساسية يجب أن يكون رقمًا لا يقل عن 1.');
+          throw ArgumentError('العدد الداخلي لكل وحدة غير أساسية يجب أن يكون عددًا صحيحًا موجبًا.');
         }
         if (isImplicit && isSelectable) throw ArgumentError('الوحدة الضمنية يجب أن تكون مخفية وغير قابلة للاختيار.');
         final child = sorted[index + 1];
