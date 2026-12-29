@@ -69,6 +69,7 @@ class ProductService {
       throw ArgumentError('عبارة البحث طويلة أكثر من اللازم.');
     }
 
+    final marketplaceRows = <Map<String, dynamic>>[];
     try {
       var query = _requireClient
           .from('products')
@@ -93,7 +94,6 @@ class ProductService {
         query = query.ilike('name', '%${_escapeLike(cleanSearch)}%');
       }
   
-      final marketplaceRows = <Map<String, dynamic>>[];
       const marketplacePageSize = 500;
       for (var offset = 0; offset < limit;) {
         final pageEnd = offset + marketplacePageSize < limit
