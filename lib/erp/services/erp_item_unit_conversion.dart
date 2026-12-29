@@ -62,13 +62,13 @@ class ErpItemUnitConversion {
       final level = row['unit_level'];
       if (level is! num || level.toInt() != index + 1) throw ArgumentError('مستويات الوحدات يجب أن تكون متتابعة من الكبرى إلى الصغرى دون فجوات.');
       final name = (row['unit_name'] ?? '').toString().trim();
+      final isImplicit = row['is_implicit'] == true;
       if (name.isEmpty || (!isImplicit && !names.add(_key(name)))) throw ArgumentError('اسم كل مستوى وحدة مطلوب ويجب ألا يتكرر داخل الصنف.');
       final factorValue = row['conversion_factor'];
       if (factorValue is! num || !factorValue.toDouble().isFinite || factorValue <= 0 || factorValue > _factorMax || factorValue < _factorMin) {
         throw ArgumentError('معامل التحويل يجب أن يكون موجبًا وقابلًا للتخزين بدقة 6 منازل عشرية.');
       }
       final isBase = row['is_base_unit'] == true;
-      final isImplicit = row['is_implicit'] == true;
       final isSelectable = row['is_selectable'] == true;
       if (isBase) {
         baseCount++;
@@ -76,6 +76,7 @@ class ErpItemUnitConversion {
           throw ArgumentError('الوحدة الصغرى وحدها يجب أن تكون وحدة الأساس بمعامل 1 وقابلة للاختيار.');
         }
       } else {
+        if (index == sorted.length - 1) throw ArgumentError('آخر مستوى في التسلسل يجب أن يكون وحدة الأساس.');
         final innerValue = row['inner_quantity'];
         if (innerValue is! num || !innerValue.toDouble().isFinite || innerValue < 1) {
           throw ArgumentError('العدد الداخلي لكل وحدة غير أساسية يجب أن يكون رقمًا لا يقل عن 1.');
