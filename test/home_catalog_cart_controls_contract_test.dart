@@ -52,6 +52,7 @@ void main() {
     expect(service, isNot(contains('if (categories.isEmpty) return const <Map<String, dynamic>>[];')));
     expect(service, contains('if (category != null && categoriesById.isNotEmpty &&'));
     expect(service, contains("final categoryName = (itemCategory?['category_name'] ?? 'غير مصنف').toString();"));
+    expect(service, contains('Warehouse visibility is supplementary metadata.'));
   });
 
   test('supplier directory retains active ERP supplier parties without profile rows', () {
