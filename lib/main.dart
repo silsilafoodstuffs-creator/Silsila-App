@@ -2726,7 +2726,6 @@ class _MainShellState extends State<MainShell> {
               .from('erp_item_units')
               .select('item_id,unit_level,unit_name,conversion_factor,inner_quantity,is_base_unit,is_selectable,is_implicit')
               .eq('is_active', true)
-              .eq('is_selectable', true)
               .inFilter('item_id', masterItemIds.sublist(start, end));
           for (final rawUnit in unitRows.whereType<Map>()) {
             final unit = Map<String, dynamic>.from(rawUnit);
@@ -4823,7 +4822,7 @@ class _MainShellState extends State<MainShell> {
 
   List<Map<String, dynamic>> _catalogOrderedUnits(Product product) {
     final units = product.unitOptions
-        .where((row) => row['is_implicit'] != true && row['is_selectable'] != false)
+        .where((row) => row['is_implicit'] != true)
         .toList(growable: true);
     units.sort((a, b) => (int.tryParse((a['unit_level'] ?? '').toString()) ?? 99)
         .compareTo(int.tryParse((b['unit_level'] ?? '').toString()) ?? 99));
@@ -4891,8 +4890,7 @@ class _MainShellState extends State<MainShell> {
     final groupKey = _catalogProductGroupKey(product);
     final options = product.unitOptions.where((row) {
       final level = int.tryParse((row['unit_level'] ?? '').toString()) ?? 0;
-      return row['is_implicit'] != true && row['is_selectable'] != false &&
-          _catalogSaleUnitAllowed(product, level);
+      return row['is_implicit'] != true && _catalogSaleUnitAllowed(product, level);
     }).map((row) => (row['unit_name'] ?? '').toString().trim())
         .where((name) => name.isNotEmpty).toSet().toList(growable: true);
     if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
