@@ -881,22 +881,66 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         _rowController(item,'minor_unit').text=(raw['base_unit']??'قطعة').toString();_rowController(item,'sale_price').text=(raw['sale_price']??0).toString();
         _rowController(item,'tax_rate').text=(raw['tax_rate']??0).toString();_rowController(item,'pricing_area').text=(raw['pricing_area']??1).toString();_rowController(item,'weight_kg').text=(raw['weight_kg']??0).toString();_rowController(item,'length_cm').text=(raw['length_cm']??0).toString();_rowController(item,'width_cm').text=(raw['width_cm']??0).toString();_rowController(item,'height_cm').text=(raw['height_cm']??0).toString();
         final desc=(raw['package_description']??'').toString().split('=');
-        if(desc.length>1){_rowController(item,'major_unit').text=desc.first.trim();final p=desc[1].trim().split(RegExp(r'\s+'));if(p.isNotEmpty)_rowController(item,'internal_count').text=p.first;}
-        final units=await db.from('erp_item_units').select('unit_name,conversion_factor,is_base_unit,unit_level,inner_quantity').eq('company_id',company).eq('item_id',raw['id'].toString()).eq('is_active',true).order('conversion_factor',ascending:true);
-        for(final u in (units as List).map((e)=>Map<String,dynamic>.from(e))){
+        if(desc.length>1){_rowController(item,'major_unit').text=desc.first.trim();final p=desc[1].trim().split(RegExp(r'\\s+'));if(p.isNotEmpty)_rowController(item,'internal_count').text=p.first;}
+        final unitsRaw=await db.from('erp_item_units')
+            .select('unit_name,conversion_factor,is_base_unit,unit_level,inner_quantity,is_implicit')
+            .eq('company_id',company).eq('item_id',raw['id'].toString())
+            .eq('is_active',true).order('unit_level');
+        final unitRows=(unitsRaw as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+        if(unitRows.isEmpty)throw StateError('لا توجد وحدات نشطة محفوظة لهذا الصنف؛ أوقفنا التحديث التلقائي لحماية المخزون.');
+        final baseRows=unitRows.where((u)=>u['is_base_unit']==true).toList();
+        if(baseRows.length!=1)throw StateError('الصنف لا يحتوي على وحدة أساس واحدة مؤكدة؛ يلزم تدقيق يدوي.');
+        final baseLevel=int.tryParse((baseRows.single['unit_level']??'').toString());
+        final byLevel=<int,Map<String,dynamic>>{};
+        for(final u in unitRows){
           final level=int.tryParse((u['unit_level']??'').toString());
-          if(level==3||u['is_base_unit']==true){
-            _rowController(item,'minor_unit').text=(u['unit_name']??'قطعة').toString();
-          }else if(level==2&&u['is_implicit']!=true){
-            _rowController(item,'middle_unit').text=(u['unit_name']??'').toString();
-            _rowController(item,'middle_internal_count').text=(u['inner_quantity']??1).toString();
-          }else if(level==1){
-            _rowController(item,'major_unit').text=(u['unit_name']??'').toString();
-            _rowController(item,'internal_count').text=(u['inner_quantity']??u['conversion_factor']??1).toString();
-          }else if(level==null&&(double.tryParse((u['conversion_factor']??1).toString())??1)>1){
-            _rowController(item,'major_unit').text=(u['unit_name']??'').toString();
-            _rowController(item,'internal_count').text=(u['conversion_factor']??1).toString();
+          if(level==null)throw StateError('يوجد مستوى وحدة قديم بلا رقم مستوى؛ يلزم تدقيق يدوي.');
+          if(byLevel.containsKey(level))throw StateError('يوجد تكرار في مستوى الوحدة؛ أوقفنا التحديث لحماية المخزون.');
+          byLevel[level]=u;
+        }
+        final sortedLevels=byLevel.keys.toList()..sort();
+        if(sortedLevels.isEmpty||sortedLevels.first!=1||
+            sortedLevels.asMap().entries.any((e)=>e.value!=e.key+1)){
+          throw StateError('مستويات وحدات الصنف غير متتابعة؛ يلزم تدقيق يدوي قبل التعديل.');
+        }
+        final majorRow=byLevel[1]!;
+        final middleRow=byLevel[2];
+        final minorRow=byLevel[3];
+        _rowController(item,'major_unit').text=(majorRow['unit_name']??'').toString();
+        _rowController(item,'internal_count').text='';
+        _rowController(item,'middle_unit').text='';
+        _rowController(item,'middle_internal_count').text='';
+        _rowController(item,'minor_unit').text='';
+        final majorHasRealChild=(middleRow!=null && middleRow['is_implicit']!=true)||minorRow!=null;
+        if(majorHasRealChild){
+          _rowController(item,'internal_count').text=(majorRow['inner_quantity']??'').toString();
+        }
+        if(baseLevel==1){
+          // Legacy items hold stock in level 1. A two-level legacy item maps its
+          // last real unit to the minor field; a three-level item keeps level 2/3.
+          if(minorRow!=null){
+            if(middleRow!=null&&middleRow['is_implicit']!=true){
+              _rowController(item,'middle_unit').text=(middleRow['unit_name']??'').toString();
+              _rowController(item,'middle_internal_count').text=(middleRow['inner_quantity']??'').toString();
+            }
+            _rowController(item,'minor_unit').text=(minorRow['unit_name']??'').toString();
+          }else if(middleRow!=null&&middleRow['is_implicit']!=true){
+            _rowController(item,'minor_unit').text=(middleRow['unit_name']??'').toString();
           }
+        }else if(baseLevel==2){
+          if(middleRow==null||middleRow['is_implicit']==true||minorRow!=null){
+            throw StateError('ترتيب الوحدة الأساسية لهذا الصنف غير متوافق مع مستوياته.');
+          }
+          _rowController(item,'middle_unit').text=(middleRow['unit_name']??'').toString();
+        }else if(baseLevel==3){
+          if(minorRow==null)throw StateError('الوحدة الأساسية في المستوى الثالث دون وحدة صغرى معرفة.');
+          if(middleRow!=null&&middleRow['is_implicit']!=true){
+            _rowController(item,'middle_unit').text=(middleRow['unit_name']??'').toString();
+            _rowController(item,'middle_internal_count').text=(middleRow['inner_quantity']??'').toString();
+          }
+          _rowController(item,'minor_unit').text=(minorRow['unit_name']??'').toString();
+        }else{
+          throw StateError('مستوى وحدة الأساس غير مدعوم؛ أوقفنا التحديث لحماية المخزون.');
         }
         item['entity_mode']='old';if(mounted)setState(()=>_status='تم تحميل الصنف القديم '+code+'؛ راجع البيانات ثم اضغط تحديث بيانات.');
       }
