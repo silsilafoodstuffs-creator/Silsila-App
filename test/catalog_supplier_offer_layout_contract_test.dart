@@ -84,6 +84,13 @@ void main() {
     expect(app, contains('price: packagePrice * unitFactor'));
   });
 
+  test('Silsila virtual supplier does not duplicate its linked ERP party offer', () {
+    expect(productService, contains("from('erp_parties')"));
+    expect(productService, contains(".eq('linked_profile_id', silsilaId)"));
+    expect(productService, contains('linkedSilsilaSupplierIds.contains'));
+    expect(productService, contains('virtual all-master-items policy'));
+  });
+
   test('Silsila virtual supplier uses only columns exposed by the public directory view', () {
     final start = productService.indexOf("from('supplier_directory')");
     final end = productService.indexOf("if (silsilaRows is List", start);
