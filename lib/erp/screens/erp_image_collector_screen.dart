@@ -1193,6 +1193,18 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
           });
           if (assigned) throw StateError('لا يمكن إخفاء أو حذف وحدة مستخدمة في إعدادات أحد المخازن؛ غيّر الوحدة الافتراضية للمخزن أولًا.');
         }
+        if (baseLevel == 1 && currentMaxLevel == unitRows.length) {
+          final terminalRow = unitRows.last;
+          final terminalLevel = (terminalRow['unit_level'] as num).toInt();
+          final terminalName = (terminalRow['unit_name'] ?? '').toString().trim();
+          final priorTerminal = allExistingUnits.where((row) =>
+              int.tryParse((row['unit_level'] ?? '').toString()) == terminalLevel &&
+              (row['unit_name'] ?? '').toString().trim() == terminalName).toList();
+          if (priorTerminal.isNotEmpty && priorTerminal.single['inner_quantity'] != null) {
+            terminalRow['inner_quantity'] = priorTerminal.single['inner_quantity'];
+          }
+          ErpItemUnitConversion.validateLegacyUnits(unitRows);
+        }
         final saveRows = unitRows.map((row) {
           final level = (row['unit_level'] as num).toInt();
           return <String,dynamic>{...row, 'unit_code':codeByLevel[level] ?? row['unit_code'], 'company_id':company, 'item_id':id, 'is_active':true};
