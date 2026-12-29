@@ -199,8 +199,9 @@ void main() {
 
   test('main catalog and ERP master service page through the full visible catalog', () {
     expect(app, contains('limit: 5000,'));
-    expect(productService, contains('.range(offset, pageEnd)'));
-    expect(productService, contains('.range(offset, offset + itemPageSize - 1)'));
+    expect(productService, contains('.range(pageOffset, pageEnd)'));
+    expect(productService, contains('const itemPageSize = 500;'));
+    expect(productService, contains('catalogFetchPageSize = 500'));
     expect(productService, contains('limit > 5000'));
     expect(productService, contains('const supplierPageSize = 500;'));
     expect(productService, contains('const supplierItemBatchSize = 100;'));
