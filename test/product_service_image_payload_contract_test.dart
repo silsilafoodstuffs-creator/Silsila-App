@@ -74,22 +74,22 @@ void main() {
 
     final catalog = source.substring(getProductsStart, erpStart);
     expect(catalog, contains('int offset = 0'));
-    expect(catalog, contains('.range(offset, pageEnd)'));
+    expect(catalog, contains('.range(pageOffset, pageEnd)'));
     expect(catalog, contains('offset: offset'));
 
     final erp = source.substring(erpStart, supplierStart);
     expect(erp, contains('required int limit'));
     expect(erp, contains('required int offset'));
-    expect(erp, contains('.range(offset, offset + itemPageSize - 1)'));
+    expect(erp, contains('.range(pageOffset, pageEnd)'));
     final itemQueryStart = source.indexOf('var itemQuery', erpStart);
-    final itemPageRange = source.indexOf('.range(offset, offset + itemPageSize - 1)', itemQueryStart);
+    final itemPageRange = source.indexOf('.range(pageOffset, pageEnd)', itemQueryStart);
     expect(itemQueryStart, greaterThan(erpStart));
     expect(itemPageRange, greaterThan(itemQueryStart));
     expect(
       source.substring(itemQueryStart, itemPageRange),
       contains("itemQuery.inFilter('category_id'"),
     );
-    expect(erp, isNot(contains('for (var offset = 0;; offset += itemPageSize)')));
+    expect(erp, contains('for (var pageOffset = 0; pageOffset < targetCount; pageOffset += itemPageSize)'));
 
     final supplier = source.substring(supplierStart);
     expect(supplier, contains('int offset = 0'));
