@@ -2786,7 +2786,7 @@ class _MainShellState extends State<MainShell> {
           (row['name'] ?? '').toString(),
           category,
           price,
-          (row['unit'] ?? 'كبري').toString(),
+          (row['unit'] ?? '').toString(),
           _iconForCategory(category),
           id: (id == null || id.isEmpty) ? null : id,
           supplierId: row['supplier_id']?.toString(),
@@ -4402,7 +4402,7 @@ class _MainShellState extends State<MainShell> {
     final itemFavoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final itemFavorite = favorites.contains(itemFavoriteKey);
     final supplierCount = offers.map((offer) => (offer.supplierId ?? '').trim()).where((id) => id.isNotEmpty).toSet().length;
-    final majorUnit = product.unit.trim().isEmpty ? 'وحدة كبرى' : product.unit.trim();
+    final majorUnit = product.unit.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4896,7 +4896,8 @@ class _MainShellState extends State<MainShell> {
       return row['is_implicit'] != true && _catalogSaleUnitAllowed(product, level);
     }).map((row) => (row['unit_name'] ?? '').toString().trim())
         .where((name) => name.isNotEmpty).toSet().toList(growable: true);
-    if (options.isEmpty) options.add(product.unit.trim().isEmpty ? 'وحدة' : product.unit.trim());
+    if (options.isEmpty && product.unit.trim().isNotEmpty && product.unit.trim() != 'وحدة' && product.unit.trim() != 'كبري') options.add(product.unit.trim());
+    if (options.isEmpty) return const SizedBox.shrink();
     options.sort((a, b) => _catalogUnitFactor(product, b).compareTo(_catalogUnitFactor(product, a)));
     final largestUnit = options.first;
     final preferredUnit = _catalogGlobalUnits[groupKey] ?? largestUnit;
