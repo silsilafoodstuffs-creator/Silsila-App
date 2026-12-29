@@ -1,0 +1,54 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late String conversion;
+  late String inventoryRepository;
+  late String imageCollector;
+
+  setUpAll(() {
+    conversion = File('lib/erp/services/erp_item_unit_conversion.dart').readAsStringSync();
+    inventoryRepository = File('lib/erp/services/erp_inventory_master_repository.dart').readAsStringSync();
+    imageCollector = File('lib/erp/screens/erp_image_collector_screen.dart').readAsStringSync();
+  });
+
+  test('new item creation validates the complete unit contract before atomic insert', () {
+    expect(inventoryRepository, contains('ErpItemUnitConversion.validateUnits(units);'));
+    expect(inventoryRepository, contains("rpc('erp_create_item_with_units'"));
+    expect(inventoryRepository, contains('أدخل العدد الداخلي للوحدة الكبرى قبل حفظ الصنف.'));
+    expect(inventoryRepository, contains('أدخل العدد الداخلي للوحدة الوسطى قبل حفظ الصنف.'));
+  });
+
+  test('new unit builder requires one base, contiguous levels, and matching cumulative factors', () {
+    expect(conversion, contains('static void validateUnits(List<Map<String, dynamic>> rows)'));
+    expect(conversion, contains('يجب تحديد وحدة أساس واحدة فقط لكل صنف.'));
+    expect(conversion, contains('مستويات الوحدات يجب أن تكون متتابعة'));
+    expect(conversion, contains('معامل التحويل لا يطابق العدد الداخلي'));
+    expect(conversion, contains('_factorMax = 99999999.999999'));
+  });
+
+  test('legacy item updates preserve the existing major-unit stock base', () {
+    expect(conversion, contains('static List<Map<String, dynamic>> buildLegacyUnits'));
+    expect(conversion, contains('static void validateLegacyUnits'));
+    expect(imageCollector, contains('ErpItemUnitConversion.buildLegacyUnits('));
+    expect(imageCollector, contains('if (baseLevel == 1)'));
+    expect(imageCollector, contains('changing it would reinterpret existing balances'));
+    expect(imageCollector, contains('تغيير عدد مستويات هذا الصنف سيغير وحدة الأساس للمخزون'));
+  });
+
+  test('image collector creates new items with units in one database transaction', () {
+    expect(imageCollector, contains("rpc('erp_create_item_with_units'"));
+    expect(imageCollector, contains("'p_units':unitRows"));
+    expect(imageCollector, isNot(contains("db.from('erp_items').insert({")));
+  });
+
+  test('legacy unit update reuses unit codes and never disables old units before upsert', () {
+    final upsert = imageCollector.indexOf("upsert(saveRows, onConflict:'item_id,unit_code')");
+    final disable = imageCollector.indexOf("update({'is_active':false,'is_selectable':false,'is_base_unit':false})", upsert);
+    expect(imageCollector, contains('codeByLevel[level] ?? row[\'unit_code\']'));
+    expect(upsert, greaterThanOrEqualTo(0));
+    expect(disable, greaterThan(upsert));
+    expect(imageCollector, contains("select('id,unit_code,unit_level,is_base_unit,is_active')"));
+  });
+}
