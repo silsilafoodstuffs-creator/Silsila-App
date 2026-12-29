@@ -58,7 +58,6 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
             .select('item_id,unit_level,unit_name,is_selectable,is_implicit')
             .eq('company_id', widget.companyId)
             .eq('is_active', true)
-            .eq('is_selectable', true)
             .eq('is_implicit', false)
             .inFilter('item_id', itemIds.sublist(start, end));
         for (final raw in unitRows.whereType<Map>()) {
