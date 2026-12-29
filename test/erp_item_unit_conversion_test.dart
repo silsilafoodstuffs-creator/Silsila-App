@@ -137,6 +137,32 @@ void main() {
       );
     });
 
+    test('preserves the historical major-unit stock base when editing old items', () {
+      final rows = ErpItemUnitConversion.buildLegacyUnits(
+        majorName: 'كرتونة',
+        middleName: 'علبة',
+        minorName: 'ظرف',
+        majorInnerQuantity: 24,
+        middleInnerQuantity: 12,
+      );
+      expect(rows.map((r) => r['conversion_factor']).toList(), [1, 0.041667, 0.003472]);
+      expect(rows.map((r) => r['is_base_unit']).toList(), [true, false, false]);
+      expect(rows.map((r) => r['inner_quantity']).toList(), [24, 12, null]);
+      expect(() => ErpItemUnitConversion.validateLegacyUnits(rows), returnsNormally);
+    });
+
+    test('preserves a two-level legacy unit without inventing a middle level', () {
+      final rows = ErpItemUnitConversion.buildLegacyUnits(
+        majorName: 'باكو',
+        minorName: 'قطعة',
+        majorInnerQuantity: 80,
+      );
+      expect(rows.length, 2);
+      expect(rows.map((r) => r['conversion_factor']).toList(), [1, 0.0125]);
+      expect(rows.first['is_base_unit'], isTrue);
+      expect(rows.last['is_base_unit'], isFalse);
+    });
+
     test('rejects non-positive inner quantities', () {
       expect(
         () => ErpItemUnitConversion.buildUnits(
