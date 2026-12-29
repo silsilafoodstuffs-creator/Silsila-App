@@ -225,6 +225,7 @@ class ProductService {
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
     // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
+      try {
       final companyIds = rawItems.map((row) => (row['company_id'] ?? '').toString())
           .where((id) => id.isNotEmpty).toSet().toList(growable: false);
       final warehouseRows = await db.from('erp_warehouses')
@@ -260,6 +261,11 @@ class ProductService {
           return companyWarehouses.isNotEmpty &&
               (stoppedByItem[itemId]?.intersection(companyWarehouses).length ?? 0) >= companyWarehouses.length;
         });
+      }
+      } catch (_) {
+        // Warehouse visibility is supplementary metadata. Some public/guest
+        // sessions cannot read erp_warehouses; that must not erase the public
+        // catalog, whose rows are already restricted to active app-visible items.
       }
     }
     final results = <Map<String, dynamic>>[];
