@@ -356,15 +356,13 @@ class ProductService {
           if (page.length < supplierPageSize) break;
         }
       }
-      // Silsila is a real approved supplier profile, but it is not an ERP
-      // party. Its catalog policy is intentionally "all master items".
-      // Add its offer row per exact item without widening other suppliers' links.
+      // Silsila's public supplier profile is linked to an ERP supplier party.
+      // Keep the virtual all-master-items policy, but use the real ERP offer when
+      // that party already has an active link so the same supplier is not counted twice.
       try {
         // supplier_directory is a security-scoped view: it already returns
         // approved supplier profiles, and intentionally does not expose profile
-        // columns such as role or avatar_url. Selecting/filtering those absent
-        // columns throws a PostgREST error; the old catch silently dropped every
-        // synthetic Silsila offer.
+        // columns such as role or avatar_url.
         final silsilaRows = await _requireClient
             .from('supplier_directory')
             .select('id,full_name')
@@ -373,6 +371,24 @@ class ProductService {
         if (silsilaRows is List && silsilaRows.isNotEmpty) {
           final silsila = Map<String, dynamic>.from(silsilaRows.first as Map);
           final silsilaId = (silsila['id'] ?? '').toString().trim();
+          final silsilaPartyIds = <String>{};
+          final companyId = masterRows.isEmpty
+              ? ''
+              : (masterRows.first['company_id'] ?? '').toString();
+          if (companyId.isNotEmpty && silsilaId.isNotEmpty) {
+            final partyRows = await _requireClient
+                .from('erp_parties')
+                .select('id')
+                .eq('company_id', companyId)
+                .eq('linked_profile_id', silsilaId)
+                .eq('is_active', true)
+                .eq('show_in_app', true)
+                .inFilter('party_kind', const ['supplier', 'both']);
+            silsilaPartyIds.addAll((partyRows as List)
+                .map((row) => (row as Map)['id'].toString())
+                .where((id) => id.isNotEmpty));
+          }
+          final linkedSilsilaSupplierIds = <String>{silsilaId, ...silsilaPartyIds};
           String? silsilaLogoUrl;
           if (silsilaId.isNotEmpty) {
             try {
@@ -390,7 +406,7 @@ class ProductService {
               if (itemId.isEmpty) continue;
               final alreadyLinked = result.any((offer) =>
                   (offer['item_id'] ?? offer['_erp_master_item_id'] ?? '').toString() == itemId &&
-                  (offer['supplier_id'] ?? '').toString() == silsilaId);
+                  linkedSilsilaSupplierIds.contains((offer['supplier_id'] ?? '').toString()));
               if (alreadyLinked) continue;
               result.add(<String, dynamic>{
                 ...master,
