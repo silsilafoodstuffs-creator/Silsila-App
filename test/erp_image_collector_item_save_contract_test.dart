@@ -13,6 +13,9 @@ void main() {
     expect(save, contains('ErpItemUnitConversion.buildUnits'));
     expect(save, contains("db.rpc('erp_create_item_with_units'"));
     expect(save, contains("'p_units': unitRows"));
+    expect(save, contains("from('erp_brands')"));
+    expect(save, contains("'brand_id': selectedBrandId"));
+    expect(source, contains("field('brand_name','البراند'"));
     expect(save, contains('extraMetadataSaved = false'));
     expect(save, contains('فلا تعاود إنشاءه'));
     expect(save, isNot(contains("from('erp_item_units').update")));
