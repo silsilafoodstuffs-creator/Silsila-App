@@ -43,6 +43,25 @@ void main() {
     expect(main, contains('imageBytes: null'));
   });
 
+  test('catalog chunks reads, merges by product identity, and applies one global page', () {
+    final source = File('lib/services/product_service.dart').readAsStringSync();
+    final getProductsStart = source.indexOf('Future<List<Map<String, dynamic>>> getProducts');
+    final erpStart = source.indexOf('Future<List<Map<String, dynamic>>> _getErpMasterProducts');
+    final mergeStart = source.indexOf('List<Map<String, dynamic>> _mergeMasterCatalog');
+    final imagesStart = source.indexOf('Future<Map<String, dynamic>> getProductImageRowsByIds');
+    expect(source.substring(getProductsStart, erpStart), contains('catalogFetchPageSize = 500'));
+    expect(source.substring(getProductsStart, erpStart), contains('for (var pageOffset = 0; pageOffset < targetCount'));
+    expect(source.substring(getProductsStart, erpStart), contains('mergedPrefix.skip(offset).take(limit)'));
+    expect(source.substring(erpStart, mergeStart), contains('itemPageSize = 500'));
+    expect(source.substring(erpStart, mergeStart), contains('rawItems.addAll(page)'));
+    expect(source.substring(erpStart, mergeStart), contains('results.skip(offset).take(limit)'));
+    final merge = source.substring(mergeStart, imagesStart);
+    expect(merge, contains("normalize(row['brand'])"));
+    expect(merge, contains("normalize(row['unit'])"));
+    expect(merge, contains('matchedMarketplaceKeys'));
+    expect(merge, isNot(contains('return merged.take(limit)')));
+  });
+
   test('catalog reads bounded pages and forwards offsets to both catalogs', () {
     final source = File('lib/services/product_service.dart').readAsStringSync();
 
