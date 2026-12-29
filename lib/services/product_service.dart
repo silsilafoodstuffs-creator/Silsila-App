@@ -69,43 +69,50 @@ class ProductService {
       throw ArgumentError('عبارة البحث طويلة أكثر من اللازم.');
     }
 
-    var query = _requireClient
-        .from('products')
-        .select(_productCatalogColumns)
-        .eq('is_active', true);
-
-    // Apply filters before ordering and limiting so matching products are not
-    // accidentally omitted when earlier rows do not match the selected filters.
-    if (cleanActivityType != null) {
-      query = query.eq('activity_type', cleanActivityType);
-    }
-    if (cleanCategory != null) {
-      query = query.eq('category', cleanCategory);
-    }
-    if (categoryId != null) {
-      query = query.eq('category_id', categoryId);
-    }
-    if (cleanSupplierId != null) {
-      query = query.eq('supplier_id', cleanSupplierId);
-    }
-    if (cleanSearch != null) {
-      query = query.ilike('name', '%${_escapeLike(cleanSearch)}%');
-    }
-
-    final marketplaceRows = <Map<String, dynamic>>[];
-    const marketplacePageSize = 500;
-    for (var offset = 0; offset < limit;) {
-      final pageEnd = offset + marketplacePageSize < limit
-          ? offset + marketplacePageSize - 1
-          : limit - 1;
-      final response = await query
-          .order('name', ascending: true)
-          .order('id')
-          .range(offset, pageEnd);
-      final page = _mapRows(response);
-      marketplaceRows.addAll(page);
-      if (page.length < pageEnd - offset + 1) break;
-      offset += marketplacePageSize;
+    try {
+      var query = _requireClient
+          .from('products')
+          .select(_productCatalogColumns)
+          .eq('is_active', true);
+  
+      // Apply filters before ordering and limiting so matching products are not
+      // accidentally omitted when earlier rows do not match the selected filters.
+      if (cleanActivityType != null) {
+        query = query.eq('activity_type', cleanActivityType);
+      }
+      if (cleanCategory != null) {
+        query = query.eq('category', cleanCategory);
+      }
+      if (categoryId != null) {
+        query = query.eq('category_id', categoryId);
+      }
+      if (cleanSupplierId != null) {
+        query = query.eq('supplier_id', cleanSupplierId);
+      }
+      if (cleanSearch != null) {
+        query = query.ilike('name', '%${_escapeLike(cleanSearch)}%');
+      }
+  
+      final marketplaceRows = <Map<String, dynamic>>[];
+      const marketplacePageSize = 500;
+      for (var offset = 0; offset < limit;) {
+        final pageEnd = offset + marketplacePageSize < limit
+            ? offset + marketplacePageSize - 1
+            : limit - 1;
+        final response = await query
+            .order('name', ascending: true)
+            .order('id')
+            .range(offset, pageEnd);
+        final page = _mapRows(response);
+        marketplaceRows.addAll(page);
+        if (page.length < pageEnd - offset + 1) break;
+        offset += marketplacePageSize;
+      }
+  
+    } catch (_) {
+      // The legacy marketplace is optional: a failed/empty legacy query must not
+      // prevent the ERP master catalog from being loaded below.
+      marketplaceRows.clear();
     }
     try {
       final masterRows = await _getErpMasterProducts(
@@ -168,7 +175,9 @@ class ProductService {
     } catch (_) {
       // Continue with the item master and display rows as "غير مصنف".
     }
-    if (categories.isEmpty) return const <Map<String, dynamic>>[];
+    // An empty/temporarily unavailable category result is metadata loss, not
+    // proof that the ERP item catalog is empty. Continue and render items as
+    // "غير مصنف"; category filtering is applied only when metadata exists.
     final categoriesById = <String, Map<String, dynamic>>{
       for (final category in categories) (category['id'] ?? '').toString(): category,
     };
