@@ -1752,9 +1752,9 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                       const SizedBox(height:3),
                       SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
                         dropdown('major_unit','وحدة كبرى',_rowController(item,'major_unit',initial:_excelValue(item,['major_unit','main_unit','unit'])).text,const ['','كرتونة','شدة','باكو','علبة','زجاجة','كيس','كيلو','جرام','لتر','مللي','قطعة','عبوة'],width:108),const SizedBox(width:4),
-                        field('internal_count','عدد الوسطى داخل الكبرى',width:112,initial:_excelValue(item,['internal_count','units_per_pack','pack_size','quantity_per_unit']).isEmpty?'1':_excelValue(item,['internal_count','units_per_pack','pack_size','quantity_per_unit']),type:const TextInputType.numberWithOptions(decimal:true)),const SizedBox(width:4),
+                        field('internal_count','عدد الوسطى داخل الكبرى',width:112,initial:_excelValue(item,['internal_count','units_per_pack','pack_size','quantity_per_unit']),type:const TextInputType.numberWithOptions(decimal:true)),const SizedBox(width:4),
                         dropdown('middle_unit','وحدة وسطى',_rowController(item,'middle_unit',initial:_excelValue(item,['middle_unit','inner_unit'])).text,const ['','شدة','باكو','علبة','زجاجة','كيس','كيلو','عبوة'],width:108),const SizedBox(width:4),
-                        field('middle_internal_count','عدد الصغرى داخل الوسطى',width:112,initial:_excelValue(item,['middle_internal_count','units_per_middle']).isEmpty?'1':_excelValue(item,['middle_internal_count','units_per_middle']),type:const TextInputType.numberWithOptions(decimal:true)),const SizedBox(width:4),
+                        field('middle_internal_count','عدد الصغرى داخل الوسطى',width:112,initial:_excelValue(item,['middle_internal_count','units_per_middle']),type:const TextInputType.numberWithOptions(decimal:true)),const SizedBox(width:4),
                         dropdown('minor_unit','وحدة صغرى',_rowController(item,'minor_unit',initial:_excelValue(item,['minor_unit','sub_unit','small_unit'])).text,const ['','قطعة','عبوة','علبة','زجاجة','كيس','جرام','مللي','وحدة'],width:108),const SizedBox(width:6),
                       ])),
                       const SizedBox(height:3),
