@@ -168,7 +168,7 @@ class ProductService {
     } catch (_) {
       // Continue with the item master and display rows as "غير مصنف".
     }
-    if (categories.isEmpty) return const <Map<String, dynamic>>[];
+    // An empty category response is a metadata outage, not an empty catalog.
     final categoriesById = <String, Map<String, dynamic>>{
       for (final category in categories) (category['id'] ?? '').toString(): category,
     };
@@ -225,41 +225,47 @@ class ProductService {
     // A product remains purchasable if at least one active warehouse in its own company permits sale.
     // It is hidden only when every active warehouse belonging to that company is stopped.
     if (rawItems.isNotEmpty) {
-      final companyIds = rawItems.map((row) => (row['company_id'] ?? '').toString())
-          .where((id) => id.isNotEmpty).toSet().toList(growable: false);
-      final warehouseRows = await db.from('erp_warehouses')
-          .select('id,company_id').inFilter('company_id', companyIds)
-          .eq('is_active', true).limit(3000);
-      final warehousesByCompany = <String, Set<String>>{};
-      for (final raw in (warehouseRows as List)) {
-        final row = Map<String, dynamic>.from(raw as Map);
-        (warehousesByCompany[(row['company_id'] ?? '').toString()] ??= <String>{})
-            .add((row['id'] ?? '').toString());
-      }
-      final itemIds = rawItems.map((row) => (row['id'] ?? '').toString())
-          .where((id) => id.isNotEmpty).toList(growable: false);
-      final allWarehouseIds = warehousesByCompany.values.expand((ids) => ids).toSet().toList(growable: false);
-      if (allWarehouseIds.isNotEmpty) {
-        // Keep an item visible when at least one active company warehouse still permits sale.
-        final stopRows = await db.from('erp_item_warehouse_settings')
-            .select('item_id,warehouse_id,stop_sale')
-            .inFilter('item_id', itemIds)
-            .inFilter('warehouse_id', allWarehouseIds);
-        final stoppedByItem = <String, Set<String>>{};
-        for (final raw in (stopRows as List)) {
+      try {
+        final companyIds = rawItems.map((row) => (row['company_id'] ?? '').toString())
+            .where((id) => id.isNotEmpty).toSet().toList(growable: false);
+        final warehouseRows = await db.from('erp_warehouses')
+            .select('id,company_id').inFilter('company_id', companyIds)
+            .eq('is_active', true).limit(3000);
+        final warehousesByCompany = <String, Set<String>>{};
+        for (final raw in (warehouseRows as List)) {
           final row = Map<String, dynamic>.from(raw as Map);
-          if (row['stop_sale'] == true) {
-            final id = (row['item_id'] ?? '').toString();
-            (stoppedByItem[id] ??= <String>{}).add((row['warehouse_id'] ?? '').toString());
-          }
+          (warehousesByCompany[(row['company_id'] ?? '').toString()] ??= <String>{})
+              .add((row['id'] ?? '').toString());
         }
-        rawItems.removeWhere((row) {
-          final itemId = (row['id'] ?? '').toString();
-          final companyId = (row['company_id'] ?? '').toString();
-          final companyWarehouses = warehousesByCompany[companyId] ?? <String>{};
-          return companyWarehouses.isNotEmpty &&
-              (stoppedByItem[itemId]?.intersection(companyWarehouses).length ?? 0) >= companyWarehouses.length;
-        });
+        final itemIds = rawItems.map((row) => (row['id'] ?? '').toString())
+            .where((id) => id.isNotEmpty).toList(growable: false);
+        final allWarehouseIds = warehousesByCompany.values.expand((ids) => ids).toSet().toList(growable: false);
+        if (allWarehouseIds.isNotEmpty) {
+          // Keep an item visible when at least one active company warehouse still permits sale.
+          final stopRows = await db.from('erp_item_warehouse_settings')
+              .select('item_id,warehouse_id,stop_sale')
+              .inFilter('item_id', itemIds)
+              .inFilter('warehouse_id', allWarehouseIds);
+          final stoppedByItem = <String, Set<String>>{};
+          for (final raw in (stopRows as List)) {
+            final row = Map<String, dynamic>.from(raw as Map);
+            if (row['stop_sale'] == true) {
+              final id = (row['item_id'] ?? '').toString();
+              (stoppedByItem[id] ??= <String>{}).add((row['warehouse_id'] ?? '').toString());
+            }
+          }
+          rawItems.removeWhere((row) {
+            final itemId = (row['id'] ?? '').toString();
+            final companyId = (row['company_id'] ?? '').toString();
+            final companyWarehouses = warehousesByCompany[companyId] ?? <String>{};
+            return companyWarehouses.isNotEmpty &&
+                (stoppedByItem[itemId]?.intersection(companyWarehouses).length ?? 0) >= companyWarehouses.length;
+          });
+        }
+      } catch (_) {
+        // Warehouse visibility is supplementary metadata. Some public/guest
+        // sessions cannot read erp_warehouses; that must not erase the public
+        // catalog, whose rows are already restricted to active app-visible items.
       }
     }
     final results = <Map<String, dynamic>>[];
@@ -271,7 +277,7 @@ class ProductService {
       final path = itemCategory == null ? <Map<String, dynamic>>[] : categoryPath(itemCategory);
       final categoryName = (itemCategory?['category_name'] ?? 'غير مصنف').toString();
       final rootName = path.isEmpty ? categoryName : (path.first['category_name'] ?? categoryName).toString();
-      if (category != null &&
+      if (category != null && categoriesById.isNotEmpty &&
           (itemCategory == null || (category != rootName && category != categoryName &&
           !path.any((node) => (node['category_name'] ?? '').toString() == category)))) {
         continue;
