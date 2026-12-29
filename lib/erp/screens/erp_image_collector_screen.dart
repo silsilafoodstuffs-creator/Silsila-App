@@ -1094,12 +1094,12 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         } else if (baseLevel == currentMaxLevel) {
           // New-format items use the smallest unit as stock base. Preserve the number of levels
           // so this edit cannot silently change the unit in which existing stock is held.
-          final proposedCount = middle.isNotEmpty ? 3 : 3;
-          if (proposedCount != currentMaxLevel) throw StateError('تغيير عدد مستويات هذا الصنف سيغير وحدة الأساس للمخزون؛ يلزم ترحيل مخزون معتمد قبل ذلك.');
-          unitRows = ErpItemUnitConversion.buildUnits(
+          final proposedRows = ErpItemUnitConversion.buildUnits(
             majorName:major, middleName:middle.isEmpty ? null : middle, minorName:minor,
             majorInnerQuantity:count, middleInnerQuantity:middle.isEmpty ? 1 : middleCount!,
           );
+          if (proposedRows.length != currentMaxLevel) throw StateError('تغيير عدد مستويات هذا الصنف سيغير وحدة الأساس للمخزون؛ يلزم ترحيل مخزون معتمد قبل ذلك.');
+          unitRows = proposedRows;
         } else {
           throw StateError('نظام وحدة الأساس لهذا الصنف غير قياسي؛ أوقفنا التعديل لحماية أرصدة المخزون.');
         }
