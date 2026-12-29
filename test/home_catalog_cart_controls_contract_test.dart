@@ -57,6 +57,8 @@ void main() {
   test('supplier directory retains active ERP supplier parties without profile rows', () {
     final source = File('lib/main.dart').readAsStringSync();
     expect(source, contains("from('profiles').select('id').inFilter('id', rowIds)"));
+    expect(source, contains('if (database!.auth.currentUser == null)'));
+    expect(source, contains('Anonymous clients cannot SELECT public.profiles'));
     expect(source, contains('if (profileIds.contains(supplierId))'));
     expect(source, contains("return (row['account_status'] ?? '').toString() == 'active';"));
     expect(source, isNot(contains('displayedSupplierIds.contains(supplierId)')));
