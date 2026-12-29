@@ -6438,6 +6438,8 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                   .select('supplier_id,item_id,item_name,category_id,base_unit,sale_price,image_url,offer_price,min_quantity,max_quantity')
                   .eq('supplier_id', partyId)
                   .order('item_name')
+                  .order('item_id')
+                  .order('supplier_id')
                   .range(offset, offset + pageSize - 1);
               final page = erpItems as List;
               loadedProducts.addAll(page.map((raw) {
