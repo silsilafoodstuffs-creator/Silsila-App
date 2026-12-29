@@ -4715,7 +4715,7 @@ class _MainShellState extends State<MainShell> {
             ]),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
-              child: Row(children: [
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Text('أقل وحدة بيع مسموحة: ', style: TextStyle(
                   fontFamily: 'Tajawal', fontSize: 10.5, color: purple, fontWeight: FontWeight.w900)),
                 ..._catalogOrderedUnits(offerProduct).map((unit) {
@@ -4730,7 +4730,12 @@ class _MainShellState extends State<MainShell> {
                       const SizedBox(width: 2),
                       Text(name, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 10.5,
                         color: Colors.black87, fontWeight: FontWeight.w600)),
-                      Padding(
+                    ]),
+                  );
+                }),
+              ]),
+            ),
+            Padding(
               padding: const EdgeInsetsDirectional.only(end: 8, bottom: 3),
               child: RichText(text: TextSpan(children: [
                 const TextSpan(text: 'التفاوض: ', style: TextStyle(
@@ -4743,12 +4748,8 @@ class _MainShellState extends State<MainShell> {
               ])),
             ),
           ]),
-                  );
-                }),
-              ]),
-            ),
-          ]),
         ),
+
       ]),
     );
   }
