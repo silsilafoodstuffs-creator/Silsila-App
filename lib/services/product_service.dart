@@ -499,18 +499,23 @@ class ProductService {
       if (key != '||') marketplaceByIdentity[key] = merged.length;
       merged.add(copy);
     }
+    final matchedMarketplaceKeys = <String>{};
     for (final master in masterRows) {
       final key = identity(master);
-      if (key == '||') continue;
+      if (key == '||') {
+        merged.add(Map<String, dynamic>.from(master));
+        continue;
+      }
       final existingIndex = marketplaceByIdentity[key];
-      if (existingIndex != null) {
+      if (existingIndex != null && matchedMarketplaceKeys.add(key)) {
         final existing = merged[existingIndex];
         existing['_erp_master_item_id'] = master['_erp_master_item_id'];
         if ((master['category'] ?? '').toString().isNotEmpty) existing['category'] = master['category'];
         if ((master['subcategory'] ?? '').toString().isNotEmpty) existing['subcategory'] = master['subcategory'];
         continue;
       }
-      marketplaceByIdentity[key] = merged.length;
+      // Never collapse two distinct ERP master records just because their
+      // visible name, brand and unit happen to be identical.
       merged.add(Map<String, dynamic>.from(master));
     }
     merged.sort((a, b) {
