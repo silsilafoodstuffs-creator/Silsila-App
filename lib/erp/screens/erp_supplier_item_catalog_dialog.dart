@@ -23,6 +23,8 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
   final Map<String, TextEditingController> offerPrices = {};
   final Map<String, TextEditingController> minimumQuantities = {};
   final Map<String, TextEditingController> maximumQuantities = {};
+  final Map<String, List<Map<String, dynamic>>> itemUnitsById = {};
+  final Map<String, Set<int>> allowedSaleLevels = {};
   List<Map<String,dynamic>> items = [], categories = [], links = [], rules = [];
   Set<String> selectedItems = {}, selectedCategories = {};
   String mode = 'selected', authType = 'none';
@@ -44,11 +46,31 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         db.from('erp_items').select('id,item_code,item_name,category_id,is_active').eq('company_id', widget.companyId).eq('is_active', true).order('item_code').limit(5000),
         db.from('erp_item_categories').select('id,category_code,category_name,parent_id,is_active').eq('company_id', widget.companyId).eq('is_active', true).order('category_code').limit(2000),
         db.from('erp_supplier_item_settings').select().eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId).maybeSingle(),
-        db.from('erp_supplier_item_links').select('item_id,supplier_item_code,source,is_active,offer_price,min_quantity,max_quantity').eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId),
+        db.from('erp_supplier_item_links').select('item_id,supplier_item_code,source,is_active,offer_price,min_quantity,max_quantity,sale_unit_level_1_allowed,sale_unit_level_2_allowed,sale_unit_level_3_allowed').eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId),
         db.from('erp_supplier_category_rules').select('category_id,include_future').eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId),
         db.from('erp_supplier_catalog_integrations').select().eq('company_id', widget.companyId).eq('supplier_id', widget.supplierId).maybeSingle(),
       ]);
       items = (results[0] as List).map((e) => Map<String,dynamic>.from(e)).toList();
+      final itemIds = items.map((item) => s(item['id'])).where((id) => id.isNotEmpty).toList();
+      for (var start = 0; start < itemIds.length; start += 200) {
+        final end = start + 200 < itemIds.length ? start + 200 : itemIds.length;
+        final unitRows = await db.from('erp_item_units')
+            .select('item_id,unit_level,unit_name,is_selectable,is_implicit')
+            .eq('company_id', widget.companyId)
+            .eq('is_active', true)
+            .eq('is_selectable', true)
+            .eq('is_implicit', false)
+            .inFilter('item_id', itemIds.sublist(start, end));
+        for (final raw in unitRows.whereType<Map>()) {
+          final unit = Map<String, dynamic>.from(raw);
+          final id = s(unit['item_id']);
+          (itemUnitsById[id] ??= <Map<String, dynamic>>[]).add(unit);
+        }
+      }
+      for (final rows in itemUnitsById.values) {
+        rows.sort((a, b) => (int.tryParse(s(a['unit_level'])) ?? 99)
+            .compareTo(int.tryParse(s(b['unit_level'])) ?? 99));
+      }
       categories = (results[1] as List).map((e) => Map<String,dynamic>.from(e)).toList();
       final setting = results[2] as Map<String,dynamic>?;
       if (setting == null) {
@@ -64,6 +86,10 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
       if (mode == 'all') {
         selectedItems.addAll(items.map((item) => s(item['id'])).where((id) => id.isNotEmpty));
       }
+      for (final item in items) {
+        final id = s(item['id']);
+        allowedSaleLevels.putIfAbsent(id, () => <int>{1});
+      }
       selectedCategories = rules.map((e) => s(e['category_id'])).toSet();
       for (final row in links) {
         final id = s(row['item_id']);
@@ -71,6 +97,11 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
         offerPrices[id] = TextEditingController(text: s(row['offer_price']));
         minimumQuantities[id] = TextEditingController(text: s(row['min_quantity']).isEmpty ? '1' : s(row['min_quantity']));
         maximumQuantities[id] = TextEditingController(text: s(row['max_quantity']));
+        allowedSaleLevels[id] = <int>{
+          if (row['sale_unit_level_1_allowed'] != false) 1,
+          if (row['sale_unit_level_2_allowed'] == true) 2,
+          if (row['sale_unit_level_3_allowed'] == true) 3,
+        };
       }
       final api = results[5] as Map<String,dynamic>?;
       if (api != null) {
@@ -80,6 +111,56 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
       }
       if (mounted) setState(() { loading = false; });
     } catch (e) { if (mounted) setState(() { loading = false; error = 'تعذر تحميل ربط الأصناف: ' + e.toString(); }); }
+  }
+
+  Widget _saleUnitControls(String itemId) {
+    final units = itemUnitsById[itemId] ?? const <Map<String, dynamic>>[];
+    final byLevel = <int, Map<String, dynamic>>{
+      for (final unit in units)
+        if (int.tryParse(s(unit['unit_level'])) != null)
+          int.parse(s(unit['unit_level'])): unit,
+    };
+    final selected = allowedSaleLevels.putIfAbsent(itemId, () => <int>{1});
+    return SizedBox(
+      width: 126,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('وحدات البيع', style: TextStyle(fontSize: 9, color: purple, fontWeight: FontWeight.w800)),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          for (final level in [1, 2, 3])
+            SizedBox(
+              width: 39,
+              child: byLevel[level] == null
+                  ? const SizedBox(height: 39)
+                  : Tooltip(
+                      message: s(byLevel[level]!['unit_name']),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(s(byLevel[level]!['unit_name']), maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 8, color: purple, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 1),
+                        SizedBox(
+                          width: 22, height: 22,
+                          child: Checkbox(
+                            value: level == 1 || selected.contains(level),
+                            visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            activeColor: purple,
+                            onChanged: level == 1 ? null : (value) {
+                              setState(() {
+                                if (value == true) {
+                                  selected.add(level);
+                                } else {
+                                  selected.remove(level);
+                                }
+                              });
+                            },
+                          ),
+                        ),
+                      ]),
+                    ),
+            ),
+        ]),
+      ]),
+    );
   }
 
   Future<void> _save() async {
@@ -107,6 +188,9 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
           'offer_price': offerPrice,
           'min_quantity': minQuantity,
           'max_quantity': maxQuantity,
+          'sale_unit_level_1_allowed': true,
+          'sale_unit_level_2_allowed': allowedSaleLevels[id]?.contains(2) ?? false,
+          'sale_unit_level_3_allowed': allowedSaleLevels[id]?.contains(3) ?? false,
           'source': 'manual', 'is_active': true,
           'updated_at': DateTime.now().toIso8601String(),
         });
@@ -219,7 +303,7 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                 return ListTile(dense: true, leading: Checkbox(value: checked, onChanged: mode == 'all' ? null : (v) => setState(() { if (v == true) selectedItems.add(id); else selectedItems.remove(id); })),
                   title: Text(s(item['item_name'])), subtitle: Text(s(item['item_code']) + ' • ' + s(item['category_id'])),
                   trailing: SizedBox(
-                    width: 405,
+                    width: 540,
                     child: Row(children: [
                       Expanded(child: TextField(
                         controller: supplierCodes.putIfAbsent(id, () => TextEditingController()),
@@ -243,6 +327,8 @@ class _ErpSupplierItemCatalogDialogState extends State<ErpSupplierItemCatalogDia
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(isDense: true, labelText: 'أقصى كمية'),
                       )),
+                      const SizedBox(width: 2),
+                      _saleUnitControls(id),
                     ]),
                   ),
                   onTap: () => setState(() { if (checked) selectedItems.remove(id); else selectedItems.add(id); }),
