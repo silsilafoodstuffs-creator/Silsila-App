@@ -1019,6 +1019,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
     final db=Supabase.instance.client;final company=await _activeCompanyId();final mode=(item['entity_mode']??'new').toString();
     final ar=_rowController(item,'item_name_ar',initial:_suggestedImageName(item,_images.indexOf(item))).text.trim();
     final en=_rowController(item,'item_name_en',initial:_excelValue(item,['product_name_en','english_name','name_en'])).text.trim();
+    final brandName=_rowController(item,'brand_name',initial:_excelValue(item,['brand_name','brand','manufacturer'])).text.trim();
     final major=_rowController(item,'major_unit',initial:_excelValue(item,['major_unit','main_unit','unit'])).text.trim();
     final middle=_rowController(item,'middle_unit',initial:_excelValue(item,['middle_unit','inner_unit'])).text.trim();
     final minor=_rowController(item,'minor_unit',initial:_excelValue(item,['minor_unit','sub_unit','small_unit'])).text.trim();
@@ -1051,6 +1052,23 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       final imageData = _byteaHex(png);
       String id;
       var extraMetadataSaved = true;
+      String? selectedBrandId;
+      if (mode == 'new' && brandName.isNotEmpty) {
+        final matchingBrands = await db.from('erp_brands')
+            .select('id,brand_name')
+            .eq('company_id', company)
+            .eq('is_active', true)
+            .eq('brand_name', brandName)
+            .limit(2);
+        if (matchingBrands.length != 1) {
+          throw StateError(
+            matchingBrands.isEmpty
+              ? 'البراند «'+brandName+'» غير مسجل ونشط في الشركة؛ سجّله أولًا أو اترك حقل البراند فارغًا.'
+              : 'اسم البراند «'+brandName+'» مكرر؛ يلزم تحديد سجل واحد قبل إنشاء الصنف.',
+          );
+        }
+        selectedBrandId = (matchingBrands.first['id'] ?? '').toString();
+      }
       if (mode == 'new') {
         final unitRows = ErpItemUnitConversion.buildUnits(
           majorName: major,
@@ -1065,7 +1083,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
             'item_name': ar,
             'item_name_en': en,
             'category_id': selectedCategoryId,
-            'brand_id': null,
+            'brand_id': selectedBrandId,
             'barcode': null,
             'base_unit': baseUnit,
             'purchase_price': 0,
@@ -1723,6 +1741,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                         const SizedBox(width:6),
                         if(mode=='old') field('legacy_code','كود الصنف القديم',width:125,initial:'' ) else Container(width:125,padding:const EdgeInsets.symmetric(horizontal:6,vertical:10),child:const Text('كود تلقائي',style:TextStyle(fontWeight:FontWeight.w800,color:_purple))),const SizedBox(width:6),
                         field('item_name_ar','اسم صنف عربي',width:175,initial:productName),const SizedBox(width:6),
+                        field('brand_name','البراند',width:145,initial:_excelValue(item,['brand_name','brand','manufacturer'])),const SizedBox(width:6),
                       ])),
                       const SizedBox(height:3),
                       SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
