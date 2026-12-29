@@ -1114,13 +1114,13 @@ Widget _quickTask(String label, IconData icon, Color color, VoidCallback? action
                     SizedBox(width: width, child: TextField(
       textAlignVertical: TextAlignVertical.center,controller: _unit, decoration: const InputDecoration(labelText: 'الوحدة الكبرى', helperText: 'إجباري', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _majorInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'عدد الوحدات داخل الوحدة الكبرى', border: OutlineInputBorder(), isDense: true))),
+      textAlignVertical: TextAlignVertical.center,controller: _majorInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'مطلوب عند وجود وحدة أصغر', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _middleUnit, decoration: const InputDecoration(labelText: 'الوحدة الوسطى', border: OutlineInputBorder(), isDense: true))),
+      textAlignVertical: TextAlignVertical.center,controller: _middleUnit, decoration: const InputDecoration(labelText: 'الوحدة الوسطى', helperText: 'اختياري', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _middleInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'عدد الوحدات الصغرى داخل الوسطى', border: OutlineInputBorder(), isDense: true))),
+      textAlignVertical: TextAlignVertical.center,controller: _middleInner, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'عددها الداخلي', helperText: 'مطلوب عند إضافة وحدة صغرى', border: OutlineInputBorder(), isDense: true))),
                     SizedBox(width: width, child: TextField(
-      textAlignVertical: TextAlignVertical.center,controller: _minorUnit, decoration: const InputDecoration(labelText: 'الوحدة الصغرى', border: OutlineInputBorder(), isDense: true))),
+      textAlignVertical: TextAlignVertical.center,controller: _minorUnit, decoration: const InputDecoration(labelText: 'الوحدة الصغرى', helperText: 'اختياري', border: OutlineInputBorder(), isDense: true))),
                   ]);
                 }),
               ]),
