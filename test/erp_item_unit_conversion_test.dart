@@ -118,6 +118,27 @@ void main() {
       expect(() => ErpItemUnitConversion.validateUnits(invalid), throwsArgumentError);
     });
 
+    test('rejects fractional package counts', () {
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          majorInnerQuantity: 1.5,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          minorName: 'قطعة',
+          majorInnerQuantity: 12,
+          middleInnerQuantity: 2.5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('rejects non-finite or unrepresentable conversion counts', () {
       expect(
         () => ErpItemUnitConversion.buildUnits(
