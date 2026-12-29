@@ -181,6 +181,27 @@ void main() {
     expect(supplierProductService, contains("'max_quantity': maxQuantity"));
     expect(productService, contains('minimum_quantity, max_quantity'));
   });
+  test('supplier detail loads every ERP supplier item beyond the first 500 rows', () {
+    expect(app, contains('const pageSize = 500;'));
+    expect(app, contains('.range(offset, offset + pageSize - 1)'));
+    expect(app, contains('limit: 5000,'));
+    expect(app, isNot(contains(".limit(500);")));
+  });
+
+  test('main catalog and ERP master service page through the full visible catalog', () {
+    expect(app, contains('limit: 5000,'));
+    expect(productService, contains('.range(offset, pageEnd)'));
+    expect(productService, contains('.range(offset, offset + itemPageSize - 1)'));
+    expect(productService, contains('limit > 5000'));
+  });
+
+  test('supplier preview respects category rules, category visibility and stock-only mode', () {
+    expect(erpPartiesScreen, contains("select('selection_mode,stock_only')"));
+    expect(erpPartiesScreen, contains("from('erp_supplier_category_rules')"));
+    expect(erpPartiesScreen, contains("selectedCategoryIds.contains(categoryId)"));
+    expect(erpPartiesScreen, contains("visibleCategoryIds.contains(categoryId)"));
+  });
+
   test('supplier order terms and pricing policy use larger Tajawal text', () {
     expect(app, contains("fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25"));
     expect(app, contains("fontWeight: FontWeight.w600)),"));
