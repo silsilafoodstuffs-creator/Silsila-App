@@ -149,8 +149,14 @@ class ErpInventoryMasterRepository {
     if ((hasMiddle || hasMinor) && majorInnerQuantity == null) {
       throw ArgumentError('أدخل العدد الداخلي للوحدة الكبرى قبل حفظ الصنف.');
     }
+    if (!hasMiddle && !hasMinor && majorInnerQuantity != null) {
+      throw ArgumentError('لا تدخل عددًا داخليًا دون تعريف وحدة أصغر.');
+    }
     if (hasMiddle && hasMinor && middleInnerQuantity == null) {
       throw ArgumentError('أدخل العدد الداخلي للوحدة الوسطى قبل حفظ الصنف.');
+    }
+    if (!(hasMiddle && hasMinor) && middleInnerQuantity != null) {
+      throw ArgumentError('العدد الداخلي للوحدة الوسطى لا يُستخدم إلا عند وجود وحدة صغرى بعدها.');
     }
     final majorCount = majorInnerQuantity ?? 1;
     final middleCount = middleInnerQuantity ?? 1;
@@ -159,9 +165,6 @@ class ErpInventoryMasterRepository {
     }
     if (hasMiddle && hasMinor && (!middleCount.isFinite || middleCount < 1)) {
       throw ArgumentError('العدد الداخلي للوحدة الوسطى يجب أن يكون رقمًا صالحًا لا يقل عن 1.');
-    }
-    if (hasMinor && !hasMiddle && middleInnerQuantity != null) {
-      throw ArgumentError('لا يمكن إدخال عدد داخلي لوحدة وسطى غير معرفة.');
     }
     if (!purchasePrice.isFinite || !salePrice.isFinite || !reorderLevel.isFinite || !taxRate.isFinite ||
         purchasePrice < 0 || salePrice < 0 || reorderLevel < 0 || taxRate < 0 || taxRate > 100) {
