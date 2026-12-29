@@ -62,7 +62,7 @@ void main() {
     expect(merge, isNot(contains('return merged.take(limit)')));
   });
 
-  test('catalog reads bounded pages and forwards offsets to both catalogs', () {
+  test('catalog reads bounded prefixes and forwards supplier offsets', () {
     final source = File('lib/services/product_service.dart').readAsStringSync();
 
     final getProductsStart = source.indexOf('Future<List<Map<String, dynamic>>> getProducts');
@@ -75,7 +75,7 @@ void main() {
     final catalog = source.substring(getProductsStart, erpStart);
     expect(catalog, contains('int offset = 0'));
     expect(catalog, contains('.range(pageOffset, pageEnd)'));
-    expect(catalog, contains('offset: offset'));
+    expect(catalog, contains('offset: 0'));
 
     final erp = source.substring(erpStart, supplierStart);
     expect(erp, contains('required int limit'));
