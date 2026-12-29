@@ -41,8 +41,12 @@ class ProductService {
     String? supplierId,
     String? search,
     int limit = 100,
+    int offset = 0,
   }) async {
     _validateLimit(limit);
+    if (offset < 0 || offset > 1000000) {
+      throw ArgumentError('موضع بداية الصفحة غير صالح.');
+    }
 
     if (categoryId != null && categoryId <= 0) {
       throw ArgumentError('رقم القسم غير صالح.');
@@ -92,27 +96,22 @@ class ProductService {
       query = query.ilike('name', '%${_escapeLike(cleanSearch)}%');
     }
 
-    final marketplaceRows = <Map<String, dynamic>>[];
-    const marketplacePageSize = 500;
-    for (var offset = 0; offset < limit;) {
-      final pageEnd = offset + marketplacePageSize < limit
-          ? offset + marketplacePageSize - 1
-          : limit - 1;
-      final response = await query
-          .order('name', ascending: true)
-          .order('id')
-          .range(offset, pageEnd);
-      final page = _mapRows(response);
-      marketplaceRows.addAll(page);
-      if (page.length < pageEnd - offset + 1) break;
-      offset += marketplacePageSize;
-    }
+    // Read only the requested marketplace page. The previous implementation
+    // treated limit as an offset ceiling and always started at row zero, so
+    // callers could not continue catalog browsing without re-reading page one.
+    final marketplaceResponse = await query
+        .order('name', ascending: true)
+        .order('id')
+        .range(offset, offset + limit - 1);
+    final marketplaceRows = _mapRows(marketplaceResponse);
     try {
       final masterRows = await _getErpMasterProducts(
         activityType: cleanActivityType,
         category: cleanCategory,
         search: cleanSearch,
         enabled: supplierId == null && categoryId == null,
+        limit: limit,
+        offset: offset,
       );
       // Supplier-visible ERP item links are separate offer rows. Keep the
       // shared item master row as the product heading, then append one row per
@@ -134,6 +133,8 @@ class ProductService {
     required String? category,
     required String? search,
     required bool enabled,
+    required int limit,
+    required int offset,
   }) async {
     if (!enabled) return const <Map<String, dynamic>>[];
     final db = _requireClient;
@@ -196,23 +197,17 @@ class ProductService {
         .select('id,company_id,category_id:category_id,item_code,item_name,base_unit,sale_price,is_active,show_in_app,brand_name,package_description')
         .eq('is_active', true)
         .eq('show_in_app', true);
-    // Fetch in bounded pages, then apply the complete visible category set in memory.
-    // This avoids oversized PostgREST IN URLs and keeps activity filtering exact.
+    // Fetch exactly one bounded page. Unit metadata, images and supplier offers
+    // are deliberately not prerequisites for reading this item page.
     if (search != null) itemQuery = itemQuery.ilike('item_name', '%${_escapeLike(search)}%');
-    final rawItems = <Map<String, dynamic>>[];
-    const itemPageSize = 500;
-    for (var offset = 0;; offset += itemPageSize) {
-      final itemRows = await itemQuery
-          .order('item_name')
-          .order('item_code')
-          .order('id')
-          .range(offset, offset + itemPageSize - 1);
-      final page = (itemRows as List)
-          .map((raw) => Map<String, dynamic>.from(raw as Map))
-          .toList(growable: false);
-      rawItems.addAll(page);
-      if (page.length < itemPageSize) break;
-    }
+    final itemRows = await itemQuery
+        .order('item_name')
+        .order('item_code')
+        .order('id')
+        .range(offset, offset + limit - 1);
+    final rawItems = (itemRows as List)
+        .map((raw) => Map<String, dynamic>.from(raw as Map))
+        .toList(growable: true);
     // Apply activity scoping only when category metadata was actually
     // retrieved. If it timed out, keep valid active/app-visible items instead
     // of turning a metadata outage into an empty catalog. Missing category
@@ -561,6 +556,7 @@ class ProductService {
       supplierId: cleanSupplierId,
       activityType: activityType,
       limit: limit,
+      offset: offset,
     );
   }
 
