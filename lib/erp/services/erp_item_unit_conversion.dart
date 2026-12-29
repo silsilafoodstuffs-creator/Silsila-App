@@ -80,6 +80,29 @@ class ErpItemUnitConversion {
     'is_selectable': true,
   };
 
+  /// Prefer the unit named by erp_items.base_unit. Older catalog rows can
+  /// carry a legacy is_base_unit flag on a different package level.
+  static Map<String, dynamic>? preferredSelectableUnit({
+    required String? itemBaseUnit,
+    required List<Map<String, dynamic>> units,
+  }) {
+    final selectable = units.where((unit) =>
+      unit['is_selectable'] == true && unit['is_implicit'] != true
+    ).toList(growable: false);
+    if (selectable.isEmpty) return null;
+
+    final baseName = _key(itemBaseUnit ?? '');
+    if (baseName.isNotEmpty) {
+      for (final unit in selectable) {
+        if (_key(unit['unit_name']) == baseName) return unit;
+      }
+    }
+    for (final unit in selectable) {
+      if (unit['is_base_unit'] == true) return unit;
+    }
+    return selectable.first;
+  }
+
   static String _key(dynamic value) => value.toString().trim().toLowerCase();
 
   static double priceForUnit({
