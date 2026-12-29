@@ -182,10 +182,14 @@ void main() {
     expect(productService, contains('minimum_quantity, max_quantity'));
   });
   test('supplier detail loads every ERP supplier item beyond the first 500 rows', () {
-    expect(app, contains('const pageSize = 500;'));
-    expect(app, contains('.range(offset, offset + pageSize - 1)'));
+    final start = app.indexOf('class _SupplierDetailScreenState');
+    final end = app.indexOf('class SupplierProductsScreen', start);
+    final supplierDetail = app.substring(start, end);
+    expect(supplierDetail, contains('const pageSize = 500;'));
+    expect(supplierDetail, contains('.range(offset, offset + pageSize - 1)'));
+    expect(supplierDetail, contains(".order('item_id')"));
+    expect(supplierDetail, isNot(contains('.limit(500)')));
     expect(app, contains('limit: 5000,'));
-    expect(app, isNot(contains(".limit(500);")));
   });
 
   test('main catalog and ERP master service page through the full visible catalog', () {
