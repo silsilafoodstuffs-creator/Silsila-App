@@ -136,7 +136,8 @@ class _ErpDataImportScreenState extends State<ErpDataImportScreen> {
         parsed = sheet.rows.map((row) => row.map((cell) => cell?.value?.toString() ?? '').toList()).toList();
       }
       if (parsed.length < 2) throw Exception('يجب أن يحتوي الملف على صف عناوين وصف بيانات واحد على الأقل.');
-      final minimumColumns = screen == 'دليل الأصناف' ? 9 : _columns.length;\n      if (parsed.first.length < minimumColumns) throw Exception('عدد الأعمدة أقل من عدد أعمدة قالب هذه الشاشة.');
+      final minimumColumns = screen == 'دليل الأصناف' ? 9 : _columns.length;
+      if (parsed.first.length < minimumColumns) throw Exception('عدد الأعمدة أقل من عدد أعمدة قالب هذه الشاشة.');
       setState(() {
         _rows = parsed.skip(1).where((row) => row.any((v) => v.trim().isNotEmpty)).toList();
         _fileName = file.name;
