@@ -2469,21 +2469,33 @@ class _MainShellState extends State<MainShell> {
         );
         if (rows.isEmpty) break;
 
-        // Exclude suppliers whose linked account is inactive, hidden, or currently suspended.
-        final visibleIds = await _visibleAppProfileIds(
-          rows.map((row) => row['id'] ?? row['profile_id']),
-        );
-        final displayedSupplierIds = allProducts
-            .map((product) => (product.supplierId ?? '').trim())
+        // supplier_directory is the authoritative public directory. It contains
+        // both approved supplier profiles and active, non-demo ERP supplier
+        // parties; ERP party IDs do not exist in profiles and must not be
+        // discarded by profile-only visibility checks.
+        final rowIds = rows
+            .map((row) => (row['id'] ?? row['profile_id'] ?? '').toString().trim())
+            .where((id) => id.isNotEmpty)
+            .toSet()
+            .toList(growable: false);
+        final profileRows = rowIds.isEmpty
+            ? <dynamic>[]
+            : await database!.from('profiles').select('id').inFilter('id', rowIds);
+        final profileIds = (profileRows as List)
+            .map((row) => (row['id'] ?? '').toString())
             .where((id) => id.isNotEmpty)
             .toSet();
-        visibleRows.addAll(
-          rows.where((row) {
-            final supplierId = (row['id'] ?? row['profile_id'] ?? '').toString();
-            return visibleIds.contains(supplierId) &&
-                displayedSupplierIds.contains(supplierId);
-          }),
-        );
+        final visibleProfileIds = await _visibleAppProfileIds(profileIds);
+        visibleRows.addAll(rows.where((row) {
+          final supplierId = (row['id'] ?? row['profile_id'] ?? '').toString();
+          // Apply account publication/suspension rules to real app profiles.
+          // ERP supplier parties are already scoped by supplier_directory:
+          // active=true and is_demo_data=false in its security-definer source.
+          if (profileIds.contains(supplierId)) {
+            return visibleProfileIds.contains(supplierId);
+          }
+          return (row['account_status'] ?? '').toString() == 'active';
+        }));
 
         offset += rows.length;
         page += 1;
