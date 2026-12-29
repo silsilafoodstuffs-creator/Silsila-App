@@ -85,9 +85,8 @@ void main() {
   });
 
   test('Silsila virtual supplier does not duplicate its linked ERP party offer', () {
-    expect(productService, contains("from('erp_parties')"));
-    expect(productService, contains(".eq('linked_profile_id', silsilaId)"));
-    expect(productService, contains('linkedSilsilaSupplierIds.contains'));
+    expect(productService, contains("final silsilaName = (silsila['full_name'] ?? 'سلسلة')"));
+    expect(productService, contains("offerSupplierName.contains(silsilaName)"));
     expect(productService, contains('virtual all-master-items policy'));
   });
 
