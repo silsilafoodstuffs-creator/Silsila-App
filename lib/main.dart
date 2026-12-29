@@ -4868,12 +4868,23 @@ class _MainShellState extends State<MainShell> {
   }
 
   String _catalogUnitOptionLabel(Product product, String unitName) {
-    final row = product.unitOptions.where((item) =>
-        (item['unit_name'] ?? '').toString().trim() == unitName).toList();
-    if (row.isEmpty) return unitName;
-    final level = int.tryParse((row.first['unit_level'] ?? '').toString());
-    final label = _catalogUnitChain(product, fromLevel: level);
-    return label.isEmpty ? unitName : label;
+    final units = _catalogOrderedUnits(product);
+    final index = units.indexWhere((row) =>
+        (row['unit_name'] ?? '').toString().trim() == unitName);
+    if (index < 0 || index >= units.length - 1) return unitName;
+    final current = units[index];
+    final next = units[index + 1];
+    final nextName = (next['unit_name'] ?? '').toString().trim();
+    final currentInner = current['inner_quantity'];
+    final currentFactor = current['conversion_factor'];
+    final nextFactor = next['conversion_factor'];
+    final ratio = currentInner is num && currentInner > 0
+        ? currentInner.toDouble()
+        : currentFactor is num && nextFactor is num && nextFactor > 0
+            ? currentFactor.toDouble() / nextFactor.toDouble()
+            : 0.0;
+    final count = _catalogUnitNumber(ratio);
+    return nextName.isEmpty || count.isEmpty ? unitName : '$unitName=$count×$nextName';
   }
 
   Widget _catalogUnitSelector(Product product, {bool global = false}) {
