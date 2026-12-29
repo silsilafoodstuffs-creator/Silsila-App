@@ -364,8 +364,8 @@ class _ErpInventoryMasterScreenState extends State<ErpInventoryMasterScreen> {
     final sale = double.tryParse(_salePrice.text.trim()) ?? -1;
     final reorder = double.tryParse(_reorder.text.trim()) ?? -1;
     final taxRate = double.tryParse(_taxRate.text.trim()) ?? -1;
-    final majorInner = double.tryParse(_majorInner.text.trim()) ?? -1;
-    final middleInner = double.tryParse(_middleInner.text.trim()) ?? -1;
+    final majorInner = _majorInner.text.trim().isEmpty ? null : double.tryParse(_majorInner.text.trim()) ?? -1;
+    final middleInner = _middleInner.text.trim().isEmpty ? null : double.tryParse(_middleInner.text.trim()) ?? -1;
     final validSecondaryCategory = _categories.any((c)=>_s(c['id'])==_itemCategoryId && c['is_active']==true && _isSecondaryCategory(c));
     if (!validSecondaryCategory) {
       setState(() { _error = 'اختار الفئة الثانوية المرتبطة بفئة فرعية ورئيسية لتوليد كود الصنف تلقائيًا.'; _message = null; });
@@ -393,7 +393,7 @@ class _ErpInventoryMasterScreenState extends State<ErpInventoryMasterScreen> {
       final generatedItemCode = await _repo.createItem(companyId: _company.text, name: _itemName.text,
         barcode: _barcode.text, categoryId: _itemCategoryId, brandId: _itemBrandId, unit: _unit.text,
         middleUnit: _middleUnit.text, minorUnit: _minorUnit.text,
-        majorInnerQuantity: majorInner, middleInnerQuantity: _middleUnit.text.trim().isEmpty ? null : middleInner,
+        majorInnerQuantity: majorInner, middleInnerQuantity: _middleUnit.text.trim().isEmpty || _minorUnit.text.trim().isEmpty ? null : middleInner,
         purchasePrice: purchase,
         salePrice: sale, taxRate: taxRate, reorderLevel: reorder, expiryTracking: _expiry,
         imageBytes: imageBytes, imageMimeType: imageBytes == null ? null : contentType);
