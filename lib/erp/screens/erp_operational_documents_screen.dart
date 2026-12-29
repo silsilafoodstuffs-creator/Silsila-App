@@ -789,10 +789,15 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       );
       if (mounted) setState(() => _unitsByItem[_itemId!] = itemUnits!);
     }
-    final baseUnitOptions = itemUnits
-        .where((unit) => unit['is_base_unit'] == true && unit['is_selectable'] == true)
-        .toList();
-    final baseUnitId = baseUnitOptions.isEmpty ? null : _s(baseUnitOptions.first['id']);
+    final currentItem = _items.firstWhere(
+      (item) => _s(item['id']) == _itemId,
+      orElse: () => <String, dynamic>{},
+    );
+    final preferredUnit = ErpItemUnitConversion.preferredSelectableUnit(
+      itemBaseUnit: _s(currentItem['base_unit']),
+      units: itemUnits,
+    );
+    final baseUnitId = preferredUnit == null ? null : _s(preferredUnit['id']);
     setState(() { _saving = true; _error = null; _message = null; });
     try {
       final price = await _repo.resolvePrice(
@@ -1185,8 +1190,11 @@ class _ErpOperationalDocumentsScreenState extends State<ErpOperationalDocumentsS
       quantityFocusNodes[id] = FocusNode(debugLabel: 'quantity-$id');
       unitFocusNodes[id] = FocusNode(debugLabel: 'unit-$id');
       final options = unitsByItem[id] ?? [];
-      final base = options.where((unit) => unit['is_base_unit'] == true);
-      selectedUnits[id] = base.isNotEmpty ? _s(base.first['id']) : (options.isNotEmpty ? _s(options.first['id']) : '');
+      final preferredUnit = ErpItemUnitConversion.preferredSelectableUnit(
+        itemBaseUnit: _s(item['base_unit']),
+        units: options,
+      );
+      selectedUnits[id] = preferredUnit == null ? '' : _s(preferredUnit['id']);
     }
     for (final item in pickerItems) {
       ensurePickerItem(item);
