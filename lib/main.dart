@@ -1614,6 +1614,7 @@ class _MainShellState extends State<MainShell> {
   final Set<String> expandedBrowseClassifications = <String>{};
   final Set<String> expandedDirectoryRecords = <String>{};
   final Set<String> selectedDirectoryRecords = <String>{};
+  final Set<String> selectedCatalogProducts = <String>{};
   String activity = activityTypes.isNotEmpty ? activityTypes.first : 'مواد غذائية';
   String? currentActivityCode;
   bool _startupIntroAdvertisementAttempted = false;
@@ -5368,9 +5369,21 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  void toggleProductSelection(String productKey) {
+    final key = productKey.trim();
+    if (key.isEmpty) return;
+    setState(() {
+      if (!selectedCatalogProducts.add(key)) {
+        selectedCatalogProducts.remove(key);
+      }
+    });
+  }
+
   Widget productCard(Product product) {
     final favoriteKey = product.id == null ? product.name : 'product:${product.id}';
     final favorite = favorites.contains(favoriteKey);
+    final minimumInvoice = product.minimumInvoice;
+    final maximumInvoice = product.maximumInvoice;
     return Card(
       clipBehavior: Clip.antiAlias,
       color: Colors.white,
@@ -5398,8 +5411,8 @@ class _MainShellState extends State<MainShell> {
                   child: Row(
                     children: [
                       Checkbox(
-                        value: selectedProducts.contains(product.id),
-                        onChanged: (_) => toggleProductSelection(product.id!),
+                        value: selectedCatalogProducts.contains(product.cartKey),
+                        onChanged: (_) => toggleProductSelection(product.cartKey),
                         activeColor: purple,
                       ),
                       Text(
@@ -5466,11 +5479,11 @@ class _MainShellState extends State<MainShell> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (product.minimumInvoice != null && product.maximumInvoice != null)
+                if (minimumInvoice != null && maximumInvoice != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     child: Text(
-                      '${product.minimumInvoice.toStringAsFixed(0)} – ${product.maximumInvoice.toStringAsFixed(0)} ج.م',
+                      '${minimumInvoice.toStringAsFixed(0)} – ${maximumInvoice.toStringAsFixed(0)} ج.م',
                       style: const TextStyle(
                         color: Colors.grey,
                         fontSize: 9,
