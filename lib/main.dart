@@ -1660,6 +1660,7 @@ class _MainShellState extends State<MainShell> {
   bool isApprovedSupplier = false;
   int unreadNotifications = 0;
   bool loadingLiveProducts = false;
+  bool loadingLiveCategories = false;
   String? productLoadMessage;
 
   // Real catalog data takes precedence whenever Supabase is configured.
@@ -2075,6 +2076,9 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> loadLiveCategories() async {
     if (database == null) return;
+    if (!loadingLiveCategories) {
+      setState(() => loadingLiveCategories = true);
+    }
     try {
       final selectedActivity = activity == 'الكل'
           ? null
@@ -2121,6 +2125,8 @@ class _MainShellState extends State<MainShell> {
         liveCategoryImages.clear();
         liveCategoryImageMimes.clear();
       });
+    } finally {
+      if (mounted) setState(() => loadingLiveCategories = false);
     }
   }
 
@@ -3386,6 +3392,15 @@ class _MainShellState extends State<MainShell> {
             });
           },
         ),
+        if (loadingLiveProducts && selectedEntity == 'فئات' && selectedCategory == 'الكل')
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 9),
+            child: Text(
+              'جارٍ التحميل...',
+              style: TextStyle(color: Colors.blue, fontSize: 11),
+              textAlign: TextAlign.center,
+            ),
+          ),
         const SizedBox(height: 9),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -4928,38 +4943,38 @@ class _MainShellState extends State<MainShell> {
           )
         else ...[
           if (favoritesTabIndex == 0) ...[
-            _favoriteFilterRow(<String>['الكل', ...productCategories], selectedFavoriteCategory, purple,
+            _favoriteFilterRow(productCategories, selectedFavoriteCategory, purple,
                 (value) => setState(() {
                   selectedFavoriteCategory = value;
                   selectedFavoriteSubcategory = 'الكل';
                   selectedFavoriteBrand = 'الكل';
                 })),
             if (selectedFavoriteCategory != 'الكل' && subcategoriesForCategory.isNotEmpty)
-              _favoriteFilterRow(<String>['الكل', ...subcategoriesForCategory], selectedFavoriteSubcategory, purple,
+              _favoriteFilterRow(subcategoriesForCategory, selectedFavoriteSubcategory, purple,
                   (value) => setState(() {
                     selectedFavoriteSubcategory = value;
                     selectedFavoriteBrand = 'الكل';
                   })),
             if (selectedFavoriteSubcategory != 'الكل' && brandsForCategory.isNotEmpty)
-              _favoriteFilterRow(<String>['الكل', ...brandsForCategory], selectedFavoriteBrand, purple,
+              _favoriteFilterRow(brandsForCategory, selectedFavoriteBrand, purple,
                   (value) => setState(() => selectedFavoriteBrand = value)),
             ...productRows.map(_favoriteProductRow),
             if (productRows.isEmpty) _favoriteEmptyState('لا توجد أصناف في هذا التصنيف.'),
           ],
           if (favoritesTabIndex == 1) ...[
-            _favoriteFilterRow(<String>['الكل', ...supplierClasses], selectedFavoriteClassification, purple,
+            _favoriteFilterRow(supplierClasses, selectedFavoriteClassification, purple,
                 (value) => setState(() => selectedFavoriteClassification = value)),
             ...supplierRows.map(_favoriteSupplierRow),
             if (supplierRows.isEmpty) _favoriteEmptyState('لا يوجد موردون في هذا التصنيف.'),
           ],
           if (favoritesTabIndex == 3) ...[
-            _favoriteFilterRow(<String>['الكل', ...customerClasses], selectedFavoriteClassification, purple,
+            _favoriteFilterRow(customerClasses, selectedFavoriteClassification, purple,
                 (value) => setState(() => selectedFavoriteClassification = value)),
             ...customerRows.map(_favoriteCustomerRow),
             if (customerRows.isEmpty) _favoriteEmptyState('لا يوجد عملاء في هذا التصنيف.'),
           ],
           if (favoritesTabIndex == 2) ...[
-            _favoriteFilterRow(<String>['الكل', ...shippingClasses], selectedFavoriteClassification, purple,
+            _favoriteFilterRow(shippingClasses, selectedFavoriteClassification, purple,
                 (value) => setState(() => selectedFavoriteClassification = value)),
             ...shippingRows.map(_favoriteShippingRow),
             if (shippingRows.isEmpty) _favoriteEmptyState('لا توجد شركات شحن في هذا التصنيف.'),
@@ -5244,45 +5259,104 @@ class _MainShellState extends State<MainShell> {
                   Center(
                     child: Icon(product.icon, size: 62, color: purple),
                   ),
-                  Positioned(
-                    left: 2,
-                    top: 2,
-                    child: IconButton(
-                      onPressed: () => toggleProductFavorite(product),
-                      icon: Icon(
-                        favorite ? Icons.favorite : Icons.favorite_border,
-                        color: favorite ? pink : purple,
-                      ),
-                    ),
-                  ),
-                ],
+                  ]
               ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Text(
-              product.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: selectedProducts.contains(product.id),
+                        onChanged: (_) => toggleProductSelection(product.id!),
+                        activeColor: purple,
+                      ),
+                      Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Tajawal',
+                          fontWeight: FontWeight.bold,
+                          color: purple,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              '${product.price.toStringAsFixed(0)} ج.م / ${product.unit}',
-              style: const TextStyle(
-                color: purple,
-                fontWeight: FontWeight.bold,
-              ),
+            child: Wrap(
+              alignment: WrapAlignment.start,
+              children: [
+                Text(
+                  '${product.price.toStringAsFixed(0)} ج.م',
+                  style: const TextStyle(
+                    color: purple,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (_catalogUnitConversionLabel(product).isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Text(
+                      _catalogUnitConversionLabel(product),
+                      style: const TextStyle(
+                        color: Colors.green,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
+          if (true)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Wrap(
+                alignment: WrapAlignment.start,
+                children: [
+                  IconButton(
+                    onPressed: () => toggleProductFavorite(product),
+                    icon: Icon(
+                      favorite ? Icons.favorite : Icons.favorite_border,
+                      color: favorite ? pink : purple,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(6),
-            child: FilledButton(
-              onPressed: () => addToCart(product),
-              child: Text(silsilaText(silsilaText('أضف للسلة'))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (product.minimumInvoice != null && product.maximumInvoice != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Text(
+                      '${product.minimumInvoice.toStringAsFixed(0)} – ${product.maximumInvoice.toStringAsFixed(0)} ج.م',
+                      style: const TextStyle(
+                        color: Colors.grey,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: () => addToCart(product),
+                  child: Text(silsilaText(silsilaText('أضف للسلة'))),
+                ),
+              ],
             ),
           ),
         ],
