@@ -47,6 +47,24 @@ void main() {
     expect(source, contains("..._visibleOffers.map((offer)"));
   });
 
+  test('ERP catalog remains visible when category metadata is empty', () {
+    final service = File('lib/services/product_service.dart').readAsStringSync();
+    expect(service, isNot(contains('if (categories.isEmpty) return const <Map<String, dynamic>>[];')));
+    expect(service, contains('if (category != null && categoriesById.isNotEmpty &&'));
+    expect(service, contains("final categoryName = (itemCategory?['category_name'] ?? 'غير مصنف').toString();"));
+    expect(service, contains('Warehouse visibility is supplementary metadata.'));
+  });
+
+  test('supplier directory retains active ERP supplier parties without profile rows', () {
+    final source = File('lib/main.dart').readAsStringSync();
+    expect(source, contains("from('profiles').select('id').inFilter('id', rowIds)"));
+    expect(source, contains('if (database!.auth.currentUser == null)'));
+    expect(source, contains('Anonymous clients cannot SELECT public.profiles'));
+    expect(source, contains('if (profileIds.contains(supplierId))'));
+    expect(source, contains("return (row['account_status'] ?? '').toString() == 'active';"));
+    expect(source, isNot(contains('displayedSupplierIds.contains(supplierId)')));
+  });
+
   test('administrators see the full activity master while guests see active published activities', () {
     final source = File('lib/main.dart').readAsStringSync();
     expect(source, contains("getActivityNames(includeHidden: false)"));

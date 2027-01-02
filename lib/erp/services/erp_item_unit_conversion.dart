@@ -10,14 +10,21 @@ class ErpItemUnitConversion {
     final middle = middleName?.trim() ?? '';
     final minor = minorName?.trim() ?? '';
     if (major.isEmpty) throw ArgumentError('الوحدة الكبرى مطلوبة.');
-    if (majorInnerQuantity <= 0 || middleInnerQuantity <= 0) {
-      throw ArgumentError('الأعداد الداخلية يجب أن تكون أكبر من صفر.');
+    if (!majorInnerQuantity.isFinite ||
+        !middleInnerQuantity.isFinite ||
+        majorInnerQuantity <= 0 ||
+        middleInnerQuantity <= 0) {
+      throw ArgumentError('الأعداد الداخلية يجب أن تكون أرقامًا محدودة وأكبر من صفر.');
     }
     final hasMiddle = middle.isNotEmpty;
     final hasMinor = minor.isNotEmpty;
     final rows = <Map<String, dynamic>>[];
     if (hasMiddle && hasMinor) {
-      rows.add(_row(1, major, majorInnerQuantity * middleInnerQuantity, false, majorInnerQuantity));
+      final majorFactor = majorInnerQuantity * middleInnerQuantity;
+      if (!majorFactor.isFinite || majorFactor <= 0) {
+        throw ArgumentError('معامل تحويل الوحدة الكبرى خارج النطاق الصالح.');
+      }
+      rows.add(_row(1, major, majorFactor, false, majorInnerQuantity));
       rows.add(_row(2, middle, middleInnerQuantity, false, middleInnerQuantity));
       rows.add(_row(3, minor, 1, true, null));
     } else if (hasMiddle) {
@@ -73,6 +80,29 @@ class ErpItemUnitConversion {
     'is_selectable': true,
   };
 
+  /// Prefer the unit named by erp_items.base_unit. Older catalog rows can
+  /// carry a legacy is_base_unit flag on a different package level.
+  static Map<String, dynamic>? preferredSelectableUnit({
+    required String? itemBaseUnit,
+    required List<Map<String, dynamic>> units,
+  }) {
+    final selectable = units.where((unit) =>
+      unit['is_selectable'] == true && unit['is_implicit'] != true
+    ).toList(growable: false);
+    if (selectable.isEmpty) return null;
+
+    final baseName = _key(itemBaseUnit ?? '');
+    if (baseName.isNotEmpty) {
+      for (final unit in selectable) {
+        if (_key(unit['unit_name']) == baseName) return unit;
+      }
+    }
+    for (final unit in selectable) {
+      if (unit['is_base_unit'] == true) return unit;
+    }
+    return selectable.first;
+  }
+
   static String _key(dynamic value) => value.toString().trim().toLowerCase();
 
   static double priceForUnit({
@@ -80,9 +110,19 @@ class ErpItemUnitConversion {
     required double selectedConversionFactor,
     required double largestConversionFactor,
   }) {
-    if (selectedConversionFactor <= 0 || largestConversionFactor <= 0) {
-      throw ArgumentError('معامل التحويل يجب أن يكون أكبر من صفر.');
+    if (!majorUnitPrice.isFinite ||
+        majorUnitPrice < 0 ||
+        !selectedConversionFactor.isFinite ||
+        !largestConversionFactor.isFinite ||
+        selectedConversionFactor <= 0 ||
+        largestConversionFactor <= 0) {
+      throw ArgumentError('السعر ومعاملات التحويل يجب أن تكون أرقامًا محدودة وصالحة.');
     }
-    return majorUnitPrice * selectedConversionFactor / largestConversionFactor;
+    final price =
+        majorUnitPrice * selectedConversionFactor / largestConversionFactor;
+    if (!price.isFinite || price < 0) {
+      throw ArgumentError('سعر الوحدة الناتج خارج النطاق الصالح.');
+    }
+    return price;
   }
 }

@@ -1037,7 +1037,13 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
               child: Wrap(spacing: 10, runSpacing: 4, children: [
                 Text('أقل فاتورة: ${s(row['minimum_invoice']).isEmpty ? 'غير محدد' : s(row['minimum_invoice']) + ' ج.م'}'),
                 Text('أقصى فاتورة: ${s(row['maximum_invoice']).isEmpty ? 'غير محدد' : s(row['maximum_invoice']) + ' ج.م'}'),
-                Text(s(row['price_policy']) == 'negotiable' ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'),
+                Text(
+                  s(row['price_policy']) == 'negotiable' ? 'التفاوض: مسموح' : 'التفاوض: الأسعار نهائية',
+                  style: TextStyle(
+                    color: s(row['price_policy']) == 'negotiable' ? Colors.green : Colors.black54,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ]),
             ),
             if (kind == 'supplier') Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, runSpacing: 6, children: [
@@ -1170,11 +1176,11 @@ class _ErpPartiesScreenState extends State<ErpPartiesScreen> {
             Expanded(child: _text('maximum_invoice', 'أقصى قيمة فاتورة (ج.م)')),
             const SizedBox(width: 8),
             Expanded(child: _drop(
-              label: 'سياسة السعر',
+              label: 'التفاوض',
               value: selectedPricePolicy,
               items: const [
                 DropdownMenuItem(value: 'fixed', child: Text('أسعار نهائية')),
-                DropdownMenuItem(value: 'negotiable', child: Text('التفاوض البسيط مسموح')),
+                DropdownMenuItem(value: 'negotiable', child: Text('مسموح')),
               ],
               onChanged: (value) => setState(() => selectedPricePolicy = value ?? 'fixed'),
             )),
@@ -1224,14 +1230,14 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
     try {
       final results = await Future.wait<dynamic>([
         db.from('erp_items')
-            .select('id,item_code,item_name,image_url,is_active,show_in_app')
+            .select('id,item_code,item_name,image_url,is_active,show_in_app,category_id')
             .eq('company_id', widget.companyId)
             .eq('is_active', true)
             .eq('show_in_app', true)
             .order('item_code')
             .limit(5000),
         db.from('erp_supplier_item_settings')
-            .select('selection_mode')
+            .select('selection_mode,stock_only')
             .eq('company_id', widget.companyId)
             .eq('supplier_id', widget.supplierId)
             .maybeSingle(),
@@ -1240,6 +1246,16 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
             .eq('company_id', widget.companyId)
             .eq('supplier_id', widget.supplierId)
             .eq('is_active', true),
+        db.from('erp_supplier_category_rules')
+            .select('category_id')
+            .eq('company_id', widget.companyId)
+            .eq('supplier_id', widget.supplierId),
+        db.from('erp_item_categories')
+            .select('id')
+            .eq('company_id', widget.companyId)
+            .eq('is_active', true)
+            .eq('show_in_app', true)
+            .limit(3000),
         db.from('erp_v_inventory_item_stock_status')
             .select('item_id,available_quantity,quantity_on_hand')
             .eq('company_id', widget.companyId)
@@ -1251,9 +1267,15 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
       final linkedIds = (results[2] as List)
           .map((e) => s((e as Map)['item_id']))
           .toSet();
+      final selectedCategoryIds = (results[3] as List)
+          .map((e) => s((e as Map)['category_id']))
+          .toSet();
+      final visibleCategoryIds = (results[4] as List)
+          .map((e) => s((e as Map)['id']))
+          .toSet();
       available.clear();
       onHand.clear();
-      for (final raw in results[3] as List) {
+      for (final raw in results[5] as List) {
         final row = Map<String, dynamic>.from(raw);
         final id = s(row['item_id']);
         available[id] = (available[id] ?? 0) + ((row['available_quantity'] as num?)?.toDouble() ?? 0);
@@ -1261,8 +1283,15 @@ class _SupplierCatalogPreviewDialogState extends State<_SupplierCatalogPreviewDi
       }
       items = (results[0] as List)
           .map((e) => Map<String, dynamic>.from(e))
-          .where((item) => (allMode || linkedIds.contains(s(item['id']))) &&
-              (!stockOnly || (onHand[s(item['id'])] ?? 0) > 0))
+          .where((item) {
+            final itemId = s(item['id']);
+            final categoryId = s(item['category_id']);
+            return visibleCategoryIds.contains(categoryId) &&
+                (allMode ||
+                    linkedIds.contains(itemId) ||
+                    selectedCategoryIds.contains(categoryId)) &&
+                (!stockOnly || (onHand[itemId] ?? 0) > 0);
+          })
           .toList();
       if (mounted) setState(() { loading = false; });
     } catch (e) {

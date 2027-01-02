@@ -160,8 +160,16 @@ class ErpInventoryMasterRepository {
     if (hasMinor && !hasMiddle && middleInnerQuantity != null) {
       throw ArgumentError('لا يمكن إدخال عدد داخلي لوحدة وسطى غير معرفة.');
     }
-    if (purchasePrice < 0 || salePrice < 0 || reorderLevel < 0 || taxRate < 0 || taxRate > 100) {
-      throw ArgumentError('الأسعار وحد إعادة الطلب لا تقبل القيم السالبة، ونسبة الضريبة من 0 إلى 100.');
+    if (!purchasePrice.isFinite ||
+        !salePrice.isFinite ||
+        !reorderLevel.isFinite ||
+        !taxRate.isFinite ||
+        purchasePrice < 0 ||
+        salePrice < 0 ||
+        reorderLevel < 0 ||
+        taxRate < 0 ||
+        taxRate > 100) {
+      throw ArgumentError('الأسعار وحد إعادة الطلب يجب أن تكون أرقامًا محدودة وغير سالبة، ونسبة الضريبة من 0 إلى 100.');
     }
 
     final units = ErpItemUnitConversion.buildUnits(

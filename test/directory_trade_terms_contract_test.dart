@@ -27,10 +27,12 @@ void main() {
     expect(app, contains('قيمة ثابتة للمنطقة'));
   });
 
-  test('catalog shows major-to-minor unit conversion beside the item', () {
+  test('catalog shows only the saved major-to-minor unit chain beside the item', () {
     expect(app, contains('final majorUnit = product.unit.trim()'));
-    expect(app, contains('final innerQuantity = product.packageCount > 0'));
-    expect(app, contains(r"$majorUnit = $innerQuantity $minorUnit"));
+    expect(app, contains('_catalogUnitChain(product)'));
+    expect(app, contains(r"label += '=$count$nextName'"));
+    expect(app, contains(r"'$unitName=$count×$nextName'"));
+    expect(app, isNot(contains('وحدة صغرى')));
   });
 
   test('supplier service requests the added commercial terms', () {

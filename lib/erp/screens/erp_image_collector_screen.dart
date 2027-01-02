@@ -878,23 +878,35 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
         if(raw==null)throw Exception('كود الصنف غير موجود في الشركة الحالية.');
         item['database_item_id']=raw['id'].toString();
         _rowController(item,'item_name_ar').text=(raw['item_name']??'').toString();_rowController(item,'item_name_en').text=(raw['item_name_en']??'').toString();
-        _rowController(item,'minor_unit').text=(raw['base_unit']??'قطعة').toString();_rowController(item,'sale_price').text=(raw['sale_price']??0).toString();
+        _rowController(item,'minor_unit').text='';
+        _rowController(item,'sale_price').text=(raw['sale_price']??0).toString();
         _rowController(item,'tax_rate').text=(raw['tax_rate']??0).toString();_rowController(item,'pricing_area').text=(raw['pricing_area']??1).toString();_rowController(item,'weight_kg').text=(raw['weight_kg']??0).toString();_rowController(item,'length_cm').text=(raw['length_cm']??0).toString();_rowController(item,'width_cm').text=(raw['width_cm']??0).toString();_rowController(item,'height_cm').text=(raw['height_cm']??0).toString();
         final desc=(raw['package_description']??'').toString().split('=');
         if(desc.length>1){_rowController(item,'major_unit').text=desc.first.trim();final p=desc[1].trim().split(RegExp(r'\s+'));if(p.isNotEmpty)_rowController(item,'internal_count').text=p.first;}
-        final units=await db.from('erp_item_units').select('unit_name,conversion_factor,is_base_unit,unit_level,inner_quantity').eq('company_id',company).eq('item_id',raw['id'].toString()).eq('is_active',true).order('conversion_factor',ascending:true);
-        for(final u in (units as List).map((e)=>Map<String,dynamic>.from(e))){
+        final units=await db.from('erp_item_units').select('unit_name,conversion_factor,unit_level,inner_quantity,is_implicit').eq('company_id',company).eq('item_id',raw['id'].toString()).eq('is_active',true).order('unit_level');
+        final unitRows=(units as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+        final hasLevel3=unitRows.any((u)=>int.tryParse((u['unit_level']??'').toString())==3&&u['is_implicit']!=true);
+        final hasStructuredLevels=unitRows.any((u)=>u['unit_level']!=null);
+        if(!hasStructuredLevels){
+          _rowController(item,'minor_unit').text=(raw['base_unit']??'قطعة').toString();
+        }
+        for(final u in unitRows){
           final level=int.tryParse((u['unit_level']??'').toString());
-          if(level==3||u['is_base_unit']==true){
-            _rowController(item,'minor_unit').text=(u['unit_name']??'قطعة').toString();
+          final unitName=(u['unit_name']??'').toString();
+          if(level==3){
+            _rowController(item,'minor_unit').text=unitName;
           }else if(level==2&&u['is_implicit']!=true){
-            _rowController(item,'middle_unit').text=(u['unit_name']??'').toString();
-            _rowController(item,'middle_internal_count').text=(u['inner_quantity']??1).toString();
+            if(hasLevel3){
+              _rowController(item,'middle_unit').text=unitName;
+              _rowController(item,'middle_internal_count').text=(u['inner_quantity']??1).toString();
+            }else{
+              _rowController(item,'minor_unit').text=unitName;
+            }
           }else if(level==1){
-            _rowController(item,'major_unit').text=(u['unit_name']??'').toString();
-            _rowController(item,'internal_count').text=(u['inner_quantity']??u['conversion_factor']??1).toString();
+            _rowController(item,'major_unit').text=unitName;
+            _rowController(item,'internal_count').text=(u['inner_quantity']??1).toString();
           }else if(level==null&&(double.tryParse((u['conversion_factor']??1).toString())??1)>1){
-            _rowController(item,'major_unit').text=(u['unit_name']??'').toString();
+            _rowController(item,'major_unit').text=unitName;
             _rowController(item,'internal_count').text=(u['conversion_factor']??1).toString();
           }
         }
@@ -944,14 +956,25 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
   }
 
   Future<void> _finishSavedRow(Map<String,dynamic> item,String message) async{
-    final url=item['url']?.toString()??'';if(url.isNotEmpty)await _markImported({_imageKey(url)});if(!mounted)return;
+    final url=item['url']?.toString()??'';
+    var importedRegistryUpdated = true;
+    if(url.isNotEmpty){
+      try {
+        await _markImported({_imageKey(url)});
+      } catch (_) {
+        importedRegistryUpdated = false;
+      }
+    }
+    if(!mounted)return;
     setState(() {
       _url.clear();
       _images=_images.where((x)=>x['url']?.toString()!=url&&_selected.contains(x['url']?.toString()??'')).toList();
       _selected..clear()..addAll(_images.map((x)=>x['url'].toString()));
       if(_images.isEmpty)_pageUrl=null;
       _error=null;
-      _status=message+' تم مسح الرابط والصورة المحفوظة وغير المحددة، مع إبقاء الصور المحددة غير المحفوظة.';
+      _status=message+(importedRegistryUpdated
+        ? ' تم مسح الرابط والصورة المحفوظة وغير المحددة، مع إبقاء الصور المحددة غير المحفوظة.'
+        : ' تم حفظ الصنف بالفعل، لكن تعذر تحديث سجل الصور المستوردة؛ لا تعاود إنشاء الصنف، ويمكن مراجعة سجل الصور لاحقًا.');
     });
   }
 
@@ -996,15 +1019,16 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
     final db=Supabase.instance.client;final company=await _activeCompanyId();final mode=(item['entity_mode']??'new').toString();
     final ar=_rowController(item,'item_name_ar',initial:_suggestedImageName(item,_images.indexOf(item))).text.trim();
     final en=_rowController(item,'item_name_en',initial:_excelValue(item,['product_name_en','english_name','name_en'])).text.trim();
+    final brandName=_rowController(item,'brand_name',initial:_excelValue(item,['brand_name','brand','manufacturer'])).text.trim();
     final major=_rowController(item,'major_unit',initial:_excelValue(item,['major_unit','main_unit','unit'])).text.trim();
     final middle=_rowController(item,'middle_unit',initial:_excelValue(item,['middle_unit','inner_unit'])).text.trim();
     final minor=_rowController(item,'minor_unit',initial:_excelValue(item,['minor_unit','sub_unit','small_unit'])).text.trim();
     final count=double.tryParse(_rowController(item,'internal_count',initial:_excelValue(item,['internal_count','units_per_pack','pack_size','quantity_per_unit'])).text.trim());
     final middleCount=double.tryParse(_rowController(item,'middle_internal_count',initial:_excelValue(item,['middle_internal_count','units_per_middle'])).text.trim());
     final price=double.tryParse(_rowController(item,'sale_price',initial:_excelValue(item,['sale_price','price','price_value'])).text.trim()),area=double.tryParse(_rowController(item,'pricing_area',initial:_excelValue(item,['pricing_area','price_area'])).text.trim()),tax=double.tryParse(_rowController(item,'tax_rate',initial:_excelValue(item,['tax_rate','tax_percent','vat'])).text.trim());
-    if(ar.isEmpty){setState(()=>_error='اسم الصنف العربي مطلوب.');return;}if(major.isEmpty||minor.isEmpty){setState(()=>_error='اختر الوحدة الكبرى والصغرى.');return;}
-    if(count==null||count<=0){setState(()=>_error='العدد الداخلي للوحدة الكبرى يجب أن يكون أكبر من صفر.');return;}
-    if(middle.isNotEmpty&&(middleCount==null||middleCount<=0)){setState(()=>_error='عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون أكبر من صفر.');return;}
+    if(ar.isEmpty){setState(()=>_error='اسم الصنف العربي مطلوب.');return;}if(major.isEmpty||(middle.isNotEmpty&&minor.isEmpty)){setState(()=>_error='أدخل الوحدة الكبرى، وأكمل الوحدة الصغرى عند استخدام وحدة وسطى.');return;}
+    if((middle.isNotEmpty||minor.isNotEmpty)&&(count==null||!count.isFinite||count<=0)){setState(()=>_error='العدد الداخلي للوحدة الكبرى يجب أن يكون رقمًا صالحًا وأكبر من صفر.');return;}
+    if(middle.isNotEmpty&&(middleCount==null||!middleCount.isFinite||middleCount<=0)){setState(()=>_error='عدد الوحدات الصغرى داخل الوحدة الوسطى يجب أن يكون رقمًا صالحًا وأكبر من صفر.');return;}
     if(price==null||price<0){setState(()=>_error='سعر الصنف غير صحيح.');return;}
     if(area==null||area<0){setState(()=>_error='مساحة التسعير غير صحيحة.');return;}if(tax==null||tax<0||tax>100){setState(()=>_error='نسبة الضريبة يجب أن تكون بين 0 و100.');return;}
     final oldCode=_rowController(item,'legacy_code').text.trim();if(mode=='old'&&(item['database_item_id']==null||oldCode.isEmpty)){setState(()=>_error='ابحث عن كود الصنف القديم أولًا.');return;}
@@ -1020,43 +1044,103 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
       }
       final downloaded=await _invoke({'action':'download','url':item['url'].toString(),'referer':_pageUrl ?? _url.text.trim()});final b64=downloaded['base64']?.toString();if(b64==null||b64.isEmpty)throw Exception('لم تصل بيانات الصورة.');
       final sourceBytes=Uint8List.fromList(base64Decode(b64));final png=await compute(_processTransparentPngInBackground,{'bytes':sourceBytes,'minWidth':300,'minHeight':300});
-      final values=<String,dynamic>{'item_name':ar,'item_name_en':en,'base_unit':minor,'sale_price':price,'tax_rate':tax,'pricing_area':area,'package_description':middle.isNotEmpty
-        ? major+' = '+count.toStringAsFixed(3)+' '+middle+' = '+middleCount!.toStringAsFixed(3)+' '+minor
-        : major+' = '+count.toStringAsFixed(3)+' '+minor,'weight_kg':double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,'length_cm':double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,'width_cm':double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,'height_cm':double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,'image_data':_byteaHex(png),'image_mime_type':'image/png','image_url':null,'source_name':'جامع صور سلسلة','source_url':item['url'].toString(),'is_active':true};
-      if (selectedCategoryId != null && selectedCategoryId.isNotEmpty) {
-        values['category_id'] = selectedCategoryId;
-      }
+      final majorCount=(middle.isEmpty&&minor.isEmpty)?1.0:count!;
+      final baseUnit=minor.isNotEmpty?minor:middle.isNotEmpty?middle:major;
+      final packageDescription=middle.isNotEmpty
+        ? major+' = '+majorCount.toStringAsFixed(3)+' '+middle+' = '+middleCount!.toStringAsFixed(3)+' '+minor
+        : minor.isNotEmpty ? major+' = '+majorCount.toStringAsFixed(3)+' '+minor : major;
+      final imageData = _byteaHex(png);
       String id;
+      var extraMetadataSaved = true;
+      String? selectedBrandId;
+      if (mode == 'new' && brandName.isNotEmpty) {
+        final matchingBrands = await db.from('erp_brands')
+            .select('id,brand_name')
+            .eq('company_id', company)
+            .eq('is_active', true)
+            .eq('brand_name', brandName)
+            .limit(2);
+        if (matchingBrands.length != 1) {
+          throw StateError(
+            matchingBrands.isEmpty
+              ? 'البراند «'+brandName+'» غير مسجل ونشط في الشركة؛ سجّله أولًا أو اترك حقل البراند فارغًا.'
+              : 'اسم البراند «'+brandName+'» مكرر؛ يلزم تحديد سجل واحد قبل إنشاء الصنف.',
+          );
+        }
+        selectedBrandId = (matchingBrands.first['id'] ?? '').toString();
+      }
       if (mode == 'new') {
-        final inserted = await db.from('erp_items').insert({
-          ...values,
-          'company_id': company,
-          'item_code': '',
-          'purchase_price': 0,
-          'category_id': selectedCategoryId,
-        }).select('id,item_code').single();
-        id = inserted['id'].toString();
-        code = (inserted['item_code'] ?? '').toString();
-        if (code.isEmpty) throw StateError('لم تُنشئ قاعدة البيانات كود الصنف تلقائيًا.');
+        final unitRows = ErpItemUnitConversion.buildUnits(
+          majorName: major,
+          middleName: middle.isEmpty ? null : middle,
+          minorName: minor.isEmpty ? null : minor,
+          majorInnerQuantity: majorCount,
+          middleInnerQuantity: middle.isEmpty ? 1 : middleCount!,
+        );
+        final created = await db.rpc('erp_create_item_with_units', params: {
+          'p_item': {
+            'company_id': company,
+            'item_name': ar,
+            'item_name_en': en,
+            'category_id': selectedCategoryId,
+            'brand_id': selectedBrandId,
+            'barcode': null,
+            'base_unit': baseUnit,
+            'purchase_price': 0,
+            'sale_price': price,
+            'tax_rate': tax,
+            'reorder_level': 0,
+            'expiry_tracking': false,
+            'image_data': imageData,
+            'image_mime_type': 'image/png',
+          },
+          'p_units': unitRows,
+        });
+        if (created is! List || created.isEmpty || created.first is! Map) {
+          throw StateError('لم تُرجع قاعدة البيانات نتيجة إنشاء الصنف ووحداته.');
+        }
+        final createdRow = Map<String, dynamic>.from(created.first as Map);
+        id = (createdRow['id'] ?? '').toString();
+        code = (createdRow['item_code'] ?? '').toString();
+        if (id.isEmpty || code.isEmpty) {
+          throw StateError('لم تُرجع قاعدة البيانات معرّف الصنف وكوده بعد الحفظ الذري.');
+        }
+        try {
+          await db.from('erp_items').update({
+            'package_description': packageDescription,
+            'pricing_area': area,
+            'weight_kg': double.tryParse(_rowController(item,'weight_kg').text.trim()) ?? 0,
+            'length_cm': double.tryParse(_rowController(item,'length_cm').text.trim()) ?? 0,
+            'width_cm': double.tryParse(_rowController(item,'width_cm').text.trim()) ?? 0,
+            'height_cm': double.tryParse(_rowController(item,'height_cm').text.trim()) ?? 0,
+            'source_name': 'جامع صور سلسلة',
+            'source_url': item['url'].toString(),
+          }).eq('id', id).eq('company_id', company);
+        } catch (_) {
+          // The atomic item+units transaction already succeeded. Do not report
+          // the item as unsaved or invite a duplicate retry for optional metadata.
+          extraMetadataSaved = false;
+        }
       } else {
         id = item['database_item_id'].toString();
-        await db.from('erp_items').update(values).eq('id', id).eq('company_id', company);
+        await db.from('erp_items').update({
+          'image_data': imageData,
+          'image_mime_type': 'image/png',
+          'image_source_url': item['url'].toString(),
+          'image_attribution': 'جامع صور سلسلة',
+          'source_name': 'جامع صور سلسلة',
+          'source_url': item['url'].toString(),
+        }).eq('id', id).eq('company_id', company);
       }
-      await db.from('erp_item_units').update({'is_active':false,'is_selectable':false,'is_base_unit':false}).eq('company_id',company).eq('item_id',id);
-      final unitRows = ErpItemUnitConversion.buildUnits(
-        majorName: major,
-        middleName: middle.isEmpty ? null : middle,
-        minorName: minor,
-        majorInnerQuantity: count,
-        middleInnerQuantity: middle.isEmpty ? 1 : middleCount!,
+      await _finishSavedRow(
+        item,
+        mode=='new'
+          ? 'تم إنشاء الصنف '+code+' وحفظ الصورة والوحدات ذريًا.'+
+              (extraMetadataSaved
+                ? ' وحُفظ وصف العبوة والأبعاد.'
+                : ' لكن تعذر حفظ وصف العبوة والأبعاد الإضافية؛ الصنف ووحداته محفوظة بالفعل، فلا تعاود إنشاءه.')
+          : 'تم تحديث صورة الصنف '+code+' مع الحفاظ على سعره وضريبته ووحداته وإعدادات المخازن وحالة نشاطه دون تغيير.',
       );
-      await db.from('erp_item_units').upsert(
-        unitRows.map((row) => <String,dynamic>{
-          ...row, 'company_id':company, 'item_id':id, 'is_active':true,
-        }).toList(),
-        onConflict:'item_id,unit_code',
-      );
-      await _finishSavedRow(item,(mode=='new'?'تم إنشاء الصنف ':'تم تحديث الصنف ')+code+' وحفظ الصورة والبيانات في قاعدة البيانات.');
     }catch(e){if(mounted)setState(()=>_error='تعذر حفظ الصنف: '+e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>_loading=false);}
   }
@@ -1657,6 +1741,7 @@ class _ErpImageCollectorScreenState extends State<ErpImageCollectorScreen> {
                         const SizedBox(width:6),
                         if(mode=='old') field('legacy_code','كود الصنف القديم',width:125,initial:'' ) else Container(width:125,padding:const EdgeInsets.symmetric(horizontal:6,vertical:10),child:const Text('كود تلقائي',style:TextStyle(fontWeight:FontWeight.w800,color:_purple))),const SizedBox(width:6),
                         field('item_name_ar','اسم صنف عربي',width:175,initial:productName),const SizedBox(width:6),
+                        field('brand_name','البراند',width:145,initial:_excelValue(item,['brand_name','brand','manufacturer'])),const SizedBox(width:6),
                       ])),
                       const SizedBox(height:3),
                       SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[

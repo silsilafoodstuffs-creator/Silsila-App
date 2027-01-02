@@ -42,4 +42,61 @@ void main() {
     expect(main, contains('if (!brandExpanded)'));
     expect(main, contains('imageBytes: null'));
   });
+
+  test('catalog chunks reads, merges by product identity, and applies one global page', () {
+    final source = File('lib/services/product_service.dart').readAsStringSync();
+    final getProductsStart = source.indexOf('Future<List<Map<String, dynamic>>> getProducts');
+    final erpStart = source.indexOf('Future<List<Map<String, dynamic>>> _getErpMasterProducts');
+    final mergeStart = source.indexOf('List<Map<String, dynamic>> _mergeMasterCatalog');
+    final imagesStart = source.indexOf('Future<Map<String, dynamic>> getProductImageRowsByIds');
+    expect(source.substring(getProductsStart, erpStart), contains('catalogFetchPageSize = 500'));
+    expect(source.substring(getProductsStart, erpStart), contains('for (var pageOffset = 0; pageOffset < targetCount'));
+    expect(source.substring(getProductsStart, erpStart), contains('mergedPrefix.skip(offset).take(limit)'));
+    expect(source.substring(erpStart, mergeStart), contains('itemPageSize = 500'));
+    expect(source.substring(erpStart, mergeStart), contains('rawItems.addAll(page)'));
+    expect(source.substring(erpStart, mergeStart), contains('results.skip(offset).take(limit)'));
+    final merge = source.substring(mergeStart, imagesStart);
+    expect(merge, contains("normalize(row['brand'])"));
+    expect(merge, contains("normalize(row['unit'])"));
+    expect(merge, contains('matchedMarketplaceKeys'));
+    expect(merge, isNot(contains('return merged.take(limit)')));
+  });
+
+  test('catalog reads bounded prefixes and forwards supplier offsets', () {
+    final source = File('lib/services/product_service.dart').readAsStringSync();
+
+    final getProductsStart = source.indexOf('Future<List<Map<String, dynamic>>> getProducts');
+    final erpStart = source.indexOf('Future<List<Map<String, dynamic>>> _getErpMasterProducts');
+    final supplierStart = source.indexOf('Future<List<Map<String, dynamic>>> getSupplierProducts');
+    expect(getProductsStart, greaterThanOrEqualTo(0));
+    expect(erpStart, greaterThan(getProductsStart));
+    expect(supplierStart, greaterThan(erpStart));
+
+    final catalog = source.substring(getProductsStart, erpStart);
+    expect(catalog, contains('int offset = 0'));
+    expect(catalog, contains('.range(pageOffset, pageEnd)'));
+    expect(catalog, contains('offset: 0'));
+
+    final erp = source.substring(erpStart, supplierStart);
+    expect(erp, contains('required int limit'));
+    expect(erp, contains('required int offset'));
+    expect(erp, contains('.range(pageOffset, pageEnd)'));
+    final itemQueryStart = source.indexOf('var itemQuery', erpStart);
+    final itemPageRange = source.indexOf('.range(pageOffset, pageEnd)', itemQueryStart);
+    expect(itemQueryStart, greaterThan(erpStart));
+    expect(itemPageRange, greaterThan(itemQueryStart));
+    expect(
+      source.substring(itemQueryStart, itemPageRange),
+      contains("itemQuery.inFilter('category_id'"),
+    );
+    expect(erp, contains('for (var pageOffset = 0; pageOffset < targetCount; pageOffset += itemPageSize)'));
+    expect(erp, contains('for (var itemOffset = 0; itemOffset < itemIds.length; itemOffset += 100)'));
+    expect(erp, contains("eq('stop_sale', true)"));
+    expect(erp, contains('.range(stopOffset, stopOffset + 499)'));
+
+    final supplier = source.substring(supplierStart);
+    expect(supplier, contains('int offset = 0'));
+    expect(supplier, contains('offset: offset'));
+  });
+
 }

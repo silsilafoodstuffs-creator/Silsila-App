@@ -72,7 +72,7 @@ void main() {
   test('ERP supplier offers are grouped by exact master item and never cross brands', () {
     final service = File('lib/services/product_service.dart').readAsStringSync();
     expect(service, contains("from('erp_supplier_marketplace_offers')"));
-    expect(service, contains("'supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active'"));
+    expect(service, contains("'supplier_id,item_id,item_name,base_unit,sale_price,offer_price,min_quantity,max_quantity,supplier_name,minimum_invoice,maximum_invoice,price_policy,supplier_logo_url,item_is_active,sale_unit_level_1_allowed,sale_unit_level_2_allowed,sale_unit_level_3_allowed'"));
     expect(service, contains("from('supplier_directory')"));
     expect(service, contains(".eq('full_name', 'سلسلة')"));
     expect(service, contains("'supplier_name': silsila['full_name'] ?? 'سلسلة'"));
@@ -82,6 +82,12 @@ void main() {
     expect(app, isNot(contains('RegExp.escape(brandName)')));
     expect(app, contains('final itemSelectionProduct = offers.isNotEmpty ? offers.first : product;'));
     expect(app, contains('price: packagePrice * unitFactor'));
+  });
+
+  test('Silsila virtual supplier does not duplicate its linked ERP party offer', () {
+    expect(productService, contains("final silsilaName = (silsila['full_name'] ?? 'سلسلة')"));
+    expect(productService, contains("offerSupplierName.contains(silsilaName)"));
+    expect(productService, contains('virtual all-master-items policy'));
   });
 
   test('Silsila virtual supplier uses only columns exposed by the public directory view', () {
@@ -175,16 +181,73 @@ void main() {
     expect(app, contains(r"term('أقل كمية للصنف', '${_catalogMinimumForSelectedUnit(offerProduct)} ${_catalogProductUnits[key] ?? offerProduct.unit}')"));
     expect(app, contains("_catalogMaximumForSelectedUnit(offerProduct)"));
     expect(app, contains("'غير محدد'"));
-    expect(app, contains("negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'"));
+    expect(app, contains("negotiationAllowed ? 'مسموح' : 'الأسعار نهائية'"));
     expect(supplierService, contains('maximum_invoice'));
     expect(supplierDetailsService, contains("'maximum_invoice': maximumInvoice"));
     expect(supplierProductService, contains("'max_quantity': maxQuantity"));
     expect(productService, contains('minimum_quantity, max_quantity'));
   });
+  test('supplier sale-unit permissions are stored per item and rendered per actual unit level', () {
+    expect(supplierItemDialog, contains('sale_unit_level_1_allowed'));
+    expect(supplierItemDialog, contains('sale_unit_level_2_allowed'));
+    expect(supplierItemDialog, contains('sale_unit_level_3_allowed'));
+    expect(supplierItemDialog, contains('_saleUnitControls(id)'));
+    expect(supplierItemDialog, contains('width: 122'));
+    expect(supplierItemDialog, contains('const SizedBox(width: 2)'));
+    expect(productService, contains("'sale_unit_level_1_allowed': row['sale_unit_level_1_allowed'] ?? true"));
+    expect(app, contains('saleUnitLevel1Allowed'));
+    expect(app, contains('saleUnitLevel2Allowed'));
+    expect(app, contains('saleUnitLevel3Allowed'));
+    expect(app, contains('_catalogSaleUnitAllowed'));
+    expect(app, contains('Icons.check_circle'));
+    expect(app, contains('Icons.cancel'));
+  });
+
+  test('item unit labels use only saved unit levels and direct inner quantities', () {
+    expect(app, contains('String _catalogUnitChain(Product product, {int? fromLevel})'));
+    expect(app, contains(r"'$unitName=$count×$nextName'"));
+    expect(app, contains('_catalogUnitChain(product)'));
+    expect(app, contains('return SizedBox(width: 124'));
+    expect(app, contains('_catalogUnitOptionLabel(product, unit)'));
+    expect(app, contains('if (options.isEmpty) return const SizedBox.shrink()'));
+    expect(productService, contains("'unit': item['base_unit'] ?? ''"));
+  });
+
+  test('supplier detail loads every ERP supplier item beyond the first 500 rows', () {
+    final start = app.indexOf('class _SupplierDetailScreenState');
+    final end = app.indexOf('class SupplierProductsScreen', start);
+    final supplierDetail = app.substring(start, end);
+    expect(supplierDetail, contains('const pageSize = 500;'));
+    expect(supplierDetail, contains('.range(offset, offset + pageSize - 1)'));
+    expect(supplierDetail, contains(".order('item_id')"));
+    expect(app, contains('limit: 5000,'));
+  });
+
+  test('main catalog and ERP master service page through the full visible catalog', () {
+    expect(app, contains('limit: 5000,'));
+    expect(productService, contains('.range(pageOffset, pageEnd)'));
+    expect(productService, contains('const itemPageSize = 500;'));
+    expect(productService, contains('catalogFetchPageSize = 500'));
+    expect(productService, contains('limit > 5000'));
+    expect(productService, contains('const supplierPageSize = 500;'));
+    expect(productService, contains('const supplierItemBatchSize = 100;'));
+    expect(productService, contains('.inFilter(\'item_id\', itemIdBatch)'));
+    expect(productService, contains('.range(offset, offset + supplierPageSize - 1)'));
+    expect(productService, contains('rawItems.removeWhere'));
+    expect(productService, isNot(contains('.limit(2000)')));
+  });
+
+  test('supplier preview respects category rules, category visibility and stock-only mode', () {
+    expect(erpPartiesScreen, contains("select('selection_mode,stock_only')"));
+    expect(erpPartiesScreen, contains("from('erp_supplier_category_rules')"));
+    expect(erpPartiesScreen, contains("selectedCategoryIds.contains(categoryId)"));
+    expect(erpPartiesScreen, contains("visibleCategoryIds.contains(categoryId)"));
+  });
+
   test('supplier order terms and pricing policy use larger Tajawal text', () {
     expect(app, contains("fontFamily: 'Tajawal', fontSize: 11.5, height: 1.25"));
     expect(app, contains("fontWeight: FontWeight.w600)),"));
-    expect(app, contains("negotiationAllowed ? 'التفاوض البسيط مسموح' : 'الأسعار نهائية'"));
+    expect(app, contains("negotiationAllowed ? 'مسموح' : 'الأسعار نهائية'"));
   });
 
 }

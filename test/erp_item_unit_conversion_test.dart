@@ -102,6 +102,88 @@ void main() {
       );
     });
 
+    test('rejects non-finite inner quantities and cumulative overflow', () {
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          minorName: 'قطعة',
+          majorInnerQuantity: double.infinity,
+          middleInnerQuantity: 2,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          minorName: 'قطعة',
+          majorInnerQuantity: double.maxFinite,
+          middleInnerQuantity: 2,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.buildUnits(
+          majorName: 'كرتونة',
+          middleName: 'علبة',
+          majorInnerQuantity: double.nan,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects invalid prices and non-finite conversion factors', () {
+      expect(
+        () => ErpItemUnitConversion.priceForUnit(
+          majorUnitPrice: double.infinity,
+          selectedConversionFactor: 1,
+          largestConversionFactor: 12,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.priceForUnit(
+          majorUnitPrice: -1,
+          selectedConversionFactor: 1,
+          largestConversionFactor: 12,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ErpItemUnitConversion.priceForUnit(
+          majorUnitPrice: 12,
+          selectedConversionFactor: double.infinity,
+          largestConversionFactor: 12,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('prefers the item base_unit name over a conflicting legacy base flag', () {
+      final units = <Map<String, dynamic>>[
+        {'id': 'carton', 'unit_name': 'كرتونة', 'is_base_unit': true, 'is_selectable': true},
+        {'id': 'bag', 'unit_name': 'كيس', 'is_base_unit': false, 'is_selectable': true},
+      ];
+      final selected = ErpItemUnitConversion.preferredSelectableUnit(
+        itemBaseUnit: 'كيس',
+        units: units,
+      );
+      expect(selected?['id'], 'bag');
+    });
+
+    test('falls back to the flagged base unit when item base_unit is unavailable', () {
+      final units = <Map<String, dynamic>>[
+        {'id': 'carton', 'unit_name': 'كرتونة', 'is_base_unit': true, 'is_selectable': true},
+        {'id': 'bag', 'unit_name': 'كيس', 'is_base_unit': false, 'is_selectable': true},
+      ];
+      final selected = ErpItemUnitConversion.preferredSelectableUnit(
+        itemBaseUnit: null,
+        units: units,
+      );
+      expect(selected?['id'], 'carton');
+    });
+
     test('prices each level proportionally to its cumulative factor', () {
       expect(ErpItemUnitConversion.priceForUnit(
         majorUnitPrice: 288,
