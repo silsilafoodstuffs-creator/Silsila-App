@@ -5411,8 +5411,14 @@ class _MainShellState extends State<MainShell> {
                   child: Row(
                     children: [
                       Checkbox(
-                        value: selectedCatalogProducts.contains(product.cartKey),
-                        onChanged: (_) => toggleProductSelection(product.cartKey),
+                        value: selectedProducts.contains(product.id),
+                        onChanged: (_) => setState(() {
+                          if (selectedProducts.contains(product.id)) {
+                            selectedProducts.remove(product.id);
+                          } else {
+                            selectedProducts.add(product.id);
+                          }
+                        }),
                         activeColor: purple,
                       ),
                       Text(
